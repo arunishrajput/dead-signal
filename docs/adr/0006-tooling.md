@@ -1,0 +1,34 @@
+# ADR-0006: Tooling: pnpm, Vite, TypeScript, Biome, Vitest, Playwright, GitHub Actions
+- **Status:** Accepted. **Phase 0 finalizes the exact versions** and the TypeScript 7 decision in the Outcome section below.
+- **Date:** 2026-10-24 · **Phase:** planning
+
+## Context
+We need fast iteration, strict typing, cheap linting and formatting, unit tests for pure logic, real-browser E2E for a WebGPU game, and CI. One AI developer maintains all of it, so fewer tools with fewer configuration surfaces is better.
+
+## Decision
+| Concern | Tool | Planning-time version |
+|---|---|---|
+| Package manager | pnpm (`packageManager` pinned; `save-exact=true`) | 11.21 |
+| Runtime | Node (version pinned in `.nvmrc`) | 26.x on the dev machine |
+| Bundler / dev server | Vite (+ @vitejs/plugin-react) | 8.3 / 6.1 |
+| Language | TypeScript strict | 7.0 (native). **Fallback: latest 6.x** if TS 7 breaks the toolchain |
+| Lint + format | Biome | 2.6 |
+| Unit tests | Vitest | 5.0 |
+| E2E | Playwright (`@playwright/test`), Chromium; plus Playwright MCP for agent runtime checks | 1.64 |
+| CI | GitHub Actions: install → check → build → e2e (WebGL project) | — |
+| Layer rules | custom `scripts/check-layers.ts` (plus Biome `noRestrictedImports` if it fits) | — |
+
+## Consequences
+- ✅ Biome replaces ESLint and Prettier: one fast tool with no dependency on the TypeScript compiler API, which matters with TS 7's native compiler.
+- ✅ The E2E `webgl` project runs in CI headless. WebGPU E2E runs locally (headed or flagged Chromium) and via Playwright MCP.
+- ⚠️ TS 7 is new; some type-aware tooling may lag. The Phase 0 check decides.
+
+## Outcome (filled in by Phase 0)
+- Installed versions: _(P0.4)_
+- TypeScript decision: _(P0.5)_
+- Playwright WebGPU project status: _(P0.6)_
+
+## Alternatives considered
+- **ESLint + Prettier + typescript-eslint:** a richer rule ecosystem, but heavier, slower, and type-aware rules depend on the TS JS API.
+- **Bun:** fast, but not installed, and pnpm + Node is the more conventional base for Vite/Playwright/CI.
+- **Jest:** slower; Vitest shares the Vite config.

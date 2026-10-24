@@ -1,0 +1,93 @@
+# DEAD SIGNAL: Assets
+
+Everything visual or audible comes from one of three origins: **procedural** (generated in code), **self-generated** (our own scripts, e.g. headless Blender), or **third-party with a compatible license**, always recorded in the manifest and credited.
+
+## 1. Pipeline
+```
+assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitignored, reproducible)
+        │                                         │
+        └────────────── pnpm assets:build ◀───────┘
+                              │
+            ┌─────────────────┼─────────────────────────┐
+            ▼                 ▼                         ▼
+   public/assets/**     src/generated/assets.ts    public/credits.json
+   (optimized,          (typed AssetId registry)   (license ledger → in-game Credits)
+    committed)
+```
+- **Fetch** is idempotent: checksums, skip if present, polite rate limits, and API usage within each provider's terms.
+- **Manual** entries (`source: "manual"`) are files the owner downloads (login-gated sources). Fetch checks `assets-src/manual/<id>/…` and prints the MANUAL_SETUP section if they're missing.
+- **Build** is deterministic: the same inputs give the same outputs. It reports sizes and enforces budgets (§5).
+
+## 2. Sources and licenses
+| Source | Content | License | Access | Notes |
+|---|---|---|---|---|
+| **Poly Haven** (polyhaven.com) | PBR textures, HDRIs, some models | CC0 | Public API (`api.polyhaven.com`), scripted | Credit voluntarily in Credits |
+| **ambientCG** (ambientcg.com) | PBR materials | CC0 | Public API (v2), scripted | |
+| **Kenney** (kenney.nl) | Props, UI, **audio packs** | CC0 | Direct zip downloads, scripted when the URLs are stable | |
+| **Quaternius** (quaternius.com) | Characters (rigged/animated), nature, props | CC0 | Some downloads are hosted on third-party drives: **manual** if not scriptable | Good base rigs for creatures |
+| **OpenGameArt** | Mixed | Only **CC0** or **CC-BY 4.0** items | Per-item | Check each license file |
+| **Freesound** | SFX | Only **CC0** (CC-BY 4.0 with credit) | Needs an account: **manual** | Record each sound ID |
+| **Sonniss GDC bundles** | Pro SFX | Royalty-free, commercial OK, no attribution required; **raw redistribution not allowed** | Large manual downloads | Only processed derivatives ship |
+| **Mixamo** | Animations | Free with an Adobe account; may be used in games; **not redistributable standalone** | Manual | Documented exception; only baked into our glbs |
+| **Google Fonts** | Fonts (Noto Sans Devanagari, Mukta, Kalam, Special Elite, …) | OFL / Apache 2.0 | Scripted | Self-hosted woff2 |
+| **Procedural / self-made** | Geometry, textures (TSL), audio (worklets), Blender-script outputs | Ours | — | Listed as `source: procedural` or `blender` |
+
+**Not allowed:** NC (non-commercial), ND, "free for personal use", unknown licenses, ripped game or film assets, real brand logos or trademarks, likenesses of real people, AI-generated content that imitates real brands or people. CC-BY-SA only after asking the owner (its share-alike terms carry over to derivatives).
+
+## 3. Manifest entry (shape; the zod schema in `scripts/assets/schema.ts`)
+```json
+{
+  "id": "tex/forest-floor-01",
+  "type": "texture",
+  "source": "polyhaven",
+  "sourceId": "forest_leaves_02",
+  "license": "CC0",
+  "author": "Poly Haven",
+  "attribution": "Forest Leaves 02 by Poly Haven (CC0)",
+  "preset": "pbr-1k",
+  "group": "world-core",
+  "notes": "Terrain splat layer: forest floor"
+}
+```
+
+## 4. Formats and processing presets
+| Type | Runtime format | Preset notes |
+|---|---|---|
+| Albedo / ORM textures | KTX2 **ETC1S** (Basis) with mipmaps | 1K default; 2K hero; 512 far/minor |
+| Normal maps / hero textures | KTX2 **UASTC** + zstd | Normals at 1K |
+| Models | glb + **meshopt** (EXT_meshopt_compression), textures KTX2 | dedup, prune, weld, quantize; LOD chain via simplify |
+| HDRIs | Reduced-size KTX2 (or EXR) for PMREM | ≤ 2K, night and dusk only |
+| Audio | **To be decided in P9** after a cross-browser `decodeAudioData` test. Default plan: Opus in WebM; fallback AAC (.m4a) if Safari fails | SFX mono 96 kbps; ambience stereo 128 kbps; VO mono 64–96 kbps; loudness SFX −18 LUFS, ambience −23, VO −16 (pre-radio-DSP) |
+| Fonts | woff2, subset (Latin + Devanagari) | |
+
+Tools: `@gltf-transform/cli` / API, **toktx** (KTX-Software, official `.pkg` from GitHub releases; see MANUAL_SETUP M0.2), **ffmpeg**, optional **Blender** headless (`/Applications/Blender.app/Contents/MacOS/Blender -b -P script.py -- args`).
+
+## 5. Budgets
+| Asset | Budget |
+|---|---|
+| Tree (LOD0 / LOD1 / impostor) | ≤ 8k / ≤ 2k tris / 1 quad (atlas ≤ 1K) |
+| Bush / rock / small prop | ≤ 1.5k / ≤ 1k / ≤ 3k tris |
+| Building kit piece | ≤ 500 tris; a full building shell ≤ 20k |
+| Creature | ≤ 25k tris, ≤ 60 bones, 2K texture set |
+| Texture memory per tier | PRD §6.1 |
+| Initial download before play | ≤ 60 MB |
+| Total shipped `public/assets` | ≤ 400 MB (GitHub-friendly: no single file > 50 MB) |
+
+## 6. Layout and naming
+```
+public/assets/
+  models/<category>/<id>.glb          # e.g. models/props/charpai-01.glb
+  textures/<id>/{albedo,normal,orm}.ktx2
+  hdri/<id>.ktx2
+  audio/<category>/<id>.<ext>         # sfx/, amb/, vo/, music/
+  fonts/<family>-<weight>.woff2
+public/basis/                         # KTX2 transcoder
+```
+IDs: `<type-prefix>/<kebab-name>-NN`, e.g. `tex/limewash-blue-01`, `mdl/almirah-steel-01`, `sfx/door-creak-03`, `vo/sharda-n1-004`.
+
+## 7. Credits
+`pnpm assets:build` writes `public/credits.json` (every non-procedural entry: title, author, source URL, license). The in-game Credits screen and README credits section are generated from it. **No asset ships without a manifest entry.**
+
+## 8. Git
+- Commit only optimized outputs (`public/assets/**`) and the manifest. `assets-src/` is gitignored (re-fetchable).
+- No git-lfs: keep files small and within budget. If the repo grows past ~1 GB, revisit with an ADR.

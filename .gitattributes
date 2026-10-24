@@ -1,0 +1,19 @@
+* text=auto eol=lf
+
+# binary assets
+*.glb binary
+*.ktx2 binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ogg binary
+*.webm binary
+*.m4a binary
+*.mp3 binary
+*.wav binary
+*.exr binary
+*.hdr binary
+*.woff2 binary
+*.wasm binary
+*.bin binary

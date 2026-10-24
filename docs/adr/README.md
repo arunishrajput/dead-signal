@@ -1,0 +1,32 @@
+# Architecture Decision Records
+
+An ADR records a significant decision: what was decided, why, and what it costs. Write one when a choice is hard to reverse, affects several modules, or picks between real alternatives. Superseded ADRs are kept and marked, never deleted.
+
+| # | Title | Status |
+|---|---|---|
+| [0001](0001-webgpu-first-rendering.md) | WebGPU-first rendering with TSL and automatic WebGL2 fallback | Accepted |
+| [0002](0002-rapier-physics.md) | Rapier physics via @react-three/rapier with manual stepping | Accepted |
+| [0003](0003-state-loop-events.md) | Scheduler + vanilla stores + typed event bus (no ECS) | Accepted |
+| [0004](0004-asset-strategy.md) | Procedural + CC0 asset strategy, optimized assets committed, no LFS | Accepted |
+| [0005](0005-workflow-trunk-per-task-commits.md) | Claude-only workflow: trunk, per-task commits, phase tags, briefs | Accepted |
+| [0006](0006-tooling.md) | Tooling: pnpm, Vite, TypeScript, Biome, Vitest, Playwright, GitHub Actions | Accepted (versions finalized in P0) |
+| 0007 | Navigation library (recast-navigation vs navcat) | To be written in P13.1 |
+
+## Template
+```markdown
+# ADR-NNNN: <title>
+- **Status:** Proposed | Accepted | Superseded by ADR-XXXX
+- **Date:** YYYY-MM-DD · **Phase:** PN
+
+## Context
+<forces at play, constraints, what prompted the decision>
+
+## Decision
+<what we will do>
+
+## Consequences
+<positive, negative, follow-ups, how we'd know it was wrong>
+
+## Alternatives considered
+<option, and why not>
+```

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm *)",
+      "Bash(node scripts/*)",
+      "Bash(bash scripts/*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push)",
+      "Bash(git push origin main*)",
+      "Bash(git push --follow-tags*)",
+      "Bash(git push -u origin main*)",
+      "Bash(git tag *)",
+      "Bash(git branch*)",
+      "Bash(git worktree *)",
+      "Bash(git stash *)",
+      "Bash(git merge *)",
+      "Bash(git cherry-pick *)",
+      "Bash(git rev-parse *)",
+      "Bash(git rev-list *)",
+      "Bash(git describe *)",
+      "Bash(git fetch*)",
+      "Bash(git pull --rebase*)",
+      "Bash(gh run *)",
+      "Bash(gh repo view*)",
+      "Bash(gh auth status*)",
+      "Bash(jq *)",
+      "Bash(ffmpeg *)",
+      "Bash(ffprobe *)",
+      "Bash(toktx *)",
+      "Bash(ktx *)"
+    ],
+    "ask": [
+      "Bash(rm -rf *)",
+      "Bash(brew *)",
+      "Bash(gh repo create*)",
+      "Bash(gh release *)"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean -f*)",
+      "Bash(git filter-branch*)",
+      "Bash(gh repo delete*)"
+    ]
+  },
+  "worktree": {
+    "baseRef": "head",
+    "symlinkDirectories": ["node_modules"]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/claude/session-context.sh\"",
+            "timeout": 20,
+            "statusMessage": "Loading Dead Signal project state…"
+          }
+        ]
+      }
+    ]
+  }
+}

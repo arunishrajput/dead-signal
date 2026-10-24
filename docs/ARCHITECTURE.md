@@ -1,0 +1,339 @@
+# DEAD SIGNAL: Architecture
+
+This describes **how the game is built**: structure, runtime model, contracts and recipes. Rules marked **(hard)** are enforced by review and tooling; breaking one needs an ADR.
+Items marked **[verify in PN]** are design intent that the named phase must confirm against the installed library versions, then update here.
+
+---
+
+## 1. Principles
+1. **Simulation is imperative, composition is declarative.** React and R3F build the scene graph and UI. Per-frame logic lives in plain TypeScript **systems** run by one ordered **Scheduler**.
+2. **Data-driven content.** Items, POIs, creatures, scares, quests, tuning and strings are typed data in `src/content`, validated by zod.
+3. **Deterministic world.** Terrain, scatter and placement are pure functions of `(seed, coords, authored layout)`, so they're testable, cacheable and reproducible in workers.
+4. **Budgets first.** Every expensive subsystem has a per-frame budget (PRD §6) and a quality-tier knob.
+5. **Both renderers, always.** WebGPU first; WebGL2 (via WebGPURenderer's fallback backend) must render every feature, degraded gracefully where necessary.
+6. **Resumable development.** Small modules, explicit contracts, tests, and docs kept in sync, so any session can pick up any module cold.
+
+## 2. Tech stack
+Exact versions live in `package.json` (pinned exact). This table records roles and the versions current at planning; **Phase 0 updates this table** with the installed versions.
+
+| Concern | Choice | Planning-time version | Notes |
+|---|---|---|---|
+| UI framework | React + react-dom | 19.3 | R3F 9 peer range `>=19 <19.4` |
+| 3D engine | three.js (`three/webgpu`, `three/tsl`) | 0.186 | WebGPURenderer, NodeMaterials, TSL, built-in post |
+| React renderer | @react-three/fiber | 9.8 | async `gl` factory for WebGPURenderer |
+| Helpers | @react-three/drei | 10.7 | **Allowlist only** (§9.6) |
+| Physics | @react-three/rapier (+ @dimforge/rapier3d-compat) | 2.2 | KCC, heightfields, raycasts; manual stepping |
+| State | zustand (vanilla `createStore` + `useStore`) | 5.0 | meta/game state only |
+| Validation | zod | 4.x | content schemas, saves, URL flags |
+| Storage | idb-keyval | 6.x | IndexedDB saves |
+| Navigation | recast-navigation (+ @recast-navigation/three) | 0.43 | tiled navmesh in a worker **[verify in P13: vs navcat]** |
+| Noise | simplex-noise | 4.x | plus our own fbm/warp utilities |
+| Debug | stats-gl, leva (dev-only, lazy) | 4.x / 0.10 | stats-gl supports WebGPU |
+| Build | Vite | 8.x | Rolldown/Oxc |
+| Language | TypeScript | 7.0 (fallback 6.x) | strict **[verify in P0: TS 7 with the Vite/Vitest toolchain]** |
+| Lint/format | Biome | 2.x | plus a custom layer check script |
+| Unit tests | Vitest | 5.x | |
+| E2E | Playwright (+ Playwright MCP for agent runtime checks) | 1.64 | |
+| Assets | gltf-transform, toktx (KTX-Software), ffmpeg, optional Blender (headless) | | `scripts/assets/*` |
+| Package manager | pnpm | 11.x | `packageManager` field pinned |
+| CI | GitHub Actions | | typecheck, lint, test, build, e2e (WebGL project) |
+
+**One three.js instance (hard).** Vite aliases the bare specifier `three` to `three/webgpu` with an exact-match regex (`/^three$/`), so drei, rapier and our code share one module instance. `three/tsl` and `three/addons/*` are imported directly. **[verify in P0]**
+
+## 3. Directory structure
+```
+dead-signal/
+├─ CLAUDE.md · PROGRESS.md · README.md
+├─ docs/ (PRD, GDD, ARCHITECTURE, BUILD_PLAN, SESSION_PROTOCOL, CONVENTIONS, ASSETS, MANUAL_SETUP, adr/)
+├─ .claude/ (settings.json, skills/, agents/, briefs/)
+├─ .github/workflows/ci.yml
+├─ assets/manifest.json            # asset sources + licenses (committed)
+├─ assets-src/                     # raw downloads (gitignored, reproducible via assets:fetch)
+├─ public/
+│  ├─ assets/{models,textures,hdri,audio,fonts}/   # optimized, committed
+│  ├─ basis/                       # KTX2 transcoder files
+│  └─ credits.json                 # generated license ledger
+├─ scripts/
+│  ├─ assets/{fetch,build,schema}.ts
+│  ├─ blender/                     # optional headless bpy generators
+│  ├─ world/preview.ts             # heightmap and layout previews → PNG
+│  ├─ check-layers.ts              # enforces import rules
+│  └─ claude/session-context.sh
+├─ src/
+│  ├─ main.tsx                     # entry: flags, error capture, mount <App/>
+│  ├─ app/                         # shell: App, screens (Boot, Title, Loading, Game, Credits), providers
+│  ├─ ui/                          # React DOM: HUD, menus, inventory, documents, subtitles, settings (CSS modules)
+│  ├─ engine/                      # game-agnostic (hard: never imports game/content/ui/app)
+│  │  ├─ core/        scheduler, clock, events (createEventBus), log, flags, pool, math scratch
+│  │  ├─ render/      renderer factory, capabilities, quality tiers, post pipeline, tsl/ node library, lights manager
+│  │  ├─ physics/     rapier helpers, collision groups, query utils, heightfield builder
+│  │  ├─ input/       devices, action map, rebinding
+│  │  ├─ audio/       AudioEngine, buses, voices, spatial, occlusion, reverb, worklets/
+│  │  ├─ assets/      registry, loaders (GLTF/KTX2/meshopt/audio), preload groups, ref-count cache
+│  │  ├─ streaming/   chunk grid, chunk state machine, scheduler with budgets, worker pool
+│  │  ├─ procgen/     rng, noise, poisson, geometry helpers, LOD helpers
+│  │  ├─ save/        SaveSlice, SaveManager, storage adapters, migrations
+│  │  ├─ ai/          perception, hfsm, blackboard, navigation wrapper, steering (generic)
+│  │  └─ debug/       stats overlay, debug panel bridge, __DS__ registry
+│  ├─ game/                        # Dead Signal specifics
+│  │  ├─ events.ts    GameEvents map (typed)
+│  │  ├─ stores/      zustand stores (flow, settings, player, inventory, narrative, world-deltas)
+│  │  ├─ player/      controller, camera rig, flashlight, footsteps, stamina, hiding
+│  │  ├─ world/       terrain, roads, vegetation, scatter, buildings, pois, bounds
+│  │  ├─ atmosphere/  time-of-day, sky, weather, fog, rain, wetness, lightning, other-kalaghat
+│  │  ├─ interaction/ interactables, items, inventory logic, documents, radio
+│  │  ├─ ai/          creatures (chudail, pishach, nishi, listeners, vetala), director, fear, scares
+│  │  ├─ narrative/   flags, objectives, triggers, sequences, chapters, broadcast, riddles, endings
+│  │  ├─ audio/       ambience, footstep sets, music states (content-driven)
+│  │  └─ GameRoot.tsx # composes the R3F scene for a running game
+│  ├─ content/                     # pure data + zod schemas (imports only zod/types)
+│  │  ├─ schemas/  items/  pois/  world/  creatures/  scares/  quests/  tales/  documents/  audio/  strings/
+│  │  └─ tuning/   player.ts, flashlight.ts, director.ts, … (GDD numbers)
+│  ├─ workers/                     # chunkgen.worker.ts, navmesh.worker.ts, …
+│  └─ generated/                   # build-script outputs (asset manifest types), committed
+├─ tests/e2e/                      # Playwright specs (+ fixtures using window.__DS__)
+└─ (configs) vite.config.ts · tsconfig*.json · biome.json · vitest.config.ts · playwright.config.ts · .nvmrc
+```
+Path aliases: `@app/*`, `@ui/*`, `@engine/*`, `@game/*`, `@content/*`, `@workers/*`, `@generated/*`.
+
+## 4. Layering (hard)
+```
+app ──▶ ui ──▶ game ──▶ engine
+ │       │       │
+ └───────┴───────┴──▶ content (data)    workers ──▶ engine/procgen, content
+```
+- `engine` imports only third-party packages and other `engine` modules.
+- `content` imports only `zod` and type-only imports from `engine` (e.g. vector types).
+- `game` may import `engine` and `content`, never `ui` or `app`.
+- `ui` may import `game` (stores, read-only selectors, event types), `content` (strings), `engine` (types).
+- `scripts/check-layers.ts` (run by `pnpm check`) fails on violations. Biome `noRestrictedImports` may be added on top if it supports per-folder rules cleanly **[verify in P1]**.
+
+## 5. Runtime overview
+### 5.1 Boot sequence
+1. `main.tsx`: parse URL flags (zod), install global error handlers (feeding the log ring buffer), mount `<App/>`.
+2. `BootScreen`: capability detection (WebGPU adapter? WebGL2? WASM? Pointer Lock? AudioContext?), content/photosensitivity warning, choose backend (flag > setting > auto).
+3. Load the **boot** preload group (fonts, title scene assets), then show the **Title** screen (its own small R3F scene: the radio on a windowsill).
+4. New Game or Continue: lazy-load the **game chunk** (dynamic import), the **Loading** screen (progress plus lore tips) preloads the world-core group, initializes Rapier, starts workers, streams initial chunks around the spawn point, **pre-compiles shaders** (`renderer.compileAsync`), restores the save if any, then **Playing**.
+5. Flow transitions are driven by the `flow` store's state machine (§11).
+
+### 5.2 Renderer bootstrap (WebGPU-first)
+```ts
+// engine/render/createRenderer.ts (shape; exact API verified in P1)
+import { WebGPURenderer } from 'three/webgpu';
+export async function createRenderer(canvas: HTMLCanvasElement, opts: { backend: 'webgpu' | 'webgl'; antialias: boolean }) {
+  const renderer = new WebGPURenderer({ canvas, antialias: opts.antialias, forceWebGL: opts.backend === 'webgl' });
+  await renderer.init();
+  return renderer; // caller reads renderer.backend to report which backend actually runs
+}
+// R3F: <Canvas gl={(props) => createRenderer(props.canvas, …)} frameloop="always"> plus extend(THREE from 'three/webgpu')
+```
+- `?renderer=webgl|webgpu` overrides. Auto mode uses WebGPU if `navigator.gpu?.requestAdapter()` returns an adapter, otherwise WebGL.
+- **Device lost:** listen for loss, show the "graphics device lost" overlay, try to recreate once, else offer a reload (the save is intact).
+- Color: output sRGB; tone mapping happens in the post pipeline (AgX, tunable exposure).
+
+## 6. Frame loop and Scheduler (hard)
+One R3F driver component registers a single `useFrame` with a positive priority. In R3F that takes over rendering, so our **Render** phase calls the post pipeline's `render()` explicitly. **[verify in P1]**
+
+```ts
+// engine/core/scheduler.ts (contract)
+export type Phase = 'input' | 'time' | 'preUpdate' | 'fixed' | 'update' | 'streaming' | 'lateUpdate' | 'render';
+export interface System {
+  readonly id: string;            // e.g. 'player.controller'
+  readonly phase: Phase;
+  readonly order?: number;        // within phase, ascending (default 0)
+  readonly tickHz?: number;       // throttle (e.g. AI perception 10); default every frame
+  enabled: boolean;
+  init?(ctx: SystemContext): void | Promise<void>;
+  update(ctx: SystemContext, dt: number): void;   // dt = fixed step for 'fixed', frame dt otherwise
+  dispose?(): void;
+}
+```
+| Order | Phase | Typical systems |
+|---|---|---|
+| 1 | input | device polling → action states |
+| 2 | time | game clock, time-of-day, weather state blend, chapter timers |
+| 3 | preUpdate | player intent, Director, AI decisions (throttled, staggered), triggers |
+| 4 | fixed (0–4 substeps @ 60 Hz, accumulator, dt clamp 0.1 s) | character controller, physics `world.step()`, kinematic doors |
+| 5 | update | camera rig, flashlight, animation, interaction focus ray, audio listener/emitters, VFX, fear |
+| 6 | streaming | chunk scheduling + main-thread builds within the time budget |
+| 7 | lateUpdate | UI snapshot publish (10 Hz), debug overlays, `__DS__` stats |
+| 8 | render | uniforms sync → post pipeline render |
+
+- Physics: `<Physics paused timeStep={1/60}>`, stepped manually from the `fixed` phase via the rapier context's `step` **[verify in P2]**. The interpolation alpha is exposed for rendering smooth player and camera motion.
+- Every phase and system is wrapped in `performance.mark/measure` when `?debug` is on. The debug overlay shows per-phase ms.
+- Systems are registered by feature modules (`registerPlayerSystems(scheduler, deps)`), never by React components mid-frame. React components may *own* a system's lifecycle (register on mount, dispose on unmount) for scene-scoped systems.
+
+## 7. State management (hard)
+| Kind | Where | Examples | Rules |
+|---|---|---|---|
+| **Hot simulation** | Mutable objects owned by systems (`PlayerSim`, `CreatureSim`, …) | position, velocity, perception, uniforms | Never in React state or zustand. Read by other systems through query APIs. |
+| **Game/meta** | zustand **vanilla** stores in `game/stores` | flow state, settings, inventory, narrative flags, world deltas, sampled player stats | Serializable; persisted via SaveSlices; written by systems on change, not per frame |
+| **UI ephemeral** | React local state | menu tab, hover | Never persisted |
+
+- The HUD reads `playerStats` (stamina, battery, fear BPM), which a lateUpdate system publishes at ≤10 Hz with change detection.
+- Selectors use `useStore(store, selector, shallow)` to avoid re-renders.
+
+## 8. Events (typed bus)
+```ts
+// engine/core/events.ts
+export function createEventBus<M extends Record<string, unknown>>(): {
+  on<K extends keyof M>(type: K, fn: (e: M[K]) => void): () => void;  // returns unsubscribe
+  emit<K extends keyof M>(type: K, e: M[K]): void;                      // synchronous
+};
+// game/events.ts
+export type GameEvents = {
+  'noise:emitted': { pos: Vec3; radius: number; source: 'player' | 'object' | 'radio' | 'creature' };
+  'player:footstep': { pos: Vec3; surface: SurfaceId; speed: number };
+  'item:picked': { itemId: ItemId; entityId: EntityId };
+  'door:opened': { entityId: EntityId; slam: boolean };
+  'flag:set': { key: FlagKey; value: FlagValue };
+  'time:hour': { hour: number; day: number };
+  'broadcast:started' | 'broadcast:ended': { night: number };
+  'scare:triggered': { scareId: ScareId };
+  'player:died': { cause: CreatureId | 'fall' };
+  // … extended per phase; every new event is documented here.
+};
+```
+Naming: `domain:verb-past`. Don't use events for per-frame streams (use query APIs). Listeners **must** unsubscribe on dispose.
+
+## 9. Rendering
+### 9.1 Materials (hard)
+- Only node materials: `MeshStandardNodeMaterial`, `MeshPhysicalNodeMaterial`, `MeshBasicNodeMaterial`, `SpriteNodeMaterial`, `PointsNodeMaterial`, plus TSL `Fn` nodes. Shared node functions live in `engine/render/tsl/` (noise, fbm, triplanar, wind sway, wetness, grime layers, dither fade, fog helpers) and `game/**/materials/` for game looks.
+- Uniforms: `uniform()` nodes owned by systems (e.g. `weather.wetness`, `fear.intensity`, `wind.vector`), updated in `update`/`render`. Never rebuild materials per frame.
+- Material instances are shared and cached by key; instancing everywhere repetition occurs (InstancedMesh or BatchedMesh).
+
+### 9.2 Post-processing pipeline
+Built with three's TSL post-processing (`PostProcessing` / `RenderPipeline` + `pass()` + display nodes) **[verify class name and nodes in P1]**:
+`scenePass (MRT: color, depth, normal, velocity as needed)` → `GTAO` (High+) → `volumetric fog composite` (P7) → `bloom` (Med+) → `grading LUT` → `fear / Other-Kalaghat distortion` → `chromatic aberration` (High+) → `film grain` → `vignette` → `AA (FXAA / SMAA / TRAA per tier)` → output (AgX tonemap + sRGB).
+Each effect is a module that implements `PostEffect { id; tiers; build(inputNode, ctx) => node; dispose() }`, so the pipeline is rebuilt only when the tier or settings change.
+
+### 9.3 Lighting and shadows
+- Sun and moon: one directional light with CSM (`CSMShadowNode` from three addons **[verify in P6]**); cascades per tier.
+- **LightManager** (engine): registers local lights with priority. Each frame (throttled to 10 Hz) it activates the N nearest/most important and gives shadows to the M closest per tier. Distance fade avoids pops. Flicker profiles come from content.
+- Interiors: ambient override volumes; local lights only.
+
+### 9.4 Sky, fog, atmosphere
+TSL `SkyMesh` (Preetham-style) for day, a custom night sky node (stars, moon phase, cloud noise), and scene fog via TSL fog nodes (height + distance) tied to weather/time. Volumetric scattering is a separate pass (§P7).
+
+### 9.5 Quality tiers
+`engine/render/quality.ts` defines `QualityTier` and a `QualitySettings` object (PRD §6.1 table). Systems read their knobs from the active settings and subscribe to changes. Auto-detect (P8) runs a short benchmark scene; dynamic resolution scaling adjusts render scale within [0.6, 1.0] to hold the frame budget.
+
+### 9.6 drei allowlist (hard)
+Allowed: hooks and pure-JS helpers, e.g. `useGLTF` (with our KTX2/meshopt-configured loader), `useProgress`, `PerformanceMonitor`, `Detailed` (LOD; verify). Not used because we have our own: `KeyboardControls`, `PointerLockControls`, `Bvh` (Rapier handles queries).
+**Not allowed:** anything that ships GLSL `ShaderMaterial` or `onBeforeCompile`: `MeshReflectorMaterial`, drei `Sky`/`Stars`/`Cloud`/`Sparkles`, `MeshTransmissionMaterial`, `SoftShadows`, `ContactShadows` (verify), `Outlines`, etc. When in doubt, build it with TSL.
+
+## 10. World and streaming
+### 10.1 Coordinates
+Meters, Y-up, +Z north. Origin is the bazaar chowk; world bounds are ±1024 m (playable about ±950 m). Float32 precision is fine at this scale, so there's no floating origin.
+
+### 10.2 Chunks
+- 64 m chunks gives a 32×32 grid (1,024 chunks). Key: `"cx,cz"` (integers, cx = floor(x/64)+16).
+- **Ring radius** by tier (PRD §6.1) plus 1-chunk hysteresis for unloading. **Colliders and navmesh** only for the inner rings (r ≤ 2).
+- **Chunk lifecycle:** `Unloaded → Requested → Generating (worker) → Generated (data) → Building (main thread, budgeted) → Active → Unloading → Unloaded`. Cancellation applies if the player moves away while a chunk is pending.
+- **Priority:** distance, minus a bonus for being in the view direction, plus a bonus for movement direction.
+- **Budgets:** ≤1 chunk build step per frame and ≤1.5 ms of main-thread streaming work (hard cap 2 ms). Heavy work (height sampling, normals, scatter placement, navmesh tiles) happens in **workers** and returns transferable typed arrays.
+- **Chunk contents:** terrain mesh (LOD 0/1/2 by ring; skirts), heightfield collider (inner ring), scatter instance buffers (trees, bushes, rocks), road segments, POI parts overlapping the chunk, audio emitters, navmesh tile, interactables.
+
+### 10.3 Generation (pure, deterministic)
+```ts
+// engine/procgen + game/world: same code runs in the worker and in tests
+sampleHeight(x, z, world: WorldDef): number                  // base fbm hills + bowl + river valley + POI flatten masks + road carving
+generateChunk(seed, cx, cz, world: WorldDef, lod): ChunkData  // positions, normals, splat weights, scatter placements
+```
+Authored inputs come from `content/world/`: POI anchors (position, radius, flatten height, rotation), road splines, river path, biome rules, exclusion zones. **No randomness without a seeded RNG.**
+
+### 10.4 POIs and buildings
+POI prefabs are data (`content/pois/*.ts`): building kit pieces, props, lights, interactables, hide spots, spawn markers, audio zones, triggers. The POI builder instantiates them through batched or instanced meshes and simplified colliders. A POI has two LODs: an exterior shell (far) and full detail with interiors (within ~120 m).
+
+### 10.5 World state persistence
+Every interactable or mutable thing has a **stable EntityId** (`poi:haveli/door:prayer-room`, `item:bazaar/cell-03`). The world-deltas store records changes (picked, opened, placed, burned) keyed by EntityId. Builders apply deltas when instantiating chunks and POIs.
+
+## 11. Game flow
+State machine in `game/stores/flow.ts`:
+`boot → title ⇄ settings → loading → playing ⇄ paused → dead → loading → playing … → ending → credits → title`.
+Transitions are explicit functions with guards (e.g. you can't pause while dead). Scheduler systems check `flow.state` (most only run in `playing`).
+
+## 12. Physics
+- Rapier world, gravity −9.81. **Collision groups** (engine/physics/groups.ts): `WORLD_STATIC`, `WORLD_DYNAMIC`, `PLAYER`, `CREATURE`, `INTERACTABLE`, `TRIGGER`, `RAYCAST_ONLY`.
+- **Player:** a kinematic character controller with a capsule (GDD §7.1 numbers), autostep, slope limits, snap-to-ground. Crouch resizes the capsule with a ceiling check.
+- **Terrain:** a heightfield collider per inner-ring chunk. **Buildings:** simplified cuboid/convex/trimesh collision meshes authored with prefabs. **Trees/rocks:** capsules or cuboids for the inner ring only.
+- **Queries:** interaction ray (2.2 m), AI line of sight, audio occlusion. A per-frame ray budget (e.g. ≤64 rays) is shared through `engine/physics/queries.ts`, which batches and prioritizes them.
+
+## 13. Player and input
+- `engine/input`: devices (keyboard, mouse with pointer lock and raw delta, gamepad) map onto an **action map** (`moveX`, `moveY`, `lookX`, `lookY`, `sprint`, `crouch`, `jump`, `interact`, `flashlight`, `focusBeam`, `radio`, `tune+/-`, `antenna`, `coverEars`, `inventory`, `map`, `watch`, `leanL/R`, `pause`). Rebindings come from settings. Action states: `pressed`, `held`, `released`, plus axis values.
+- `game/player`: `PlayerSim` (hot state), controller system (fixed), camera rig (update), flashlight, stamina, footsteps (stride accumulator → `player:footstep`), hiding.
+- **Test injection:** `__DS__.input.press('sprint')` etc. feed the action layer directly for E2E.
+
+## 14. Interaction, items, inventory
+- `Interactable` component and registry: `{ entityId, kind: 'pickup' | 'use' | 'open' | 'read' | 'examine' | 'hide' | 'tune', prompt, holdTime?, condition?, onInteract }`.
+- Focus: a center-screen ray → nearest interactable within 2.2 m and 15° → prompt.
+- Items: `content/items/*.ts` (zod `ItemDef`). The inventory model is pure TS with unit tests; its store syncs for the UI; the SaveSlice persists it.
+- Documents: `content/documents/*.ts` (Devanagari + English, style, attached tale/flag).
+
+## 15. AI
+```
+Creature = Body (R3F, animation) + Locomotion (path follow + steering) + Perception (sight/hearing/light/scent)
+         + Blackboard (memory) + Brain (HFSM, typed states) + Tuning (content)
+```
+- **Tick rates:** perception at 10 Hz, staggered across creatures; brain at 5–10 Hz; locomotion and animation every frame.
+- **AI LOD:** *Near* (≤60 m: full), *Far* (60–250 m: abstract movement on a coarse waypoint graph, no physics), *Dormant* (despawned; Director-tracked).
+- **Navigation:** a tiled navmesh (one tile per chunk) built in `navmesh.worker` from chunk collision geometry; tiles are added and removed with streaming; off-mesh links for doors and ladders.
+- **Perception inputs:** player light level (flashlight on, nearby lights, moon), noise events (`noise:emitted`, attenuated by distance and occlusion), line of sight from the shared ray budget, and the scent trail (Pishach).
+- **Director** (`game/ai/director`): reads tension inputs and issues requests (`spawn`, `reposition`, `scare`, `retreat`) to the creature manager and scare system. It never moves creatures itself.
+
+## 16. Audio
+```
+AudioContext ─ master (compressor + limiter) ─┬─ music
+                                              ├─ ambience (beds, one-shots)
+                                              ├─ sfx (spatial voices pool, max 32, priority stealing)
+                                              ├─ voice (VO, radio DSP chain)
+                                              └─ ui
+```
+- Unlock on the first user gesture; suspend when paused or the tab is hidden.
+- **Spatial:** `PannerNode` (HRTF) per voice, listener bound to the camera; occlusion lowpass from budgeted rays; distance models from content.
+- **Reverb zones:** `ConvolverNode` with procedurally generated or CC0 impulse responses; crossfade between zones.
+- **Procedural:** AudioWorklets for noise (rain, wind, radio static) and drones; the heartbeat synth is driven by fear BPM.
+- **Radio DSP chain:** bandpass 300–3400 Hz → waveshaper → noise mix by signal strength → fades and heterodyne whistles.
+- **Formats:** see ASSETS.md (container decided in P9 after a cross-browser `decodeAudioData` test).
+
+## 17. Save system
+```ts
+// engine/save/types.ts
+export interface SaveSlice<T> {
+  readonly key: string;                 // 'player', 'inventory', 'world', 'clock', 'narrative', 'ai'
+  readonly version: number;             // bump on shape change
+  readonly schema: z.ZodType<T>;
+  serialize(): T;                       // snapshot current state
+  deserialize(data: T): void;           // apply (called after migrations + validation)
+  migrations?: Record<number, (old: unknown) => unknown>;  // from vN to vN+1
+}
+// SaveFile = { format: 'dead-signal-save', gameVersion, savedAt, slot, thumbnail?, slices: Record<key, { v: number; data: unknown }> }
+```
+- `SaveManager` registers slices, writes to IndexedDB (`idb-keyval`, keys `ds:save:<slot>`), and on load validates and migrates each slice. A failure quarantines the save to `ds:quarantine:<ts>` and shows a friendly message; the game never deletes data.
+- Settings are stored separately (`ds:settings`), loaded at boot.
+- Triggers: shrine saves (manual slots 1–3), autosave on chapter transitions and after broadcasts.
+
+## 18. Assets at runtime
+- The `engine/assets` registry is typed by `src/generated/assets.ts` (built by `pnpm assets:build`): `AssetId → { url, type, size, group }`.
+- Loaders: GLTFLoader + MeshoptDecoder + KTX2Loader (with `detectSupport(renderer)`), plus audio fetch → `decodeAudioData`.
+- **Preload groups:** `boot`, `title`, `world-core`, and one per POI; chunk-level assets stream with chunks. A ref-counted cache disposes GPU resources when the count reaches zero (after a grace period).
+
+## 19. Debug, testing and observability
+- **URL flags** (zod-validated in `engine/core/flags.ts`): see CLAUDE.md. `?debug` enables the stats-gl overlay, per-phase timings, leva panel (lazy), collider/navmesh/AI/chunk overlays, and console helpers.
+- **`window.__DS__`** (dev, test and `?debug` only): `ready: boolean`, `version`, `renderer()`, `perf()` → `{ fps, frameMs, p95Ms, drawCalls, triangles, gpuMs? }`, `state()` (flow, chapter, time, weather, player pos), `teleport(target)`, `setTime(hhmm)`, `setWeather(id)`, `spawn(creatureId, at?)`, `give(itemId, n?)`, `setFlag(key, value)`, `input.press/hold/release(action)`, `skipTo(chapterId)`, `save(slot)`, `load(slot)`.
+- **Unit tests** (Vitest): every pure module (math, rng, noise determinism, chunk scheduling, inventory, saves and migrations, HFSM, director pacing simulation, perception math, event bus, flags parser).
+- **E2E** (Playwright): `smoke` (boot both renderers, no console errors, `__DS__.ready`), feature specs driven by `__DS__`, `perf-route` (records frame times along the route), `story-skeleton` (debug skips through every chapter to each ending), and `soak` (P18).
+- **Logging:** `engine/core/log.ts` with levels and namespaces, a ring buffer (last 500 entries) shown in the debug overlay and attached to the fatal-error screen.
+
+## 20. Performance strategy
+Instancing/BatchedMesh · LOD + impostors · frustum culling (per instance batch where cheap) · KTX2 + meshopt · shader pre-compilation · no allocations in hot paths (module scratch objects, pools) · worker offloading · throttled UI · AI LOD · light budgets · tiered post · perf E2E guarding budgets. Results are logged in `docs/PERF_LOG.md` (created in P8).
+
+## 21. Recipes
+**Add a system:** create `game/<area>/<name>.system.ts` exporting `create<Name>System(deps): System`. Register it in that area's `register<Area>Systems`. Unit-test its pure logic separately (`<name>.ts`). Document any new events in §8.
+**Add an item:** add an `ItemDef` in `content/items/`, give it a strings entry and an icon (asset or procedural). If it has a use, implement the behaviour in `game/interaction/item-behaviours.ts`. Add a test for any combine rules.
+**Add a POI:** define the prefab in `content/pois/<id>.ts`, add its anchor to `content/world/layout.ts` (flatten radius), list its assets in its preload group, place shrines and hide spots, then verify with `?spawn=poi:<id>&debug`.
+**Add a creature:** add tuning in `content/creatures/<id>.ts`, the brain states in `game/ai/creatures/<id>/`, the body component, and spawner rules in the Director. Add an AI debug label, tests for state transitions (pure HFSM), and an E2E using `__DS__.spawn`.
+**Add a scare:** add a `ScareDef` in `content/scares/` (class, requirements, cooldown, actions). It's selected automatically by the Director.
+**Add an objective or flag:** use `content/quests/<chapter>.ts` and `content/flags.ts` (typed keys). Triggers go in POI data.
+**Add a save slice:** implement `SaveSlice<T>` next to its store, register it in `game/save/register.ts`, add a round-trip test and, on a version bump, a migration test.
+**Add a quality knob:** add it to `QualitySettings` plus the per-tier defaults in PRD §6.1, then wire it into the system, the settings UI and the docs.

@@ -1,0 +1,63 @@
+# DEAD SIGNAL: Claude Code project instructions
+
+Browser-based, open-world, first-person **psychological horror** game. Monsoon 1997, Kalaghat, a fictional hill town in India whose people vanished in a single night in 1986. The dead relay tower still broadcasts at midnight.
+**Claude Code is the only developer.** The owner (solo, non-coding) plays builds, reviews, and does manual steps when asked.
+Work runs **one phase per session** (`docs/BUILD_PLAN.md`). All live state lives in **`PROGRESS.md`**.
+
+## Session protocol (MANDATORY)
+Triggers: "Start the next phase", "next phase", "continue", "resume", `/next-phase`. Full procedure: **`docs/SESSION_PROTOCOL.md`**.
+1. **Orient.** Read the SessionStart hook output (or run `bash scripts/claude/session-context.sh`), then all of `PROGRESS.md`.
+2. **Recover before anything new.** Phase `in_progress` means you are *resuming*. Dirty tree: inspect the diff and finish the `[~]` task. Unfinished briefs or worktrees: SESSION_PROTOCOL §5.6. Unpushed commits: push. Red `pnpm check`: fix it first. Waiting on user: verify the manual step is done.
+3. **Load context narrowly.** The phase section of `docs/BUILD_PLAN.md`, plus only the docs it lists under **Read first**.
+4. **Start the phase.** Copy its tasks into PROGRESS → Current Phase, set `in_progress`, commit `chore(progress): start phase N`, push.
+5. **Task loop.** Mark `[~]`, implement, verify against the DoD, mark `[x]` with a one-line note. **One commit** (code + PROGRESS.md), then `git push`.
+6. **Close the phase.** Full verification, update docs, Session Log entry, set phase `complete` and point Next action at phase N+1, commit, `git tag phase-NN-done`, `git push --follow-tags`. Then tell the user: *"Phase N complete. Run `/clear`, then say: Start the next phase."*
+- **Never start phase N+1 in the same session** as phase N. Never end a turn with uncommitted work you intend to keep. Use `/checkpoint` (skill) for a planned stop.
+- Requests outside the plan: do them, record them in PROGRESS, and update BUILD_PLAN/ADRs if they change scope or architecture.
+
+## Stack (versions pinned in `package.json`; table in `docs/ARCHITECTURE.md` §2)
+React 19 · three.js WebGPURenderer (`three/webgpu`, auto WebGL2 fallback) + **TSL** · @react-three/fiber 9 · drei (WebGPU-safe parts only) · @react-three/rapier 2 · zustand 5 (vanilla stores) · zod 4 · idb-keyval · recast-navigation · stats-gl · leva (dev) · Vite 8 · TypeScript (strict) · Biome · Vitest · Playwright · pnpm.
+
+## Commands (created in Phase 0; mark ✔ once verified)
+`pnpm dev` · `pnpm build` · `pnpm preview` · `pnpm typecheck` · `pnpm lint` · `pnpm format` · `pnpm test` · `pnpm test:e2e` · **`pnpm check`** (typecheck + lint + layer check + unit tests) · `pnpm assets:fetch` · `pnpm assets:build`
+URL flags: `?debug` `?renderer=webgpu|webgl` `?quality=low|medium|high|ultra` `?level=<id>` `?spawn=<poi>` `?time=HH:MM` `?weather=<state>` `?seed=<n>` `?nocreatures` `?skipintro`
+
+## Architecture rules (hard)
+- **Layers:** `src/app` (shell, screens), `src/ui` (React DOM HUD/menus), `src/engine` (game-agnostic), `src/game` (game systems + R3F components), `src/content` (pure data + zod schemas), `src/workers`. **`engine` never imports `game`/`content`/`ui`/`app`.** `content` imports only zod and types. This is enforced by `pnpm check`.
+- **Per-frame logic runs in systems registered with the engine Scheduler.** No ad-hoc `useFrame` gameplay. Hot data (transforms, velocities, perception) lives in mutable objects owned by systems, **never** in React state or zustand. The UI reads throttled snapshots (≤10 Hz).
+- **No allocations in hot loops.** Reuse module-scope scratch objects. **Dispose** geometries, materials, textures and colliders on unmount or unload.
+- **WebGPU-first:** every custom material is a TSL node material. **No** `ShaderMaterial`, GLSL, `onBeforeCompile`, or pmndrs `postprocessing`. Post goes through three's TSL pipeline. **Every feature must also work with `?renderer=webgl`.**
+- Cross-system communication goes through the **typed event bus**. Direct imports between game systems are only allowed for read-only queries.
+- Anything persistent implements a **`SaveSlice`** (versioned zod schema + migrations).
+- Content (items, POIs, quests, scares, tuning numbers, strings) is **data in `src/content`**, validated by zod. No magic numbers in systems.
+- Debug and test hooks (`?debug`, `window.__DS__`) are compiled into dev/test builds only, or enabled by `?debug`.
+
+## Definition of Done (every task)
+1. `pnpm check` passes. New pure logic has unit tests.
+2. Visual or runtime features are verified in a real browser: Playwright MCP screenshot, console free of errors, on **both** renderers when rendering changed.
+3. No regression against the performance budgets in `docs/PRD.md` §6 (check the `?debug` overlay; perf E2E when relevant).
+4. Docs updated when a contract or the architecture changed; an ADR for significant decisions (`docs/adr/`).
+5. `PROGRESS.md` updated **in the same commit**.
+
+## Subagents
+Use them for large, separable or research-heavy tasks to save context. **Brief first** (`.claude/briefs/_TEMPLATE.md`), then commit and push the brief, add a row to PROGRESS → Active Subagents, and use `subagent_type: "task-worker"`. **Sequential by default.** Parallel (≤3) only with disjoint file ownership and `isolation: "worktree"`. Dependency changes and PROGRESS.md belong to the orchestrator only. Details: SESSION_PROTOCOL §5.
+
+## Manual steps and blockers
+If the owner must do something (an account, a download, a sudo install, a creative decision), write numbered click-by-click steps in `docs/MANUAL_SETUP.md`, add the item to PROGRESS → Waiting on user, keep working on unblocked tasks, and lead your final message with it. Never fake, stub over or silently skip a blocked step.
+
+## Git
+Trunk `main`. One commit per task: `type(scope): subject [PN.k]` (types: feat, fix, refactor, perf, test, docs, chore, build, ci, wip). Tag `phase-NN-done` at the end of each phase. **Never** force-push, `reset --hard`, rewrite pushed history, or commit secrets, `assets-src/` or `node_modules/`.
+
+## Docs index
+| Doc | Use it for |
+|---|---|
+| `PROGRESS.md` | Live state: where we are, what's next, the session log |
+| `docs/SESSION_PROTOCOL.md` | Start/resume/recover/subagent/close procedures |
+| `docs/BUILD_PLAN.md` | Phases 0–19: tasks, acceptance criteria, Read first |
+| `docs/PRD.md` | Requirements, browser matrix, **performance budgets** |
+| `docs/GDD.md` | Story, world, mechanics, creatures, horror design, tuning |
+| `docs/ARCHITECTURE.md` | Structure, runtime model, contracts, recipes |
+| `docs/CONVENTIONS.md` | Code style, R3F/TSL rules, testing, commits |
+| `docs/ASSETS.md` | Asset pipeline, licenses, budgets, credits |
+| `docs/MANUAL_SETUP.md` | Step-by-step tasks for the human owner |
+| `docs/adr/` | Architecture Decision Records |

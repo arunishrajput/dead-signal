@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# build and test output
+dist/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.vite/
+*.tsbuildinfo
+
+# raw asset downloads (reproducible via pnpm assets:fetch)
+assets-src/
+
+# Claude Code: personal settings and subagent worktrees
+.claude/settings.local.json
+.claude/worktrees/
+
+# env and secrets
+.env*
+
+# OS and logs
+.DS_Store
+*.log

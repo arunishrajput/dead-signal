@@ -1,0 +1,91 @@
+# Manual Setup: things only you (the owner) can do
+
+Claude Code does almost everything. This file lists the few steps that need **you**: logging into websites, approving installs, recording audio, creating hosting accounts.
+Each item has numbered steps, what you should see, and how Claude checks it's done. Claude adds new sections here whenever something comes up, and points you to them at the end of a session.
+
+**How to tell Claude you're done:** just start the next session normally ("Start the next phase"). Claude checks the items marked ⏳ automatically. You can also say "M0.2 done" mid-session.
+
+Status legend: ⏳ waiting on you · ✅ done (verified by Claude) · ⏭ skipped (optional)
+
+---
+
+## Phase 0: before and during setup
+
+### M0.1: Check that WebGPU works in your browser ✅
+_Done 2026-10-24: owner reported "Hardware accelerated"._
+1. Open **Google Chrome**.
+2. In the address bar type `chrome://gpu` and press Enter.
+3. Find the section **"Graphics Feature Status"**.
+4. Look for the line **WebGPU**. It should say **"Hardware accelerated"** (green).
+5. Tell Claude what it says (a screenshot is fine).
+- If it says *Disabled* or *Software only*: update Chrome (⋮ menu → Help → About Google Chrome), restart, and check again. The game still works through the WebGL fallback, but you want WebGPU for the best visuals.
+- **Claude verifies:** your answer, plus its own Playwright check of `navigator.gpu`.
+
+### M0.2: Install KTX-Software (texture compressor) ⏳
+Why: Homebrew no longer ships KTX-Software (checked 2026-10-24), and the official Mac installer needs your password. It's needed from Phase 3.
+1. Claude downloads the official installer to your **Downloads** folder: `KTX-Software-4.4.2-Darwin-arm64.pkg` (signed and notarized by Apple). If it isn't there, get it from https://github.com/KhronosGroup/KTX-Software/releases (file ending in `Darwin-arm64.pkg`).
+2. Double-click the file (Claude may already have opened it for you).
+3. Click **Continue** through each screen, then **Install**. Type your Mac password when asked.
+4. When you see "The installation was successful", click **Close**. You can move the installer to the Trash.
+5. Open a **new** Terminal window and paste `toktx --version`. You should see a version number like `v4.4.2`.
+- **Claude verifies:** `toktx --version` and `ktx --version` run.
+
+### M0.3: (Optional, recommended) Install Blender for scripted 3D asset generation ✅
+_Done 2026-10-24: Blender 5.2.3 LTS at `/Applications/Blender.app`._
+Blender lets Claude *generate* 3D models (buildings, props) from code without you touching Blender.
+1. In Terminal: `brew install --cask blender` (a large download, about 1 GB).
+2. Open Blender once from Applications, then close it. This clears the macOS security prompt.
+3. In Terminal: `/Applications/Blender.app/Contents/MacOS/Blender --version` should print a version.
+- Skipping is fine: Claude falls back to code-generated geometry and CC0 models.
+- **Claude verifies:** `blender --version` (or the app path) runs.
+
+### M0.4: Trust the project's Claude settings ⏳
+This project ships `.claude/settings.json` with a **SessionStart hook** (it shows Claude the project status at every start) and safe command permissions.
+1. Start Claude Code in the project folder: `cd ~/Developer/02Projects/Dead-Signal && claude`.
+2. If Claude Code asks whether to trust this folder or its hooks, choose **Yes / Trust**.
+3. Type `/hooks` to see the SessionStart hook listed (optional).
+- **Claude verifies:** the hook output appears at the start of the session.
+
+### M0.5: (Recommended) Make interruptions painless ⏳
+These are optional user-level settings that make the "one phase per session" workflow smoother:
+1. **Auto-continue after usage limits:** in Claude Code type `/config` and enable **auto-continue at usage limit** if it's offered. Or add `"autoContinueAtUsageLimit": true` to `~/.claude/settings.json`. Claude then waits for the limit to reset and carries on by itself.
+2. **Fewer permission prompts:** start sessions with `claude --permission-mode acceptEdits` (file edits are auto-approved; the commands listed in `.claude/settings.json` are already pre-approved).
+3. **If a session stops anyway:** run `claude --continue` to resume the exact conversation, or `/clear` and say **"Start the next phase"**. Both are safe.
+
+### M0.6: GitHub repository name (only if asked) ✅
+_Done 2026-10-24: owner approved `arunishrajput/dead-signal` (private)._
+Claude creates a **private** repo `arunishrajput/dead-signal`. If that name is taken, Claude asks you for another name. Nothing to do unless asked.
+
+---
+
+## Later phases (Claude fills in the exact steps when the phase arrives)
+
+### M3.1: (Optional) Quaternius or Mixamo downloads (Phase 3 / 13)
+Some character and animation packs need a browser download or an Adobe login. Claude will list the exact packs, where to click, and which folder to drop them in (`assets-src/manual/<id>/`).
+
+### M8.1: Safari / Firefox spot-check (Phase 8, 12, 18)
+Claude may ask you to open a local URL in Safari and Firefox and send a screenshot or describe what you see.
+
+### M9.1: (Optional) Extra sound libraries (Phase 9)
+Free professional sound packs (for example the Sonniss GDC bundles) need manual downloading. Claude will name the exact files and the folder to place them in.
+
+### M15.1: Voice lines (Phase 15)
+The game has about 250 short voice lines (Hindi/Hinglish), listed in `docs/VOICE_SCRIPT.md`. Options Claude will explain step by step:
+- **Record them yourself** (or with friends) on a phone or USB mic, one file per line, named by line ID.
+- **Generate them with a TTS service** you sign up for (one with good Hindi voices), using the script file.
+- Placeholder subtitles and beeps work until then.
+
+### M19.1: Hosting account (Phase 19)
+Claude will walk you through creating a free **Cloudflare Pages** account and connecting the private GitHub repo (or creating an API token Claude can use with `wrangler`).
+
+---
+
+## Template (Claude uses this for new items)
+```
+### M<phase>.<n>: <Short title> ⏳
+Why: <one sentence on why this needs a human>
+1. <click-by-click step>
+2. <…>
+You should see: <expected result>
+Claude verifies: <command or check>
+```
