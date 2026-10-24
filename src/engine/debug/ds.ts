@@ -16,7 +16,8 @@ let hook: DebugHook | null = null;
 
 /** Creates `window.__DS__`. Call once at startup when the hook should exist. */
 export function enableDebugHook(): void {
-  hook ??= {};
+  // `ready` turns true once the scene is playable; E2E waits on it.
+  hook ??= { ready: false };
   window.__DS__ = hook;
 }
 

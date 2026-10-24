@@ -1,19 +1,14 @@
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug } from '@engine/debug/ds';
+import type { DebugFolder } from '@engine/debug/panel';
+import { registerDebugFolder } from '@engine/debug/panel';
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
-import { Renderer } from 'three/webgpu';
 import type { PostEffect } from './post/pipeline';
 import { createPostPipeline } from './post/pipeline';
 import type { QualityStore } from './quality';
 import { activeBackend } from './renderer';
-
-/** R3F's `gl`, narrowed: R3F types it as WebGLRenderer, but ours is a three/webgpu Renderer. */
-function useRenderer(): Renderer {
-  const gl: unknown = useThree((s) => s.gl);
-  if (!(gl instanceof Renderer)) throw new Error('expected a three/webgpu Renderer as R3F gl');
-  return gl;
-}
+import { useRenderer } from './useRenderer';
 
 type PostRendererProps = {
   /** Must be stable (memoized): a new array rebuilds the whole pipeline. */
@@ -46,13 +41,37 @@ export function PostRenderer({ effects, quality, exposure }: PostRendererProps):
       update: () => post.render(),
     });
     const unsubscribe = quality.subscribe((s) => post.setQuality(s.settings));
+    let currentExposure = exposure;
+    const setExposure = (value: number): void => {
+      currentExposure = value;
+      post.setExposure(value);
+    };
     const unexpose = exposeDebug('post', {
       effects: () => effects.map((e) => ({ id: e.id, enabled: e.enabled, tiers: e.tiers })),
       active: () => post.activeEffects(),
       toggle: (id: string, on: boolean) => post.setEnabled(id, on),
-      setExposure: (value: number) => post.setExposure(value),
+      setExposure,
     });
+    const controls: Record<string, DebugFolder[string]> = {
+      exposure: {
+        kind: 'number',
+        min: 0.1,
+        max: 4,
+        step: 0.05,
+        get: () => currentExposure,
+        set: setExposure,
+      },
+    };
+    for (const e of effects) {
+      controls[e.id] = {
+        kind: 'toggle',
+        get: () => e.enabled,
+        set: (on) => post.setEnabled(e.id, on),
+      };
+    }
+    const unregisterFolder = registerDebugFolder('Post', controls);
     return () => {
+      unregisterFolder();
       unexpose();
       unsubscribe();
       unregister();

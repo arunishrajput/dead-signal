@@ -1,11 +1,17 @@
 import type { Flags } from '@engine/core/flags';
 import { log } from '@engine/core/log';
 import { exposeDebug } from '@engine/debug/ds';
+import { registerDebugFolder } from '@engine/debug/panel';
 import type { Backend, MissingCapability } from '@engine/render/backend';
 import { selectBackend } from '@engine/render/backend';
 import { detectCapabilities } from '@engine/render/capabilities';
 import type { QualityStore, QualityTier } from '@engine/render/quality';
-import { createQualityStore, detectQualityTier, resolveQualityTier } from '@engine/render/quality';
+import {
+  createQualityStore,
+  detectQualityTier,
+  QUALITY_TIERS,
+  resolveQualityTier,
+} from '@engine/render/quality';
 import type { DeviceLoss } from '@engine/render/renderer';
 import { GameRoot } from '@game/GameRoot';
 import type { SettingsStore } from '@game/stores/settings.store';
@@ -18,6 +24,10 @@ import { UnsupportedScreen } from './screens/UnsupportedScreen';
 const MAX_RENDERER_RECREATES = 1;
 
 const renderLog = log.logger('render');
+
+const QUALITY_OPTIONS = ['auto', ...QUALITY_TIERS] as const;
+const isQualityOption = (value: string): value is (typeof QUALITY_OPTIONS)[number] =>
+  (QUALITY_OPTIONS as readonly string[]).includes(value);
 
 type Stage =
   | { readonly kind: 'detecting' }
@@ -82,11 +92,20 @@ export function App({ flags, settings }: AppProps): ReactElement | null {
     const resolve = (setting: QualityTier | 'auto'): QualityTier =>
       resolveQualityTier({ flag: flags.quality, setting, detected: detectedTier });
     const unsubscribe = settings.subscribe((s) => quality.getState().setTier(resolve(s.quality)));
-    const unexpose = exposeDebug('quality', {
-      tier: () => quality.getState().settings.tier,
-      set: (tier: QualityTier | 'auto') => settings.getState().update({ quality: tier }),
+    const set = (tier: QualityTier | 'auto'): void => settings.getState().update({ quality: tier });
+    const unexpose = exposeDebug('quality', { tier: () => quality.getState().settings.tier, set });
+    const unregisterFolder = registerDebugFolder('Quality', {
+      tier: {
+        kind: 'select',
+        options: QUALITY_OPTIONS,
+        get: () => settings.getState().quality,
+        set: (value) => {
+          if (isQualityOption(value)) set(value);
+        },
+      },
     });
     return () => {
+      unregisterFolder();
       unsubscribe();
       unexpose();
     };
@@ -112,6 +131,7 @@ export function App({ flags, settings }: AppProps): ReactElement | null {
           key={rendererGeneration}
           backend={stage.backend}
           quality={stage.quality}
+          debug={flags.debug}
           onDeviceLost={onDeviceLost}
         />
       );

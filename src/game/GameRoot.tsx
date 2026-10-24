@@ -1,5 +1,6 @@
 import { createScheduler } from '@engine/core/scheduler';
 import { SchedulerContext, SchedulerDriver } from '@engine/core/scheduler-react';
+import { DebugTools } from '@engine/debug/DebugTools';
 import type { Backend } from '@engine/render/backend';
 import { PostRenderer } from '@engine/render/PostRenderer';
 import type { QualityStore } from '@engine/render/quality';
@@ -25,12 +26,14 @@ const CAMERA = { position: [0, 3, 7.5], fov: 45 } as const;
 type GameRootProps = {
   readonly backend: Backend;
   readonly quality: QualityStore;
+  /** `?debug`: profiling and overlays. */
+  readonly debug: boolean;
   /** Must be stable: R3F creates the renderer once per mount and ignores later `gl` changes. */
   readonly onDeviceLost: (loss: DeviceLoss) => void;
 };
 
 /** The R3F scene of a running game. Remount it (new `key`) to get a fresh renderer. */
-export function GameRoot({ backend, quality, onDeviceLost }: GameRootProps): ReactElement {
+export function GameRoot({ backend, quality, debug, onDeviceLost }: GameRootProps): ReactElement {
   const [scheduler] = useState(createScheduler);
   // Systems unregister themselves on unmount; this only catches stragglers.
   useEffect(() => () => scheduler.clear(), [scheduler]);
@@ -47,7 +50,7 @@ export function GameRoot({ backend, quality, onDeviceLost }: GameRootProps): Rea
     async ({ canvas }: { readonly canvas: unknown }): Promise<THREE.WebGPURenderer> => {
       if (!(canvas instanceof HTMLCanvasElement)) throw new Error('expected an HTMLCanvasElement');
       const renderer = await createRenderer(canvas, { backend, antialias: false, onDeviceLost });
-      // Placeholder for `__DS__.renderer()` (P1.8); the E2E smoke spec reads it.
+      // Read by the current smoke spec; P1.10 moves it to __DS__.renderer().
       document.body.dataset.backend = activeBackend(renderer);
       return renderer;
     },
@@ -61,6 +64,7 @@ export function GameRoot({ backend, quality, onDeviceLost }: GameRootProps): Rea
       <SchedulerContext value={scheduler}>
         <SchedulerDriver scheduler={scheduler} />
         <PostRenderer effects={postEffects} quality={quality} exposure={POST_EXPOSURE} />
+        <DebugTools overlay={debug} />
         <DemoScene />
       </SchedulerContext>
     </Canvas>
