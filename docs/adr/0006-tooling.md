@@ -1,5 +1,5 @@
 # ADR-0006: Tooling: pnpm, Vite, TypeScript, Biome, Vitest, Playwright, GitHub Actions
-- **Status:** Accepted. **Phase 0 finalizes the exact versions** and the TypeScript 7 decision in the Outcome section below.
+- **Status:** Accepted. Outcome finalized in Phase 0 (2026-10-24): versions, the TypeScript 7 decision and the pnpm 11 notes are in the Outcome section below.
 - **Date:** 2026-10-24 · **Phase:** planning
 
 ## Context

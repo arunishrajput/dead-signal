@@ -9,7 +9,7 @@ An ADR records a significant decision: what was decided, why, and what it costs.
 | [0003](0003-state-loop-events.md) | Scheduler + vanilla stores + typed event bus (no ECS) | Accepted |
 | [0004](0004-asset-strategy.md) | Procedural + CC0 asset strategy, optimized assets committed, no LFS | Accepted |
 | [0005](0005-workflow-trunk-per-task-commits.md) | Claude-only workflow: trunk, per-task commits, phase tags, briefs | Accepted |
-| [0006](0006-tooling.md) | Tooling: pnpm, Vite, TypeScript, Biome, Vitest, Playwright, GitHub Actions | Accepted (versions finalized in P0) |
+| [0006](0006-tooling.md) | Tooling: pnpm, Vite, TypeScript, Biome, Vitest, Playwright, GitHub Actions | Accepted (outcome finalized in P0) |
 | 0007 | Navigation library (recast-navigation vs navcat) | To be written in P13.1 |
 | [0008](0008-no-three-webgpu-alias.md) | No `three` → `three/webgpu` alias; one instance through the shared `three.core.js` | Accepted |
 
