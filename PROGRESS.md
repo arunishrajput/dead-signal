@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 0 (Pre-project setup)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P0.3 GitHub repo
-- **Next action:** P0.3: `gh repo create arunishrajput/dead-signal --private --source=. --remote=origin --push`.
+- **Current task:** P0.4 Scaffold and dependency pinning
+- **Next action:** P0.4: resolve latest stable versions + peer ranges, hand-write package.json / vite / tsconfig / entry files, `pnpm install`.
 - **Waiting on user:** M0.2 KTX-Software: the installer `~/Downloads/KTX-Software-4.4.2-Darwin-arm64.pkg` was opened for the owner to click through (see `docs/MANUAL_SETUP.md` § M0.2). Not needed until Phase 3.
 - **Last updated:** 2026-10-24, Phase 0 session
 
@@ -41,8 +41,8 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 Phase 0: Pre-project setup. Sequential, no subagents (per BUILD_PLAN).
 - [x] P0.1 Toolchain verification: all tools present except toktx (owner installing the official .pkg, M0.2; Homebrew dropped the `ktx-software` formula). See Environment.
 - [x] P0.2 Git init and hygiene: `main` branch, `.gitignore`/`.gitattributes`/`.editorconfig`/`.nvmrc` (26); initial commit holds all planning docs + `.claude` config (settings.local.json ignored).
-- [~] P0.3 GitHub repo (owner approved private `arunishrajput/dead-signal`; name confirmed free)
-- [ ] P0.4 Scaffold and dependency pinning
+- [x] P0.3 GitHub repo: https://github.com/arunishrajput/dead-signal created PRIVATE (owner approved), default branch `main`, `origin` tracking set, push works.
+- [~] P0.4 Scaffold and dependency pinning
 - [ ] P0.5 Quality tooling
 - [ ] P0.6 Test harness
 - [ ] P0.7 Toolchain-proof scene
