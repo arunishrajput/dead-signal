@@ -1,8 +1,11 @@
 import type { Flags } from '@engine/core/flags';
 import { log } from '@engine/core/log';
+import { exposeDebug } from '@engine/debug/ds';
 import type { Backend, MissingCapability } from '@engine/render/backend';
 import { selectBackend } from '@engine/render/backend';
 import { detectCapabilities } from '@engine/render/capabilities';
+import type { QualityStore, QualityTier } from '@engine/render/quality';
+import { createQualityStore, detectQualityTier, resolveQualityTier } from '@engine/render/quality';
 import type { DeviceLoss } from '@engine/render/renderer';
 import { GameRoot } from '@game/GameRoot';
 import type { SettingsStore } from '@game/stores/settings.store';
@@ -19,7 +22,13 @@ const renderLog = log.logger('render');
 type Stage =
   | { readonly kind: 'detecting' }
   | { readonly kind: 'unsupported'; readonly missing: readonly MissingCapability[] }
-  | { readonly kind: 'running'; readonly backend: Backend }
+  | {
+      readonly kind: 'running';
+      readonly backend: Backend;
+      readonly quality: QualityStore;
+      /** The hardware guess, kept to re-resolve the tier when the setting changes. */
+      readonly detectedTier: QualityTier;
+    }
   | { readonly kind: 'device-lost' };
 
 type AppProps = {
@@ -37,8 +46,8 @@ export function App({ flags, settings }: AppProps): ReactElement | null {
     let cancelled = false;
     void detectCapabilities().then((caps) => {
       if (cancelled) return;
-      const setting = settings.getState().renderer;
-      const choice = selectBackend({ flag: flags.renderer, setting, caps });
+      const { renderer, quality } = settings.getState();
+      const choice = selectBackend({ flag: flags.renderer, setting: renderer, caps });
       if (!choice.ok) {
         setStage({ kind: 'unsupported', missing: choice.missing });
         return;
@@ -46,12 +55,42 @@ export function App({ flags, settings }: AppProps): ReactElement | null {
       if (choice.fellBack) {
         renderLog.warn(`${choice.source} renderer unavailable; using ${choice.backend}`);
       }
-      setStage({ kind: 'running', backend: choice.backend });
+      const detectedTier = detectQualityTier(caps);
+      const tier = resolveQualityTier({
+        flag: flags.quality,
+        setting: quality,
+        detected: detectedTier,
+      });
+      renderLog.info(`backend ${choice.backend} (${choice.source}), quality ${tier}`);
+      setStage({
+        kind: 'running',
+        backend: choice.backend,
+        quality: createQualityStore(tier),
+        detectedTier,
+      });
     });
     return () => {
       cancelled = true;
     };
-  }, [flags.renderer, settings]);
+  }, [flags.renderer, flags.quality, settings]);
+
+  // The quality setting applies at runtime: re-resolve the tier whenever it changes.
+  const quality = stage.kind === 'running' ? stage.quality : null;
+  const detectedTier = stage.kind === 'running' ? stage.detectedTier : null;
+  useEffect(() => {
+    if (!quality || !detectedTier) return;
+    const resolve = (setting: QualityTier | 'auto'): QualityTier =>
+      resolveQualityTier({ flag: flags.quality, setting, detected: detectedTier });
+    const unsubscribe = settings.subscribe((s) => quality.getState().setTier(resolve(s.quality)));
+    const unexpose = exposeDebug('quality', {
+      tier: () => quality.getState().settings.tier,
+      set: (tier: QualityTier | 'auto') => settings.getState().update({ quality: tier }),
+    });
+    return () => {
+      unsubscribe();
+      unexpose();
+    };
+  }, [quality, detectedTier, flags.quality, settings]);
 
   const onDeviceLost = useCallback((loss: DeviceLoss) => {
     losses.current += 1;
@@ -69,7 +108,12 @@ export function App({ flags, settings }: AppProps): ReactElement | null {
       return <DeviceLostScreen />;
     case 'running':
       return (
-        <GameRoot key={rendererGeneration} backend={stage.backend} onDeviceLost={onDeviceLost} />
+        <GameRoot
+          key={rendererGeneration}
+          backend={stage.backend}
+          quality={stage.quality}
+          onDeviceLost={onDeviceLost}
+        />
       );
   }
 }

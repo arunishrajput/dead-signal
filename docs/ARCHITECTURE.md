@@ -239,6 +239,11 @@ TSL `SkyMesh` (Preetham-style) for day, a custom night sky node (stars, moon pha
 
 ### 9.5 Quality tiers
 `engine/render/quality.ts` defines `QualityTier` and a `QualitySettings` object (PRD §6.1 table). Systems read their knobs from the active settings and subscribe to changes. Auto-detect (P8) runs a short benchmark scene; dynamic resolution scaling adjusts render scale within [0.6, 1.0] to hold the frame budget.
+Implemented in P1.6:
+- `QUALITY_PRESETS[tier]` holds every PRD §6.1 value (render scale, `maxPixelRatio`, budgets, shadows, view rings, vegetation, volumetric steps, post toggles and AA mode). Change the PRD table and the presets together.
+- **Tier choice:** `resolveQualityTier({ flag, setting, detected })` = `?quality` (pins the tier for the session) > the `quality` setting (`auto` or a tier) > `detectQualityTier(caps)`. The heuristic: software adapter or ≤ 4 GB device memory → Low; Apple, NVIDIA, AMD → High; Qualcomm/ARM → Low; Intel, unknown or no WebGPU adapter info → Medium. It never picks Ultra (opt-in). P8's benchmark replaces it.
+- **Runtime switching:** `App` creates a `QualityStore` (zustand: `settings`, `setTier`) and re-resolves the tier on every settings change, so changing the setting applies without a reload.
+- **Pixel ratio:** `effectivePixelRatio(devicePixelRatio, settings)` = `min(dpr, maxPixelRatio) × renderScale`, passed as the Canvas `dpr` prop. That prop is the only source: R3F re-applies it on every Canvas render and on display changes, so a direct `setDpr`/`setPixelRatio` would be overwritten. `useDevicePixelRatio()` follows zoom and display moves with a resolution media query. Verified on a 2× context, both backends: Low 0.67, Medium 0.8, High 1.5, Ultra 2 backing pixels per CSS pixel, switched live.
 
 ### 9.6 drei allowlist (hard)
 Allowed: hooks and pure-JS helpers, e.g. `useGLTF` (with our KTX2/meshopt-configured loader), `useProgress`, `PerformanceMonitor`, `Detailed` (LOD; verify). Not used because we have our own: `KeyboardControls`, `PointerLockControls`, `Bvh` (Rapier handles queries).
@@ -356,6 +361,7 @@ export interface SaveSlice<T> {
 
 ## 19. Debug, testing and observability
 - **URL flags** (zod-validated in `engine/core/flags.ts`): see CLAUDE.md. `?debug` enables the stats-gl overlay, per-phase timings, leva panel (lazy), collider/navmesh/AI/chunk overlays, and console helpers.
+- **`window.__DS__`** registry: `engine/debug/ds.ts` (P1.6). `main.tsx` calls `enableDebugHook()` when `import.meta.env.DEV`, `MODE === 'test'` or `?debug`; modules call `exposeDebug(name, value)` (a no-op when the hook is off) and the returned function removes the entry on dispose. Current entries: `quality.tier()` / `quality.set(tier | 'auto')` (through the settings store).
 - **`window.__DS__`** (dev, test and `?debug` only): `ready: boolean`, `version`, `renderer()`, `perf()` → `{ fps, frameMs, p95Ms, drawCalls, triangles, gpuMs? }`, `state()` (flow, chapter, time, weather, player pos), `teleport(target)`, `setTime(hhmm)`, `setWeather(id)`, `spawn(creatureId, at?)`, `give(itemId, n?)`, `setFlag(key, value)`, `input.press/hold/release(action)`, `skipTo(chapterId)`, `save(slot)`, `load(slot)`.
 - **Unit tests** (Vitest): every pure module (math, rng, noise determinism, chunk scheduling, inventory, saves and migrations, HFSM, director pacing simulation, perception math, event bus, flags parser).
 - **E2E** (Playwright): `smoke` (boot both renderers, no console errors, `__DS__.ready`), feature specs driven by `__DS__`, `perf-route` (records frame times along the route), `story-skeleton` (debug skips through every chapter to each ending), and `soak` (P18).

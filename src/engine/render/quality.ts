@@ -1,3 +1,167 @@
-/** Quality tiers (PRD §6.1). The per-tier settings and tier resolution arrive in P1.6. */
+import type { StoreApi } from 'zustand/vanilla';
+import { createStore } from 'zustand/vanilla';
+import type { Backend } from './backend';
+import type { Capabilities } from './capabilities';
+
+/** Quality tiers (PRD §6.1, ARCHITECTURE §9.5). */
 export const QUALITY_TIERS = ['low', 'medium', 'high', 'ultra'] as const;
 export type QualityTier = (typeof QUALITY_TIERS)[number];
+
+export type AntiAliasing = 'none' | 'fxaa' | 'smaa' | 'traa';
+
+/** Every per-tier knob. Systems read theirs from the active settings and subscribe to changes. */
+export type QualitySettings = {
+  readonly tier: QualityTier;
+  /** Internal render scale, multiplied into the pixel ratio. */
+  readonly renderScale: number;
+  /**
+   * Cap on `devicePixelRatio` before scaling. Not in the PRD table: without it a 2× laptop panel
+   * renders 4× the pixels of the 1080p reference the budgets assume.
+   */
+  readonly maxPixelRatio: number;
+  readonly budgets: {
+    readonly drawCalls: Readonly<Record<Backend, number>>;
+    readonly trianglesM: number;
+    readonly textureMemoryMb: number;
+  };
+  readonly shadows: {
+    readonly sunCascades: number;
+    readonly sunMapSize: number;
+    readonly localShadowLights: number;
+  };
+  /** Chunk rings of 64 m chunks. */
+  readonly viewDistanceRings: number;
+  readonly vegetation: { readonly density: number; readonly grassRadiusM: number };
+  /** Raymarch steps (0 = height fog only) and resolution scale of the volumetric pass. */
+  readonly volumetricFog: { readonly steps: number; readonly resolution: number };
+  readonly post: {
+    readonly bloom: boolean;
+    readonly gtao: boolean;
+    readonly chromaticAberration: boolean;
+    readonly motionBlur: boolean;
+    readonly antiAliasing: AntiAliasing;
+  };
+};
+
+/** PRD §6.1, one column per tier. Change the PRD and this table together. */
+export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
+  low: {
+    tier: 'low',
+    renderScale: 0.67,
+    maxPixelRatio: 1,
+    budgets: { drawCalls: { webgpu: 150, webgl: 120 }, trianglesM: 0.8, textureMemoryMb: 256 },
+    shadows: { sunCascades: 1, sunMapSize: 1024, localShadowLights: 0 },
+    viewDistanceRings: 3,
+    vegetation: { density: 0.4, grassRadiusM: 20 },
+    volumetricFog: { steps: 0, resolution: 0 },
+    post: {
+      bloom: false,
+      gtao: false,
+      chromaticAberration: false,
+      motionBlur: false,
+      antiAliasing: 'none',
+    },
+  },
+  medium: {
+    tier: 'medium',
+    renderScale: 0.8,
+    maxPixelRatio: 1,
+    budgets: { drawCalls: { webgpu: 250, webgl: 200 }, trianglesM: 1.5, textureMemoryMb: 512 },
+    shadows: { sunCascades: 2, sunMapSize: 2048, localShadowLights: 1 },
+    viewDistanceRings: 4,
+    vegetation: { density: 0.6, grassRadiusM: 35 },
+    volumetricFog: { steps: 16, resolution: 0.5 },
+    post: {
+      bloom: true,
+      gtao: false,
+      chromaticAberration: false,
+      motionBlur: false,
+      antiAliasing: 'fxaa',
+    },
+  },
+  high: {
+    tier: 'high',
+    renderScale: 1,
+    maxPixelRatio: 1.5,
+    budgets: { drawCalls: { webgpu: 400, webgl: 300 }, trianglesM: 2.5, textureMemoryMb: 768 },
+    shadows: { sunCascades: 3, sunMapSize: 2048, localShadowLights: 3 },
+    viewDistanceRings: 5,
+    vegetation: { density: 0.85, grassRadiusM: 55 },
+    volumetricFog: { steps: 32, resolution: 0.5 },
+    post: {
+      bloom: true,
+      gtao: true,
+      chromaticAberration: true,
+      motionBlur: false,
+      antiAliasing: 'smaa',
+    },
+  },
+  ultra: {
+    tier: 'ultra',
+    renderScale: 1,
+    maxPixelRatio: 2,
+    budgets: { drawCalls: { webgpu: 600, webgl: 450 }, trianglesM: 4, textureMemoryMb: 1200 },
+    shadows: { sunCascades: 4, sunMapSize: 4096, localShadowLights: 5 },
+    viewDistanceRings: 6,
+    vegetation: { density: 1, grassRadiusM: 80 },
+    volumetricFog: { steps: 64, resolution: 1 },
+    post: {
+      bloom: true,
+      gtao: true,
+      chromaticAberration: true,
+      // PRD: optional on Ultra; a player setting turns it on.
+      motionBlur: false,
+      antiAliasing: 'traa',
+    },
+  },
+};
+
+/**
+ * A first guess from the adapter and memory, replaced by a short benchmark in P8 (§9.5).
+ * Never picks Ultra: that tier is opt-in.
+ */
+export function detectQualityTier(caps: Pick<Capabilities, 'gpu' | 'deviceMemoryGb'>): QualityTier {
+  const gpu = caps.gpu;
+  if (gpu?.isFallbackAdapter) return 'low';
+  if (caps.deviceMemoryGb !== null && caps.deviceMemoryGb <= 4) return 'low';
+  const vendor = gpu?.vendor.toLowerCase() ?? '';
+  // Apple silicon (M1 = the PRD's High reference) and discrete NVIDIA/AMD parts.
+  if (vendor === 'apple' || vendor === 'nvidia' || vendor === 'amd') return 'high';
+  if (vendor === 'qualcomm' || vendor === 'arm') return 'low';
+  // Intel integrated, unknown vendors, and browsers without WebGPU (no adapter info): middle ground.
+  return 'medium';
+}
+
+export type QualityInput = {
+  /** `?quality=` pins the tier for the session. */
+  readonly flag: QualityTier | undefined;
+  readonly setting: 'auto' | QualityTier;
+  readonly detected: QualityTier;
+};
+
+/** `?quality` flag > player setting > detected. Pure. */
+export function resolveQualityTier({ flag, setting, detected }: QualityInput): QualityTier {
+  return flag ?? (setting === 'auto' ? detected : setting);
+}
+
+/** Pixel ratio for the renderer: the device ratio, capped per tier, times the render scale. */
+export function effectivePixelRatio(devicePixelRatio: number, settings: QualitySettings): number {
+  return Math.min(devicePixelRatio, settings.maxPixelRatio) * settings.renderScale;
+}
+
+export type QualityState = {
+  readonly settings: QualitySettings;
+  setTier(tier: QualityTier): void;
+};
+
+export type QualityStore = StoreApi<QualityState>;
+
+/** The active quality settings; subscribe to react to tier changes at runtime. */
+export function createQualityStore(tier: QualityTier): QualityStore {
+  return createStore<QualityState>()((set, get) => ({
+    settings: QUALITY_PRESETS[tier],
+    setTier: (next) => {
+      if (get().settings.tier !== next) set({ settings: QUALITY_PRESETS[next] });
+    },
+  }));
+}

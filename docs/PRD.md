@@ -89,6 +89,7 @@ Reference hardware: **"Target"** = Apple M1/M2 (8-core GPU) or GTX 1660 / RTX 20
 |---|---|---|---|---|
 | FPS target (p95 frame time) | 60 (≤18 ms) | 60 (≤18 ms) | **60 (≤18 ms)** on Target | 60 on Dev |
 | Internal render scale | 0.67 | 0.8 | 1.0 | 1.0 (+TRAA) |
+| Max device pixel ratio (before scaling; added P1.6 so 2× panels don't render 4× the reference pixels) | 1 | 1 | 1.5 | 2 |
 | Draw calls / frame (WebGPU · WebGL2) | ≤150 · ≤120 | ≤250 · ≤200 | ≤400 · ≤300 | ≤600 · ≤450 |
 | Visible triangles | ≤0.8 M | ≤1.5 M | ≤2.5 M | ≤4 M |
 | GPU texture memory | ≤256 MB | ≤512 MB | ≤768 MB | ≤1.2 GB |

@@ -1,3 +1,5 @@
+import type { QualityTier } from '@engine/render/quality';
+import { QUALITY_TIERS } from '@engine/render/quality';
 import { z } from 'zod';
 
 /**
@@ -7,7 +9,7 @@ import { z } from 'zod';
 export type Flags = {
   readonly debug: boolean;
   readonly renderer: 'webgpu' | 'webgl' | undefined;
-  readonly quality: 'low' | 'medium' | 'high' | 'ultra' | undefined;
+  readonly quality: QualityTier | undefined;
   readonly level: string | undefined;
   readonly spawn: string | undefined;
   /** In-game clock as `HH:MM` (24 h). */
@@ -26,7 +28,7 @@ const id = z.string().regex(/^[a-z0-9][a-z0-9:._-]*$/, 'lowercase id');
 // Annotated (not `satisfies`) so `VALUE_SCHEMAS[key]` stays tied to `Flags[K]` for a generic key.
 const VALUE_SCHEMAS: { readonly [K in ValueFlag]: z.ZodType<NonNullable<Flags[K]>> } = {
   renderer: z.enum(['webgpu', 'webgl']),
-  quality: z.enum(['low', 'medium', 'high', 'ultra']),
+  quality: z.enum(QUALITY_TIERS),
   level: id,
   spawn: id,
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM, 24 h'),
