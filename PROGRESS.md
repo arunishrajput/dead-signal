@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 0 (Pre-project setup)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P0.8 CI
-- **Next action:** P0.8: `.github/workflows/ci.yml` (install, check, build, e2e webgl, report artifact), push, `gh run watch`.
+- **Current task:** P0.9 Claude workflow verification
+- **Next action:** P0.9: verify the SessionStart hook output and settings.json, mark the CLAUDE.md commands ✔, update MANUAL_SETUP.
 - **Waiting on user:** M0.2 KTX-Software: the installer `~/Downloads/KTX-Software-4.4.2-Darwin-arm64.pkg` was opened for the owner to click through (see `docs/MANUAL_SETUP.md` § M0.2). Not needed until Phase 3.
 - **Last updated:** 2026-10-24, Phase 0 session
 
@@ -46,8 +46,8 @@ Phase 0: Pre-project setup. Sequential, no subagents (per BUILD_PLAN).
 - [x] P0.5 Quality tooling: Biome 2.6.2 (recommended + CONVENTIONS rules, Markdown formatting off), scripts typecheck/lint/format/check:layers/test/test:watch/test:e2e/check; `scripts/check-layers.ts` enforces the ARCHITECTURE §4 matrix (12 unit tests). `pnpm check` green; a deliberate engine→app import fails it. TS 7.0.2 kept (ADR-0006).
 - [x] P0.7 Toolchain-proof scene (done before P0.6: the smoke test asserts its canvas): `src/app/proof/` (throwaway). Async WebGPURenderer factory honouring `?renderer=webgl`, `extend(three/webgpu)`, TSL `oscSine(time)` colour cube, Rapier box falling onto a slab, PCF shadows, backend label + `body[data-backend|data-ready]`. Playwright MCP: WebGPU ✔ and WebGL2 ✔ screenshots, 0 console errors (2 library warnings, see Known Issues). **Planned `three`→`three/webgpu` alias dropped:** it breaks three-stdlib; the shared `three.core.js` already gives one instance (ADR-0008, +85 KB gzip measured); Biome now forbids bare `three` imports.
 - [x] P0.6 Test harness: vitest.config.ts (node env; src + scripts tests; check-layers suite = the sample tests), playwright.config.ts (build+preview :4173; `webgl` project CI-safe, `webgpu` project via new-headless `channel: 'chromium'`, skips on CI/no adapter), `tests/e2e/smoke.spec.ts` (ready flag, canvas visible, right backend, zero console errors), `tsconfig.e2e.json`. `pnpm test` ✔, `pnpm test:e2e` ✔ both projects (webgpu really runs WebGPU on the M4 Pro).
-- [~] P0.8 CI
-- [ ] P0.9 Claude workflow verification
+- [x] P0.8 CI: `.github/workflows/ci.yml` (push main + PRs, concurrency cancel, pnpm/action-setup@v6, setup-node@v7 from .nvmrc + pnpm cache, frozen install, check, build, headless-shell Playwright, e2e webgl, report artifact on failure). First run green in 55 s: https://github.com/arunishrajput/dead-signal/actions/runs/40105594384 (CI resolves Node 26.12.1).
+- [~] P0.9 Claude workflow verification
 - [ ] P0.10 Close Phase 0
 
 ## Active Subagents
