@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 3 (Asset pipeline & procedural toolkit)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** —
-- **Next action:** Start Phase 3 at P3.1 (manifest schema). Read first: ASSETS.md (all), ARCHITECTURE §18, ADR-0004.
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P3.1 (manifest schema)
+- **Next action:** P3.1: `assets/manifest.json` + `scripts/assets/schema.ts` (zod) + validation script + schema tests.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
-- **Last updated:** 2026-10-25, Phase 2 closed
+- **Last updated:** 2026-10-25, Phase 3 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -17,7 +17,7 @@
 | 0 | Pre-project setup | complete | `phase-00-done` |
 | 1 | Engine core | complete | `phase-01-done` |
 | 2 | Player controller | complete | `phase-02-done` |
-| 3 | Asset pipeline & procedural toolkit | not_started | — |
+| 3 | Asset pipeline & procedural toolkit | in_progress | — |
 | 4 | Terrain & chunk streaming | not_started | — |
 | 5 | Roads, vegetation & scatter | not_started | — |
 | 6 | Time of day & lighting | not_started | — |
@@ -38,7 +38,18 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 3 not started. (Phase 2's tasks P2.1–P2.9 are all done; details in the git history, `[P2.k]` commits, and the Session Log.)
+Phase 3, Asset pipeline & procedural toolkit. Read first: ASSETS.md, ARCHITECTURE §18, ADR-0004.
+**Delegation plan:** none. The scripts (P3.2/P3.3) and the runtime system (P3.4) share the manifest and output contracts, and P3.5 is one engine module plus its node library, so the orchestrator does them in order. P3.5 is split into procgen (a) and TSL nodes + material balls (b).
+
+- [ ] **P3.1 Manifest schema.** `assets/manifest.json` + `scripts/assets/schema.ts` (zod): id, type, source (polyhaven | ambientcg | kenney | quaternius | url | manual | procedural | blender), source id or URL, license, author, attribution, processing preset, group, outputs. **AC:** validation script; tests for the schema.
+- [ ] **P3.2 Fetch script.** `pnpm assets:fetch [--only id]`: idempotent downloads into `assets-src/` with checksums and polite rate limiting; Poly Haven API, ambientCG API, direct zips; `manual` entries check `assets-src/manual/...` and print MANUAL_SETUP instructions if missing. **AC:** fetching a sample texture and model works twice (the second run is a no-op).
+- [ ] **P3.3 Build script.** `pnpm assets:build`: glTF via gltf-transform (dedup, prune, weld, resample, simplify-LOD presets, meshopt, KTX2 via toktx: UASTC for normals/hero, ETC1S for albedo/ORM), textures → KTX2 with mipmaps, audio → the target format via ffmpeg with loudness normalization (format decided in P9; preset switch now), HDRI → PMREM-friendly KTX2/EXR at reduced size. Outputs to `public/assets/**`, `src/generated/assets.ts` (typed IDs), `public/credits.json`. **AC:** deterministic rebuild; size report printed; ASSETS.md budgets checked (warn or fail).
+- [ ] **P3.4 Runtime asset system.** `engine/assets`: registry, loaders (GLTF + meshopt + KTX2 with `detectSupport`), preload groups with progress, ref-counted cache with deferred disposal. **AC:** unit tests for ref-counting and group progress; a KTX2 texture and a meshopt glb render on both renderers.
+- [ ] **P3.5a Procgen.** `engine/procgen`: seeded RNG (sfc32 or xoshiro128**), noise wrappers (simplex 2D/3D, fbm, ridged, domain warp), Poisson-disk sampling, geometry helpers (UV boxes, cylinders, extrude, merge, bevel-lite), LOD helper. **AC:** determinism tests (same seed, same output).
+- [ ] **P3.5b TSL node library.** `engine/render/tsl/`: triplanar, grime, rust, peeling paint, moss, wetness darkening, dither fade. **AC:** a material-ball demo page shows each node on both renderers.
+- [ ] **P3.6 First asset batch.** Terrain (grass, forest floor, mud, gravel, rock), road asphalt, plaster/limewash, brick, slate, rusted tin, wood planks, bark; 1–2 night HDRIs for reference; the ledger is complete. **AC:** budgets met; credits.json lists every entry.
+- [ ] **P3.7 Blender headless harness.** Blender 5.2.3 is installed (M0.3): `scripts/blender/run.sh <script.py> <out.glb>` + a sample parametric prop (electric pole with insulators) through the pipeline. **AC:** a sample glb in the pipeline.
+- [ ] **P3.8 Asset viewer and close.** `?level=assets`: browse assets on both renderers (orbit camera in debug only). Close. **AC:** tag `phase-03-done`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
