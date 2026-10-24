@@ -54,6 +54,7 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
       exposeDebugState('sim', () => ({
         frame: scheduler.ctx.frame,
         elapsedS: scheduler.ctx.elapsedS,
+        droppedS: scheduler.droppedS,
         paused: scheduler.paused,
       })),
     ];

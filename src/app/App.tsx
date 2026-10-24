@@ -118,6 +118,7 @@ export function App({ flags, settings, flow, fatal }: AppProps): ReactElement {
           quality={setup.quality}
           flow={flow}
           settings={settings}
+          level={flags.level}
           debug={flags.debug}
           onCanvas={onCanvas}
           onLoadStep={markLoaded}

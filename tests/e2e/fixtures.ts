@@ -23,8 +23,27 @@ export type DebugHook = {
     triangles: number;
     samples: number;
   };
-  state(): { flow?: string; sim?: { frame: number; elapsedS: number; paused: boolean } };
+  state(): {
+    flow?: string;
+    sim?: { frame: number; elapsedS: number; droppedS: number; paused: boolean };
+    physics?: { steps: number; simulatedS: number; colliders: number };
+    input?: { held: string[]; look: { x: number; y: number } };
+  };
   crash(kind: 'render' | 'system' | 'async'): void;
+  /** Debug frame limiter: run the game loop at `fps` (null = every display frame). */
+  frameLimit(fps: number | null): void;
+  input: {
+    press(action: string): void;
+    hold(action: string): void;
+    release(action: string): void;
+    releaseAll(): void;
+    look(xRad: number, yRad: number): void;
+  };
+  level: {
+    id: string;
+    markers: Record<string, [number, number, number]>;
+    castDown(x: number, z: number): { y: number; surface: string | null } | null;
+  };
 };
 
 declare global {

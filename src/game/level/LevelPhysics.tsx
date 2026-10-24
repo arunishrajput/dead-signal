@@ -1,0 +1,48 @@
+import type { LevelDef } from '@content/schemas/level.schema';
+import { exposeDebug } from '@engine/debug/ds';
+import { useRapier } from '@react-three/rapier';
+import { useEffect } from 'react';
+import { buildLevelColliders } from './colliders';
+
+/** Rays for `castDown` start this high and reach this far. */
+const CAST_FROM_Y = 100;
+const CAST_RANGE_M = 200;
+
+type LevelPhysicsProps = {
+  readonly level: LevelDef;
+  /** The colliders exist (Rapier's WASM has loaded): the world is playable. */
+  readonly onReady: () => void;
+};
+
+/**
+ * Builds the level's static colliders and exposes `__DS__.level`: its id, its markers and
+ * `castDown(x, z)` → `{ y, surface }` (the top surface under a point), for tests and debugging.
+ */
+export function LevelPhysics({ level, onReady }: LevelPhysicsProps): null {
+  const { world, rapier } = useRapier();
+
+  useEffect(() => {
+    const colliders = buildLevelColliders(world, rapier, level);
+    const ray = new rapier.Ray({ x: 0, y: CAST_FROM_Y, z: 0 }, { x: 0, y: -1, z: 0 });
+    const removeDebug = exposeDebug('level', {
+      id: level.id,
+      markers: level.markers,
+      castDown: (x: number, z: number) => {
+        ray.origin = { x, y: CAST_FROM_Y, z };
+        const hit = world.castRay(ray, CAST_RANGE_M, true);
+        if (!hit) return null;
+        return {
+          y: CAST_FROM_Y - hit.timeOfImpact,
+          surface: colliders.surfaceOf(hit.collider.handle) ?? null,
+        };
+      },
+    });
+    onReady();
+    return () => {
+      removeDebug();
+      colliders.dispose();
+    };
+  }, [world, rapier, level, onReady]);
+
+  return null;
+}

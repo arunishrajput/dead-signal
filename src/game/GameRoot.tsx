@@ -1,7 +1,10 @@
+import { createFrameLimiter } from '@engine/core/frame-limiter';
+import { log } from '@engine/core/log';
 import { createScheduler } from '@engine/core/scheduler';
 import { SchedulerContext, SchedulerDriver } from '@engine/core/scheduler-react';
 import { DebugTools } from '@engine/debug/DebugTools';
 import { exposeDebug } from '@engine/debug/ds';
+import { registerDebugFolder } from '@engine/debug/panel';
 import type { Backend } from '@engine/render/backend';
 import { PostRenderer } from '@engine/render/PostRenderer';
 import type { QualityStore } from '@engine/render/quality';
@@ -16,8 +19,9 @@ import type { ReactElement } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
-import { DemoScene } from './demo/DemoScene';
 import { useGameInput } from './input/useGameInput';
+import { LevelScene } from './level/LevelScene';
+import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
 import { createGamePostEffects, POST_EXPOSURE } from './render/post';
 import type { Flow } from './stores/flow';
@@ -29,7 +33,13 @@ import type { SettingsStore } from './stores/settings.store';
 // exports constants and functions, which `Catalogue` (constructors only) does not model.
 extend(THREE as unknown as Catalogue);
 
-const CAMERA = { position: [0, 3, 7.5], fov: 45 } as const;
+// GDD §7.1 default FOV; a near plane close enough for walls at arm's length.
+const CAMERA = { position: [0, 1.62, 6], fov: 75, near: 0.05, far: 500 } as const;
+
+/** Choices in the debug panel's frame limit (0 = off). */
+const FRAME_LIMITS = ['off', '60', '30', '24', '15'] as const;
+
+const levelLog = log.logger('level');
 
 /** Every callback must be stable: R3F creates the renderer once per mount. */
 export type GameRootProps = {
@@ -37,6 +47,8 @@ export type GameRootProps = {
   readonly quality: QualityStore;
   readonly flow: FlowStore;
   readonly settings: SettingsStore;
+  /** `?level=`: a hand-built level's id or short name (default: the greybox). */
+  readonly level: string | undefined;
   /** `?debug`: profiling and overlays. */
   readonly debug: boolean;
   readonly onCanvas: (canvas: HTMLCanvasElement) => void;
@@ -50,14 +62,42 @@ export type GameRootProps = {
  * Remount it (new `key`) to get a fresh renderer.
  */
 export function GameRoot(props: GameRootProps): ReactElement {
-  const { backend, quality, flow, settings, debug, onCanvas, onLoadStep, onDeviceLost, onFatal } =
-    props;
+  const { backend, quality, flow, settings, level, debug } = props;
+  const { onCanvas, onLoadStep, onDeviceLost, onFatal } = props;
   const [scheduler] = useState(() =>
     createScheduler({ onSystemError: (id, error) => onFatal(error, `system ${id}`) }),
   );
   // Systems unregister themselves on unmount; this only catches stragglers.
   useEffect(() => () => scheduler.clear(), [scheduler]);
   useGameInput(scheduler, settings);
+
+  const resolved = useMemo(() => resolveLevel(level), [level]);
+  useEffect(() => {
+    if (resolved.warning) levelLog.warn(resolved.warning);
+  }, [resolved]);
+
+  // Debug: simulate a slower machine to check the fixed step and interpolation.
+  const [limiter] = useState(createFrameLimiter);
+  useEffect(() => {
+    const removers = [
+      exposeDebug('frameLimit', (fps: number | null) => {
+        limiter.fps = fps;
+      }),
+      registerDebugFolder('Sim', {
+        frameLimit: {
+          kind: 'select',
+          options: FRAME_LIMITS,
+          get: () => (limiter.fps === null ? 'off' : String(limiter.fps)),
+          set: (value) => {
+            limiter.fps = value === 'off' ? null : Number(value);
+          },
+        },
+      }),
+    ];
+    return () => {
+      for (const remove of removers) remove();
+    };
+  }, [limiter]);
 
   // Only `playing` simulates; loading, pause and menus freeze the world but keep rendering.
   useEffect(() => {
@@ -127,10 +167,10 @@ export function GameRoot(props: GameRootProps): ReactElement {
     // `flat` = NoToneMapping on the renderer: the post pipeline applies AgX itself.
     <Canvas gl={gl} dpr={dpr} camera={CAMERA} shadows="percentage" flat>
       <SchedulerContext value={scheduler}>
-        <SchedulerDriver scheduler={scheduler} />
+        <SchedulerDriver scheduler={scheduler} limiter={limiter} />
         <PostRenderer effects={postEffects} quality={quality} exposure={POST_EXPOSURE} />
         <DebugTools overlay={debug} />
-        <DemoScene onReady={onWorldReady} />
+        <LevelScene level={resolved.level} quality={quality} debug={debug} onReady={onWorldReady} />
         <Warmup
           start={worldReady}
           onCompiled={onCompiled}
