@@ -5,18 +5,18 @@
 
 ## Status
 - **Current phase:** 2 (Player controller)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** none
-- **Next action:** Start Phase 2. Copy its tasks from `docs/BUILD_PLAN.md` § Phase 2 into "Current Phase" below, then begin P2.1. Carried from Phase 1: (1) P2.2's manual fixed stepping already exists (`<Physics paused timeStep="vary">` + `engine/physics/PhysicsStepper.tsx`, ARCHITECTURE §6); Rapier's own mesh sync snaps to the latest step (alpha 1), so the player and camera must interpolate with `scheduler.ctx.alpha` (P2.5). (2) The demo scene (`game/demo/`) is a stand-in; replace it with the greybox level. (3) Register systems from effects that create them inside (CONVENTIONS §8.1), expose test hooks with `exposeDebug`/`exposeDebugState`, and add tuning controls with `registerDebugFolder`. (4) Pointer lock and Esc/pause already live in `app/pause-controls.ts`; P2.1's input system should read raw mouse deltas only while `document.pointerLockElement` is set. (5) E2E: `startGame(page)` in `tests/e2e/fixtures.ts` clicks through boot and loading.
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P2.1 Input system
+- **Next action:** P2.1 input system (`engine/input`). Carried from Phase 1: Rapier stepping already exists (`<Physics paused timeStep="vary">` + `engine/physics/PhysicsStepper.tsx`); player and camera interpolate with `scheduler.ctx.alpha` (P2.5); the demo scene is replaced by the greybox (P2.2); pointer lock and Esc live in `app/pause-controls.ts`, so input reads mouse deltas only while locked; `startGame(page)` in `tests/e2e/fixtures.ts` clicks through boot and loading.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
-- **Last updated:** 2026-10-24, Phase 1 closed (tag `phase-01-done`)
+- **Last updated:** 2026-10-24, Phase 2 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
 |---|---|---|---|
 | 0 | Pre-project setup | complete | `phase-00-done` |
 | 1 | Engine core | complete | `phase-01-done` |
-| 2 | Player controller | not_started | — |
+| 2 | Player controller | in_progress | — |
 | 3 | Asset pipeline & procedural toolkit | not_started | — |
 | 4 | Terrain & chunk streaming | not_started | — |
 | 5 | Roads, vegetation & scatter | not_started | — |
@@ -38,7 +38,17 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-_(empty: Phase 2 not started. Phase 1 completed P1.1–P1.10; details are in the git history (`git log phase-00-done..phase-01-done`) and the Session Log.)_
+Phase 2, Player controller (milestone M2, walkable greybox). Delegation plan: none. The plan's optional P2.7 subagent isn't worth a brief here: the flashlight hangs off the camera rig built in P2.5 in the same session, and context is ample.
+
+- [ ] **P2.1 Input system.** `engine/input`: keyboard, mouse (pointer lock, raw delta, sensitivity), gamepad (basic); action map with default bindings plus rebinding from settings; per-frame action states; `__DS__.input` injection. **AC:** unit tests for the mapping and state transitions; rebinding persists.
+- [ ] **P2.2 Physics integration and greybox level.** `<Physics paused>` with manual fixed stepping from the scheduler; collision groups; `?level=greybox` with a ground, ramps (20°/35°/50°), stairs (0.18 m and 0.4 m steps), boxes, a low ceiling tunnel (crouch test), a doorway and room, and a small heightfield patch. **AC:** physics runs at a fixed 60 Hz regardless of frame rate (test at a throttled FPS); collider debug view in `?debug`.
+- [ ] **P2.3 Character controller.** Rapier KCC capsule; walk/sprint/crouch (capsule resize + ceiling check)/jump with coyote time and buffering; acceleration curves; slope limits; autostep; snap to ground; air control; values from `content/tuning/player.ts`. Pure movement math in testable functions. **AC:** unit tests for the speed and acceleration math; in greybox, climbs the 0.18 m stairs, is blocked by 0.4 m steps and the 50° ramp, can't stand up under the low ceiling; no jitter on slopes.
+- [ ] **P2.4 Stamina and noise.** Stamina drain/regen/exhaustion per GDD; `noise:emitted` events from movement with surface multipliers (surface detection stub via collider user data). **AC:** unit tests; the debug HUD shows stamina and noise radius rings in `?debug`.
+- [ ] **P2.5 Camera rig.** Mouse look (sensitivity, invert), head-bob by speed (sin curves, scaled; disabled by Reduce Motion), landing dip, crouch height lerp, sprint FOV kick, lean Q/E with collision check, interpolation from physics alpha. **AC:** smooth at 30/60/120 FPS (frame-limit tests); Reduce Motion works.
+- [ ] **P2.6 Footsteps.** Stride accumulator → `player:footstep` with a surface ID (audio hooks up in P9); landing and jump events. **AC:** unit test for stride timing vs speed.
+- [ ] **P2.7 Flashlight.** A SpotLight on the camera rig with spring lag and sway; a procedural TSL cookie; battery model (GDD §7.2); low-battery flicker; shake-to-recover; focus beam (RMB; cone, range, drain); toggle event. **AC:** unit tests for battery and flicker timing; screenshots in the dark greybox room on both renderers.
+- [ ] **P2.8 HUD snapshot.** A lateUpdate system publishes the `playerStats` store at 10 Hz; a minimal debug HUD (stamina, battery) shows only in `?debug` (the diegetic HUD comes in P11). **AC:** no React re-render storm (check with the React profiler or a render counter).
+- [ ] **P2.9 E2E and close.** An E2E drives movement through `__DS__.input` (walk to a marker, crouch under the tunnel, sprint until exhausted) and asserts positions and states; screenshots. Close. **AC:** tag `phase-02-done`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
@@ -65,7 +75,7 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-_(empty: Phase 1's durable decisions are in ADR-0010 (post pipeline stages) and ARCHITECTURE §4, §5.1–5.2, §6, §7, §8, §9.2, §9.5, §11, §19 (each marked with the P1 task that verified it).)_
+_(none yet)_
 
 ## Known Issues / Tech Debt
 - Tooling (2026-10-24, P1.6): after an MCP reconnect, the Playwright MCP refused to launch ("Browser is already in use" for its profile): a stale server from before the reconnect still holds it. Not killed, in case another session owns it. Runtime checks fall back to throwaway `@playwright/test` scripts in `node_modules/.cache/ds-verify/` (CONVENTIONS §8.1). Restarting Claude Code should clear it; try the MCP again at the start of Phase 2.
