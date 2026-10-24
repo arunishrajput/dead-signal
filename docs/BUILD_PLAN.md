@@ -315,7 +315,7 @@ P0 → P1 → P2 → P3 → P4 → P5 → P6 → P7 → P8 ─┬→ P9 ─┐
 
 ## Phase 15: Narrative systems
 **Goal:** The machinery of the story: flags, objectives, triggers, scripted sequences, chapter manager, the Midnight Broadcast with the Other Kalaghat shift, radio v2 (ghost broadcasts, direction-finding), riddles, the voice-line pipeline, and the endings framework. **Milestone M6** (story skeleton playable start to finish with placeholder content).
-**Depends on:** P14. **Read first:** GDD §2.4, §4, §5, §7.3, §10; ARCHITECTURE §8, §11.
+**Depends on:** P14. **Read first:** GDD §2.4, §4, §5, §7.3, §10; ARCHITECTURE §8, §11; ADR-0009 (voice lines).
 
 - [ ] **P15.1 Flags and objectives.** Typed flag keys, an objectives graph (prerequisites, completion conditions via events), journal UI (objectives, tales, notes); SaveSlice. **AC:** unit tests for the graph evaluation.
 - [ ] **P15.2 Triggers.** Enter/exit/look-at/time-window/flag triggers with conditions and actions (data-driven). **AC:** unit tests; E2E sample.
@@ -324,13 +324,13 @@ P0 → P1 → P2 → P3 → P4 → P5 → P6 → P7 → P8 ─┬→ P9 ─┐
 - [ ] **P15.5 Midnight Broadcast.** Radios switch on everywhere, Listeners activate, the Other Kalaghat transition (post, fog, sky, lighting, upward rain, world-variant props), name-reading VO, the ear-cover "hearing your name" rule, completion conditions. **AC:** E2E: trigger the broadcast; screenshots of the Other Kalaghat on both renderers.
 - [ ] **P15.6 Radio v2.** Ghost broadcasts (location- and time-gated), antenna direction-finding with the signal needle, tales collected via radio, the register loop with the name gap. **AC:** E2E: triangulate a test source.
 - [ ] **P15.7 Riddles.** Riddle definitions, answer words at frequencies, hold-to-answer, consequences (tale burn, Director Peak), the final-riddle silence and Third Call sequence. **AC:** unit tests for the answer logic; E2E for each outcome type.
-- [ ] **P15.8 Voice pipeline.** Create `docs/VOICE_SCRIPT.md` (all ~250 lines: ID, speaker, Hindi, English subtitle, direction, radio flag). Placeholder audio (synth beeps plus subtitles) until the real lines arrive. **MANUAL_SETUP section**: how the owner records or generates the lines (naming, format, where to drop them); `scripts/audio/process-vo.ts` (ffmpeg: trim, normalize, radio variant). **AC:** the pipeline processes a sample line end to end.
+- [ ] **P15.8 Voice pipeline.** Create `docs/VOICE_SCRIPT.md` (all ~250 lines: ID, speaker, Hindi, English subtitle, direction, radio flag). Placeholder audio (synth beeps plus subtitles) until the real lines arrive. **Generate the lines with ElevenLabs `eleven_v4` (ADR-0009):** a casting table `src/content/audio/voices.ts` (speaker → voice ID, settings, model), `scripts/audio/generate-vo.ts` (key from `.env.local`, hash cache, `--dry-run` with character cost + quota check, raw output to `assets-src/vo/`), then `scripts/audio/process-vo.ts` (ffmpeg: trim, normalize, radio variant) → `public/assets/audio/vo/`. The owner approves the casting from short auditions (MANUAL_SETUP M15.1). Owner-recorded files dropped into `assets-src/vo/` must also work. **AC:** the pipeline generates and processes a sample line end to end; dry-run reports cost and quota.
 - [ ] **P15.9 Endings framework.** The three ending sequences plus the secret ending (skeleton), the credits roll from credits.json, post-credits, the real-midnight check (browser clock), New Game+ flag. **AC:** E2E reaches each ending via debug skips.
 - [ ] **P15.10 Story skeleton E2E and close.** `story-skeleton.spec.ts`: prologue → nights → each ending with placeholder content, zero console errors. Close. **AC:** tag `phase-15-done`.
 
 **Subagents:** P15.8 voice script writing (sequential, creative); P15.1–P15.2 and P15.6 in parallel.
 **Exit demo:** play the skeleton from the dhaba to an ending, with a Midnight Broadcast shifting the world into Other Kalaghat.
-**Docs to update:** GDD §4–5 (as built), ARCHITECTURE §8 (events), MANUAL_SETUP (voice lines), VOICE_SCRIPT.md.
+**Docs to update:** GDD §4–5 (as built), ARCHITECTURE §8 (events), MANUAL_SETUP (voice lines), VOICE_SCRIPT.md, ADR-0009 (as built).
 
 ---
 

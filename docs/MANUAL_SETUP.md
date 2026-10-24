@@ -72,10 +72,12 @@ Claude may ask you to open a local URL in Safari and Firefox and send a screensh
 Free professional sound packs (for example the Sonniss GDC bundles) need manual downloading. Claude will name the exact files and the folder to place them in.
 
 ### M15.1: Voice lines (Phase 15)
-The game has about 250 short voice lines (Hindi/Hinglish), listed in `docs/VOICE_SCRIPT.md`. Options Claude will explain step by step:
-- **Record them yourself** (or with friends) on a phone or USB mic, one file per line, named by line ID.
-- **Generate them with a TTS service** you sign up for (one with good Hindi voices), using the script file.
-- Placeholder subtitles and beeps work until then.
+The game has about 250 short voice lines (Hindi/Hinglish), listed in `docs/VOICE_SCRIPT.md`.
+- ✅ **Decided 2026-10-24:** Claude generates them with **ElevenLabs Eleven v4** (`eleven_v4`, ADR-0009). Your API key is stored in `.env.local` on this Mac (never committed). Plan: Creator (131k characters/month; a full pass needs about 15–20k).
+- ⏳ **In Phase 15, Claude will ask you to approve the casting:** short audition clips per character (Sharda, the Vetala, Bhola Kaka, Jaiswal-ji, child Vikram…). Listen and pick, or ask for changes. Claude adds the exact steps here when the phase arrives.
+- **Keep the ElevenLabs plan on a paid tier** while lines are being generated (that is what grants commercial use).
+- **If you ever rotate the key** (ElevenLabs dashboard → API Keys): open `.env.local` in the project folder, replace the value after `ELEVENLABS_API_KEY=`, save. Or just give Claude the new key.
+- Placeholder subtitles and beeps work until the lines exist.
 
 ### M19.1: Hosting account (Phase 19)
 Claude will walk you through creating a free **Cloudflare Pages** account and connecting the private GitHub repo (or creating an API token Claude can use with `wrangler`).

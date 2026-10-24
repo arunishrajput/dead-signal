@@ -48,6 +48,7 @@ If the owner must do something (an account, a download, a sudo install, a creati
 
 ## Git
 Trunk `main`. One commit per task: `type(scope): subject [PN.k]` (types: feat, fix, refactor, perf, test, docs, chore, build, ci, wip). Tag `phase-NN-done` at the end of each phase. **Never** force-push, `reset --hard`, rewrite pushed history, or commit secrets, `assets-src/` or `node_modules/`.
+**Secrets** live only in `.env.local` (gitignored, documented in `.env.example`): currently `ELEVENLABS_API_KEY`, used by `scripts/` only (ADR-0009). Never `VITE_`-prefix a secret (Vite ships those to the browser), never print one, and never pass one on a command line.
 
 ## Docs index
 | Doc | Use it for |

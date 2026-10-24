@@ -20,6 +20,7 @@ assets-src/
 
 # env and secrets
 .env*
+!.env.example
 
 # OS and logs
 .DS_Store

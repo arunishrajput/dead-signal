@@ -30,6 +30,7 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 | **Sonniss GDC bundles** | Pro SFX | Royalty-free, commercial OK, no attribution required; **raw redistribution not allowed** | Large manual downloads | Only processed derivatives ship |
 | **Mixamo** | Animations | Free with an Adobe account; may be used in games; **not redistributable standalone** | Manual | Documented exception; only baked into our glbs |
 | **Google Fonts** | Fonts (Noto Sans Devanagari, Mukta, Kalam, Special Elite, …) | OFL / Apache 2.0 | Scripted | Self-hosted woff2 |
+| **ElevenLabs** (elevenlabs.io), model `eleven_v4` | Voice lines (VO) | Commercial licence on the owner's paid plan (Creator) | API, scripted (`scripts/audio/generate-vo.ts`; key in `.env.local`) | ADR-0009. Voice Library / Voice Design voices only; no cloning of real people. Manifest `source: elevenlabs` |
 | **Procedural / self-made** | Geometry, textures (TSL), audio (worklets), Blender-script outputs | Ours | — | Listed as `source: procedural` or `blender` |
 
 **Not allowed:** NC (non-commercial), ND, "free for personal use", unknown licenses, ripped game or film assets, real brand logos or trademarks, likenesses of real people, AI-generated content that imitates real brands or people. CC-BY-SA only after asking the owner (its share-alike terms carry over to derivatives).
