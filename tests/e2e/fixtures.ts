@@ -18,6 +18,10 @@ export type PlayerState = {
   stance: 'standing' | 'crouching';
   wantsCrouch: boolean;
   sprinting: boolean;
+  stamina: number;
+  exhausted: boolean;
+  surface: string;
+  noiseRadiusM: number;
   yawDeg: number;
   pitchDeg: number;
 };
@@ -36,6 +40,8 @@ export type DebugHook = {
     triangles: number;
     samples: number;
   };
+  /** Empties the perf window (to measure after warm-up). */
+  perfReset(): void;
   state(): {
     flow?: string;
     sim?: { frame: number; elapsedS: number; droppedS: number; paused: boolean };

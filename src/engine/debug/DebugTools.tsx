@@ -45,6 +45,8 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
     });
     const removers = [
       exposeDebug('perf', () => stats.snapshot()),
+      // Starts a fresh window, e.g. after load-time shader compiles.
+      exposeDebug('perfReset', () => stats.reset()),
       exposeDebug('renderer', () => ({
         backend: activeBackend(renderer),
         pixelRatio: renderer.getPixelRatio(),
