@@ -12,6 +12,8 @@ export type PlayerTuning = {
     /** Sprint needs this much forward input (stick or keys), so there's no sideways sprint. */
     readonly sprintMinForward: number;
   };
+  /** Step length by gait; speeds in between blend. Footsteps and head-bob count these steps. */
+  readonly strideM: { readonly crouch: number; readonly walk: number; readonly sprint: number };
   readonly jump: {
     readonly apexM: number;
     /** Jumping still works this long after walking off a ledge. */
@@ -64,6 +66,7 @@ export const PLAYER_TUNING: PlayerTuning = {
     airControl: 0.25,
     sprintMinForward: 0.5,
   },
+  strideM: { crouch: 0.45, walk: 0.7, sprint: 1.55 },
   jump: { apexM: 0.9, coyoteS: 0.1, bufferS: 0.1 },
   gravityMps2: 9.81,
   maxFallMps: 40,

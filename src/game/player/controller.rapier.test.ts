@@ -1,91 +1,13 @@
 // The real controller system against the real greybox colliders in a headless Rapier world (the
 // same 0.19.2 build @react-three/rapier uses). Covers BUILD_PLAN P2.3's greybox acceptance tests.
-import { GREYBOX } from '@content/levels/greybox';
-import RAPIER from '@dimforge/rapier3d-compat';
-import type { SystemContext } from '@engine/core/scheduler';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { GameEventBus } from '../events';
-import { createGameEvents } from '../events';
-import { buildLevelColliders } from '../level/colliders';
-import { createSurfaceMap } from '../world/surface-map';
-import { createPlayerBody } from './body';
-import { createControllerSystem } from './controller.system';
-import { createLiveTuning } from './debug';
-import type { PlayerSim } from './player-sim';
-import { createPlayerSim, placePlayer } from './player-sim';
+import type { HeadlessRig } from './headless-rig';
+import { createHeadlessRig, FIXED_DT as DT, initRapier } from './headless-rig';
 
-const DT = 1 / 60;
-const CTX: SystemContext = {
-  frame: 0,
-  elapsedS: 0,
-  frameDtS: DT,
-  alpha: 0,
-  substeps: 1,
-  paused: false,
-};
+const rig = (at: string | readonly [number, number, number], yawDeg = 0): HeadlessRig =>
+  createHeadlessRig(at, yawDeg);
 
-type Intent = {
-  readonly forward?: number;
-  readonly right?: number;
-  readonly sprint?: boolean;
-  readonly crouch?: boolean;
-  readonly jumpAt?: number;
-};
-
-type Rig = {
-  readonly sim: PlayerSim;
-  readonly events: GameEventBus;
-  /** Runs `seconds` of fixed steps with a constant intent; calls `each` after every step. */
-  run(seconds: number, intent: Intent, each?: (sim: PlayerSim, i: number) => void): void;
-};
-
-function rig(at: string | readonly [number, number, number], yawDeg = 0): Rig {
-  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  const surfaces = createSurfaceMap();
-  buildLevelColliders(world, RAPIER, GREYBOX, surfaces);
-  const tuning = createLiveTuning();
-  const sim = createPlayerSim(tuning);
-  const position = typeof at === 'string' ? GREYBOX.markers[at] : at;
-  if (!position) throw new Error(`no marker ${String(at)}`);
-  placePlayer(sim, position, yawDeg, 0, tuning.body.skinM);
-  const body = createPlayerBody(world, RAPIER, tuning, sim.feet);
-  const events = createGameEvents();
-  const controller = createControllerSystem({
-    sim,
-    body,
-    tuning,
-    rapier: RAPIER,
-    surfaces,
-    events,
-  });
-  world.step();
-  // Settle onto the ground first.
-  for (let i = 0; i < 20; i++) {
-    controller.update(CTX, DT);
-    world.step();
-  }
-  return {
-    sim,
-    events,
-    run: (seconds, intent, each) => {
-      const steps = Math.round(seconds / DT);
-      for (let i = 0; i < steps; i++) {
-        sim.move.x = intent.right ?? 0;
-        sim.move.y = intent.forward ?? 0;
-        sim.sprintRequested = intent.sprint ?? false;
-        sim.wantsCrouch = intent.crouch ?? false;
-        if (intent.jumpAt === i) sim.jump.bufferS = tuning.jump.bufferS;
-        controller.update(CTX, DT);
-        world.step();
-        each?.(sim, i);
-      }
-    },
-  };
-}
-
-beforeAll(async () => {
-  await RAPIER.init();
-});
+beforeAll(initRapier);
 
 describe('player controller in the greybox', () => {
   it('stands on flat ground at walk speed and stops', () => {
@@ -96,6 +18,24 @@ describe('player controller in the greybox', () => {
     run(1, {});
     expect(Math.hypot(sim.velocity.x, sim.velocity.y)).toBe(0);
     expect(sim.feet.y).toBeLessThan(0.05);
+  });
+
+  it('walks and sprints on flat ground without hiccups', () => {
+    // Regression: a downward probe in grounded moves made Rapier's KCC pop 1–10 mm and lose up to
+    // 15% of a step's distance a few times a second (ARCHITECTURE §12).
+    for (const sprint of [false, true]) {
+      const { sim, run } = rig('laneStart', -90);
+      run(1.5, { forward: 1, sprint });
+      const speed = sprint ? 5.2 : 1.6;
+      let lastX = sim.feet.x;
+      let lastY = sim.feet.y;
+      run(3, { forward: 1, sprint }, (s) => {
+        expect(Math.abs((s.feet.x - lastX) / DT - speed)).toBeLessThan(0.01);
+        expect(Math.abs(s.feet.y - lastY)).toBeLessThan(0.001);
+        lastX = s.feet.x;
+        lastY = s.feet.y;
+      });
+    }
   });
 
   it('climbs the 0.18 m stairs to the landing at full speed', () => {
@@ -133,8 +73,9 @@ describe('player controller in the greybox', () => {
   });
 
   it('walks and sprints down slopes without leaving the ground or jittering', () => {
-    // Down a ramp from its landing, facing +z: never airborne, no visible bumps (the controller's
-    // skin settles by 2–4 mm where surfaces meet), and mid-slope every step drops at the slope rate.
+    // Down a ramp from its landing, facing +z: never airborne, no visible bumps (the capsule settles
+    // once by under 1 cm where the ramp's foot meets the floor, resting on both), and mid-slope
+    // every step drops at the slope rate.
     const descend = (
       start: readonly [number, number, number],
       angleDeg: number,
@@ -162,7 +103,7 @@ describe('player controller in the greybox', () => {
     const walk = descend([-19, 2, -11], 20, false);
     expect(walk.finalY).toBeLessThan(0.05);
     expect(walk.airborne).toBe(0);
-    expect(walk.maxRiseM).toBeLessThan(0.005);
+    expect(walk.maxRiseM).toBeLessThan(0.01);
     expect(walk.maxSlopeErrorM).toBeLessThan(0.002);
 
     const sprint = descend([-16, 2, -8.5], 35, true);

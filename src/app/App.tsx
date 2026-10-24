@@ -6,7 +6,7 @@ import type { LoadStep } from '@game/loading';
 import { pendingStep } from '@game/loading';
 import { isInGame } from '@game/stores/flow';
 import type { FlowStore } from '@game/stores/flow.store';
-import type { SettingsStore } from '@game/stores/settings.store';
+import type { SettingsPatch, SettingsStore } from '@game/stores/settings.store';
 import type { ReactElement } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
@@ -59,6 +59,15 @@ export function App({ flags, settings, flow, fatal }: AppProps): ReactElement {
   }, []);
 
   useEffect(() => exposeDebugState('flow', () => flow.getState().state), [flow]);
+  // Tests flip settings (Reduce Motion, controls) through this; the update path is the real one.
+  useEffect(
+    () =>
+      exposeDebug('settings', {
+        get: () => settings.getState(),
+        update: (patch: SettingsPatch) => settings.getState().update(patch),
+      }),
+    [settings],
+  );
   useEffect(() => installPauseControls(flow, () => canvas.current), [flow]);
 
   // The game chunk (three, R3F, Rapier) downloads only when a game starts (PRD §6.2 budget).

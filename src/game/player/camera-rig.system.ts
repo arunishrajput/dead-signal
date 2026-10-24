@@ -1,37 +1,135 @@
+import type { CameraTuning } from '@content/tuning/camera';
 import type { PlayerTuning } from '@content/tuning/player';
 import type { System } from '@engine/core/scheduler';
-import type { Camera } from 'three/webgpu';
+import type { GameEventBus } from '@game/events';
+import type { SettingsStore } from '@game/stores/settings.store';
+import type { PerspectiveCamera } from 'three/webgpu';
 import { Vector3 } from 'three/webgpu';
+import type { PlayerBody } from './body';
+import type { BobAmplitude, BobOffset, LeanPose, Spring } from './camera';
+import { bobAmplitude, bobOffset, kickLanding, leanPose, smoothToward, stepSpring } from './camera';
 import { eyeHeightFor } from './movement';
 import type { PlayerSim } from './player-sim';
 
 type CameraRigDeps = {
   readonly sim: PlayerSim;
-  readonly camera: Camera;
+  readonly camera: PerspectiveCamera;
   readonly tuning: PlayerTuning;
+  readonly cam: CameraTuning;
+  readonly settings: SettingsStore;
+  readonly body: PlayerBody;
+  readonly events: GameEventBus;
+};
+
+/** What the rig did this frame, for `__DS__.state().camera` and tests. */
+export type CameraRigState = {
+  eyeM: number;
+  bobY: number;
+  dipM: number;
+  lean: number;
+  fovDeg: number;
 };
 
 /**
- * First-person camera (`update` phase). The eye follows the feet interpolated between the last two
- * fixed steps with the scheduler's alpha, so motion stays smooth at any frame rate; the view
- * angles come straight from the intent system. Head-bob, landing dip, crouch smoothing, FOV kick
- * and lean arrive in P2.5.
+ * The first-person camera rig (`update` phase, GDD §7.1). The eye follows the feet interpolated
+ * between the last two fixed steps with the scheduler's alpha (smooth at any frame rate), at an
+ * eye height that blends between stances. On top: head-bob tied to the footsteps (off with Reduce
+ * Motion), a landing dip on a critically damped spring, lean (Q/E, ±12°, swept so the head stops
+ * at walls) and a sprint FOV kick over the FOV setting.
  */
-export function createCameraRigSystem({ sim, camera, tuning }: CameraRigDeps): System {
+export function createCameraRigSystem(
+  deps: CameraRigDeps,
+): System & { readonly state: CameraRigState } {
+  const { sim, camera, tuning, cam, settings, body, events } = deps;
   const eye = new Vector3();
+  const head = new Vector3();
+  const amplitude: BobAmplitude = { vertical: 0, lateral: 0, rollRad: 0 };
+  const bob: BobOffset = { y: 0, x: 0, rollRad: 0 };
+  const lean: LeanPose = { x: 0, y: 0, rollRad: 0 };
+  const dip: Spring = { x: 0, v: 0 };
+  const state: CameraRigState = { eyeM: 0, bobY: 0, dipM: 0, lean: 0, fovDeg: camera.fov };
+  let eyeM = eyeHeightFor(sim.stance, tuning.body);
+  let bobWeight = 0;
+  let leanAmount = 0;
+  let sprintWeight = 0;
+  let unsubscribe = (): void => {};
+
   return {
     id: 'player.camera',
     phase: 'update',
     enabled: true,
+    state,
     init: () => {
-      // Yaw first, then pitch: the usual first-person order (no roll from looking around).
+      // Yaw first, then pitch, then roll: the usual first-person order.
       camera.rotation.order = 'YXZ';
+      unsubscribe = events.on('player:landed', (landing) => {
+        const reduce = settings.getState().accessibility.reduceMotion;
+        kickLanding(
+          dip,
+          landing.fallSpeedMps,
+          cam.landing,
+          reduce ? cam.reduceMotion.landingScale : 1,
+        );
+      });
     },
-    update: (ctx) => {
+    update: (ctx, dtS) => {
+      const { accessibility, fovDeg } = settings.getState();
+      const reduce = accessibility.reduceMotion;
+
       eye.lerpVectors(sim.prevFeet, sim.feet, ctx.alpha);
-      eye.y += eyeHeightFor(sim.stance, tuning.body);
-      camera.position.copy(eye);
-      camera.rotation.set(sim.pitchRad, sim.yawRad, 0);
+      eyeM = smoothToward(eyeM, eyeHeightFor(sim.stance, tuning.body), cam.crouchBlendS, dtS);
+
+      const phase = sim.prevStepPhase + (sim.stepPhase - sim.prevStepPhase) * ctx.alpha;
+      bobAmplitude(sim.groundSpeedMps, sim.stance, tuning.move, cam.bob, amplitude);
+      bobWeight = smoothToward(bobWeight, sim.grounded && !reduce ? 1 : 0, cam.bob.fadeS, dtS);
+      bobOffset(phase, amplitude, bobWeight, bob);
+
+      stepSpring(dip, cam.landing.springRadPerS, dtS);
+
+      // Lean: sweep the head toward the lean side and only go as far as it's free.
+      const rightX = Math.cos(sim.yawRad);
+      const rightZ = -Math.sin(sim.yawRad);
+      let leanTarget = 0;
+      if (sim.leanInput !== 0) {
+        const full = leanPose(sim.leanInput, eyeM, cam.lean, lean);
+        const reach = Math.abs(full.x);
+        head.set(eye.x, eye.y + eyeM, eye.z);
+        const sign = Math.sign(sim.leanInput);
+        const free = body.headClearance(
+          head,
+          rightX * sign,
+          rightZ * sign,
+          reach,
+          cam.lean.headRadiusM,
+        );
+        leanTarget = reach > 0 ? sim.leanInput * Math.min(1, free / reach) : 0;
+      }
+      leanAmount = smoothToward(leanAmount, leanTarget, cam.lean.blendS, dtS);
+      leanPose(leanAmount, eyeM, cam.lean, lean);
+
+      const side = bob.x + lean.x;
+      camera.position.set(
+        eye.x + rightX * side,
+        eye.y + eyeM + bob.y + dip.x + lean.y,
+        eye.z + rightZ * side,
+      );
+      camera.rotation.set(sim.pitchRad, sim.yawRad, bob.rollRad + lean.rollRad);
+
+      const sprintingFast = sim.sprinting && sim.groundSpeedMps > tuning.move.walkMps;
+      sprintWeight = smoothToward(sprintWeight, sprintingFast ? 1 : 0, cam.sprintFov.blendS, dtS);
+      const kick = cam.sprintFov.kickDeg * (reduce ? cam.reduceMotion.fovKickScale : 1);
+      const fov = fovDeg + kick * sprintWeight;
+      if (Math.abs(camera.fov - fov) > 1e-3) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+
+      state.eyeM = eyeM;
+      state.bobY = bob.y;
+      state.dipM = dip.x;
+      state.lean = leanAmount;
+      state.fovDeg = camera.fov;
     },
+    dispose: () => unsubscribe(),
   };
 }

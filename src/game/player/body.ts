@@ -16,6 +16,11 @@ export type PlayerBody = {
   readonly obstacles: number;
   /** Resizes the capsule, keeping the feet in place. */
   setStance(stance: Stance): void;
+  /**
+   * How far the capsule at `feet` can drop before it is a skin's width above walkable ground, or
+   * null when there's none within `maxM` (the controller's own snap-to-ground).
+   */
+  groundGap(feet: Vector3, maxM: number): number | null;
   /** True when a standing capsule at `feet` would be free (the crouch → stand ceiling check). */
   canStand(feet: Vector3): boolean;
   /**
@@ -23,6 +28,11 @@ export type PlayerBody = {
    * without a ground contact: Rapier reports grounded up to skin + 5 cm above the floor.
    */
   groundBelow(feet: Vector3): number | null;
+  /**
+   * How far a head-sized sphere at `from` can move along the horizontal direction (dirX, dirZ)
+   * before touching something, up to `maxM` (the lean collision check).
+   */
+  headClearance(from: Vector3, dirX: number, dirZ: number, maxM: number, radiusM: number): number;
   /** Moves the body instantly (no sweep), e.g. a teleport. */
   teleport(feet: Vector3): void;
   dispose(): void;
@@ -67,15 +77,26 @@ export function createPlayerBody(
   // Steeper than the climb limit, the player slides down instead of standing on it.
   controller.setMinSlopeSlideAngle(b.maxSlopeDeg * DEG);
   controller.enableAutostep(b.stepM, b.stepMinWidthM, false);
-  controller.enableSnapToGround(b.snapToGroundM);
+  // Rapier's snap-to-ground only engages on downward moves, which make the KCC hiccup on flat
+  // ground; the controller snaps with groundGap() instead.
+  controller.disableSnapToGround();
   controller.setSlideEnabled(true);
   controller.setApplyImpulsesToDynamicBodies(true);
   controller.setCharacterMass(b.massKg);
 
   const obstacles = queryGroups(['WORLD_STATIC', 'WORLD_DYNAMIC', 'INTERACTABLE']);
   const standShape = new rapier.Capsule(standing.halfHeight, b.radiusM - STAND_CHECK_SHRINK_M);
+  const crouching = capsuleFor('crouching', b);
+  const shapes = {
+    standing: new rapier.Capsule(standing.halfHeight, b.radiusM),
+    crouching: new rapier.Capsule(crouching.halfHeight, b.radiusM),
+  };
+  let stanceNow: Stance = 'standing';
+  const down = { x: 0, y: -1, z: 0 };
   const probe = { x: 0, y: 0, z: 0 };
   const groundRay = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  let head = new rapier.Ball(0.1);
+  const headVelocity = { x: 0, y: 0, z: 0 };
 
   return {
     body,
@@ -83,6 +104,7 @@ export function createPlayerBody(
     controller,
     obstacles,
     setStance: (stance) => {
+      stanceNow = stance;
       const size = capsuleFor(stance, b);
       collider.setHalfHeight(size.halfHeight);
       collider.setTranslationWrtParent({ x: 0, y: size.centerY, z: 0 });
@@ -102,6 +124,25 @@ export function createPlayerBody(
       );
       return hit === null;
     },
+    groundGap: (at, maxM) => {
+      probe.x = at.x;
+      probe.y = at.y + capsuleFor(stanceNow, b).centerY;
+      probe.z = at.z;
+      const hit = world.castShape(
+        probe,
+        IDENTITY,
+        down,
+        shapes[stanceNow],
+        b.skinM,
+        maxM,
+        false,
+        rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+        obstacles,
+        collider,
+        body,
+      );
+      return hit ? hit.time_of_impact : null;
+    },
     groundBelow: (at) => {
       groundRay.origin = { x: at.x, y: at.y + GROUND_RAY_FROM_M, z: at.z };
       const hit = world.castRay(
@@ -114,6 +155,25 @@ export function createPlayerBody(
         body,
       );
       return hit ? hit.collider.handle : null;
+    },
+    headClearance: (from, dirX, dirZ, maxM, radiusM) => {
+      if (head.radius !== radiusM) head = new rapier.Ball(radiusM);
+      headVelocity.x = dirX;
+      headVelocity.z = dirZ;
+      const hit = world.castShape(
+        from,
+        IDENTITY,
+        headVelocity,
+        head,
+        0,
+        maxM,
+        true,
+        rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+        obstacles,
+        collider,
+        body,
+      );
+      return hit ? hit.time_of_impact : maxM;
     },
     teleport: (at) => {
       body.setTranslation(at, true);

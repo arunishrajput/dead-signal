@@ -37,6 +37,14 @@ export type PlayerSim = {
   surface: SurfaceId;
   /** Horizontal speed actually moved over the last fixed step (walls and steps included). */
   groundSpeedMps: number;
+  /**
+   * Steps taken (integers are footfalls), advanced by distance over stride length while
+   * grounded; and its value one fixed step earlier, for interpolation. Footsteps and head-bob.
+   */
+  stepPhase: number;
+  prevStepPhase: number;
+  /** Lean input: −1 left, 0, +1 right (Q/E), written by the intent system. */
+  leanInput: number;
   readonly stamina: Stamina;
   /** Current noise radius (movement or exhausted breathing, with the surface), for HUD and AI. */
   noiseRadiusM: number;
@@ -67,6 +75,9 @@ export function createPlayerSim(tuning: PlayerTuning): PlayerSim {
     groundCollider: null,
     surface: DEFAULT_SURFACE,
     groundSpeedMps: 0,
+    stepPhase: 0,
+    prevStepPhase: 0,
+    leanInput: 0,
     stamina: createStamina(tuning.stamina),
     noiseRadiusM: 0,
     landedSpeedMps: 0,

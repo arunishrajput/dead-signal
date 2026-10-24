@@ -60,6 +60,7 @@ export function createIntentSystem({ input, sim, settings, tuning }: IntentDeps)
         // Sprinting or jumping out of a toggled crouch stands up first.
         if (sim.wantsCrouch && (input.pressed('sprint') || input.pressed('jump'))) {
           sim.wantsCrouch = false;
+          sim.leanInput = 0;
           return;
         }
       } else {
@@ -69,6 +70,11 @@ export function createIntentSystem({ input, sim, settings, tuning }: IntentDeps)
       if (input.pressed('jump') && !sim.wantsCrouch && sim.stance === 'standing') {
         sim.jump.bufferS = tuning.jump.bufferS;
       }
+
+      // No leaning mid-sprint.
+      sim.leanInput = sim.sprinting
+        ? 0
+        : key(input.held('leanRight')) - key(input.held('leanLeft'));
     },
   };
 }

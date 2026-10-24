@@ -4,6 +4,7 @@ import type { RapierModule } from '@engine/physics/rapier';
 import type { GameEventBus } from '@game/events';
 import type { SurfaceMap } from '@game/world/surface-map';
 import type { PlayerBody } from './body';
+import { strideLengthM } from './camera';
 import type { FallStep, Vec2 } from './movement';
 import {
   accelerate,
@@ -28,12 +29,8 @@ type ControllerDeps = {
 };
 
 const DEG = Math.PI / 180;
-/**
- * A grounded move still goes this far down. Rapier 0.19's snap-to-ground only engages on a strictly
- * downward move (without it the player floats up to 7 cm and turns airborne down slopes), while a
- * 1 cm probe already defeats autostep on single ledges (ARCHITECTURE §12).
- */
-const GROUND_PROBE_M = 0.001;
+/** Ground gaps below this are left alone (closing them only makes the KCC chatter). */
+const SNAP_MIN_GAP_M = 0.002;
 /** Contacts whose normal points down at least this much are ceilings. */
 const CEILING_NORMAL_Y = 0.5;
 
@@ -44,10 +41,12 @@ type Collision = NonNullable<ReturnType<PlayerBody['controller']['computedCollis
  * with coyote time and buffering, gravity, then one KCC move with autostep, slope limits and
  * snap-to-ground (ARCHITECTURE §12–13, GDD §7.1).
  *
- * Rapier KCC subtleties, found with a headless repro (ARCHITECTURE §12): a capsule climbs a step
- * over several frames, riding up the step's edge, so only contacts above the step height may clip
- * the velocity (clipping on every riser contact stalls on stairs); and grounded moves need a tiny
- * downward probe (see GROUND_PROBE_M).
+ * Rapier KCC subtleties, found with headless repros (ARCHITECTURE §12): any downward component in
+ * a grounded move makes the KCC hiccup on flat ground (1–10 mm pops, up to 15% lost distance), so
+ * grounded moves are purely horizontal and the controller snaps to the ground itself afterwards
+ * (Rapier's own snap needs a downward move). A capsule climbs a step over several frames, riding
+ * up its edge, so the snap skips moves that went up, and only contacts above the step height may
+ * clip the velocity.
  */
 export function createControllerSystem(deps: ControllerDeps): System {
   const { sim, body, tuning, rapier, surfaces, events } = deps;
@@ -66,6 +65,7 @@ export function createControllerSystem(deps: ControllerDeps): System {
     update: (_, dtS) => {
       const { move, jump } = tuning;
       sim.prevFeet.copy(sim.feet);
+      sim.prevStepPhase = sim.stepPhase;
       sim.landedSpeedMps = 0;
       sim.jumped = false;
 
@@ -97,10 +97,9 @@ export function createControllerSystem(deps: ControllerDeps): System {
         sim.grounded = false;
         sim.jumped = true;
       }
-      let dy: number;
+      let dy = 0;
       if (sim.grounded) {
         sim.vy = 0;
-        dy = -GROUND_PROBE_M;
       } else {
         fall(sim.vy, tuning.gravityMps2, tuning.maxFallMps, dtS, step);
         dy = step.dy;
@@ -117,12 +116,30 @@ export function createControllerSystem(deps: ControllerDeps): System {
         body.obstacles,
       );
       const moved = controller.computedMovement();
-      // Rising is never grounded (the first jump step still touches the floor).
-      sim.grounded = sim.vy <= 0 && controller.computedGrounded();
       sim.feet.x += moved.x;
       sim.feet.y += moved.y;
       sim.feet.z += moved.z;
+      if (sim.vy > 0) {
+        // Rising is never grounded (the first jump step still touches the floor).
+        sim.grounded = false;
+      } else if (wasGrounded && !sim.jumped) {
+        if (moved.y > 0) {
+          // Stepping up stairs or walking up a slope: still on the ground.
+          sim.grounded = true;
+        } else {
+          // Snap down slopes, stairs and small drops; a bigger gap is a fall.
+          const gap = body.groundGap(sim.feet, tuning.body.snapToGroundM);
+          if (gap !== null && gap > SNAP_MIN_GAP_M) sim.feet.y -= gap;
+          sim.grounded = gap !== null;
+        }
+      } else {
+        sim.grounded = controller.computedGrounded();
+      }
       sim.groundSpeedMps = Math.hypot(moved.x, moved.z) / dtS;
+      if (sim.grounded) {
+        const stride = strideLengthM(sim.groundSpeedMps, sim.stance, move, tuning.strideM);
+        sim.stepPhase += (sim.groundSpeedMps * dtS) / stride;
+      }
       body.body.setNextKinematicTranslation(sim.feet);
 
       const groundMinY = Math.cos(tuning.body.maxSlopeDeg * DEG);

@@ -42,6 +42,19 @@ export type DebugHook = {
     physics?: { steps: number; simulatedS: number; colliders: number };
     input?: { held: string[]; look: { x: number; y: number } };
     player?: PlayerState;
+    camera?: {
+      position: [number, number, number];
+      rollDeg: number;
+      eyeM: number;
+      bobY: number;
+      dipM: number;
+      lean: number;
+      fovDeg: number;
+    };
+  };
+  settings: {
+    get(): { accessibility: { reduceMotion: boolean } };
+    update(patch: Record<string, unknown>): void;
   };
   /** Moves the player to a level marker or position, optionally setting the view. */
   teleport(

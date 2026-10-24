@@ -1,4 +1,5 @@
 import type { LevelDef } from '@content/schemas/level.schema';
+import { CAMERA_TUNING } from '@content/tuning/camera';
 import { NOISE_TUNING } from '@content/tuning/noise';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState, isDebugHookEnabled } from '@engine/debug/ds';
@@ -12,6 +13,7 @@ import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
+import { PerspectiveCamera } from 'three/webgpu';
 import { createPlayerBody } from './body';
 import { createCameraRigSystem } from './camera-rig.system';
 import { createControllerSystem } from './controller.system';
@@ -51,6 +53,8 @@ export function Player(props: PlayerProps): ReactElement | null {
   const [sim] = useState(() => createPlayerSim(tuning));
 
   useEffect(() => {
+    if (!(camera instanceof PerspectiveCamera))
+      throw new Error('[player] needs a perspective camera');
     spawnPlayer(sim, level, tuning.body.skinM);
     const body = createPlayerBody(world, rapier, tuning, sim.feet);
 
@@ -62,13 +66,27 @@ export function Player(props: PlayerProps): ReactElement | null {
       body.teleport(sim.feet);
     };
 
+    const rig = createCameraRigSystem({
+      sim,
+      camera,
+      tuning,
+      cam: CAMERA_TUNING,
+      settings,
+      body,
+      events,
+    });
     const removers = [
       scheduler.register(createIntentSystem({ input, sim, settings, tuning })),
       scheduler.register(createControllerSystem({ sim, body, tuning, rapier, surfaces, events })),
-      scheduler.register(createCameraRigSystem({ sim, camera, tuning })),
+      scheduler.register(rig),
       scheduler.register(createNoiseSystem({ sim, tuning, noise: NOISE_TUNING, events })),
       exposeDebug('teleport', teleport),
       exposeDebugState('player', () => playerSnapshot(sim)),
+      exposeDebugState('camera', () => ({
+        position: camera.position.toArray(),
+        rollDeg: (camera.rotation.z * 180) / Math.PI,
+        ...rig.state,
+      })),
       registerDebugFolder('Player', playerDebugFolder(tuning)),
       registerOverlayLine('player', () => playerOverlayLine(sim)),
     ];

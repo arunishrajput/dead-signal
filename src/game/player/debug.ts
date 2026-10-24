@@ -12,6 +12,7 @@ export function createLiveTuning(): LiveTuning {
   return {
     move: { ...PLAYER_TUNING.move },
     jump: { ...PLAYER_TUNING.jump },
+    strideM: { ...PLAYER_TUNING.strideM },
     gravityMps2: PLAYER_TUNING.gravityMps2,
     maxFallMps: PLAYER_TUNING.maxFallMps,
     look: { ...PLAYER_TUNING.look },
