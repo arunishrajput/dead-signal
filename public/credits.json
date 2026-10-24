@@ -1,0 +1,23 @@
+{
+  "generatedBy": "pnpm assets:build (ASSETS.md §7)",
+  "assets": [
+    {
+      "id": "mdl/oil-drum-01",
+      "title": "Barrel 03",
+      "author": "Serhii Khromov",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/barrel_03",
+      "attribution": "Barrel 03 by Serhii Khromov, Poly Haven (CC0)"
+    },
+    {
+      "id": "tex/forest-floor-01",
+      "title": "Forest Leaves 02",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/forest_leaves_02",
+      "attribution": "Forest Leaves 02 by Rob Tuytel, Poly Haven (CC0)"
+    }
+  ]
+}

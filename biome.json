@@ -11,7 +11,8 @@
       "!!**/dist",
       "!!src/generated",
       "!!pnpm-lock.yaml",
-      "!!assets/fetch.lock.json"
+      "!!assets/fetch.lock.json",
+      "!!public"
     ]
   },
   "formatter": {

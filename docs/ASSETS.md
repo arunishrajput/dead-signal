@@ -16,7 +16,7 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 ```
 - **Fetch** (`pnpm assets:fetch [--only <id>,…] [--force]`) is idempotent: `assets/fetch.lock.json` (committed) records each entry's request key and every file's sha256, so an entry whose files are on disk with the locked hashes is skipped without a network request. Provider checksums (Poly Haven md5) are verified on download, and a file that changed upstream is reported. Requests go one at a time with a 500 ms gap per host, retries with backoff on 429/5xx, and an identifying User-Agent, within each provider's terms. Downloads use provider-neutral names (`albedo`, `normal`, `arm` or `ao`/`rough`/`metal`, `hdri.exr`; glTFs keep their relative paths) so the build needs no provider knowledge.
 - **Manual** entries (`source: "manual"`) are files the owner downloads (login-gated sources). Fetch checks `assets-src/manual/<id>/…` and prints the MANUAL_SETUP section if they're missing.
-- **Build** is deterministic: the same inputs give the same outputs. It reports sizes and enforces budgets (§5).
+- **Build** (`pnpm assets:build [--only <id>,…] [--force]`) is deterministic: the same inputs give byte-identical outputs (verified with `--force` twice in P3.3: every encoder runs bit-exact, the generated files are sorted and carry no timestamps). A local cache (`assets-src/.build-cache.json`, gitignored) skips entries whose inputs, preset, encoder settings and tool versions are unchanged. A full build deletes outputs no entry produces any more and copies three's KTX2 transcoder into `public/basis/`. It prints a size report and enforces budgets (§5): over-budget triangles, bones, file size, total or initial download fail the build; always-loaded texture memory past the Low tier warns.
 
 ## 2. Sources and licenses
 | Source | Content | License | Access | Notes |
@@ -79,7 +79,19 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 | Audio | **To be decided in P9** after a cross-browser `decodeAudioData` test. Default plan: Opus in WebM; fallback AAC (.m4a) if Safari fails | SFX mono 96 kbps; ambience stereo 128 kbps; VO mono 64–96 kbps; loudness SFX −18 LUFS, ambience −23, VO −16 (pre-radio-DSP) |
 | Fonts | woff2, subset (Latin + Devanagari) | |
 
-Tools: `@gltf-transform/cli` / API, **toktx** (KTX-Software, official `.pkg` from GitHub releases; see MANUAL_SETUP M0.2), **ffmpeg**, optional **Blender** headless (`/Applications/Blender.app/Contents/MacOS/Blender -b -P script.py -- args`).
+Tools: `@gltf-transform/core` + `functions` (API, not the CLI), `meshoptimizer` (encoder + simplifier), `sharp` (resize, ORM packing), **KTX-Software's `ktx create`** (the successor of `toktx` in the same package; see MANUAL_SETUP M0.2), **ffmpeg**, optional **Blender** headless (`/Applications/Blender.app/Contents/MacOS/Blender -b -P script.py -- args`).
+
+### 4.1 What the build does (P3.3; presets in `scripts/assets/presets.ts`)
+| Type | Presets | Steps |
+|---|---|---|
+| Texture | `pbr-512`, `pbr-1k` (default), `pbr-2k-hero` | sharp downscales to fit (lanczos3; colour filtered with gamma, never upscaled), packs `ao`/`rough`/`metal` into ORM when the source has no `arm`; then `ktx create` with mipmaps: albedo sRGB ETC1S (RGBA only when the source has real transparency), ORM linear ETC1S, normal linear UASTC + zstd 18 with `--normalize` and no RDO; hero colour UASTC with RDO λ 1. Out: `textures/<name>/{albedo,normal,orm}.ktx2` |
+| Model | `prop`, `prop-lod` (LODs 1/0.5/0.25, error 0.01), `hero` (2K, UASTC colour) | gltf-transform `dedup → prune → resample → weld`, an optional LOD chain (sibling scene nodes `LOD0…n` sharing materials and textures), every texture → KTX2 like above (normals UASTC), `meshopt` (EXT_meshopt_compression + KHR_mesh_quantization). Out: `models/<category>/<name>.glb` |
+| HDRI | `hdri-1k`, `hdri-2k` | Poly Haven EXR at the preset width → `ktx create` RGBA16F + zstd 19, no mips (PMREM makes its own); re-encoded with `--scale` if a source is wider. Out: `hdri/<name>.ktx2` |
+| Audio | `sfx`, `ambience`, `vo`, `music` | ffmpeg two-pass `loudnorm` (linear, true peak −1.5 dBTP), 48 kHz, preset channels and bitrate, `bitexact` muxing. `AUDIO_FORMAT` switches Opus/WebM ↔ AAC/.m4a (P9 decides). Out: `audio/<category>/<name>.<ext>` |
+
+Measured on the P3.3 samples (1K): ETC1S albedo 200 KB, ETC1S ORM 147 KB, UASTC normal 1.3 MB (a leafy, noise-like normal map barely compresses; RDO only gained ~1 %); the oil drum glb 1.2 MB with three 1K textures. A `prop-lod` chain on it gave 1473/736/716 tris for +22 KB. Audio: a test tone landed at −18.1 LUFS (target −18) in both formats.
+
+Outputs besides the assets: `src/generated/assets.ts` (`ASSETS`: per id `type`, `group`, `bytes`, `gpuBytes`, and `maps` + `sizeM` for textures, `url` + `lodTris` for models, `url` for HDRIs, `url` + `loop` for audio; `AssetId`) and `public/credits.json`.
 
 ## 5. Budgets
 | Asset | Budget |

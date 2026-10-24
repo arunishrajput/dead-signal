@@ -87,3 +87,19 @@ export type TexturePresetId = keyof typeof TEXTURE_PRESETS;
 export type ModelPresetId = keyof typeof MODEL_PRESETS;
 export type HdriPresetId = keyof typeof HDRI_PRESETS;
 export type AudioPresetId = keyof typeof AUDIO_PRESETS;
+
+/**
+ * Encoder settings for KTX-Software's `ktx create` (P3.3 measurements on a 1K forest-floor set:
+ * ETC1S albedo 200 KB, ETC1S ORM 143 KB, UASTC + zstd normal 1.3 MB; every encode is bit-exact
+ * across runs). RDO only gained ~1 % on a noisy normal map, so normals skip it to keep quality;
+ * UASTC colour maps keep a mild RDO pass.
+ */
+export const KTX_TUNING = {
+  etc1s: { clevel: 2, qlevel: 128 },
+  uastc: { quality: 2, colorRdoLambda: 1, zstdLevel: 18 },
+  /** HDRIs: uncompressed RGBA16F (KTX2Loader → HalfFloatType on both backends) + zstd. */
+  hdr: { format: 'R16G16B16A16_SFLOAT', zstdLevel: 19 },
+} as const;
+
+/** ffmpeg `loudnorm` (EBU R128, two-pass linear) limits shared by every audio preset. */
+export const LOUDNORM = { truePeakDb: -1.5, loudnessRange: 11, sampleRateHz: 48_000 } as const;
