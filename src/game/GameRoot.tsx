@@ -190,6 +190,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             level={resolved.level}
             surfaces={surfaces}
             events={events}
+            quality={quality}
             debug={debug}
           />
         </LevelScene>

@@ -1,0 +1,190 @@
+import type { FlashlightTuning } from '@content/tuning/flashlight';
+import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
+import type { PlayerTuning } from '@content/tuning/player';
+import { useScheduler } from '@engine/core/scheduler-react';
+import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
+import { registerOverlayLine } from '@engine/debug/overlay';
+import type { DebugControl } from '@engine/debug/panel';
+import { registerDebugFolder } from '@engine/debug/panel';
+import type { QualityStore } from '@engine/render/quality';
+import type { GameEventBus } from '@game/events';
+import type { GameInput } from '@game/input/game-input';
+import type { SettingsStore } from '@game/stores/settings.store';
+import { useThree } from '@react-three/fiber';
+import type { ReactElement } from 'react';
+import { useEffect, useState } from 'react';
+import { PerspectiveCamera, SpotLight } from 'three/webgpu';
+import { useStore } from 'zustand';
+import { createFlashlight } from './flashlight';
+import { createFlashlightSystem } from './flashlight.system';
+import { flashlightCookie, setLightCookie } from './flashlight-cookie';
+import type { PlayerSim } from './player-sim';
+
+type FlashlightRigProps = {
+  readonly sim: PlayerSim;
+  readonly input: GameInput;
+  readonly settings: SettingsStore;
+  readonly events: GameEventBus;
+  readonly quality: QualityStore;
+  readonly player: PlayerTuning;
+};
+
+// Spot shadow setup (rendering detail): a 1K map is plenty for a 28° cone.
+const SHADOW_MAP_SIZE = 1024;
+const SHADOW_NEAR_M = 0.1;
+const SHADOW_BIAS = -0.0002;
+const SHADOW_NORMAL_BIAS = 0.02;
+
+// The panel edits numbers in nested groups; tuples (the hand offset) stay as they are.
+type Mutable<T> = {
+  -readonly [K in keyof T]: T[K] extends readonly unknown[]
+    ? T[K]
+    : T[K] extends object
+      ? Mutable<T[K]>
+      : T[K];
+};
+
+const number = (
+  get: () => number,
+  set: (v: number) => void,
+  min: number,
+  max: number,
+  step: number,
+): DebugControl => ({ kind: 'number', min, max, step, get, set });
+
+/**
+ * The player's torch (GDD §7.2): a SpotLight with a procedural cookie, driven by the flashlight
+ * system. It casts shadows on tiers with a local-shadow budget (PRD §6.1: Medium and up). Debug:
+ * `__DS__.flashlight.setCharge(0..1)`, `state().flashlight`, the Flashlight panel folder.
+ */
+export function FlashlightRig(props: FlashlightRigProps): ReactElement {
+  const { sim, input, settings, events, quality, player } = props;
+  const scheduler = useScheduler();
+  const camera = useThree((s) => s.camera);
+  const [tuning] = useState<Mutable<FlashlightTuning>>(() => structuredClone(FLASHLIGHT_TUNING));
+  const [flashlight] = useState(() => createFlashlight(FLASHLIGHT_TUNING));
+  const [light] = useState(() => {
+    const spot = new SpotLight(FLASHLIGHT_TUNING.color, 0);
+    spot.decay = 2;
+    spot.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
+    spot.shadow.camera.near = SHADOW_NEAR_M;
+    spot.shadow.bias = SHADOW_BIAS;
+    spot.shadow.normalBias = SHADOW_NORMAL_BIAS;
+    setLightCookie(
+      spot,
+      flashlightCookie(FLASHLIGHT_TUNING.spillScale, FLASHLIGHT_TUNING.spillLevel),
+    );
+    return spot;
+  });
+  const castShadow = useStore(quality, (s) => s.settings.shadows.localShadowLights > 0);
+
+  useEffect(() => {
+    light.castShadow = castShadow;
+  }, [light, castShadow]);
+  useEffect(() => () => light.dispose(), [light]);
+
+  useEffect(() => {
+    if (!(camera instanceof PerspectiveCamera))
+      throw new Error('[flashlight] needs a perspective camera');
+    const system = createFlashlightSystem({
+      sim,
+      flashlight,
+      light,
+      camera,
+      input,
+      settings,
+      events,
+      tuning,
+      player,
+    });
+    const removers = [
+      scheduler.register(system),
+      exposeDebug('flashlight', {
+        setCharge: (charge: number) => {
+          flashlight.charge = Math.min(1, Math.max(0, charge));
+        },
+      }),
+      exposeDebugState('flashlight', () => ({
+        on: flashlight.on,
+        charge: Math.round(flashlight.charge * 1000) / 1000,
+        focused: flashlight.focused,
+        boostS: Math.round(flashlight.boostS * 100) / 100,
+        cooldownS: Math.round(flashlight.cooldownS * 100) / 100,
+        level: system.view.level,
+        intensityCd: light.intensity,
+        coneDeg: (light.angle * 360) / Math.PI / tuning.spillScale,
+      })),
+      registerOverlayLine(
+        'flashlight',
+        () =>
+          `torch  ${flashlight.on ? 'on' : 'off'}  │  cell ${(flashlight.charge * 100).toFixed(0)}%` +
+          `${flashlight.focused ? '  │  focus' : ''}${flashlight.boostS > 0 ? '  │  shaken' : ''}` +
+          `  │  beam ${(system.view.level * 100).toFixed(0)}%`,
+      ),
+      registerDebugFolder('Flashlight', {
+        on: {
+          kind: 'toggle',
+          get: () => flashlight.on,
+          set: (on) => {
+            flashlight.on = on;
+          },
+        },
+        charge: number(
+          () => flashlight.charge,
+          (v) => {
+            flashlight.charge = v;
+          },
+          0,
+          1,
+          0.01,
+        ),
+        intensityCd: number(
+          () => tuning.intensityCd,
+          (v) => {
+            tuning.intensityCd = v;
+          },
+          0,
+          1500,
+          10,
+        ),
+        coneDeg: number(
+          () => tuning.coneDeg,
+          (v) => {
+            tuning.coneDeg = v;
+          },
+          8,
+          70,
+          1,
+        ),
+        penumbra: number(
+          () => tuning.penumbra,
+          (v) => {
+            tuning.penumbra = v;
+          },
+          0,
+          1,
+          0.05,
+        ),
+        lagRadPerS: number(
+          () => tuning.rig.lagRadPerS,
+          (v) => {
+            tuning.rig.lagRadPerS = v;
+          },
+          4,
+          40,
+          1,
+        ),
+      }),
+    ];
+    return () => {
+      for (const remove of removers) remove();
+    };
+  }, [scheduler, camera, sim, flashlight, light, input, settings, events, tuning, player]);
+
+  return (
+    <>
+      <primitive object={light} />
+      <primitive object={light.target} />
+    </>
+  );
+}

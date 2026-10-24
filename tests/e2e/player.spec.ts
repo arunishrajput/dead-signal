@@ -100,3 +100,36 @@ test('the camera moves smoothly at 30 FPS and bobs only without Reduce Motion', 
   expect(calm.yRange).toBeLessThan(0.001);
   await page.evaluate(() => window.__DS__?.frameLimit(null));
 });
+
+test('the torch lights the dark room, focuses, and shakes back to full when low', async ({
+  page,
+  renderer,
+  consoleErrors,
+}) => {
+  await openGame(page, renderer);
+  await startGame(page);
+  const torch = () => page.evaluate(() => window.__DS__?.state().flashlight);
+  await page.evaluate(() =>
+    window.__DS__?.teleport([19.2, 0.02, -5.2], { yawDeg: 35, pitchDeg: -12 }),
+  );
+  expect((await torch())?.on).toBe(false);
+  await page.evaluate(() => window.__DS__?.input.press('flashlight'));
+  await expect.poll(async () => (await torch())?.level).toBe(1);
+  await page.screenshot({ path: test.info().outputPath('torch-dark-room.png') });
+
+  await page.evaluate(() => window.__DS__?.input.hold('focusBeam'));
+  await expect.poll(async () => (await torch())?.coneDeg ?? 0).toBeLessThan(13);
+  await page.evaluate(() => window.__DS__?.input.release('focusBeam'));
+
+  // A dying cell: mash the button. The light ends up on at full beam either way.
+  await page.evaluate(() => window.__DS__?.flashlight.setCharge(0.05));
+  for (let i = 0; i < 5; i++) {
+    await page.evaluate(() => window.__DS__?.input.press('flashlight'));
+    await page.waitForTimeout(100);
+  }
+  const shaken = await torch();
+  expect(shaken?.on).toBe(true);
+  expect(shaken?.boostS).toBeGreaterThan(0);
+  expect(shaken?.level).toBe(1);
+  expect(consoleErrors).toEqual([]);
+});

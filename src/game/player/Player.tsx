@@ -5,6 +5,7 @@ import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState, isDebugHookEnabled } from '@engine/debug/ds';
 import { registerOverlayLine } from '@engine/debug/overlay';
 import { registerDebugFolder } from '@engine/debug/panel';
+import type { QualityStore } from '@engine/render/quality';
 import type { GameEventBus } from '@game/events';
 import type { GameInput } from '@game/input/game-input';
 import type { SettingsStore } from '@game/stores/settings.store';
@@ -18,6 +19,7 @@ import { createPlayerBody } from './body';
 import { createCameraRigSystem } from './camera-rig.system';
 import { createControllerSystem } from './controller.system';
 import { createLiveTuning, playerDebugFolder, playerOverlayLine } from './debug';
+import { FlashlightRig } from './FlashlightRig';
 import { createIntentSystem } from './intent.system';
 import { NoiseRings } from './NoiseRings';
 import { createNoiseSystem } from './noise.system';
@@ -29,6 +31,7 @@ type PlayerProps = {
   readonly level: LevelDef;
   readonly surfaces: SurfaceMap;
   readonly events: GameEventBus;
+  readonly quality: QualityStore;
   /** `?debug`: noise rings. */
   readonly debug: boolean;
 };
@@ -44,8 +47,8 @@ const DEG = Math.PI / 180;
  * `<Physics>`. Debug: `__DS__.teleport(marker | [x, y, z], { yawDeg, pitchDeg })`,
  * `__DS__.state().player` and `.noise`, the Player panel folder, an overlay line and noise rings.
  */
-export function Player(props: PlayerProps): ReactElement | null {
-  const { input, settings, level, surfaces, events, debug } = props;
+export function Player(props: PlayerProps): ReactElement {
+  const { input, settings, level, surfaces, events, quality, debug } = props;
   const scheduler = useScheduler();
   const { world, rapier } = useRapier();
   const camera = useThree((s) => s.camera);
@@ -118,5 +121,17 @@ export function Player(props: PlayerProps): ReactElement | null {
     };
   }, [scheduler, world, rapier, camera, input, settings, level, surfaces, events, sim, tuning]);
 
-  return debug ? <NoiseRings sim={sim} events={events} /> : null;
+  return (
+    <>
+      <FlashlightRig
+        sim={sim}
+        input={input}
+        settings={settings}
+        events={events}
+        quality={quality}
+        player={tuning}
+      />
+      {debug && <NoiseRings sim={sim} events={events} />}
+    </>
+  );
 }

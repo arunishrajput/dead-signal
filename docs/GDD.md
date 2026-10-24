@@ -274,7 +274,7 @@ A Left 4 Dead-style pacing system that keeps fear rhythmic rather than constant.
 - **Inventory:** the jhola opens onto a cloth laid in the lower screen, items as small 3D renders, the radio and torch shown "in hand".
 - **Menus:** the **title screen is a radio** on a rainy windowsill. Tuning the dial selects *Naya Khel* (New Game), *Jaari Rakhein* (Continue), *Load*, *Settings*, *Credits*. Labels are bilingual. **Pause:** the screen fills with static, and the menu is the radio dial.
 - **Subtitles:** on by default, sized and backed for readability, with speaker names and a [radio] tag.
-- **Accessibility:** remapping, hold/toggle for sprint and crouch, FOV, reduce motion (no head-bob, reduced shake), photosensitivity mode (lightning and strobes softened), subtitle size and background, colour-blind-safe UI glyphs, mouse smoothing, an optional "gentle" difficulty (slower chases, more supplies).
+- **Accessibility:** remapping, hold/toggle for sprint and crouch, FOV, reduce motion (no head-bob, reduced shake), photosensitivity mode (lightning and strobes softened; a dying torch flickers slower and shallower, at most 1.5 flashes a second), subtitle size and background, colour-blind-safe UI glyphs, mouse smoothing, an optional "gentle" difficulty (slower chases, more supplies).
 
 ## 12. Audio direction
 - **Binaural and intimate:** HRTF spatialization, occlusion and indoor reverb. Silence is a tool.

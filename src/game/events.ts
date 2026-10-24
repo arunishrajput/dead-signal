@@ -26,6 +26,10 @@ export type GameEvents = {
     readonly speedMps: number;
     readonly foot: 'left' | 'right';
   };
+  /** The torch was switched on or off (P2.7). */
+  'flashlight:toggled': { readonly on: boolean };
+  /** A low torch was shaken back to full beam for a few seconds (P2.7, GDD §7.2). */
+  'flashlight:shaken': { readonly boostS: number };
   /** The player left the ground in a jump (fired from the fixed step). */
   'player:jumped': { readonly pos: Vec3 };
   /** The player touched down after being airborne. */

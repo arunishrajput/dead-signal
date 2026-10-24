@@ -1,0 +1,113 @@
+import type { FlashlightTuning } from '@content/tuning/flashlight';
+import type { PlayerTuning } from '@content/tuning/player';
+import type { System } from '@engine/core/scheduler';
+import type { GameEventBus } from '@game/events';
+import type { GameInput } from '@game/input/game-input';
+import type { SettingsStore } from '@game/stores/settings.store';
+import type { PerspectiveCamera, SpotLight } from 'three/webgpu';
+import { Vector3 } from 'three/webgpu';
+import type { Spring } from './camera';
+import { smoothToward, stepSpring } from './camera';
+import type { Flashlight } from './flashlight';
+import { beamLevel, pressFlashlight, tickFlashlight } from './flashlight';
+import type { PlayerSim } from './player-sim';
+
+type FlashlightDeps = {
+  readonly sim: PlayerSim;
+  readonly flashlight: Flashlight;
+  readonly light: SpotLight;
+  readonly camera: PerspectiveCamera;
+  readonly input: GameInput;
+  readonly settings: SettingsStore;
+  readonly events: GameEventBus;
+  readonly tuning: FlashlightTuning;
+  readonly player: PlayerTuning;
+};
+
+/** What the torch did this frame, for `__DS__` and the overlay. */
+export type FlashlightView = { level: number; focus: number };
+
+const DEG = Math.PI / 180;
+const TAU = Math.PI * 2;
+/** How far ahead of the torch its target sits (only the direction matters). */
+const AIM_M = 10;
+
+const wrap = (rad: number): number => Math.atan2(Math.sin(rad), Math.cos(rad));
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/**
+ * The torch (`update` phase, after the camera rig): the button toggles (or shakes a low cell),
+ * RMB focuses, the cell drains, and the beam's brightness, cone and range follow. The light sits
+ * in the right hand below the eye and aims where the view looks, lagging behind turns on a
+ * critically damped spring and swaying with the steps and a slow idle drift (GDD §7.2).
+ */
+export function createFlashlightSystem(deps: FlashlightDeps): System & {
+  readonly view: FlashlightView;
+} {
+  const { sim, flashlight: f, light, camera, input, settings, events, tuning, player } = deps;
+  const view: FlashlightView = { level: 0, focus: 0 };
+  const lagYaw: Spring = { x: 0, v: 0 };
+  const lagPitch: Spring = { x: 0, v: 0 };
+  const hand = new Vector3();
+  const aim = new Vector3();
+  let lastYaw = sim.yawRad;
+  let lastPitch = sim.pitchRad;
+
+  return {
+    id: 'player.flashlight',
+    phase: 'update',
+    // After player.camera (order 0), which places the eye this frame.
+    order: 10,
+    enabled: true,
+    view,
+    update: (ctx, dtS) => {
+      if (input.pressed('flashlight')) {
+        const result = pressFlashlight(f, ctx.elapsedS, tuning);
+        if (result === 'shaken') events.emit('flashlight:shaken', { boostS: tuning.shake.boostS });
+        else if (result === 'toggled') events.emit('flashlight:toggled', { on: f.on });
+      }
+      f.focused = f.on && input.held('focusBeam');
+      tickFlashlight(f, dtS, tuning);
+
+      const gentle = settings.getState().accessibility.photosensitivity;
+      view.level = beamLevel(f, ctx.elapsedS, tuning, gentle);
+      view.focus = smoothToward(view.focus, f.focused ? 1 : 0, tuning.focus.blendS, dtS);
+      // The light's cone holds the beam and its spill (the cookie shapes both).
+      const coneDeg = lerp(tuning.coneDeg, tuning.focus.coneDeg, view.focus) * tuning.spillScale;
+      light.angle = (coneDeg / 2) * DEG;
+      light.distance = lerp(tuning.rangeM, tuning.focus.rangeM, view.focus);
+      light.penumbra = tuning.penumbra;
+      // Kept on with zero intensity rather than hidden: a change in the scene's light set
+      // recompiles every lit material.
+      light.intensity =
+        tuning.intensityCd * lerp(1, tuning.focus.intensityScale, view.focus) * view.level;
+
+      // Lag: the beam's offset from the view grows by how far the view turned this frame and
+      // springs back to zero.
+      lagYaw.x -= wrap(sim.yawRad - lastYaw);
+      lagPitch.x -= sim.pitchRad - lastPitch;
+      lastYaw = sim.yawRad;
+      lastPitch = sim.pitchRad;
+      stepSpring(lagYaw, tuning.rig.lagRadPerS, dtS);
+      stepSpring(lagPitch, tuning.rig.lagRadPerS, dtS);
+
+      const phase = sim.prevStepPhase + (sim.stepPhase - sim.prevStepPhase) * ctx.alpha;
+      const walk = Math.min(1.5, sim.groundSpeedMps / player.move.walkMps);
+      const sway = tuning.rig.swayDeg * DEG * walk;
+      const idle = tuning.rig.idleDriftDeg * DEG;
+      const idleT = (TAU * ctx.elapsedS) / tuning.rig.idlePeriodS;
+      const yaw = sim.yawRad + lagYaw.x + sway * Math.sin(Math.PI * phase) + idle * Math.sin(idleT);
+      const pitch =
+        sim.pitchRad +
+        lagPitch.x +
+        sway * 0.5 * Math.cos(TAU * phase) +
+        idle * 0.6 * Math.sin(idleT * 1.7);
+
+      const [right, up, forward] = tuning.rig.handOffsetM;
+      hand.set(right, up, -forward).applyQuaternion(camera.quaternion).add(camera.position);
+      aim.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+      light.position.copy(hand);
+      light.target.position.copy(hand).addScaledVector(aim, AIM_M);
+    },
+  };
+}

@@ -42,6 +42,16 @@ export type DebugHook = {
     physics?: { steps: number; simulatedS: number; colliders: number };
     input?: { held: string[]; look: { x: number; y: number } };
     player?: PlayerState;
+    flashlight?: {
+      on: boolean;
+      charge: number;
+      focused: boolean;
+      boostS: number;
+      cooldownS: number;
+      level: number;
+      intensityCd: number;
+      coneDeg: number;
+    };
     camera?: {
       position: [number, number, number];
       rollDeg: number;
@@ -52,6 +62,7 @@ export type DebugHook = {
       fovDeg: number;
     };
   };
+  flashlight: { setCharge(charge: number): void };
   settings: {
     get(): { accessibility: { reduceMotion: boolean } };
     update(patch: Record<string, unknown>): void;
