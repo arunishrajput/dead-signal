@@ -1,3 +1,5 @@
+import { log } from './log';
+
 /**
  * The Scheduler (ARCHITECTURE §6, ADR-0003): every per-frame system runs here, in a fixed phase
  * order, driven by one R3F `useFrame` (see SchedulerDriver). Allocation-free per frame.
@@ -121,7 +123,7 @@ export function createScheduler(options: SchedulerOptions = {}): Scheduler {
   const now = options.now ?? (() => performance.now());
   const onSystemError =
     options.onSystemError ??
-    ((id: string, error: unknown) => console.error(`[scheduler] system ${id} failed`, error));
+    ((id: string, error: unknown) => log.write('error', 'scheduler', `system ${id} failed`, error));
 
   const ctx: MutableContext = {
     frame: 0,

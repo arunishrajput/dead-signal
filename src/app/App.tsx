@@ -1,4 +1,5 @@
 import type { Flags } from '@engine/core/flags';
+import { log } from '@engine/core/log';
 import type { Backend, MissingCapability } from '@engine/render/backend';
 import { selectBackend } from '@engine/render/backend';
 import { detectCapabilities } from '@engine/render/capabilities';
@@ -11,6 +12,8 @@ import { UnsupportedScreen } from './screens/UnsupportedScreen';
 
 /** ARCHITECTURE §5.2: after a device loss, recreate the renderer this many times, then give up. */
 const MAX_RENDERER_RECREATES = 1;
+
+const renderLog = log.logger('render');
 
 type Stage =
   | { readonly kind: 'detecting' }
@@ -38,8 +41,9 @@ export function App({ flags }: AppProps): ReactElement | null {
         setStage({ kind: 'unsupported', missing: choice.missing });
         return;
       }
-      if (choice.fellBack)
-        console.warn(`[render] ${choice.source} renderer unavailable; using ${choice.backend}`);
+      if (choice.fellBack) {
+        renderLog.warn(`${choice.source} renderer unavailable; using ${choice.backend}`);
+      }
       setStage({ kind: 'running', backend: choice.backend });
     });
     return () => {
@@ -49,7 +53,7 @@ export function App({ flags }: AppProps): ReactElement | null {
 
   const onDeviceLost = useCallback((loss: DeviceLoss) => {
     losses.current += 1;
-    console.warn(`[render] ${loss.api} device lost (${losses.current}): ${loss.message}`);
+    renderLog.warn(`${loss.api} device lost (${losses.current}): ${loss.message}`);
     if (losses.current <= MAX_RENDERER_RECREATES) setRendererGeneration((g) => g + 1);
     else setStage({ kind: 'device-lost' });
   }, []);
