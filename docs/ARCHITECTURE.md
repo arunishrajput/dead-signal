@@ -192,10 +192,12 @@ createScheduler({ fixedStepS = 1/60, maxSubsteps = 4, maxFrameDtS = 0.1, onSyste
 
 ## 8. Events (typed bus)
 ```ts
-// engine/core/events.ts
-export function createEventBus<M extends Record<string, unknown>>(): {
-  on<K extends keyof M>(type: K, fn: (e: M[K]) => void): () => void;  // returns unsubscribe
-  emit<K extends keyof M>(type: K, e: M[K]): void;                      // synchronous
+// engine/core/events.ts (implemented in P1.4)
+export function createEventBus<M extends Record<string, unknown>>(opts?: { onListenerError?; maxDepth? = 32 }): {
+  on<K extends keyof M & string>(type: K, fn: (e: M[K]) => void): () => void;  // returns unsubscribe
+  emit<K extends keyof M & string>(type: K, e: M[K]): void;                      // synchronous, subscription order
+  listenerCount(type): number;
+  clear(): void;
 };
 // game/events.ts
 export type GameEvents = {
@@ -212,6 +214,8 @@ export type GameEvents = {
 };
 ```
 Naming: `domain:verb-past`. Don't use events for per-frame streams (use query APIs). Listeners **must** unsubscribe on dispose.
+- **Semantics (P1.4):** listener lists are copy-on-write, so subscribing or unsubscribing during an emit is safe: a listener added mid-emit first hears the *next* emit, and one removed mid-emit is skipped immediately. A throwing listener is isolated (the others still run) and reported to `log.error('events', …)`. Nested emits work; beyond 32 levels the emit is dropped and logged as a listener cycle.
+- `game/events.ts` holds `GameEvents` (empty until P2 adds the first player events) and `createGameEvents()`. The planned map above is a sketch; an event becomes real when a phase adds it to `GameEvents`.
 
 ## 9. Rendering
 ### 9.1 Materials (hard)
@@ -340,7 +344,7 @@ export interface SaveSlice<T> {
 - **`window.__DS__`** (dev, test and `?debug` only): `ready: boolean`, `version`, `renderer()`, `perf()` → `{ fps, frameMs, p95Ms, drawCalls, triangles, gpuMs? }`, `state()` (flow, chapter, time, weather, player pos), `teleport(target)`, `setTime(hhmm)`, `setWeather(id)`, `spawn(creatureId, at?)`, `give(itemId, n?)`, `setFlag(key, value)`, `input.press/hold/release(action)`, `skipTo(chapterId)`, `save(slot)`, `load(slot)`.
 - **Unit tests** (Vitest): every pure module (math, rng, noise determinism, chunk scheduling, inventory, saves and migrations, HFSM, director pacing simulation, perception math, event bus, flags parser).
 - **E2E** (Playwright): `smoke` (boot both renderers, no console errors, `__DS__.ready`), feature specs driven by `__DS__`, `perf-route` (records frame times along the route), `story-skeleton` (debug skips through every chapter to each ending), and `soak` (P18).
-- **Logging:** `engine/core/log.ts` with levels and namespaces, a ring buffer (last 500 entries) shown in the debug overlay and attached to the fatal-error screen.
+- **Logging:** `engine/core/log.ts` (P1.4): `log.logger('ns').warn(msg, data?)` or `log.write(level, ns, msg, data?)`. Entries below `log.level` (default `info`) are discarded; entries at or above `log.consoleLevel` (default `info` in dev, `warn` in prod) are mirrored to the console. A ring buffer keeps the last 500 entries (`log.tail(n)`, `formatEntry()`) for the debug overlay and the fatal-error screen. `log` is a deliberate app-wide singleton. Source code calls `log`, never `console.*` directly. Entries allocate, so never log per frame.
 
 ## 20. Performance strategy
 Instancing/BatchedMesh · LOD + impostors · frustum culling (per instance batch where cheap) · KTX2 + meshopt · shader pre-compilation · no allocations in hot paths (module scratch objects, pools) · worker offloading · throttled UI · AI LOD · light budgets · tiered post · perf E2E guarding budgets. Results are logged in `docs/PERF_LOG.md` (created in P8).

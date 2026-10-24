@@ -33,9 +33,9 @@ Consistency matters more than any single preference: each future session reads c
 
 ## 3. Module design
 - **Pure core, thin shell.** Put logic in pure functions (`stamina.ts`) that are unit-tested; the system (`stamina.system.ts`) wires inputs and outputs and stays thin.
-- Dependencies are passed in (`createXSystem({ events, physics, tuning })`). No hidden singletons except the deliberate app-level ones (scheduler, event bus, stores), which are created in one place and passed down.
+- Dependencies are passed in (`createXSystem({ events, physics, tuning })`). No hidden singletons except the deliberate app-level ones (scheduler, event bus, stores), which are created in one place and passed down. The one module-level singleton is `log` (`engine/core/log.ts`), because error capture, overlays and the fatal screen must share its ring buffer.
 - Every system and resource with GPU, physics, audio or listener state has `dispose()`. Every subscription returns an unsubscribe that gets called.
-- Errors: never swallow them. Either handle with a fallback and `log.warn`, or let them reach the error boundary. Async work should be cancellable (AbortSignal) when tied to streaming or lifecycle.
+- Errors: never swallow them. Either handle with a fallback and `log.warn`, or let them reach the error boundary. Use `log` (namespaced), not `console.*`. Async work should be cancellable (AbortSignal) when tied to streaming or lifecycle.
 
 ## 4. React and R3F rules (hard)
 - **No `setState` or zustand writes inside `useFrame` or systems' per-frame paths**, except the throttled UI snapshot publisher (≤10 Hz, with change detection).
