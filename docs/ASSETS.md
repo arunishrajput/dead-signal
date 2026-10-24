@@ -36,20 +36,38 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 **Not allowed:** NC (non-commercial), ND, "free for personal use", unknown licenses, ripped game or film assets, real brand logos or trademarks, likenesses of real people, AI-generated content that imitates real brands or people. CC-BY-SA only after asking the owner (its share-alike terms carry over to derivatives).
 
 ## 3. Manifest entry (shape; the zod schema in `scripts/assets/schema.ts`)
+`assets/manifest.json` is `{ "version": 1, "assets": [ … ] }`. `pnpm assets:validate` (and a unit test in `pnpm check`) checks the schema, unique IDs, and that referenced Blender scripts and MANUAL_SETUP sections exist.
 ```json
 {
   "id": "tex/forest-floor-01",
   "type": "texture",
+  "title": "Forest Leaves 02",
   "source": "polyhaven",
   "sourceId": "forest_leaves_02",
   "license": "CC0",
-  "author": "Poly Haven",
-  "attribution": "Forest Leaves 02 by Poly Haven (CC0)",
+  "author": "Rob Tuytel",
+  "attribution": "Forest Leaves 02 by Rob Tuytel, Poly Haven (CC0)",
   "preset": "pbr-1k",
   "group": "world-core",
+  "sizeM": 3,
   "notes": "Terrain splat layer: forest floor"
 }
 ```
+| Field | Rule |
+|---|---|
+| `id` | `<prefix>/<kebab-name>-NN` (§6); the prefix must match `type`: `tex`, `mdl`, `hdri`, audio `sfx`/`amb`/`vo`/`music` |
+| `type` | `texture` · `model` · `hdri` · `audio` (fonts join when P12 needs them) |
+| `source` | `polyhaven` · `ambientcg` · `kenney` · `quaternius` · `url` · `manual` · `procedural` · `blender` · `elevenlabs`; each source allows only some types and licenses (§2) |
+| `sourceId` | Provider ID; required for `polyhaven`, `ambientcg`, `elevenlabs` (the VO line key) |
+| `url` | https download (file or zip); required for `kenney`, `quaternius`, `url`. `files` lists the zip members to keep |
+| `sourceUrl` | https page credited in-game; derived for `polyhaven`/`ambientcg`, required for other third-party sources |
+| `manual` | `{ section: "M3.1", files: [...] }`: required for `manual`; the section must exist in MANUAL_SETUP |
+| `script` | `scripts/blender/<name>.py`; required for `blender` |
+| `license` | `CC0` · `CC-BY-4.0` · `OFL-1.1` · `Apache-2.0` · `Sonniss-RF` · `Mixamo` · `ElevenLabs` · `Own` (procedural and blender only) |
+| `title`, `author`, `attribution` | Credits ledger text (§7) |
+| `preset` | A key of the type's table in `scripts/assets/presets.ts` (§4) |
+| `group` | `boot` · `title` · `world-core` · `dev` (viewer only) · `poi-<name>` (ARCHITECTURE §18) |
+| type-specific | texture: `maps` (outputs; default `albedo`, `normal`, `orm`), `sizeM` (tile size in metres) · model: `category` (`trees`, `bushes`, `rocks`, `props`, `building-kit`, `buildings`, `creatures`: the output folder and its §5 budget) · audio: `loop` |
 
 ## 4. Formats and processing presets
 | Type | Runtime format | Preset notes |

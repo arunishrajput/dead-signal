@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "tex/forest-floor-01",
+      "type": "texture",
+      "title": "Forest Leaves 02",
+      "source": "polyhaven",
+      "sourceId": "forest_leaves_02",
+      "license": "CC0",
+      "author": "Rob Tuytel",
+      "attribution": "Forest Leaves 02 by Rob Tuytel, Poly Haven (CC0)",
+      "preset": "pbr-1k",
+      "group": "world-core",
+      "sizeM": 3,
+      "notes": "Terrain splat layer: forest floor"
+    }
+  ]
+}
