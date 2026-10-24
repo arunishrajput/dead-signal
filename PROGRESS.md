@@ -5,9 +5,9 @@
 
 ## Status
 - **Current phase:** 1 (Engine core)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** none
-- **Next action:** Start Phase 1. Copy its tasks from `docs/BUILD_PLAN.md` § Phase 1 into "Current Phase" below, then begin P1.1. Two notes from Phase 0: (1) `scripts/check-layers.ts` is already fully implemented with 12 unit tests (P0.5), so P1.1 is mostly the `src/` skeleton plus extending `RULES`/tests if needed; (2) `src/app/proof/` is throwaway. Delete it once P1's renderer factory and demo scene replace it (the e2e smoke spec relies on `body[data-ready|data-backend]` until `__DS__` exists).
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P1.1
+- **Next action:** P1.1 directory skeleton. Notes carried from Phase 0: `scripts/check-layers.ts` is already fully implemented with 12 unit tests (P0.5); `src/app/proof/` is throwaway, deleted once P1's renderer factory and demo scene replace it (the e2e smoke spec relies on `body[data-ready|data-backend]` until `__DS__` exists).
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-24, Phase 0 closed; owner decision on voice lines recorded (ADR-0009)
 
@@ -15,7 +15,7 @@
 | # | Phase | Status | Tag |
 |---|---|---|---|
 | 0 | Pre-project setup | complete | `phase-00-done` |
-| 1 | Engine core | not_started | — |
+| 1 | Engine core | in_progress | — |
 | 2 | Player controller | not_started | — |
 | 3 | Asset pipeline & procedural toolkit | not_started | — |
 | 4 | Terrain & chunk streaming | not_started | — |
@@ -38,7 +38,18 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-_(empty: Phase 1 not started. Phase 0 completed P0.1–P0.10; details are in the git history (`git log phase-00-done`) and the Session Log.)_
+Phase 1: Engine core. **Delegation plan:** all tasks inline (no subagents). The contracts (scheduler, bus, stores, renderer) are tightly coupled and small, so a brief would cost more than it saves.
+
+- [ ] **P1.1 Directory skeleton and layer enforcement.** `src/` layout from ARCHITECTURE §3 (only folders with real files) and path aliases; `scripts/check-layers.ts` complete with file:line reports. **AC:** violations fail `pnpm check` with a clear message; unit tests for layer mapping.
+- [ ] **P1.2 Capabilities and renderer factory.** `engine/render/capabilities.ts` (WebGPU adapter probe with timeout, WebGL2, WASM, pointer lock, audio), `createRenderer` (§5.2), backend selection (flag > setting > auto), device-lost handling, "unsupported" screen. **AC:** unit tests for selection; both backends boot; `?renderer=webgl` forces fallback; simulated "no WebGPU" picks WebGL.
+- [ ] **P1.3 Scheduler and loop.** `engine/core/scheduler.ts` per §6 (phases, ordering, tickHz throttling + staggering, fixed-step accumulator max 4 substeps, dt clamp, enable/disable, dispose, perf marks) + R3F driver that owns rendering. **AC:** unit tests for ordering, throttling, accumulator, substep cap; demo scene runs through the scheduler.
+- [ ] **P1.4 Event bus.** `createEventBus<M>()` + `game/events.ts` skeleton. **AC:** unit tests (typed emit/on, unsubscribe, emit-during-emit safety, listener errors isolated and logged).
+- [ ] **P1.5 Stores.** Vanilla zustand `settings` (persisted to localStorage for now) and `flow` (state machine per §11 with guarded transitions). **AC:** unit tests for flow transitions/guards; settings round-trip.
+- [ ] **P1.6 Quality tiers.** `engine/render/quality.ts` (PRD §6.1), pixel ratio + render scale, heuristic default, `?quality=` override, change subscription. **AC:** runtime tier switch changes render scale without reload; unit tests for tier resolution.
+- [ ] **P1.7 TSL post pipeline spike → foundation.** §9.2 frame: scene pass → AgX + exposure → film grain → vignette, `PostEffect` interface, both backends. **AC:** screenshots on both renderers; per-effect debug toggles. Fundamental failure → STOP and ask the owner.
+- [ ] **P1.8 Debug tooling and test hook.** `flags.ts` (zod), `log.ts` (levels, namespaces, ring buffer), stats-gl overlay, per-phase timing overlay, lazy leva bridge, `window.__DS__` (`ready`, `version`, `renderer()`, `perf()`, `state()`). **AC:** `?debug` shows overlays; `__DS__.perf()` returns real numbers; prod without `?debug` excludes leva.
+- [ ] **P1.9 Boot, loading and error UI.** Boot screen (capabilities, content/photosensitivity warning), loading screen with progress, error boundary + fatal screen (log tail, reload), click-to-begin pointer lock, Esc → pause. Lazy-load the game chunk (Known Issues: initial JS budget). **AC:** forced error shows the fatal screen; pause/resume work; E2E covers boot → playing.
+- [ ] **P1.10 E2E and close.** Smoke spec on `__DS__.ready` for both projects; perf sanity check. Close the phase. **AC:** tag `phase-01-done`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
