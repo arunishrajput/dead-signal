@@ -40,7 +40,7 @@ Exact versions live in `package.json` (pinned exact; `saveExact` in `pnpm-worksp
 | Runtime / package manager | Node / pnpm | 26.8.2 (`.nvmrc` 26) / 11.21.0 | `packageManager` field pinned |
 | CI | GitHub Actions | | typecheck, lint, test, build, e2e (WebGL project) |
 
-**One three.js instance (hard).** Vite aliases the bare specifier `three` to `three/webgpu` with an exact-match regex (`/^three$/`), so drei, rapier and our code share one module instance. `three/tsl` and `three/addons/*` are imported directly. **[verify in P0]**
+**One three.js instance (hard).** Our code imports `three/webgpu`, `three/tsl` and `three/addons/*`, **never bare `three`**. Libraries (R3F, drei, rapier, three-stdlib) import bare `three` (the WebGL build). Both builds re-export the same `three.core.js`, so core classes are one instance. Keep exactly one `three` version in the lockfile. There is **no** `three` → `three/webgpu` alias: it breaks three-stdlib's WebGL-only imports. Verified in P0.7; see ADR-0008, including its bundle cost (≈ +85 KB gzip) and revisit trigger.
 
 ## 3. Directory structure
 ```

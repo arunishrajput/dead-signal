@@ -44,7 +44,15 @@
           }
         },
         "useExportType": "error",
-        "useNodejsImportProtocol": "error"
+        "useNodejsImportProtocol": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "three": "Import from 'three/webgpu' (bare 'three' is the WebGL build; see ADR-0008)."
+            }
+          }
+        }
       }
     }
   },

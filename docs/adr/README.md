@@ -11,6 +11,7 @@ An ADR records a significant decision: what was decided, why, and what it costs.
 | [0005](0005-workflow-trunk-per-task-commits.md) | Claude-only workflow: trunk, per-task commits, phase tags, briefs | Accepted |
 | [0006](0006-tooling.md) | Tooling: pnpm, Vite, TypeScript, Biome, Vitest, Playwright, GitHub Actions | Accepted (versions finalized in P0) |
 | 0007 | Navigation library (recast-navigation vs navcat) | To be written in P13.1 |
+| [0008](0008-no-three-webgpu-alias.md) | No `three` → `three/webgpu` alias; one instance through the shared `three.core.js` | Accepted |
 
 ## Template
 ```markdown

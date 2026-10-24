@@ -48,7 +48,7 @@ Consistency matters more than any single preference: each future session reads c
 - `extend()` is called once at app start with `three/webgpu` exports. JSX elements must be node-material compatible.
 
 ## 5. three.js and TSL rules (hard)
-- Import from `three/webgpu` (or bare `three`, which is aliased to it), `three/tsl`, and `three/addons/...`. **Never** `ShaderMaterial`, `RawShaderMaterial`, GLSL strings, `onBeforeCompile`, or pmndrs `postprocessing`.
+- Import from `three/webgpu`, `three/tsl`, and `three/addons/...`. **Never bare `three`** (it resolves to the WebGL build; see ADR-0008). **Never** `ShaderMaterial`, `RawShaderMaterial`, GLSL strings, `onBeforeCompile`, or pmndrs `postprocessing`.
 - TSL: build node graphs once and drive them with `uniform()` nodes. Name shared functions `fooNode` / `Fn` in `engine/render/tsl/`. Comment the math (what it simulates and its units).
 - **No allocations in hot loops.** Use module-scope scratch objects (`const _v3 = new Vector3()`), reuse arrays, avoid closures per frame, and never `new Vector3()` inside `update()`.
 - Instancing for repeats. Update instance matrices only when they change; set `instanceMatrix.needsUpdate` sparingly.
