@@ -5,6 +5,7 @@ import { selectBackend } from '@engine/render/backend';
 import { detectCapabilities } from '@engine/render/capabilities';
 import type { DeviceLoss } from '@engine/render/renderer';
 import { GameRoot } from '@game/GameRoot';
+import type { SettingsStore } from '@game/stores/settings.store';
 import type { ReactElement } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DeviceLostScreen } from './screens/DeviceLostScreen';
@@ -23,9 +24,10 @@ type Stage =
 
 type AppProps = {
   readonly flags: Flags;
+  readonly settings: SettingsStore;
 };
 
-export function App({ flags }: AppProps): ReactElement | null {
+export function App({ flags, settings }: AppProps): ReactElement | null {
   const [stage, setStage] = useState<Stage>({ kind: 'detecting' });
   // Bumping the generation remounts GameRoot, which creates a fresh renderer.
   const [rendererGeneration, setRendererGeneration] = useState(0);
@@ -35,8 +37,8 @@ export function App({ flags }: AppProps): ReactElement | null {
     let cancelled = false;
     void detectCapabilities().then((caps) => {
       if (cancelled) return;
-      // The renderer setting arrives with the settings store (P1.5).
-      const choice = selectBackend({ flag: flags.renderer, setting: 'auto', caps });
+      const setting = settings.getState().renderer;
+      const choice = selectBackend({ flag: flags.renderer, setting, caps });
       if (!choice.ok) {
         setStage({ kind: 'unsupported', missing: choice.missing });
         return;
@@ -49,7 +51,7 @@ export function App({ flags }: AppProps): ReactElement | null {
     return () => {
       cancelled = true;
     };
-  }, [flags.renderer]);
+  }, [flags.renderer, settings]);
 
   const onDeviceLost = useCallback((loss: DeviceLoss) => {
     losses.current += 1;

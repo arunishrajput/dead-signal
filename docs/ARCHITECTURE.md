@@ -188,6 +188,7 @@ createScheduler({ fixedStepS = 1/60, maxSubsteps = 4, maxFrameDtS = 0.1, onSyste
 | **UI ephemeral** | React local state | menu tab, hover | Never persisted |
 
 - The HUD reads `playerStats` (stamina, battery, fear BPM), which a lateUpdate system publishes at ≤10 Hz with change detection.
+- **Settings store** (`game/stores/settings.store.ts`, P1.5): `createSettingsStore(storage)`, created once in `main.tsx` with `browserStorage()` (localStorage, or null when unavailable). State = `Settings` + `update(patch)` (nested groups merge one level deep) + `reset()`. Fields: `renderer`, `quality` (`auto` or a tier), `fovDeg`, `mouseSensitivity`, `invertY`, `volume.{master,music,sfx,ambience,voice}`, `subtitles.{enabled,size,background}`, `accessibility.{reduceMotion,photosensitivity,mouseSmoothing}`; defaults and ranges in `content/tuning/settings.ts`. Persisted on every change as `{ version: 1, settings }` under `dead-signal:settings`. The zod schema is lenient per field: a corrupt or outdated value falls back to its own default, out-of-range numbers clamp, and storage errors are logged, never thrown. Moves to the SaveSlice framework in P12 (settings stay separate from saves, PRD §6.4).
 - Selectors use `useStore(store, selector, shallow)` to avoid re-renders.
 
 ## 8. Events (typed bus)
@@ -273,6 +274,20 @@ Every interactable or mutable thing has a **stable EntityId** (`poi:haveli/door:
 State machine in `game/stores/flow.ts`:
 `boot → title ⇄ settings → loading → playing ⇄ paused → dead → loading → playing … → ending → credits → title`.
 Transitions are explicit functions with guards (e.g. you can't pause while dead). Scheduler systems check `flow.state` (most only run in `playing`).
+Implemented in P1.5 as a pure table in `game/stores/flow.ts` (`transition(flow, action) → Flow | null`) wrapped by `createFlowStore()` (`send(action) → boolean`; refused actions are logged at debug and change nothing):
+
+| Action | From → to |
+|---|---|
+| `bootComplete` | boot → title |
+| `openSettings` / `closeSettings` | title or paused → settings → back where it was opened (`settingsReturn`) |
+| `startGame` · `loadComplete` | title → loading → playing |
+| `pause` · `resume` | playing ⇄ paused |
+| `die` · `retry` | playing → dead → loading |
+| `quitToTitle` | paused or dead → title |
+| `reachEnding` · `endingComplete` · `creditsComplete` | playing → ending → credits → title |
+| `showCredits` | title → credits |
+
+`isSimulating(state)` (only `playing`) drives `scheduler.paused` (P1.9). A fatal error is not a flow state: the fatal screen replaces the whole app.
 
 ## 12. Physics
 - Rapier world, gravity −9.81. **Collision groups** (engine/physics/groups.ts): `WORLD_STATIC`, `WORLD_DYNAMIC`, `PLAYER`, `CREATURE`, `INTERACTABLE`, `TRIGGER`, `RAYCAST_ONLY`.

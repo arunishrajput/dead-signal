@@ -1,0 +1,135 @@
+import type { Range } from '@content/tuning/settings';
+import { SETTINGS_TUNING } from '@content/tuning/settings';
+import { log } from '@engine/core/log';
+import { QUALITY_TIERS } from '@engine/render/quality';
+import { z } from 'zod';
+import type { StoreApi } from 'zustand/vanilla';
+import { createStore } from 'zustand/vanilla';
+
+// Every field falls back to its default on its own (`.catch`), so a corrupt or outdated saved
+// value costs only that setting, never the whole file. `parse({})` therefore yields the defaults.
+// Numbers out of range clamp to the nearest bound instead.
+const bounded = (r: Range) =>
+  z
+    .number()
+    .catch(r.default)
+    .transform((v) => Math.min(r.max, Math.max(r.min, v)));
+const flag = (fallback: boolean) => z.boolean().catch(fallback);
+
+const VolumeSchema = z.object({
+  master: bounded(SETTINGS_TUNING.volume.master),
+  music: bounded(SETTINGS_TUNING.volume.bus),
+  sfx: bounded(SETTINGS_TUNING.volume.bus),
+  ambience: bounded(SETTINGS_TUNING.volume.bus),
+  voice: bounded(SETTINGS_TUNING.volume.bus),
+});
+
+const SubtitlesSchema = z.object({
+  // GDD §11: on by default, sized and backed for readability.
+  enabled: flag(true),
+  size: z.enum(['small', 'medium', 'large']).catch('medium'),
+  background: flag(true),
+});
+
+const AccessibilitySchema = z.object({
+  /** No head-bob, reduced shake (GDD §11). */
+  reduceMotion: flag(false),
+  /** Lightning and strobes softened (GDD §11). */
+  photosensitivity: flag(false),
+  mouseSmoothing: flag(false),
+});
+
+const nested = <T extends z.ZodObject>(schema: T) => schema.catch(() => schema.parse({}));
+
+export const SettingsSchema = z.object({
+  renderer: z.enum(['auto', 'webgpu', 'webgl']).catch('auto'),
+  quality: z.enum(['auto', ...QUALITY_TIERS]).catch('auto'),
+  fovDeg: bounded(SETTINGS_TUNING.fovDeg),
+  mouseSensitivity: bounded(SETTINGS_TUNING.mouseSensitivity),
+  invertY: flag(false),
+  volume: nested(VolumeSchema),
+  subtitles: nested(SubtitlesSchema),
+  accessibility: nested(AccessibilitySchema),
+});
+
+export type Settings = z.output<typeof SettingsSchema>;
+
+/** A partial update; nested groups (volume, subtitles, accessibility) merge one level deep. */
+export type SettingsPatch = {
+  readonly [K in keyof Settings]?: Settings[K] extends object ? Partial<Settings[K]> : Settings[K];
+};
+
+export type SettingsState = Settings & {
+  update(patch: SettingsPatch): void;
+  reset(): void;
+};
+
+export type SettingsStore = StoreApi<SettingsState>;
+
+/** The part of `Storage` the store needs; injectable for tests. */
+export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
+/** Settings persist apart from saves (PRD §6.4). Moves to the SaveSlice framework in P12. */
+export const SETTINGS_STORAGE_KEY = 'dead-signal:settings';
+const SETTINGS_FILE_VERSION = 1;
+
+const settingsLog = log.logger('settings');
+
+export function defaultSettings(): Settings {
+  return SettingsSchema.parse({});
+}
+
+function load(storage: KeyValueStorage | null): Settings {
+  if (!storage) return defaultSettings();
+  try {
+    const raw = storage.getItem(SETTINGS_STORAGE_KEY);
+    if (raw === null) return defaultSettings();
+    const file: unknown = JSON.parse(raw);
+    const settings =
+      typeof file === 'object' && file !== null && 'settings' in file ? file.settings : undefined;
+    return SettingsSchema.parse(settings ?? {});
+  } catch (error) {
+    settingsLog.warn('saved settings unreadable; using defaults', error);
+    return defaultSettings();
+  }
+}
+
+function save(storage: KeyValueStorage | null, settings: Settings): void {
+  if (!storage) return;
+  try {
+    const file = { version: SETTINGS_FILE_VERSION, settings };
+    storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(file));
+  } catch (error) {
+    // Quota exceeded or storage disabled: the settings still apply for this session.
+    settingsLog.warn('could not save settings', error);
+  }
+}
+
+/** `localStorage`, or null where accessing it throws (some privacy modes) or it doesn't exist. */
+export function browserStorage(): KeyValueStorage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function createSettingsStore(storage: KeyValueStorage | null): SettingsStore {
+  const store = createStore<SettingsState>()((set, get) => ({
+    ...load(storage),
+    update: (patch) => {
+      const current = get();
+      const merged: Record<string, unknown> = { ...current };
+      for (const [key, value] of Object.entries(patch)) {
+        const prev = merged[key];
+        merged[key] =
+          typeof value === 'object' && typeof prev === 'object' ? { ...prev, ...value } : value;
+      }
+      set(SettingsSchema.parse(merged));
+    },
+    reset: () => set(defaultSettings()),
+  }));
+  // Zod strips the action functions, leaving only the settings.
+  store.subscribe((state) => save(storage, SettingsSchema.parse(state)));
+  return store;
+}
