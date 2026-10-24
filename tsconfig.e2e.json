@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // Specs run in Node but their page.evaluate() callbacks run in the browser.
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node", "@webgpu/types"]
+  },
+  "include": ["tests/**/*.ts"]
+}

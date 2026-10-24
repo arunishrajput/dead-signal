@@ -6,5 +6,5 @@
     // Scripts run directly under Node type stripping.
     "erasableSyntaxOnly": true
   },
-  "include": ["*.config.ts", "scripts/**/*.ts", "tests/**/*.ts"]
+  "include": ["*.config.ts", "scripts/**/*.ts"]
 }
