@@ -69,6 +69,7 @@ export type DebugHook = {
     };
   };
   flashlight: { setCharge(charge: number): void };
+  post: { draw(on: boolean): void };
   settings: {
     get(): { accessibility: { reduceMotion: boolean } };
     update(patch: Record<string, unknown>): void;
@@ -115,13 +116,17 @@ export const test = base.extend<TestOptions & Fixtures>({
 
 export { expect };
 
-/** Opens the game on the project's backend; skips WebGPU runs where no adapter exists. */
+/**
+ * Opens the game on the project's backend; skips WebGPU runs where no adapter exists. CI runners
+ * draw with SwiftShader (no GPU), where the auto tier (Medium: torch shadows) runs below 1 FPS,
+ * so CI pins Low.
+ */
 export async function openGame(page: Page, renderer: RendererOption): Promise<void> {
   test.skip(
     renderer === 'webgpu' && !!process.env.CI,
     'WebGPU E2E runs locally only (no GPU adapter on CI runners)',
   );
-  await page.goto(`/?renderer=${renderer}`);
+  await page.goto(`/?renderer=${renderer}${process.env.CI ? '&quality=low' : ''}`);
   if (renderer === 'webgpu') {
     // Probe on the app's origin: about:blank isn't a secure context, so navigator.gpu is absent there.
     const hasAdapter = await page.evaluate(
@@ -139,6 +144,18 @@ export async function startGame(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: /Click to begin/ }).click({ timeout: 30_000 });
   await expect.poll(() => flowState(page)).toBe('playing');
+}
+
+/**
+ * For specs that assert on simulation state, not pixels. CI runners have no GPU: SwiftShader
+ * draws a few FPS there even on Low, which slows the simulation (below ~16 FPS the substep cap
+ * drops time) and starves frame-rate tests. On CI, drawing stops and the loop runs
+ * at the display rate; locally these specs keep drawing on both backends.
+ */
+export async function simulateOnlyOnCI(page: Page): Promise<void> {
+  if (!process.env.CI) return;
+  await page.evaluate(() => window.__DS__?.post.draw(false));
+  test.info().annotations.push({ type: 'ci', description: 'drawing off (software GL)' });
 }
 
 export const playerState = (page: Page): Promise<PlayerState | undefined> =>

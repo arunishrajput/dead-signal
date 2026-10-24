@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, openGame, startGame, test } from './fixtures.ts';
+import { expect, openGame, simulateOnlyOnCI, startGame, test } from './fixtures.ts';
 
 const FIXED_STEP_S = 1 / 60;
 const LIMIT_FPS = 24;
@@ -15,6 +15,7 @@ test('physics steps at a fixed 60 Hz with the loop throttled to 24 FPS', async (
 }) => {
   await openGame(page, renderer);
   await startGame(page);
+  await simulateOnlyOnCI(page);
   await page.evaluate((fps) => window.__DS__?.frameLimit(fps), LIMIT_FPS);
   // Let the limiter settle before measuring.
   await page.waitForTimeout(300);

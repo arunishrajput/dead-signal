@@ -1,4 +1,12 @@
-import { expect, expectPlayer, openGame, playerState, startGame, test } from './fixtures.ts';
+import {
+  expect,
+  expectPlayer,
+  openGame,
+  playerState,
+  simulateOnlyOnCI,
+  startGame,
+  test,
+} from './fixtures.ts';
 
 // The whole player stack through __DS__.input (input → intent → controller → camera) on each
 // backend. The controller's edge cases are covered headless in controller.rapier.test.ts.
@@ -10,6 +18,7 @@ test('walks up the 0.18 m stairs and is stopped by the 0.4 m ones', async ({
 }) => {
   await openGame(page, renderer);
   await startGame(page);
+  await simulateOnlyOnCI(page);
   await page.evaluate(() => window.__DS__?.teleport('stairsLowBottom', { yawDeg: 0 }));
   await page.evaluate(() => window.__DS__?.input.hold('moveForward'));
   await expectPlayer(page, (p) => p.feet[1] > 1.75 && p.grounded);
@@ -28,6 +37,7 @@ test('walks up the 0.18 m stairs and is stopped by the 0.4 m ones', async ({
 test('crouches through the low tunnel and stands up after it', async ({ page, renderer }) => {
   await openGame(page, renderer);
   await startGame(page);
+  await simulateOnlyOnCI(page);
   await page.evaluate(() => window.__DS__?.teleport('tunnelEntrance', { yawDeg: 0 }));
   await page.evaluate(() => {
     window.__DS__?.input.press('crouch');
@@ -49,6 +59,7 @@ test('the camera moves smoothly at 30 FPS and bobs only without Reduce Motion', 
 }) => {
   await openGame(page, renderer);
   await startGame(page);
+  await simulateOnlyOnCI(page);
   // Walk the sprint lane (+x at yaw −90°), sampling the camera on every simulated frame.
   const walk = async (fps: number | null) => {
     await page.evaluate((f) => window.__DS__?.frameLimit(f), fps);
@@ -108,6 +119,7 @@ test('the torch lights the dark room, focuses, and shakes back to full when low'
 }) => {
   await openGame(page, renderer);
   await startGame(page);
+  await simulateOnlyOnCI(page);
   const torch = () => page.evaluate(() => window.__DS__?.state().flashlight);
   await page.evaluate(() =>
     window.__DS__?.teleport([19.2, 0.02, -5.2], { yawDeg: 35, pitchDeg: -12 }),

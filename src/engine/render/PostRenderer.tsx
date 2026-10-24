@@ -34,12 +34,13 @@ export function PostRenderer({ effects, quality, exposure }: PostRendererProps):
       backend: activeBackend(renderer),
       exposure,
     });
-    const unregister = scheduler.register({
+    const system = {
       id: 'render.post',
-      phase: 'render',
+      phase: 'render' as const,
       enabled: true,
       update: () => post.render(),
-    });
+    };
+    const unregister = scheduler.register(system);
     const unsubscribe = quality.subscribe((s) => post.setQuality(s.settings));
     let currentExposure = exposure;
     const setExposure = (value: number): void => {
@@ -51,6 +52,11 @@ export function PostRenderer({ effects, quality, exposure }: PostRendererProps):
       active: () => post.activeEffects(),
       toggle: (id: string, on: boolean) => post.setEnabled(id, on),
       setExposure,
+      // Tests on a GPU-less runner: stop drawing (the canvas keeps its last frame) so the
+      // simulation runs at the display rate instead of the software renderer's few FPS.
+      draw: (on: boolean) => {
+        system.enabled = on;
+      },
     });
     const controls: Record<string, DebugFolder[string]> = {
       exposure: {

@@ -1,5 +1,13 @@
 import type { Page } from '@playwright/test';
-import { expect, expectPlayer, openGame, playerState, startGame, test } from './fixtures.ts';
+import {
+  expect,
+  expectPlayer,
+  openGame,
+  playerState,
+  simulateOnlyOnCI,
+  startGame,
+  test,
+} from './fixtures.ts';
 
 // BUILD_PLAN P2.9: drive the player through __DS__.input like a person would (turn with the look
 // input, hold keys) and check where it ends up. Stairs, the tunnel, the camera and the torch are in
@@ -49,6 +57,7 @@ test('walks from the spawn to the gravel patch by turning and walking', async ({
 }) => {
   await openGame(page, renderer);
   await startGame(page);
+  await simulateOnlyOnCI(page);
   await walkTo(page, 'gravel');
   await expectPlayer(page, (p) => p.grounded && p.surface === 'gravel');
   await walkTo(page, 'mud');
@@ -63,6 +72,7 @@ test('sprints until exhausted, walks while breathing hard, and recovers', async 
 }) => {
   await openGame(page, renderer);
   await startGame(page);
+  await simulateOnlyOnCI(page);
   await page.evaluate(() => {
     window.__DS__?.teleport('laneStart', { yawDeg: -90 });
     window.__DS__?.input.hold('moveForward');
