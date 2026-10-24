@@ -20,7 +20,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "pnpm typecheck && pnpm lint && pnpm check:layers && pnpm test",
-    "assets:validate": "node scripts/assets/validate.ts"
+    "assets:validate": "node scripts/assets/validate.ts",
+    "assets:fetch": "node scripts/assets/fetch.ts"
   },
   "dependencies": {
     "@react-three/drei": "10.7.9",
@@ -46,6 +47,7 @@
     "@types/three": "0.186.0",
     "@vitejs/plugin-react": "6.1.2",
     "@webgpu/types": "0.1.74",
+    "fflate": "0.8.3",
     "typescript": "7.0.2",
     "vite": "8.3.5",
     "vitest": "5.0.5"

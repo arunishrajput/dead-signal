@@ -14,6 +14,20 @@
       "group": "world-core",
       "sizeM": 3,
       "notes": "Terrain splat layer: forest floor"
+    },
+    {
+      "id": "mdl/oil-drum-01",
+      "type": "model",
+      "title": "Barrel 03",
+      "source": "polyhaven",
+      "sourceId": "barrel_03",
+      "license": "CC0",
+      "author": "Serhii Khromov",
+      "attribution": "Barrel 03 by Serhii Khromov, Poly Haven (CC0)",
+      "preset": "prop",
+      "category": "props",
+      "group": "dev",
+      "notes": "Pipeline sample (P3.2-P3.4): painted blue oil drum, 1.5k tris"
     }
   ]
 }

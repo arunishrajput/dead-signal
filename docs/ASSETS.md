@@ -14,7 +14,7 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
    (optimized,          (typed AssetId registry)   (license ledger → in-game Credits)
     committed)
 ```
-- **Fetch** is idempotent: checksums, skip if present, polite rate limits, and API usage within each provider's terms.
+- **Fetch** (`pnpm assets:fetch [--only <id>,…] [--force]`) is idempotent: `assets/fetch.lock.json` (committed) records each entry's request key and every file's sha256, so an entry whose files are on disk with the locked hashes is skipped without a network request. Provider checksums (Poly Haven md5) are verified on download, and a file that changed upstream is reported. Requests go one at a time with a 500 ms gap per host, retries with backoff on 429/5xx, and an identifying User-Agent, within each provider's terms. Downloads use provider-neutral names (`albedo`, `normal`, `arm` or `ao`/`rough`/`metal`, `hdri.exr`; glTFs keep their relative paths) so the build needs no provider knowledge.
 - **Manual** entries (`source: "manual"`) are files the owner downloads (login-gated sources). Fetch checks `assets-src/manual/<id>/…` and prints the MANUAL_SETUP section if they're missing.
 - **Build** is deterministic: the same inputs give the same outputs. It reports sizes and enforces budgets (§5).
 
@@ -108,5 +108,5 @@ IDs: `<type-prefix>/<kebab-name>-NN`, e.g. `tex/limewash-blue-01`, `mdl/almirah-
 `pnpm assets:build` writes `public/credits.json` (every non-procedural entry: title, author, source URL, license). The in-game Credits screen and README credits section are generated from it. **No asset ships without a manifest entry.**
 
 ## 8. Git
-- Commit only optimized outputs (`public/assets/**`) and the manifest. `assets-src/` is gitignored (re-fetchable).
+- Commit only optimized outputs (`public/assets/**`), the manifest and `assets/fetch.lock.json`. `assets-src/` is gitignored (re-fetchable).
 - No git-lfs: keep files small and within budget. If the repo grows past ~1 GB, revisit with an ADR.

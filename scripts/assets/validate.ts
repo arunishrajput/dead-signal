@@ -4,11 +4,9 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { MANIFEST_PATH, REPO_ROOT } from './paths.ts';
 import type { Manifest } from './schema.ts';
 import { parseManifest } from './schema.ts';
-
-export const REPO_ROOT = join(import.meta.dirname, '..', '..');
-export const MANIFEST_PATH = join(REPO_ROOT, 'assets', 'manifest.json');
 
 export type RepoView = {
   /** Whether a repo-relative path exists. */
@@ -33,7 +31,20 @@ export function checkManifestRefs(manifest: Manifest, repo: RepoView): string[] 
 
 /** Whether MANUAL_SETUP.md has a `### M3.1: …` heading. */
 export function hasSection(manualSetup: string, section: string): boolean {
-  return new RegExp(`^###\\s+${section.replace('.', '\\.')}:`, 'm').test(manualSetup);
+  return manualSection(manualSetup, section) !== undefined;
+}
+
+/** The text of a MANUAL_SETUP section, from its `### M3.1: …` heading to the next heading. */
+export function manualSection(manualSetup: string, section: string): string | undefined {
+  const lines = manualSetup.split('\n');
+  const heading = new RegExp(`^###\\s+${section.replace('.', '\\.')}:`);
+  const start = lines.findIndex((l) => heading.test(l));
+  if (start < 0) return undefined;
+  const end = lines.findIndex((l, i) => i > start && /^#{1,3}\s/.test(l));
+  return lines
+    .slice(start, end < 0 ? undefined : end)
+    .join('\n')
+    .trimEnd();
 }
 
 export function loadManifest(path = MANIFEST_PATH): Manifest {

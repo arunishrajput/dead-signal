@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 3 (Asset pipeline & procedural toolkit)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P3.2 (fetch script)
-- **Next action:** P3.2: `pnpm assets:fetch [--only id]` (Poly Haven, ambientCG, zips, manual) with checksums; sample texture + model fetched twice.
+- **Current task:** P3.3 (build script)
+- **Next action:** P3.3: `pnpm assets:build` (gltf-transform + meshopt + KTX2 via toktx, textures, audio preset switch, HDRI) → `public/assets/**`, `src/generated/assets.ts`, `public/credits.json`; deterministic; size report + budgets.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-25, Phase 3 started
 
@@ -43,7 +43,8 @@ Phase 3, Asset pipeline & procedural toolkit. Read first: ASSETS.md, ARCHITECTUR
 
 - [x] **P3.1 Manifest schema.** `assets/manifest.json` + `scripts/assets/schema.ts` (zod): id, type, source (polyhaven | ambientcg | kenney | quaternius | url | manual | procedural | blender), source id or URL, license, author, attribution, processing preset, group, outputs. **AC:** validation script; tests for the schema.
   - Done: `scripts/assets/{schema,presets,validate}.ts`; source → type/license matrix, id prefix per type, preset per type, source-specific required fields, duplicate ids; `pnpm assets:validate` also checks Blender scripts and MANUAL_SETUP sections exist; 16 tests incl. the committed manifest.
-- [ ] **P3.2 Fetch script.** `pnpm assets:fetch [--only id]`: idempotent downloads into `assets-src/` with checksums and polite rate limiting; Poly Haven API, ambientCG API, direct zips; `manual` entries check `assets-src/manual/...` and print MANUAL_SETUP instructions if missing. **AC:** fetching a sample texture and model works twice (the second run is a no-op).
+- [x] **P3.2 Fetch script.** `pnpm assets:fetch [--only id]`: idempotent downloads into `assets-src/` with checksums and polite rate limiting; Poly Haven API, ambientCG API, direct zips; `manual` entries check `assets-src/manual/...` and print MANUAL_SETUP instructions if missing. **AC:** fetching a sample texture and model works twice (the second run is a no-op).
+  - Done: `scripts/assets/{fetch,providers,http,paths}.ts` + `assets/fetch.lock.json`; Poly Haven (textures, HDRIs, glTF + includes), ambientCG v2 zips, direct files/zips (member lists), manual checks printing the MANUAL_SETUP section; md5 + sha256, path-escape guard. Live: `tex/forest-floor-01` + `mdl/oil-drum-01` fetched (7.3 MB, 9.8 s), second run 0.26 s with no requests. 17 tests (fake HTTP: no-op second run, corruption/force/key change, md5 mismatch, zip members, manual). **ambientCG's server refused connections all session** (`ECONNREFUSED`, from two networks), so its planner is tested only against the documented v2 shape; retry live before close.
 - [ ] **P3.3 Build script.** `pnpm assets:build`: glTF via gltf-transform (dedup, prune, weld, resample, simplify-LOD presets, meshopt, KTX2 via toktx: UASTC for normals/hero, ETC1S for albedo/ORM), textures → KTX2 with mipmaps, audio → the target format via ffmpeg with loudness normalization (format decided in P9; preset switch now), HDRI → PMREM-friendly KTX2/EXR at reduced size. Outputs to `public/assets/**`, `src/generated/assets.ts` (typed IDs), `public/credits.json`. **AC:** deterministic rebuild; size report printed; ASSETS.md budgets checked (warn or fail).
 - [ ] **P3.4 Runtime asset system.** `engine/assets`: registry, loaders (GLTF + meshopt + KTX2 with `detectSupport`), preload groups with progress, ref-counted cache with deferred disposal. **AC:** unit tests for ref-counting and group progress; a KTX2 texture and a meshopt glb render on both renderers.
 - [ ] **P3.5a Procgen.** `engine/procgen`: seeded RNG (sfc32 or xoshiro128**), noise wrappers (simplex 2D/3D, fbm, ridged, domain warp), Poisson-disk sampling, geometry helpers (UV boxes, cylinders, extrude, merge, bevel-lite), LOD helper. **AC:** determinism tests (same seed, same output).

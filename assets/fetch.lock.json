@@ -1,0 +1,60 @@
+{
+  "mdl/oil-drum-01": {
+    "key": "9aebd3a93821bd29",
+    "files": [
+      {
+        "path": "barrel_03_1k.gltf",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/barrel_03/barrel_03_1k.gltf",
+        "sha256": "80e2faf48b7423bb522b573e459d99c5656a16763285ec8268e957fc7d41f9b8",
+        "bytes": 2638
+      },
+      {
+        "path": "barrel_03.bin",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/barrel_03/barrel_03.bin",
+        "sha256": "10f3202e9ac9acf8dd896f1562c64db58311ffef89efb402d8433e03ad486427",
+        "bytes": 44872
+      },
+      {
+        "path": "textures/barrel_03_arm_1k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_03/barrel_03_arm_1k.jpg",
+        "sha256": "2cec2338b36d7322bef55e6a1d0884b223c5ed383cf986a58bfa461478c64c7e",
+        "bytes": 249922
+      },
+      {
+        "path": "textures/barrel_03_diff_1k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_03/barrel_03_diff_1k.jpg",
+        "sha256": "62feb27dfa9a0daf3f323fdc1ddc2d8e4a5996cf2c72fe50197b55c2b9cba7f3",
+        "bytes": 149997
+      },
+      {
+        "path": "textures/barrel_03_nor_gl_1k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_03/barrel_03_nor_gl_1k.jpg",
+        "sha256": "ade97c52985047858a4f38226a9b8a888e3a766ba0434700b4618fb25424c4b6",
+        "bytes": 126707
+      }
+    ]
+  },
+  "tex/forest-floor-01": {
+    "key": "b286feb1117c9c61",
+    "files": [
+      {
+        "path": "albedo.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_leaves_02/forest_leaves_02_diffuse_1k.png",
+        "sha256": "09903abd88ae5a12932b79f03b0da15f7a952e9b43a4ad041eac31a3b925736d",
+        "bytes": 2507137
+      },
+      {
+        "path": "arm.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_leaves_02/forest_leaves_02_arm_1k.png",
+        "sha256": "2f0e750e00da4c37039efc2291389d99575c0c6c3c7f6fe28dc02cb47abdf1cb",
+        "bytes": 1876126
+      },
+      {
+        "path": "normal.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forest_leaves_02/forest_leaves_02_nor_gl_1k.png",
+        "sha256": "e7c093e4bb65ed46b441b77fbe84e84d26587b2ac6989c4ebc21539386524c0c",
+        "bytes": 2702900
+      }
+    ]
+  }
+}

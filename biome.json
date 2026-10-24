@@ -6,7 +6,13 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!**/dist", "!!src/generated", "!!pnpm-lock.yaml"]
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!!src/generated",
+      "!!pnpm-lock.yaml",
+      "!!assets/fetch.lock.json"
+    ]
   },
   "formatter": {
     "enabled": true,
