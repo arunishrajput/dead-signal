@@ -35,12 +35,7 @@
       "Bash(toktx *)",
       "Bash(ktx *)"
     ],
-    "ask": [
-      "Bash(rm -rf *)",
-      "Bash(brew *)",
-      "Bash(gh repo create*)",
-      "Bash(gh release *)"
-    ],
+    "ask": ["Bash(rm -rf *)", "Bash(brew *)", "Bash(gh repo create*)", "Bash(gh release *)"],
     "deny": [
       "Bash(git push --force*)",
       "Bash(git push -f*)",

@@ -108,7 +108,11 @@ app ──▶ ui ──▶ game ──▶ engine
 - `content` imports only `zod` and type-only imports from `engine` (e.g. vector types).
 - `game` may import `engine` and `content`, never `ui` or `app`.
 - `ui` may import `game` (stores, read-only selectors, event types), `content` (strings), `engine` (types).
-- `scripts/check-layers.ts` (run by `pnpm check`) fails on violations. Biome `noRestrictedImports` may be added on top if it supports per-folder rules cleanly **[verify in P1]**.
+- `workers` may import `engine/procgen`, `content` and `generated` at runtime, and the rest of `engine` as types only.
+- `generated` (build-script output) may be imported by every layer except `engine` (`content` as types only).
+- Files directly in `src/` (`main.tsx`) count as `app`. No layer may import Node built-ins (`node:*`) or reach outside `src/` with a relative path.
+- **Type-only** means `import type` / `export type`. An inline `import { type X }` still loads the module under `verbatimModuleSyntax`, so it counts as a runtime import.
+- `scripts/check-layers.ts` (`pnpm check:layers`, part of `pnpm check`) enforces exactly this matrix (its `RULES` table) and fails on violations. Change this section and `RULES` together. Biome `noRestrictedImports` may be added on top if it supports per-folder rules cleanly **[verify in P1]**.
 
 ## 5. Runtime overview
 ### 5.1 Boot sequence

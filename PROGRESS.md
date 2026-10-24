@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 0 (Pre-project setup)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P0.5 Quality tooling
-- **Next action:** P0.5: biome.json, scripts (typecheck/lint/format/test/check), `scripts/check-layers.ts`, TS 7 decision.
+- **Current task:** P0.7 Toolchain-proof scene
+- **Next action:** P0.7: R3F Canvas with async WebGPURenderer (`?renderer=`), TSL cube, Rapier falling box, backend label; verify both renderers via Playwright MCP.
 - **Waiting on user:** M0.2 KTX-Software: the installer `~/Downloads/KTX-Software-4.4.2-Darwin-arm64.pkg` was opened for the owner to click through (see `docs/MANUAL_SETUP.md` § M0.2). Not needed until Phase 3.
 - **Last updated:** 2026-10-24, Phase 0 session
 
@@ -43,8 +43,8 @@ Phase 0: Pre-project setup. Sequential, no subagents (per BUILD_PLAN).
 - [x] P0.2 Git init and hygiene: `main` branch, `.gitignore`/`.gitattributes`/`.editorconfig`/`.nvmrc` (26); initial commit holds all planning docs + `.claude` config (settings.local.json ignored).
 - [x] P0.3 GitHub repo: https://github.com/arunishrajput/dead-signal created PRIVATE (owner approved), default branch `main`, `origin` tracking set, push works.
 - [x] P0.4 Scaffold and dependency pinning: hand-written package.json/vite/tsconfig (app+node split)/index.html/main.tsx/App.tsx; latest stable deps pinned exact; `pnpm peers check` clean; one three@0.186.1; dev server and `vite build` work. Biome pinned 2.6.2 (2.6.3 is under pnpm 11's 1-day release-age gate). Versions in ARCHITECTURE §2 + ADR-0006.
-- [~] P0.5 Quality tooling
-- [ ] P0.7 Toolchain-proof scene (done before P0.6: the smoke test asserts the canvas this task creates)
+- [x] P0.5 Quality tooling: Biome 2.6.2 (recommended + CONVENTIONS rules, Markdown formatting off), scripts typecheck/lint/format/check:layers/test/test:watch/test:e2e/check; `scripts/check-layers.ts` enforces the ARCHITECTURE §4 matrix (12 unit tests). `pnpm check` green; a deliberate engine→app import fails it. TS 7.0.2 kept (ADR-0006).
+- [~] P0.7 Toolchain-proof scene (done before P0.6: the smoke test asserts the canvas this task creates)
 - [ ] P0.6 Test harness
 - [ ] P0.8 CI
 - [ ] P0.9 Claude workflow verification
