@@ -1,4 +1,5 @@
 // Phase 1 stand-in for the world: replaced by the player greybox (P2) and terrain (P4).
+import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import { Physics } from '@react-three/rapier';
 import type { ReactElement } from 'react';
 import { Suspense, useCallback } from 'react';
@@ -20,7 +21,8 @@ export function DemoScene(): ReactElement {
       <directionalLight position={SUN_POSITION} intensity={2.2} castShadow />
       <SpinningCube />
       <Suspense fallback={null}>
-        <Physics>
+        <Physics paused timeStep="vary">
+          <PhysicsStepper />
           <PhysicsDrop onReady={markReady} />
         </Physics>
       </Suspense>

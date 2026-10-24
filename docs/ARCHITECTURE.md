@@ -141,12 +141,12 @@ export function activeBackend(renderer: Renderer): Backend; // 'isWebGPUBackend'
 - Color: output sRGB; tone mapping happens in the post pipeline (AgX, tunable exposure).
 
 ## 6. Frame loop and Scheduler (hard)
-One R3F driver component registers a single `useFrame` with a positive priority. In R3F that takes over rendering, so our **Render** phase calls the post pipeline's `render()` explicitly. **[verify in P1]**
+One R3F driver component (`SchedulerDriver`, `engine/core/scheduler-react.tsx`) registers the game's single `useFrame` at priority 1. Verified in P1.3 (R3F 9.8.2): any subscriber with a positive priority makes R3F skip its own `gl.render()`, so the `render` phase draws the frame (`SceneRenderer` → `gl.render(scene, camera)`, replaced by the post pipeline in P1.7).
 
 ```ts
-// engine/core/scheduler.ts (contract)
+// engine/core/scheduler.ts (contract, implemented in P1.3)
 export type Phase = 'input' | 'time' | 'preUpdate' | 'fixed' | 'update' | 'streaming' | 'lateUpdate' | 'render';
-export interface System {
+export type System = {
   readonly id: string;            // e.g. 'player.controller'
   readonly phase: Phase;
   readonly order?: number;        // within phase, ascending (default 0)
@@ -155,7 +155,10 @@ export interface System {
   init?(ctx: SystemContext): void | Promise<void>;
   update(ctx: SystemContext, dt: number): void;   // dt = fixed step for 'fixed', frame dt otherwise
   dispose?(): void;
-}
+};
+export type SystemContext = { frame; elapsedS; frameDtS; alpha; substeps; paused }; // one object, mutated per frame
+createScheduler({ fixedStepS = 1/60, maxSubsteps = 4, maxFrameDtS = 0.1, onSystemError?, now? }): Scheduler
+// Scheduler: register(system) → unregister · frame(dtS) · ctx · paused · profile · phaseMs · droppedS · systems() · clear()
 ```
 | Order | Phase | Typical systems |
 |---|---|---|
@@ -168,8 +171,13 @@ export interface System {
 | 7 | lateUpdate | UI snapshot publish (10 Hz), debug overlays, `__DS__` stats |
 | 8 | render | uniforms sync → post pipeline render |
 
-- Physics: `<Physics paused timeStep={1/60}>`, stepped manually from the `fixed` phase via the rapier context's `step` **[verify in P2]**. The interpolation alpha is exposed for rendering smooth player and camera motion.
-- Every phase and system is wrapped in `performance.mark/measure` when `?debug` is on. The debug overlay shows per-phase ms.
+- Physics (verified in P1.3, @react-three/rapier 2.2.0): `<Physics paused timeStep="vary">` plus `<PhysicsStepper/>` (`engine/physics/`), a `fixed` system calling the rapier context's `step(dt)`. `paused` stops Rapier's own `useFrame` stepping; `"vary"` makes `step(dt)` advance exactly `dt` (a numeric `timeStep` would run a second accumulator inside Rapier). While paused, Rapier's mesh sync uses alpha 1 (snaps to the latest step), so smooth player and camera motion interpolates with the scheduler's `ctx.alpha` instead (P2).
+- **Registration:** `register()` returns an unregister function that also calls `dispose()`. Components own scene-scoped systems with `useEffect(() => scheduler.register(createX(...)), [scheduler, …])` (create the system *inside* the effect so StrictMode's double mount gets a fresh one). `useScheduler()` reads the `SchedulerContext` provided inside the Canvas by `GameRoot`. Duplicate ids throw. Registering or unregistering mid-frame is deferred to the frame end.
+- **Throttling:** a `tickHz` system ticks at most once per frame and gets the time since its last tick as `dt`; whole missed periods are dropped. Systems sharing a rate are staggered by golden-ratio offsets, so they spread over frames without rebalancing. `tickHz` is rejected in the `fixed` phase.
+- **Fixed step:** accumulator with a 0.1 s frame clamp and at most 4 substeps; leftover time beyond the cap is dropped and counted in `droppedS` (a stall indicator for the debug overlay).
+- **Pause:** `scheduler.paused = true` skips the simulation phases (`time`, `preUpdate`, `fixed`, `update`, `streaming`) and freezes `elapsedS`; `input`, `lateUpdate` and `render` keep running so menus, overlays and the frozen frame still work. The flow store drives it (P1.9).
+- **Errors:** a system that throws in `init` or `update` is disabled and reported through `onSystemError` (the app routes it to the log and the fatal screen); the rest of the frame still runs.
+- **Profiling:** with `profile` on (`?debug`), every phase and system is timed with `performance.now()` into preallocated, smoothed values (`phaseMs`, `systems()[].ms`) for the overlay. Not `performance.mark/measure`: those create timeline entries every frame (allocation and an ever-growing buffer).
 - Systems are registered by feature modules (`registerPlayerSystems(scheduler, deps)`), never by React components mid-frame. React components may *own* a system's lifecycle (register on mount, dispose on unmount) for scene-scoped systems.
 
 ## 7. State management (hard)

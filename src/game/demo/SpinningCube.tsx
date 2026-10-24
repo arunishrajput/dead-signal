@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber';
+import { useScheduler } from '@engine/core/scheduler-react';
 import type { ReactElement } from 'react';
 import { useEffect, useMemo, useRef } from 'react';
 import { color, mix, oscSine, time } from 'three/tsl';
@@ -21,13 +21,20 @@ export function SpinningCube(): ReactElement {
   }, []);
   useEffect(() => () => material.dispose(), [material]);
 
-  // Visual spin only (not gameplay): the Phase 1 scheduler replaces ad-hoc useFrame.
-  useFrame((_, delta) => {
+  const scheduler = useScheduler();
+  useEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
-    mesh.rotation.x += delta * SPIN_RAD_PER_S;
-    mesh.rotation.y += delta * SPIN_RAD_PER_S * 1.3;
-  });
+    return scheduler.register({
+      id: 'demo.spin',
+      phase: 'update',
+      enabled: true,
+      update: (_, dtS) => {
+        mesh.rotation.x += dtS * SPIN_RAD_PER_S;
+        mesh.rotation.y += dtS * SPIN_RAD_PER_S * 1.3;
+      },
+    });
+  }, [scheduler]);
 
   return (
     <mesh ref={ref} position={POSITION} material={material} castShadow>

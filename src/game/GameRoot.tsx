@@ -1,10 +1,13 @@
+import { createScheduler } from '@engine/core/scheduler';
+import { SchedulerContext, SchedulerDriver } from '@engine/core/scheduler-react';
 import type { Backend } from '@engine/render/backend';
 import type { DeviceLoss } from '@engine/render/renderer';
 import { activeBackend, createRenderer } from '@engine/render/renderer';
+import { SceneRenderer } from '@engine/render/SceneRenderer';
 import type { Catalogue } from '@react-three/fiber';
 import { Canvas, extend } from '@react-three/fiber';
 import type { ReactElement } from 'react';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { DemoScene } from './demo/DemoScene';
 
@@ -22,6 +25,10 @@ type GameRootProps = {
 
 /** The R3F scene of a running game. Remount it (new `key`) to get a fresh renderer. */
 export function GameRoot({ backend, onDeviceLost }: GameRootProps): ReactElement {
+  const [scheduler] = useState(createScheduler);
+  // Systems unregister themselves on unmount; this only catches stragglers.
+  useEffect(() => () => scheduler.clear(), [scheduler]);
+
   const gl = useCallback(
     // `unknown`: R3F's prop type uses a different `OffscreenCanvas` declaration than the DOM lib's.
     async ({ canvas }: { readonly canvas: unknown }): Promise<THREE.WebGPURenderer> => {
@@ -37,7 +44,11 @@ export function GameRoot({ backend, onDeviceLost }: GameRootProps): ReactElement
   return (
     // "percentage" = PCFShadowMap: R3F defaults to PCFSoftShadowMap, which WebGPURenderer dropped.
     <Canvas gl={gl} camera={CAMERA} shadows="percentage">
-      <DemoScene />
+      <SchedulerContext value={scheduler}>
+        <SchedulerDriver scheduler={scheduler} />
+        <SceneRenderer />
+        <DemoScene />
+      </SchedulerContext>
     </Canvas>
   );
 }
