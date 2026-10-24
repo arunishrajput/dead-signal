@@ -225,9 +225,13 @@ Naming: `domain:verb-past`. Don't use events for per-frame streams (use query AP
 - Material instances are shared and cached by key; instancing everywhere repetition occurs (InstancedMesh or BatchedMesh).
 
 ### 9.2 Post-processing pipeline
-Built with three's TSL post-processing (`PostProcessing` / `RenderPipeline` + `pass()` + display nodes) **[verify class name and nodes in P1]**:
-`scenePass (MRT: color, depth, normal, velocity as needed)` → `GTAO` (High+) → `volumetric fog composite` (P7) → `bloom` (Med+) → `grading LUT` → `fear / Other-Kalaghat distortion` → `chromatic aberration` (High+) → `film grain` → `vignette` → `AA (FXAA / SMAA / TRAA per tier)` → output (AgX tonemap + sRGB).
-Each effect is a module that implements `PostEffect { id; tiers; build(inputNode, ctx) => node; dispose() }`, so the pipeline is rebuilt only when the tier or settings change.
+Built with three's TSL post-processing. **Verified in P1.7 (three 0.186.1) on WebGPU and WebGL2:** the class is `RenderPipeline` (`PostProcessing` is a deprecated alias since r183 and logs a warning), fed by `pass(scene, camera, { samples: 0 })`.
+`scenePass (MRT: color, depth, normal, velocity as needed)` → **hdr stage:** `GTAO` (High+) → `volumetric fog composite` (P7) → `bloom` (Med+) → **AgX tone map (our `exposure` uniform) + sRGB** → **ldr stage:** `grading LUT` → `fear / Other-Kalaghat distortion` → `chromatic aberration` (High+) → `film grain` → `vignette` → `AA (FXAA / SMAA / TRAA per tier)` → canvas.
+- The output transform sits **between** the stages, not at the end: `pipeline.outputColorTransform = false`, then `renderOutput(toneMapping(AgXToneMapping, exposure, color), NoToneMapping, SRGBColorSpace)`. Grain, vignette and grading belong in display space, and three documents that FXAA needs sRGB input. The Canvas uses `flat` (renderer `NoToneMapping`) so nothing else tone-maps.
+- `PostEffect { id; stage: 'hdr' | 'ldr'; order; tiers; enabled; build(input: Node<'vec4'>, ctx) => Node<'vec4'>; dispose? }` (`engine/render/post/pipeline.ts`). `createPostPipeline(renderer, scene, camera, { effects, quality, backend, exposure })` builds the graph once and rebuilds it only on `setQuality` (tier change) or `setEnabled` (debug toggle). Parameters are `uniform()` nodes, so tuning never rebuilds.
+- `PostRenderer` (`engine/render/PostRenderer.tsx`) owns the pipeline inside the Canvas, registers the `render.post` system and rebuilds on quality changes. The game composes the stack in `game/render/post.ts` from `content/tuning/post.ts`. P1.7 ships grain (zero-mean, midtone-weighted, re-seeded per frame) and vignette (aspect-corrected round falloff); later phases add the rest.
+- The scene pass has no MSAA (`samples: 0`) and the canvas has `antialias: false`: AA is a per-tier post effect.
+- Debug: `__DS__.post.effects()`, `.active()`, `.toggle(id, on)`, `.setExposure(v)`; the `?debug` panel (P1.8) binds to the same calls.
 
 ### 9.3 Lighting and shadows
 - Sun and moon: one directional light with CSM (`CSMShadowNode` from three addons **[verify in P6]**); cascades per tier.

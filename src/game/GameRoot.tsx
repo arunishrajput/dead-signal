@@ -1,19 +1,20 @@
 import { createScheduler } from '@engine/core/scheduler';
 import { SchedulerContext, SchedulerDriver } from '@engine/core/scheduler-react';
 import type { Backend } from '@engine/render/backend';
+import { PostRenderer } from '@engine/render/PostRenderer';
 import type { QualityStore } from '@engine/render/quality';
 import { effectivePixelRatio } from '@engine/render/quality';
 import type { DeviceLoss } from '@engine/render/renderer';
 import { activeBackend, createRenderer } from '@engine/render/renderer';
-import { SceneRenderer } from '@engine/render/SceneRenderer';
 import { useDevicePixelRatio } from '@engine/render/useDevicePixelRatio';
 import type { Catalogue } from '@react-three/fiber';
 import { Canvas, extend } from '@react-three/fiber';
 import type { ReactElement } from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
 import { DemoScene } from './demo/DemoScene';
+import { createGamePostEffects, POST_EXPOSURE } from './render/post';
 
 // R3F builds JSX elements from this catalogue. The cast covers a library gap: the namespace also
 // exports constants and functions, which `Catalogue` (constructors only) does not model.
@@ -39,11 +40,13 @@ export function GameRoot({ backend, quality, onDeviceLost }: GameRootProps): Rea
   const qualitySettings = useStore(quality, (s) => s.settings);
   const dpr = effectivePixelRatio(useDevicePixelRatio(), qualitySettings);
 
+  const postEffects = useMemo(createGamePostEffects, []);
+
   const gl = useCallback(
     // `unknown`: R3F's prop type uses a different `OffscreenCanvas` declaration than the DOM lib's.
     async ({ canvas }: { readonly canvas: unknown }): Promise<THREE.WebGPURenderer> => {
       if (!(canvas instanceof HTMLCanvasElement)) throw new Error('expected an HTMLCanvasElement');
-      const renderer = await createRenderer(canvas, { backend, antialias: true, onDeviceLost });
+      const renderer = await createRenderer(canvas, { backend, antialias: false, onDeviceLost });
       // Placeholder for `__DS__.renderer()` (P1.8); the E2E smoke spec reads it.
       document.body.dataset.backend = activeBackend(renderer);
       return renderer;
@@ -53,10 +56,11 @@ export function GameRoot({ backend, quality, onDeviceLost }: GameRootProps): Rea
 
   return (
     // "percentage" = PCFShadowMap: R3F defaults to PCFSoftShadowMap, which WebGPURenderer dropped.
-    <Canvas gl={gl} dpr={dpr} camera={CAMERA} shadows="percentage">
+    // `flat` = NoToneMapping on the renderer: the post pipeline applies AgX itself.
+    <Canvas gl={gl} dpr={dpr} camera={CAMERA} shadows="percentage" flat>
       <SchedulerContext value={scheduler}>
         <SchedulerDriver scheduler={scheduler} />
-        <SceneRenderer />
+        <PostRenderer effects={postEffects} quality={quality} exposure={POST_EXPOSURE} />
         <DemoScene />
       </SchedulerContext>
     </Canvas>

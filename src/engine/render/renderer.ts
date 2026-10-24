@@ -10,7 +10,10 @@ export type DeviceLoss = {
 
 export type RendererOptions = {
   readonly backend: Backend;
-  /** Canvas MSAA. The post pipeline renders into its own targets, so this only affects the final quad. */
+  /**
+   * Canvas MSAA. Leave it off: the post pipeline draws one full-screen quad to the canvas, and
+   * anti-aliasing is a per-tier post effect.
+   */
   readonly antialias: boolean;
   /** Called after three has marked the renderer lost (it stops rendering on its own). */
   readonly onDeviceLost?: (loss: DeviceLoss) => void;

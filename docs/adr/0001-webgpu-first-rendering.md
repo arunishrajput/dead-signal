@@ -1,5 +1,5 @@
 # ADR-0001: WebGPU-first rendering with TSL and automatic WebGL2 fallback
-- **Status:** Accepted (owner decision, planning session). Validated by the P1.7 spike.
+- **Status:** Accepted (owner decision, planning session). **Validated by the P1.7 spike (2026-10-24):** three 0.186.1's TSL `RenderPipeline` with `pass()`, AgX via `toneMapping()`, `renderOutput()` and custom TSL grain and vignette renders identically on WebGPU and WebGL2 (R3F 9.8.2), with no errors. The fallback plan below was not needed.
 - **Date:** 2026-10-24 · **Phase:** planning
 
 ## Context
