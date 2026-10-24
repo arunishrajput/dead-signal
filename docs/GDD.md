@@ -154,7 +154,7 @@ Without all 25 tales, staying silent fails: *"You are silent because you are emp
 | Camera | FOV 75° (60–100) · head-bob scaled by speed (Reduce Motion disables it) · sprint FOV +4° · landing dip · lean Q/E ±12° (with collision check) |
 
 ### 7.2 Flashlight
-- A 1997 steel torch with a warm 3000 K beam, cone 28°, range 22 m, and a cookie texture (lens scratches).
+- A 1997 steel torch with a warm 3000 K beam, cone 28°, range 22 m, and a cookie texture (lens scratches, reflector ring), with a dim spill around the beam as a real reflector throws.
 - Battery: one cell lasts **6 min** of light. Below 15% the beam **flickers**. **Shake** (press F rapidly) restores 6 s of full beam, once per 30 s.
 - **Focus beam** (hold RMB): cone 12°, range 32 m, 3× drain. It **freezes Pishach** in the beam (they pause for 3 s, then flinch away) and reveals hidden writing (UV-like "sindoor" marks).
 - Light makes you visible: with the beam on, creatures can see you at up to 40 m, versus 12–18 m in darkness.

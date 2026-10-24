@@ -1,5 +1,5 @@
 # ADR-0002: Rapier physics via @react-three/rapier with manual stepping
-- **Status:** Accepted
+- **Status:** Accepted (snap to ground refined by [ADR-0011](0011-player-kcc-own-ground-snap.md): our controller snaps, not Rapier)
 - **Date:** 2026-10-24 · **Phase:** planning
 
 ## Context
