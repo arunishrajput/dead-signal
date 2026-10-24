@@ -3,7 +3,7 @@ import { useScheduler } from '@engine/core/scheduler-react';
 import { activeBackend } from '@engine/render/renderer';
 import { useRenderer } from '@engine/render/useRenderer';
 import { useEffect, useState } from 'react';
-import { exposeDebug, isDebugHookEnabled } from './ds';
+import { exposeDebug, exposeDebugState, isDebugHookEnabled } from './ds';
 import { createFrameStats } from './frame-stats';
 import { createDebugOverlay, formatOverlay } from './overlay';
 
@@ -15,16 +15,14 @@ const debugLog = log.logger('debug');
 type DebugToolsProps = {
   /** `?debug`: profiling, stats-gl graphs and the text overlay. */
   readonly overlay: boolean;
-  /** Extra fields merged into `__DS__.state()` (flow state, later player and world state). */
-  readonly state?: () => Readonly<Record<string, unknown>>;
 };
 
 /**
  * Debug tooling inside the Canvas (ARCHITECTURE §19). With the debug hook on (dev, test,
- * `?debug`) it feeds `__DS__.perf()`, `renderer()` and `state()`; with `overlay` it also turns on
+ * `?debug`) it feeds `__DS__.perf()`, `renderer()` and `state().sim`; with `overlay` it also turns on
  * scheduler profiling and lazy-loads stats-gl.
  */
-export function DebugTools({ overlay, state }: DebugToolsProps): null {
+export function DebugTools({ overlay }: DebugToolsProps): null {
   const scheduler = useScheduler();
   const renderer = useRenderer();
   const [stats] = useState(createFrameStats);
@@ -53,18 +51,17 @@ export function DebugTools({ overlay, state }: DebugToolsProps): null {
         width: renderer.domElement.width,
         height: renderer.domElement.height,
       })),
-      exposeDebug('state', () => ({
+      exposeDebugState('sim', () => ({
         frame: scheduler.ctx.frame,
         elapsedS: scheduler.ctx.elapsedS,
         paused: scheduler.paused,
-        ...state?.(),
       })),
     ];
     return () => {
       for (const remove of removers) remove();
       unregister();
     };
-  }, [scheduler, renderer, stats, state]);
+  }, [scheduler, renderer, stats]);
 
   useEffect(() => {
     if (!overlay) return;

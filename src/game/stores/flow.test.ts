@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Flow, FlowAction, FlowState } from './flow';
-import { INITIAL_FLOW, isSimulating, transition } from './flow';
+import { INITIAL_FLOW, isInGame, isSimulating, transition } from './flow';
 import { createFlowStore } from './flow.store';
 
 function run(...actions: FlowAction[]): Flow {
@@ -66,6 +66,21 @@ describe('flow transitions', () => {
     const flow = run(...path);
     expect(flow.state).toBe(state);
     expect(transition(flow, action)).toBeNull();
+  });
+
+  it('keeps the game session through pause, death and in-game settings only', () => {
+    expect(isInGame(run('bootComplete'))).toBe(false);
+    expect(isInGame(run('bootComplete', 'openSettings'))).toBe(false);
+    expect(isInGame(run('bootComplete', 'startGame'))).toBe(true);
+    const paused = run('bootComplete', 'startGame', 'loadComplete', 'pause');
+    expect(isInGame(paused)).toBe(true);
+    expect(
+      isInGame(run('bootComplete', 'startGame', 'loadComplete', 'pause', 'openSettings')),
+    ).toBe(true);
+    expect(isInGame(run('bootComplete', 'startGame', 'loadComplete', 'die'))).toBe(true);
+    expect(isInGame(run('bootComplete', 'startGame', 'loadComplete', 'pause', 'quitToTitle'))).toBe(
+      false,
+    );
   });
 
   it('simulates only while playing', () => {

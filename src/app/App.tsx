@@ -1,139 +1,134 @@
 import type { Flags } from '@engine/core/flags';
 import { log } from '@engine/core/log';
-import { exposeDebug } from '@engine/debug/ds';
-import { registerDebugFolder } from '@engine/debug/panel';
-import type { Backend, MissingCapability } from '@engine/render/backend';
-import { selectBackend } from '@engine/render/backend';
-import { detectCapabilities } from '@engine/render/capabilities';
-import type { QualityStore, QualityTier } from '@engine/render/quality';
-import {
-  createQualityStore,
-  detectQualityTier,
-  QUALITY_TIERS,
-  resolveQualityTier,
-} from '@engine/render/quality';
+import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import type { DeviceLoss } from '@engine/render/renderer';
-import { GameRoot } from '@game/GameRoot';
+import type { LoadStep } from '@game/loading';
+import { pendingStep } from '@game/loading';
+import { isInGame } from '@game/stores/flow';
+import type { FlowStore } from '@game/stores/flow.store';
 import type { SettingsStore } from '@game/stores/settings.store';
 import type { ReactElement } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useStore } from 'zustand';
+import type { FatalStore } from './fatal';
+import { installPauseControls, requestPointerLock } from './pause-controls';
+import { BootScreen } from './screens/BootScreen';
 import { DeviceLostScreen } from './screens/DeviceLostScreen';
+import { LoadingScreen } from './screens/LoadingScreen';
+import { PauseScreen } from './screens/PauseScreen';
 import { UnsupportedScreen } from './screens/UnsupportedScreen';
+import { useRenderSetup } from './useRenderSetup';
 
 /** ARCHITECTURE §5.2: after a device loss, recreate the renderer this many times, then give up. */
 const MAX_RENDERER_RECREATES = 1;
 
 const renderLog = log.logger('render');
 
-const QUALITY_OPTIONS = ['auto', ...QUALITY_TIERS] as const;
-const isQualityOption = (value: string): value is (typeof QUALITY_OPTIONS)[number] =>
-  (QUALITY_OPTIONS as readonly string[]).includes(value);
+type GameModule = typeof import('@game/GameRoot');
 
-type Stage =
-  | { readonly kind: 'detecting' }
-  | { readonly kind: 'unsupported'; readonly missing: readonly MissingCapability[] }
-  | {
-      readonly kind: 'running';
-      readonly backend: Backend;
-      readonly quality: QualityStore;
-      /** The hardware guess, kept to re-resolve the tier when the setting changes. */
-      readonly detectedTier: QualityTier;
-    }
-  | { readonly kind: 'device-lost' };
-
-type AppProps = {
+export type AppProps = {
   readonly flags: Flags;
   readonly settings: SettingsStore;
+  readonly flow: FlowStore;
+  readonly fatal: FatalStore;
 };
 
-export function App({ flags, settings }: AppProps): ReactElement | null {
-  const [stage, setStage] = useState<Stage>({ kind: 'detecting' });
+/** The shell: flow-driven screens over the lazily loaded game scene (ARCHITECTURE §5.1, §11). */
+export function App({ flags, settings, flow, fatal }: AppProps): ReactElement {
+  const setup = useRenderSetup(flags, settings);
+  const flowSnapshot = useStore(flow);
+  const inGame = isInGame(flowSnapshot);
+  const [game, setGame] = useState<GameModule | null>(null);
+  const [loaded, setLoaded] = useState<ReadonlySet<LoadStep>>(() => new Set());
+  const [deviceLost, setDeviceLost] = useState(false);
   // Bumping the generation remounts GameRoot, which creates a fresh renderer.
   const [rendererGeneration, setRendererGeneration] = useState(0);
+  const canvas = useRef<HTMLCanvasElement | null>(null);
   const losses = useRef(0);
 
+  const report = useCallback(
+    (error: unknown, source: string) => fatal.getState().report(error, source),
+    [fatal],
+  );
+  const markLoaded = useCallback(
+    (step: LoadStep) => setLoaded((prev) => (prev.has(step) ? prev : new Set([...prev, step]))),
+    [],
+  );
+  const onCanvas = useCallback((element: HTMLCanvasElement) => {
+    canvas.current = element;
+  }, []);
+
+  useEffect(() => exposeDebugState('flow', () => flow.getState().state), [flow]);
+  useEffect(() => installPauseControls(flow, () => canvas.current), [flow]);
+
+  // The game chunk (three, R3F, Rapier) downloads only when a game starts (PRD §6.2 budget).
   useEffect(() => {
+    if (!inGame || game) return;
     let cancelled = false;
-    void detectCapabilities().then((caps) => {
-      if (cancelled) return;
-      const { renderer, quality } = settings.getState();
-      const choice = selectBackend({ flag: flags.renderer, setting: renderer, caps });
-      if (!choice.ok) {
-        setStage({ kind: 'unsupported', missing: choice.missing });
-        return;
-      }
-      if (choice.fellBack) {
-        renderLog.warn(`${choice.source} renderer unavailable; using ${choice.backend}`);
-      }
-      const detectedTier = detectQualityTier(caps);
-      const tier = resolveQualityTier({
-        flag: flags.quality,
-        setting: quality,
-        detected: detectedTier,
-      });
-      renderLog.info(`backend ${choice.backend} (${choice.source}), quality ${tier}`);
-      setStage({
-        kind: 'running',
-        backend: choice.backend,
-        quality: createQualityStore(tier),
-        detectedTier,
-      });
-    });
+    import('@game/GameRoot').then(
+      (module) => {
+        if (cancelled) return;
+        setGame(module);
+        markLoaded('code');
+      },
+      (error: unknown) => report(error, 'loading the game'),
+    );
     return () => {
       cancelled = true;
     };
-  }, [flags.renderer, flags.quality, settings]);
+  }, [inGame, game, markLoaded, report]);
 
-  // The quality setting applies at runtime: re-resolve the tier whenever it changes.
-  const quality = stage.kind === 'running' ? stage.quality : null;
-  const detectedTier = stage.kind === 'running' ? stage.detectedTier : null;
-  useEffect(() => {
-    if (!quality || !detectedTier) return;
-    const resolve = (setting: QualityTier | 'auto'): QualityTier =>
-      resolveQualityTier({ flag: flags.quality, setting, detected: detectedTier });
-    const unsubscribe = settings.subscribe((s) => quality.getState().setTier(resolve(s.quality)));
-    const set = (tier: QualityTier | 'auto'): void => settings.getState().update({ quality: tier });
-    const unexpose = exposeDebug('quality', { tier: () => quality.getState().settings.tier, set });
-    const unregisterFolder = registerDebugFolder('Quality', {
-      tier: {
-        kind: 'select',
-        options: QUALITY_OPTIONS,
-        get: () => settings.getState().quality,
-        set: (value) => {
-          if (isQualityOption(value)) set(value);
-        },
-      },
-    });
-    return () => {
-      unregisterFolder();
-      unsubscribe();
-      unexpose();
-    };
-  }, [quality, detectedTier, flags.quality, settings]);
+  const loadedAll = pendingStep(loaded) === null;
+  useEffect(() => (loadedAll ? exposeDebug('ready', true) : undefined), [loadedAll]);
+
+  const startGame = useCallback(() => {
+    const { send } = flow.getState();
+    // The radio title screen arrives in P12; until then Continue starts a new game directly.
+    send('bootComplete');
+    send('startGame');
+  }, [flow]);
+  // Clicks are user gestures, which pointer lock requires.
+  const begin = useCallback(() => {
+    requestPointerLock(canvas.current);
+    flow.getState().send('loadComplete');
+  }, [flow]);
+  const resume = useCallback(() => {
+    requestPointerLock(canvas.current);
+    flow.getState().send('resume');
+  }, [flow]);
 
   const onDeviceLost = useCallback((loss: DeviceLoss) => {
     losses.current += 1;
     renderLog.warn(`${loss.api} device lost (${losses.current}): ${loss.message}`);
     if (losses.current <= MAX_RENDERER_RECREATES) setRendererGeneration((g) => g + 1);
-    else setStage({ kind: 'device-lost' });
+    else setDeviceLost(true);
   }, []);
 
-  switch (stage.kind) {
-    case 'detecting':
-      return null;
-    case 'unsupported':
-      return <UnsupportedScreen missing={stage.missing} />;
-    case 'device-lost':
-      return <DeviceLostScreen />;
-    case 'running':
-      return (
-        <GameRoot
+  if (deviceLost) return <DeviceLostScreen />;
+  if (setup.kind === 'unsupported') return <UnsupportedScreen missing={setup.missing} />;
+
+  const Game = game?.GameRoot;
+  const state = flowSnapshot.state;
+  return (
+    <>
+      {Game && setup.kind === 'ready' && inGame && (
+        <Game
           key={rendererGeneration}
-          backend={stage.backend}
-          quality={stage.quality}
+          backend={setup.backend}
+          quality={setup.quality}
+          flow={flow}
           debug={flags.debug}
+          onCanvas={onCanvas}
+          onLoadStep={markLoaded}
           onDeviceLost={onDeviceLost}
+          onFatal={report}
         />
-      );
-  }
+      )}
+      {state === 'boot' && (
+        <BootScreen ready={setup.kind === 'ready'} settings={settings} onContinue={startGame} />
+      )}
+      {state === 'loading' && <LoadingScreen done={loaded} onBegin={begin} />}
+      {state === 'paused' && <PauseScreen onResume={resume} />}
+    </>
+  );
 }

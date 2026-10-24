@@ -1,0 +1,48 @@
+import { en } from '@content/strings/en';
+import type { LoadStep } from '@game/loading';
+import { loadProgress, pendingStep } from '@game/loading';
+import type { ReactElement } from 'react';
+import styles from './Screen.module.css';
+
+type LoadingScreenProps = {
+  readonly done: ReadonlySet<LoadStep>;
+  /** Click to begin: needs a user gesture for pointer lock (and, later, audio). */
+  readonly onBegin: () => void;
+};
+
+/** Loading progress over the warming-up scene, then "click to begin". */
+export function LoadingScreen({ done, onBegin }: LoadingScreenProps): ReactElement {
+  const s = en.loading;
+  const step = pendingStep(done);
+  const progress = loadProgress(done);
+
+  if (step === null) {
+    return (
+      <main className={styles.screen} data-testid="loading-screen">
+        {/* biome-ignore lint/a11y/noAutofocus: the only action; Enter or Space begins too. */}
+        <button type="button" className={styles.begin} onClick={onBegin} autoFocus>
+          <span>{s.begin}</span>
+          <span className={styles.hint}>{s.controls}</span>
+        </button>
+      </main>
+    );
+  }
+  return (
+    <main className={styles.screen} data-testid="loading-screen">
+      <div className={styles.panel}>
+        <h1 className={styles.title}>{s.title}</h1>
+        <div
+          className={styles.progress}
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          aria-valuetext={s.steps[step]}
+        >
+          <div className={styles.progressFill} style={{ transform: `scaleX(${progress})` }} />
+        </div>
+        <p className={styles.hint}>{s.steps[step]}</p>
+      </div>
+    </main>
+  );
+}

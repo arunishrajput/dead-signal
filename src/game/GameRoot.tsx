@@ -1,13 +1,15 @@
 import { createScheduler } from '@engine/core/scheduler';
 import { SchedulerContext, SchedulerDriver } from '@engine/core/scheduler-react';
 import { DebugTools } from '@engine/debug/DebugTools';
+import { exposeDebug } from '@engine/debug/ds';
 import type { Backend } from '@engine/render/backend';
 import { PostRenderer } from '@engine/render/PostRenderer';
 import type { QualityStore } from '@engine/render/quality';
 import { effectivePixelRatio } from '@engine/render/quality';
 import type { DeviceLoss } from '@engine/render/renderer';
-import { activeBackend, createRenderer } from '@engine/render/renderer';
+import { createRenderer } from '@engine/render/renderer';
 import { useDevicePixelRatio } from '@engine/render/useDevicePixelRatio';
+import { Warmup } from '@engine/render/Warmup';
 import type { Catalogue } from '@react-three/fiber';
 import { Canvas, extend } from '@react-three/fiber';
 import type { ReactElement } from 'react';
@@ -15,7 +17,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
 import { DemoScene } from './demo/DemoScene';
+import type { LoadStep } from './loading';
 import { createGamePostEffects, POST_EXPOSURE } from './render/post';
+import type { Flow } from './stores/flow';
+import { isSimulating } from './stores/flow';
+import type { FlowStore } from './stores/flow.store';
 
 // R3F builds JSX elements from this catalogue. The cast covers a library gap: the namespace also
 // exports constants and functions, which `Catalogue` (constructors only) does not model.
@@ -23,20 +29,39 @@ extend(THREE as unknown as Catalogue);
 
 const CAMERA = { position: [0, 3, 7.5], fov: 45 } as const;
 
-type GameRootProps = {
+/** Every callback must be stable: R3F creates the renderer once per mount. */
+export type GameRootProps = {
   readonly backend: Backend;
   readonly quality: QualityStore;
+  readonly flow: FlowStore;
   /** `?debug`: profiling and overlays. */
   readonly debug: boolean;
-  /** Must be stable: R3F creates the renderer once per mount and ignores later `gl` changes. */
+  readonly onCanvas: (canvas: HTMLCanvasElement) => void;
+  readonly onLoadStep: (step: LoadStep) => void;
   readonly onDeviceLost: (loss: DeviceLoss) => void;
+  readonly onFatal: (error: unknown, source: string) => void;
 };
 
-/** The R3F scene of a running game. Remount it (new `key`) to get a fresh renderer. */
-export function GameRoot({ backend, quality, debug, onDeviceLost }: GameRootProps): ReactElement {
-  const [scheduler] = useState(createScheduler);
+/**
+ * The R3F scene of a running game, loaded as its own chunk (three, R3F and Rapier live here).
+ * Remount it (new `key`) to get a fresh renderer.
+ */
+export function GameRoot(props: GameRootProps): ReactElement {
+  const { backend, quality, flow, debug, onCanvas, onLoadStep, onDeviceLost, onFatal } = props;
+  const [scheduler] = useState(() =>
+    createScheduler({ onSystemError: (id, error) => onFatal(error, `system ${id}`) }),
+  );
   // Systems unregister themselves on unmount; this only catches stragglers.
   useEffect(() => () => scheduler.clear(), [scheduler]);
+
+  // Only `playing` simulates; loading, pause and menus freeze the world but keep rendering.
+  useEffect(() => {
+    const apply = (state: Flow): void => {
+      scheduler.paused = !isSimulating(state.state);
+    };
+    apply(flow.getState());
+    return flow.subscribe(apply);
+  }, [flow, scheduler]);
 
   // The Canvas `dpr` prop is the one source of the pixel ratio: R3F re-applies it on every Canvas
   // render and on display changes, so setting the renderer's ratio directly would be overwritten.
@@ -50,11 +75,46 @@ export function GameRoot({ backend, quality, debug, onDeviceLost }: GameRootProp
     async ({ canvas }: { readonly canvas: unknown }): Promise<THREE.WebGPURenderer> => {
       if (!(canvas instanceof HTMLCanvasElement)) throw new Error('expected an HTMLCanvasElement');
       const renderer = await createRenderer(canvas, { backend, antialias: false, onDeviceLost });
-      // Read by the current smoke spec; P1.10 moves it to __DS__.renderer().
-      document.body.dataset.backend = activeBackend(renderer);
+      onCanvas(canvas);
+      onLoadStep('renderer');
       return renderer;
     },
-    [backend, onDeviceLost],
+    [backend, onDeviceLost, onCanvas, onLoadStep],
+  );
+
+  const [worldReady, setWorldReady] = useState(false);
+  const onWorldReady = useCallback(() => {
+    setWorldReady(true);
+    onLoadStep('world');
+  }, [onLoadStep]);
+  const onCompiled = useCallback(() => onLoadStep('shaders'), [onLoadStep]);
+  const onWarm = useCallback(() => onLoadStep('firstFrame'), [onLoadStep]);
+  const onWarmupError = useCallback(
+    (error: unknown) => onFatal(error, 'shader warm-up'),
+    [onFatal],
+  );
+
+  // Debug: force each failure path to prove the fatal screen (P1.9 AC).
+  const [crashRender, setCrashRender] = useState(false);
+  useEffect(
+    () =>
+      exposeDebug('crash', (kind: 'render' | 'system' | 'async') => {
+        if (kind === 'render') {
+          setCrashRender(true);
+        } else if (kind === 'system') {
+          scheduler.register({
+            id: 'debug.crash',
+            phase: 'render',
+            enabled: true,
+            update: () => {
+              throw new Error('debug crash (system)');
+            },
+          });
+        } else {
+          void Promise.reject(new Error('debug crash (async)'));
+        }
+      }),
+    [scheduler],
   );
 
   return (
@@ -65,8 +125,19 @@ export function GameRoot({ backend, quality, debug, onDeviceLost }: GameRootProp
         <SchedulerDriver scheduler={scheduler} />
         <PostRenderer effects={postEffects} quality={quality} exposure={POST_EXPOSURE} />
         <DebugTools overlay={debug} />
-        <DemoScene />
+        <DemoScene onReady={onWorldReady} />
+        <Warmup
+          start={worldReady}
+          onCompiled={onCompiled}
+          onWarm={onWarm}
+          onError={onWarmupError}
+        />
+        {crashRender && <CrashOnRender />}
       </SchedulerContext>
     </Canvas>
   );
+}
+
+function CrashOnRender(): null {
+  throw new Error('debug crash (render)');
 }

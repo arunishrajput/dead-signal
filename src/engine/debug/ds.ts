@@ -13,12 +13,29 @@ declare global {
 }
 
 let hook: DebugHook | null = null;
+const stateProviders = new Map<string, () => unknown>();
 
 /** Creates `window.__DS__`. Call once at startup when the hook should exist. */
 export function enableDebugHook(): void {
-  // `ready` turns true once the scene is playable; E2E waits on it.
-  hook ??= { ready: false };
+  hook ??= {
+    // Turns true once the game is loaded and playable; E2E waits on it.
+    ready: false,
+    /** One field per registered provider (see {@link exposeDebugState}). */
+    state: () => Object.fromEntries([...stateProviders].map(([key, get]) => [key, get()])),
+  };
   window.__DS__ = hook;
+}
+
+/**
+ * Adds a field to `__DS__.state()`: `flow` from the app, `sim` from the scheduler, later the
+ * player, clock and weather. Returns a function that removes it again.
+ */
+export function exposeDebugState(key: string, get: () => unknown): () => void {
+  if (!hook) return () => {};
+  stateProviders.set(key, get);
+  return () => {
+    if (stateProviders.get(key) === get) stateProviders.delete(key);
+  };
 }
 
 export function isDebugHookEnabled(): boolean {

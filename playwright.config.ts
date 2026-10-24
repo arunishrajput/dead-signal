@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import type { TestOptions } from './tests/e2e/fixtures.ts';
+import type { TestOptions } from './tests/e2e/options.ts';
 
 const PORT = 4173;
 const isCI = !!process.env.CI;
@@ -16,9 +16,10 @@ export default defineConfig<TestOptions>({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  // E2E runs against the production build, not the dev server.
+  // E2E runs against an optimized build in `test` mode (window.__DS__ on, debug overlays off),
+  // written to its own folder so it never overwrites the production `dist/`.
   webServer: {
-    command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
+    command: `pnpm exec vite build --mode test --outDir dist-test && pnpm exec vite preview --outDir dist-test --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !isCI,
     timeout: 120_000,

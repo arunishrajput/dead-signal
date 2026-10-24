@@ -1,9 +1,12 @@
 import { en } from '@content/strings/en';
 import type { ReactElement } from 'react';
+import { useEffect } from 'react';
 import styles from './Screen.module.css';
 
 export function DeviceLostScreen(): ReactElement {
   const s = en.deviceLost;
+  // A pointer lock would hide the cursor over the only button on screen.
+  useEffect(() => document.exitPointerLock(), []);
   return (
     <main className={styles.screen} data-testid="device-lost-screen">
       <div className={styles.panel}>

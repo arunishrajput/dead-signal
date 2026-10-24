@@ -1,14 +1,74 @@
-import { test as base } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
+import type { RendererOption, TestOptions } from './options.ts';
 
-export type RendererOption = 'webgl' | 'webgpu';
+export type { RendererOption, TestOptions };
 
-export type TestOptions = {
-  /** Backend the project runs the game with (`?renderer=`); set per project in playwright.config.ts. */
-  readonly renderer: RendererOption;
+type Fixtures = {
+  /** Console errors and page errors collected during the test. */
+  readonly consoleErrors: string[];
 };
 
-export const test = base.extend<TestOptions>({
+/** The parts of `window.__DS__` (ARCHITECTURE §19) the specs use. Test builds always have it. */
+export type DebugHook = {
+  readonly ready: boolean;
+  readonly version: string;
+  renderer(): { backend: RendererOption; pixelRatio: number; width: number; height: number };
+  perf(): {
+    fps: number;
+    frameMs: number;
+    p95Ms: number;
+    maxMs: number;
+    drawCalls: number;
+    triangles: number;
+    samples: number;
+  };
+  state(): { flow?: string; sim?: { frame: number; elapsedS: number; paused: boolean } };
+  crash(kind: 'render' | 'system' | 'async'): void;
+};
+
+declare global {
+  interface Window {
+    __DS__?: DebugHook;
+  }
+}
+
+export const test = base.extend<TestOptions & Fixtures>({
   renderer: ['webgl', { option: true }],
+  consoleErrors: async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+    await use(errors);
+  },
 });
 
-export { expect } from '@playwright/test';
+export { expect };
+
+/** Opens the game on the project's backend; skips WebGPU runs where no adapter exists. */
+export async function openGame(page: Page, renderer: RendererOption): Promise<void> {
+  test.skip(
+    renderer === 'webgpu' && !!process.env.CI,
+    'WebGPU E2E runs locally only (no GPU adapter on CI runners)',
+  );
+  await page.goto(`/?renderer=${renderer}`);
+  if (renderer === 'webgpu') {
+    // Probe on the app's origin: about:blank isn't a secure context, so navigator.gpu is absent there.
+    const hasAdapter = await page.evaluate(
+      async () => (await navigator.gpu?.requestAdapter()) != null,
+    );
+    test.skip(!hasAdapter, 'no WebGPU adapter in this browser');
+  }
+}
+
+export const flowState = (page: Page): Promise<string | undefined> =>
+  page.evaluate(() => window.__DS__?.state().flow);
+
+/** Boot screen → Continue → loading → Click to begin → playing. */
+export async function startGame(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: /Click to begin/ }).click({ timeout: 30_000 });
+  await expect.poll(() => flowState(page)).toBe('playing');
+}

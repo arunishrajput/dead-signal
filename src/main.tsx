@@ -1,14 +1,20 @@
-import { App } from '@app/App';
+import { createFatalStore, installGlobalErrorHandlers } from '@app/fatal';
+import { Root } from '@app/Root';
 import { parseFlags } from '@engine/core/flags';
 import { log } from '@engine/core/log';
 import { enableDebugHook, exposeDebug } from '@engine/debug/ds';
 import { mountDebugPanel } from '@engine/debug/mount-panel';
+import { createFlowStore } from '@game/stores/flow.store';
 import { browserStorage, createSettingsStore } from '@game/stores/settings.store';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('#root element missing from index.html');
+
+// First, so nothing that fails during startup goes unreported.
+const fatal = createFatalStore();
+installGlobalErrorHandlers(fatal);
 
 const { flags, warnings } = parseFlags(window.location.search);
 for (const warning of warnings) log.write('warn', 'flags', warning);
@@ -23,10 +29,12 @@ if (flags.debug) {
   mountDebugPanel();
 }
 
+// The app-level singletons (CONVENTIONS §3), created once here and passed down.
 const settings = createSettingsStore(browserStorage());
+const flow = createFlowStore();
 
 createRoot(container).render(
   <StrictMode>
-    <App flags={flags} settings={settings} />
+    <Root flags={flags} settings={settings} flow={flow} fatal={fatal} />
   </StrictMode>,
 );

@@ -71,6 +71,25 @@ export function transition(flow: Flow, action: FlowAction): Flow | null {
   return { state: next, settingsReturn: null };
 }
 
+/**
+ * True while a game session exists (the game scene stays mounted): from loading until the player
+ * leaves for the title, including settings opened from the pause menu.
+ */
+export function isInGame(flow: Flow): boolean {
+  switch (flow.state) {
+    case 'loading':
+    case 'playing':
+    case 'paused':
+    case 'dead':
+    case 'ending':
+      return true;
+    case 'settings':
+      return flow.settingsReturn === 'paused';
+    default:
+      return false;
+  }
+}
+
 /** True while the world simulation should run (the Scheduler pauses otherwise). */
 export function isSimulating(state: FlowState): boolean {
   return state === 'playing';

@@ -1,20 +1,43 @@
-/* Shared layout for full-viewport message screens (unsupported, device lost, fatal error). */
+/* Shared layout for the full-viewport screens: boot, loading, pause, fatal, unsupported, device lost.
+   Placeholder look until the diegetic radio menus (GDD §11) replace them in P12. */
 .screen {
+  --ink: #c9c6b8;
+  --ink-strong: #e4e0d0;
+  --ink-dim: #8f8c80;
+  --line: #6b685c;
+  --bg: #050607;
+
   position: fixed;
   inset: 0;
+  z-index: 10;
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #050607;
-  color: #c9c6b8;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--ink);
   font:
     16px / 1.55 ui-sans-serif,
     system-ui,
     sans-serif;
 }
 
+/* Over the running scene (pause): the frozen frame stays visible behind it. */
+.overlay {
+  background: rgb(5 6 7 / 0.72);
+}
+
 .panel {
   max-width: 34rem;
+}
+
+.wordmark {
+  margin: 0 0 2rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
 }
 
 .title {
@@ -22,7 +45,7 @@
   font-size: 1.35rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: #e4e0d0;
+  color: var(--ink-strong);
 }
 
 .list {
@@ -31,13 +54,25 @@
 }
 
 .hint {
-  color: #8f8c80;
+  color: var(--ink-dim);
+}
+
+.check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  margin: 1.25rem 0 0.25rem;
+  cursor: pointer;
+}
+
+.check input {
+  accent-color: var(--ink);
 }
 
 .button {
-  margin-top: 0.5rem;
+  margin-top: 1.25rem;
   padding: 0.5rem 1.25rem;
-  border: 1px solid #6b685c;
+  border: 1px solid var(--line);
   border-radius: 2px;
   background: transparent;
   color: inherit;
@@ -47,6 +82,68 @@
 
 .button:hover,
 .button:focus-visible {
-  border-color: #c9c6b8;
+  border-color: var(--ink);
   outline: none;
+}
+
+.progress {
+  width: min(20rem, 70vw);
+  height: 2px;
+  margin: 1.25rem 0 0.75rem;
+  background: #1c1d1f;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left;
+  transition: transform 200ms ease-out;
+}
+
+/* Click to begin: the whole screen is the button, so any click starts the game. */
+.begin {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink-strong);
+  font: inherit;
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.begin:focus-visible {
+  outline: 1px solid var(--line);
+  outline-offset: -12px;
+}
+
+.details {
+  margin-top: 1.5rem;
+  color: var(--ink-dim);
+}
+
+.log {
+  max-height: 40vh;
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  overflow: auto;
+  background: #0c0d0e;
+  font:
+    11px / 1.4 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressFill {
+    transition: none;
+  }
 }
