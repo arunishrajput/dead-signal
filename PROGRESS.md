@@ -6,9 +6,9 @@
 ## Status
 - **Current phase:** 0 (Pre-project setup)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P0.9 Claude workflow verification
-- **Next action:** P0.9: verify the SessionStart hook output and settings.json, mark the CLAUDE.md commands ✔, update MANUAL_SETUP.
-- **Waiting on user:** M0.2 KTX-Software: the installer `~/Downloads/KTX-Software-4.4.2-Darwin-arm64.pkg` was opened for the owner to click through (see `docs/MANUAL_SETUP.md` § M0.2). Not needed until Phase 3.
+- **Current task:** P0.10 Close Phase 0
+- **Next action:** P0.10: full verification, docs, session log, tag `phase-00-done`.
+- **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-24, Phase 0 session
 
 ## Phase Overview
@@ -39,7 +39,7 @@
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
 Phase 0: Pre-project setup. Sequential, no subagents (per BUILD_PLAN).
-- [x] P0.1 Toolchain verification: all tools present except toktx (owner installing the official .pkg, M0.2; Homebrew dropped the `ktx-software` formula). See Environment.
+- [x] P0.1 Toolchain verification: all tools present; toktx installed by the owner from the official .pkg (M0.2; Homebrew dropped the `ktx-software` formula). See Environment.
 - [x] P0.2 Git init and hygiene: `main` branch, `.gitignore`/`.gitattributes`/`.editorconfig`/`.nvmrc` (26); initial commit holds all planning docs + `.claude` config (settings.local.json ignored).
 - [x] P0.3 GitHub repo: https://github.com/arunishrajput/dead-signal created PRIVATE (owner approved), default branch `main`, `origin` tracking set, push works.
 - [x] P0.4 Scaffold and dependency pinning: hand-written package.json/vite/tsconfig (app+node split)/index.html/main.tsx/App.tsx; latest stable deps pinned exact; `pnpm peers check` clean; one three@0.186.1; dev server and `vite build` work. Biome pinned 2.6.2 (2.6.3 is under pnpm 11's 1-day release-age gate). Versions in ARCHITECTURE §2 + ADR-0006.
@@ -47,8 +47,8 @@ Phase 0: Pre-project setup. Sequential, no subagents (per BUILD_PLAN).
 - [x] P0.7 Toolchain-proof scene (done before P0.6: the smoke test asserts its canvas): `src/app/proof/` (throwaway). Async WebGPURenderer factory honouring `?renderer=webgl`, `extend(three/webgpu)`, TSL `oscSine(time)` colour cube, Rapier box falling onto a slab, PCF shadows, backend label + `body[data-backend|data-ready]`. Playwright MCP: WebGPU ✔ and WebGL2 ✔ screenshots, 0 console errors (2 library warnings, see Known Issues). **Planned `three`→`three/webgpu` alias dropped:** it breaks three-stdlib; the shared `three.core.js` already gives one instance (ADR-0008, +85 KB gzip measured); Biome now forbids bare `three` imports.
 - [x] P0.6 Test harness: vitest.config.ts (node env; src + scripts tests; check-layers suite = the sample tests), playwright.config.ts (build+preview :4173; `webgl` project CI-safe, `webgpu` project via new-headless `channel: 'chromium'`, skips on CI/no adapter), `tests/e2e/smoke.spec.ts` (ready flag, canvas visible, right backend, zero console errors), `tsconfig.e2e.json`. `pnpm test` ✔, `pnpm test:e2e` ✔ both projects (webgpu really runs WebGPU on the M4 Pro).
 - [x] P0.8 CI: `.github/workflows/ci.yml` (push main + PRs, concurrency cancel, pnpm/action-setup@v6, setup-node@v7 from .nvmrc + pnpm cache, frozen install, check, build, headless-shell Playwright, e2e webgl, report artifact on failure). First run green in 55 s: https://github.com/arunishrajput/dead-signal/actions/runs/40105594384 (CI resolves Node 26.12.1).
-- [~] P0.9 Claude workflow verification
-- [ ] P0.10 Close Phase 0
+- [x] P0.9 Claude workflow verification: `scripts/claude/session-context.sh` in the real repo prints Status, open tasks, subagents and git (branch, recent commits) with no warnings; `.claude/settings.json` parses (`jq .`); CLAUDE.md commands marked ✔ (plus `check:layers`, `test:watch`, the bare-`three` rule); MANUAL_SETUP: M0.2 ✅ (toktx/ktx v4.4.2 verified), M0.4 ✅ (hook ran this session).
+- [~] P0.10 Close Phase 0
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
@@ -65,7 +65,7 @@ Verified by P0.1 on 2026-10-24:
 | git | 2.54.0 (Apple Git-157); user/email set; `init.defaultBranch=main` |
 | gh | 2.98.0; logged in as `arunishrajput`; scopes `repo`, `workflow`, `gist`, `read:org` |
 | ffmpeg | 9.0.1 |
-| toktx / ktx (KTX-Software) | ⏳ missing. Homebrew has no `ktx-software` formula or cask any more; the official signed + notarized `KTX-Software-4.4.2-Darwin-arm64.pkg` (v4.4.2, latest release) was downloaded to `~/Downloads` and opened for the owner (M0.2) |
+| toktx / ktx (KTX-Software) | v4.4.2 / v4.4.2 at `/usr/local/bin`, installed by the owner from the official signed + notarized `.pkg` (M0.2; Homebrew no longer has a `ktx-software` formula or cask) |
 | Blender (optional) | 5.2.3 LTS at `/Applications/Blender.app` (Homebrew cask; not on PATH, use the app path) |
 | python3 | 3.14.7 |
 | Homebrew | 7.0.10 |

@@ -21,7 +21,8 @@ _Done 2026-10-24: owner reported "Hardware accelerated"._
 - If it says *Disabled* or *Software only*: update Chrome (⋮ menu → Help → About Google Chrome), restart, and check again. The game still works through the WebGL fallback, but you want WebGPU for the best visuals.
 - **Claude verifies:** your answer, plus its own Playwright check of `navigator.gpu`.
 
-### M0.2: Install KTX-Software (texture compressor) ⏳
+### M0.2: Install KTX-Software (texture compressor) ✅
+_Done 2026-10-24: `toktx v4.4.2` and `ktx v4.4.2` in `/usr/local/bin` (official .pkg)._
 Why: Homebrew no longer ships KTX-Software (checked 2026-10-24), and the official Mac installer needs your password. It's needed from Phase 3.
 1. Claude downloads the official installer to your **Downloads** folder: `KTX-Software-4.4.2-Darwin-arm64.pkg` (signed and notarized by Apple). If it isn't there, get it from https://github.com/KhronosGroup/KTX-Software/releases (file ending in `Darwin-arm64.pkg`).
 2. Double-click the file (Claude may already have opened it for you).
@@ -39,7 +40,8 @@ Blender lets Claude *generate* 3D models (buildings, props) from code without yo
 - Skipping is fine: Claude falls back to code-generated geometry and CC0 models.
 - **Claude verifies:** `blender --version` (or the app path) runs.
 
-### M0.4: Trust the project's Claude settings ⏳
+### M0.4: Trust the project's Claude settings ✅
+_Verified 2026-10-24: the SessionStart hook output appeared at the start of the Phase 0 session. If Claude Code ever asks again (e.g. after `.claude/settings.json` changes), accept the trust prompt for the project hooks on that launch._
 This project ships `.claude/settings.json` with a **SessionStart hook** (it shows Claude the project status at every start) and safe command permissions.
 1. Start Claude Code in the project folder: `cd ~/Developer/02Projects/Dead-Signal && claude`.
 2. If Claude Code asks whether to trust this folder or its hooks, choose **Yes / Trust**.

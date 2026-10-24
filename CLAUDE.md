@@ -18,9 +18,10 @@ Triggers: "Start the next phase", "next phase", "continue", "resume", `/next-pha
 ## Stack (versions pinned in `package.json`; table in `docs/ARCHITECTURE.md` §2)
 React 19 · three.js WebGPURenderer (`three/webgpu`, auto WebGL2 fallback) + **TSL** · @react-three/fiber 9 · drei (WebGPU-safe parts only) · @react-three/rapier 2 · zustand 5 (vanilla stores) · zod 4 · idb-keyval · recast-navigation · stats-gl · leva (dev) · Vite 8 · TypeScript (strict) · Biome · Vitest · Playwright · pnpm.
 
-## Commands (created in Phase 0; mark ✔ once verified)
-`pnpm dev` · `pnpm build` · `pnpm preview` · `pnpm typecheck` · `pnpm lint` · `pnpm format` · `pnpm test` · `pnpm test:e2e` · **`pnpm check`** (typecheck + lint + layer check + unit tests) · `pnpm assets:fetch` · `pnpm assets:build`
-URL flags: `?debug` `?renderer=webgpu|webgl` `?quality=low|medium|high|ultra` `?level=<id>` `?spawn=<poi>` `?time=HH:MM` `?weather=<state>` `?seed=<n>` `?nocreatures` `?skipintro`
+## Commands (✔ = verified; P0.9)
+`pnpm dev` ✔ · `pnpm build` ✔ · `pnpm preview` ✔ · `pnpm typecheck` ✔ · `pnpm lint` ✔ (`biome check`) · `pnpm format` ✔ (`biome check --write`) · `pnpm check:layers` ✔ · `pnpm test` ✔ · `pnpm test:watch` ✔ · `pnpm test:e2e` ✔ (`--project=webgl` for CI; `webgpu` local only) · **`pnpm check`** ✔ (typecheck + lint + layer check + unit tests) · `pnpm assets:fetch` / `pnpm assets:build` (Phase 3)
+Our code imports `three/webgpu`, never bare `three` (ADR-0008; Biome enforces it).
+URL flags (Phase 1 builds the parser; only `?renderer` works in the P0 proof scene): `?debug` `?renderer=webgpu|webgl` `?quality=low|medium|high|ultra` `?level=<id>` `?spawn=<poi>` `?time=HH:MM` `?weather=<state>` `?seed=<n>` `?nocreatures` `?skipintro`
 
 ## Architecture rules (hard)
 - **Layers:** `src/app` (shell, screens), `src/ui` (React DOM HUD/menus), `src/engine` (game-agnostic), `src/game` (game systems + R3F components), `src/content` (pure data + zod schemas), `src/workers`. **`engine` never imports `game`/`content`/`ui`/`app`.** `content` imports only zod and types. This is enforced by `pnpm check`.
