@@ -16,6 +16,16 @@ export type GameEvents = {
     readonly radius: number;
     readonly source: 'player' | 'object' | 'radio' | 'creature';
   };
+  /**
+   * A footfall (P2.6): once per stride while grounded, when `sim.stepPhase` crosses a whole
+   * number (also the head-bob's lowest point). Feet alternate. Audio picks the sound (P9).
+   */
+  'player:footstep': {
+    readonly pos: Vec3;
+    readonly surface: SurfaceId;
+    readonly speedMps: number;
+    readonly foot: 'left' | 'right';
+  };
   /** The player left the ground in a jump (fired from the fixed step). */
   'player:jumped': { readonly pos: Vec3 };
   /** The player touched down after being airborne. */

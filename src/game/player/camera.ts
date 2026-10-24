@@ -29,6 +29,14 @@ export function strideLengthM(
   return lerp(stride.walk, stride.sprint, sprintBlend(speedMps, move));
 }
 
+/**
+ * Footfalls between two step phases: the whole numbers crossed going from `prev` to `next`.
+ * The foot of footfall n is left when n is even.
+ */
+export function footfallsBetween(prev: number, next: number): number {
+  return Math.max(0, Math.floor(next) - Math.floor(prev));
+}
+
 export type BobAmplitude = { vertical: number; lateral: number; rollRad: number };
 
 /** Head-bob size for the speed: crouch or walk sizes at their speeds (scaled below), up to sprint. */

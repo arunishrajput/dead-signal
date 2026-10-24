@@ -91,7 +91,7 @@ export function Player(props: PlayerProps): ReactElement | null {
       registerOverlayLine('player', () => playerOverlayLine(sim)),
     ];
     if (isDebugHookEnabled()) {
-      // For tests: how much noise the player has made, and the last of it.
+      // For tests: how much noise and how many footsteps the player has made, and the last ones.
       let emitted = 0;
       let lastRadius = 0;
       removers.push(
@@ -101,6 +101,15 @@ export function Player(props: PlayerProps): ReactElement | null {
           lastRadius = noise.radius;
         }),
         exposeDebugState('noise', () => ({ emitted, lastRadius })),
+      );
+      let steps = 0;
+      let lastStep: { surface: string; foot: string } | null = null;
+      removers.push(
+        events.on('player:footstep', (step) => {
+          steps += 1;
+          lastStep = { surface: step.surface, foot: step.foot };
+        }),
+        exposeDebugState('footsteps', () => ({ count: steps, last: lastStep })),
       );
     }
     return () => {

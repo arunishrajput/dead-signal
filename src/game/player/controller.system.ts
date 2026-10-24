@@ -4,7 +4,7 @@ import type { RapierModule } from '@engine/physics/rapier';
 import type { GameEventBus } from '@game/events';
 import type { SurfaceMap } from '@game/world/surface-map';
 import type { PlayerBody } from './body';
-import { strideLengthM } from './camera';
+import { footfallsBetween, strideLengthM } from './camera';
 import type { FallStep, Vec2 } from './movement';
 import {
   accelerate,
@@ -163,6 +163,18 @@ export function createControllerSystem(deps: ControllerDeps): System {
       if (sim.grounded) {
         sim.groundCollider ??= body.groundBelow(sim.feet);
         sim.surface = surfaces.get(sim.groundCollider);
+      }
+
+      // Footfalls (P2.6): one per stride crossed this step, on alternating feet.
+      const footfalls = footfallsBetween(sim.prevStepPhase, sim.stepPhase);
+      for (let n = 0; n < footfalls; n++) {
+        const index = Math.floor(sim.prevStepPhase) + 1 + n;
+        events.emit('player:footstep', {
+          pos: { x: sim.feet.x, y: sim.feet.y, z: sim.feet.z },
+          surface: sim.surface,
+          speedMps: sim.groundSpeedMps,
+          foot: index % 2 === 0 ? 'left' : 'right',
+        });
       }
 
       if (sim.jumped) {

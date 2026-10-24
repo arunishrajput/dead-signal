@@ -196,4 +196,21 @@ describe('player controller in the greybox', () => {
     expect(fallSpeedMps).toBeGreaterThan(3.9);
     expect(fallSpeedMps).toBeLessThan(4.3);
   });
+
+  it('steps on alternating feet with the surface, never standing still or in the air', () => {
+    const { run, events } = rig('gravel', 0);
+    const steps: { surface: string; foot: string }[] = [];
+    events.on('player:footstep', (e) => steps.push({ surface: e.surface, foot: e.foot }));
+    run(1, {});
+    expect(steps).toHaveLength(0);
+    // Walk across the 3 m gravel patch (z 9.5..12.5) toward −z for one second.
+    run(1, { forward: 1 });
+    expect(steps.length).toBeGreaterThanOrEqual(2);
+    expect(steps.length).toBeLessThanOrEqual(3);
+    expect(steps.every((s) => s.surface === 'gravel')).toBe(true);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]?.foot).not.toBe(steps[i - 1]?.foot);
+    steps.length = 0;
+    run(0.3, { jumpAt: 0 });
+    expect(steps).toHaveLength(0);
+  });
 });
