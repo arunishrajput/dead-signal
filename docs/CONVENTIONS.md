@@ -74,6 +74,16 @@ Consistency matters more than any single preference: each future session reads c
 - **E2E (Playwright)** drives the game through `window.__DS__` (teleport, input injection, setTime, spawn) and waits on explicit state (`__DS__.ready`, `state()`), never arbitrary timeouts. Screenshots go in `test-results/` as artifacts, not as pixel-exact assertions (GPU nondeterminism).
 - Runtime verification by Claude: Playwright MCP navigate → screenshot → console messages → `__DS__` evaluate, on both renderers when rendering changed.
 
+### 8.1 Debug and test hooks (P1)
+- Expose test and debug entry points with `exposeDebug(name, value)`, add `__DS__.state()` fields with `exposeDebugState(key, getter)`, and add live-tuning controls with `registerDebugFolder(name, controls)` (`engine/debug/`). All three are no-ops or cheap when the hook is off and return a remover: call them in the `useEffect` (or `init`) that owns the thing and return the remover from its cleanup.
+- Don't guard call sites with `?debug` checks; `main.tsx` decides whether the hook exists (dev, test builds, `?debug`).
+- Register scheduler systems from a `useEffect` that **creates the system inside the effect** and returns `scheduler.register(...)` (StrictMode runs effects twice; a system built outside the effect would be disposed, then re-registered).
+- Code reports problems through `log` (namespaced), never `console.*`. Errors that leave the game unusable go to the fatal store (`onFatal`/`report`), never get swallowed.
+- Runtime verification without the Playwright MCP: throwaway `@playwright/test` scripts in `node_modules/.cache/ds-verify/` (ignored, never cleared; `test-results/` is wiped by every E2E run) using `chromium.launch({ channel: 'chromium' })`, which has a WebGPU adapter on the Mac.
+
+### 8.2 TSL typing
+- `@types/three` types TSL nodes by kind: colour chains are `Node<'vec4'>`. Write `Fn(([color]: [Node<'vec4'>]) => …)` and pass nodes through; wrapping a plain `Node` in `vec4()` doesn't typecheck.
+
 ## 9. Comments and docs
 - Comments explain **why** (intent, trade-offs, sources of magic constants), not what.
 - TSDoc on exported engine APIs. Link the governing doc section for game rules (`// GDD §7.9 Third Call rule`).
