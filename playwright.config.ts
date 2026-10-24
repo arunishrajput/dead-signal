@@ -10,6 +10,8 @@ export default defineConfig<TestOptions>({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
+  // CI draws with SwiftShader (no GPU): loading and every UI wait take several times longer.
+  timeout: isCI ? 60_000 : 30_000,
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
