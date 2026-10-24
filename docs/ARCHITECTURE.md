@@ -112,7 +112,9 @@ app ──▶ ui ──▶ game ──▶ engine
 - `generated` (build-script output) may be imported by every layer except `engine` (`content` as types only).
 - Files directly in `src/` (`main.tsx`) count as `app`. No layer may import Node built-ins (`node:*`) or reach outside `src/` with a relative path.
 - **Type-only** means `import type` / `export type`. An inline `import { type X }` still loads the module under `verbatimModuleSyntax`, so it counts as a runtime import.
-- `scripts/check-layers.ts` (`pnpm check:layers`, part of `pnpm check`) enforces exactly this matrix (its `RULES` table) and fails on violations. Change this section and `RULES` together. Biome `noRestrictedImports` may be added on top if it supports per-folder rules cleanly **[verify in P1]**.
+- `scripts/check-layers.ts` (`pnpm check:layers`, part of `pnpm check`) enforces exactly this matrix (its `RULES` table) and fails on violations with `src/<file>:<line>  '<specifier>'  <reason>`. Change this section and `RULES` together.
+- **No Biome per-folder layer rules** (verified in P1.1, Biome 2.6.2): a folder `override` of `noRestrictedImports` *replaces* the global options instead of merging them, so each override would silently drop the global bare-`three` ban unless it repeated it, and the rule can't express "type-only allowed" per layer. `check-layers.ts` is the single enforcement point; Biome keeps only the global `three` ban.
+- Folders from §3 are created by the task that first puts a real module in them (no empty placeholder modules).
 
 ## 5. Runtime overview
 ### 5.1 Boot sequence
