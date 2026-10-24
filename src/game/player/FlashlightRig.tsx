@@ -15,13 +15,15 @@ import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 import { PerspectiveCamera, SpotLight } from 'three/webgpu';
 import { useStore } from 'zustand';
-import { createFlashlight } from './flashlight';
+import type { Flashlight } from './flashlight';
 import { createFlashlightSystem } from './flashlight.system';
 import { flashlightCookie, setLightCookie } from './flashlight-cookie';
 import type { PlayerSim } from './player-sim';
 
 type FlashlightRigProps = {
   readonly sim: PlayerSim;
+  /** The torch's state (owned by Player, which also publishes it to the HUD). */
+  readonly flashlight: Flashlight;
   readonly input: GameInput;
   readonly settings: SettingsStore;
   readonly events: GameEventBus;
@@ -58,11 +60,10 @@ const number = (
  * `__DS__.flashlight.setCharge(0..1)`, `state().flashlight`, the Flashlight panel folder.
  */
 export function FlashlightRig(props: FlashlightRigProps): ReactElement {
-  const { sim, input, settings, events, quality, player } = props;
+  const { sim, flashlight, input, settings, events, quality, player } = props;
   const scheduler = useScheduler();
   const camera = useThree((s) => s.camera);
   const [tuning] = useState<Mutable<FlashlightTuning>>(() => structuredClone(FLASHLIGHT_TUNING));
-  const [flashlight] = useState(() => createFlashlight(FLASHLIGHT_TUNING));
   const [light] = useState(() => {
     const spot = new SpotLight(FLASHLIGHT_TUNING.color, 0);
     spot.decay = 2;
@@ -110,7 +111,7 @@ export function FlashlightRig(props: FlashlightRigProps): ReactElement {
         focused: flashlight.focused,
         boostS: Math.round(flashlight.boostS * 100) / 100,
         cooldownS: Math.round(flashlight.cooldownS * 100) / 100,
-        level: system.view.level,
+        level: flashlight.level,
         intensityCd: light.intensity,
         coneDeg: (light.angle * 360) / Math.PI / tuning.spillScale,
       })),
@@ -119,7 +120,7 @@ export function FlashlightRig(props: FlashlightRigProps): ReactElement {
         () =>
           `torch  ${flashlight.on ? 'on' : 'off'}  │  cell ${(flashlight.charge * 100).toFixed(0)}%` +
           `${flashlight.focused ? '  │  focus' : ''}${flashlight.boostS > 0 ? '  │  shaken' : ''}` +
-          `  │  beam ${(system.view.level * 100).toFixed(0)}%`,
+          `  │  beam ${(flashlight.level * 100).toFixed(0)}%`,
       ),
       registerDebugFolder('Flashlight', {
         on: {

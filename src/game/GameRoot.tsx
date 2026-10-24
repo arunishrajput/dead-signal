@@ -29,6 +29,7 @@ import { createGamePostEffects, POST_EXPOSURE } from './render/post';
 import type { Flow } from './stores/flow';
 import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
+import type { PlayerStatsStore } from './stores/player-stats.store';
 import type { SettingsStore } from './stores/settings.store';
 import { createSurfaceMap } from './world/surface-map';
 
@@ -50,6 +51,8 @@ export type GameRootProps = {
   readonly quality: QualityStore;
   readonly flow: FlowStore;
   readonly settings: SettingsStore;
+  /** Where the player's stats are published for the HUD (created by the app). */
+  readonly stats: PlayerStatsStore;
   /** `?level=`: a hand-built level's id or short name (default: the greybox). */
   readonly level: string | undefined;
   /** `?debug`: profiling and overlays. */
@@ -65,7 +68,7 @@ export type GameRootProps = {
  * Remount it (new `key`) to get a fresh renderer.
  */
 export function GameRoot(props: GameRootProps): ReactElement {
-  const { backend, quality, flow, settings, level, debug } = props;
+  const { backend, quality, flow, settings, stats, level, debug } = props;
   const { onCanvas, onLoadStep, onDeviceLost, onFatal } = props;
   const [scheduler] = useState(() =>
     createScheduler({ onSystemError: (id, error) => onFatal(error, `system ${id}`) }),
@@ -191,6 +194,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             surfaces={surfaces}
             events={events}
             quality={quality}
+            stats={stats}
             debug={debug}
           />
         </LevelScene>

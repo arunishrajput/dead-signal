@@ -5,6 +5,7 @@ import { log } from '@engine/core/log';
 import { enableDebugHook, exposeDebug } from '@engine/debug/ds';
 import { mountDebugPanel } from '@engine/debug/mount-panel';
 import { createFlowStore } from '@game/stores/flow.store';
+import { createPlayerStatsStore } from '@game/stores/player-stats.store';
 import { browserStorage, createSettingsStore } from '@game/stores/settings.store';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -32,9 +33,10 @@ if (flags.debug) {
 // The app-level singletons (CONVENTIONS §3), created once here and passed down.
 const settings = createSettingsStore(browserStorage());
 const flow = createFlowStore();
+const stats = createPlayerStatsStore();
 
 createRoot(container).render(
   <StrictMode>
-    <Root flags={flags} settings={settings} flow={flow} fatal={fatal} />
+    <Root flags={flags} settings={settings} flow={flow} stats={stats} fatal={fatal} />
   </StrictMode>,
 );

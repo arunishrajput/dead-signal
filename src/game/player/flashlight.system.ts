@@ -24,8 +24,8 @@ type FlashlightDeps = {
   readonly player: PlayerTuning;
 };
 
-/** What the torch did this frame, for `__DS__` and the overlay. */
-export type FlashlightView = { level: number; focus: number };
+/** How focused the beam is this frame (0 to 1, eased), for `__DS__`. */
+export type FlashlightView = { focus: number };
 
 const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -45,7 +45,7 @@ export function createFlashlightSystem(deps: FlashlightDeps): System & {
   readonly view: FlashlightView;
 } {
   const { sim, flashlight: f, light, camera, input, settings, events, tuning, player } = deps;
-  const view: FlashlightView = { level: 0, focus: 0 };
+  const view: FlashlightView = { focus: 0 };
   const lagYaw: Spring = { x: 0, v: 0 };
   const lagPitch: Spring = { x: 0, v: 0 };
   const hand = new Vector3();
@@ -70,7 +70,7 @@ export function createFlashlightSystem(deps: FlashlightDeps): System & {
       tickFlashlight(f, dtS, tuning);
 
       const gentle = settings.getState().accessibility.photosensitivity;
-      view.level = beamLevel(f, ctx.elapsedS, tuning, gentle);
+      f.level = beamLevel(f, ctx.elapsedS, tuning, gentle);
       view.focus = smoothToward(view.focus, f.focused ? 1 : 0, tuning.focus.blendS, dtS);
       // The light's cone holds the beam and its spill (the cookie shapes both).
       const coneDeg = lerp(tuning.coneDeg, tuning.focus.coneDeg, view.focus) * tuning.spillScale;
@@ -80,7 +80,7 @@ export function createFlashlightSystem(deps: FlashlightDeps): System & {
       // Kept on with zero intensity rather than hidden: a change in the scene's light set
       // recompiles every lit material.
       light.intensity =
-        tuning.intensityCd * lerp(1, tuning.focus.intensityScale, view.focus) * view.level;
+        tuning.intensityCd * lerp(1, tuning.focus.intensityScale, view.focus) * f.level;
 
       // Lag: the beam's offset from the view grows by how far the view turned this frame and
       // springs back to zero.

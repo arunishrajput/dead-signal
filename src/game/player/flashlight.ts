@@ -20,6 +20,8 @@ export type Flashlight = {
   nextPress: number;
   /** Presses before this time are the tail of a shake, ignored (so mashing leaves it lit). */
   ignoreUntilS: number;
+  /** The beam's brightness this frame, 0 to 1 (written by the flashlight system). */
+  level: number;
 };
 
 export type PressResult = 'toggled' | 'shaken' | 'ignored';
@@ -36,6 +38,7 @@ export function createFlashlight(tuning: FlashlightTuning): Flashlight {
     presses: new Array<number>(tuning.shake.presses).fill(Number.NEGATIVE_INFINITY),
     nextPress: 0,
     ignoreUntilS: Number.NEGATIVE_INFINITY,
+    level: 0,
   };
 }
 

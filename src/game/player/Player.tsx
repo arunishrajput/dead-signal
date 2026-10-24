@@ -1,5 +1,6 @@
 import type { LevelDef } from '@content/schemas/level.schema';
 import { CAMERA_TUNING } from '@content/tuning/camera';
+import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { NOISE_TUNING } from '@content/tuning/noise';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState, isDebugHookEnabled } from '@engine/debug/ds';
@@ -8,6 +9,7 @@ import { registerDebugFolder } from '@engine/debug/panel';
 import type { QualityStore } from '@engine/render/quality';
 import type { GameEventBus } from '@game/events';
 import type { GameInput } from '@game/input/game-input';
+import type { PlayerStatsStore } from '@game/stores/player-stats.store';
 import type { SettingsStore } from '@game/stores/settings.store';
 import type { SurfaceMap } from '@game/world/surface-map';
 import { useThree } from '@react-three/fiber';
@@ -20,10 +22,12 @@ import { createCameraRigSystem } from './camera-rig.system';
 import { createControllerSystem } from './controller.system';
 import { createLiveTuning, playerDebugFolder, playerOverlayLine } from './debug';
 import { FlashlightRig } from './FlashlightRig';
+import { createFlashlight } from './flashlight';
 import { createIntentSystem } from './intent.system';
 import { NoiseRings } from './NoiseRings';
 import { createNoiseSystem } from './noise.system';
 import { createPlayerSim, placePlayer, playerSnapshot, spawnPlayer } from './player-sim';
+import { createStatsSystem } from './stats.system';
 
 type PlayerProps = {
   readonly input: GameInput;
@@ -32,6 +36,8 @@ type PlayerProps = {
   readonly surfaces: SurfaceMap;
   readonly events: GameEventBus;
   readonly quality: QualityStore;
+  /** Where the player's stats are published for the HUD. */
+  readonly stats: PlayerStatsStore;
   /** `?debug`: noise rings. */
   readonly debug: boolean;
 };
@@ -48,12 +54,13 @@ const DEG = Math.PI / 180;
  * `__DS__.state().player` and `.noise`, the Player panel folder, an overlay line and noise rings.
  */
 export function Player(props: PlayerProps): ReactElement {
-  const { input, settings, level, surfaces, events, quality, debug } = props;
+  const { input, settings, level, surfaces, events, quality, stats, debug } = props;
   const scheduler = useScheduler();
   const { world, rapier } = useRapier();
   const camera = useThree((s) => s.camera);
   const [tuning] = useState(createLiveTuning);
   const [sim] = useState(() => createPlayerSim(tuning));
+  const [flashlight] = useState(() => createFlashlight(FLASHLIGHT_TUNING));
 
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera))
@@ -83,6 +90,7 @@ export function Player(props: PlayerProps): ReactElement {
       scheduler.register(createControllerSystem({ sim, body, tuning, rapier, surfaces, events })),
       scheduler.register(rig),
       scheduler.register(createNoiseSystem({ sim, tuning, noise: NOISE_TUNING, events })),
+      scheduler.register(createStatsSystem({ sim, flashlight, store: stats, tuning })),
       exposeDebug('teleport', teleport),
       exposeDebugState('player', () => playerSnapshot(sim)),
       exposeDebugState('camera', () => ({
@@ -119,12 +127,27 @@ export function Player(props: PlayerProps): ReactElement {
       for (const remove of removers) remove();
       body.dispose();
     };
-  }, [scheduler, world, rapier, camera, input, settings, level, surfaces, events, sim, tuning]);
+  }, [
+    scheduler,
+    world,
+    rapier,
+    camera,
+    input,
+    settings,
+    level,
+    surfaces,
+    events,
+    stats,
+    sim,
+    flashlight,
+    tuning,
+  ]);
 
   return (
     <>
       <FlashlightRig
         sim={sim}
+        flashlight={flashlight}
         input={input}
         settings={settings}
         events={events}

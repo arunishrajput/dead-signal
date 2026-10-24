@@ -1,0 +1,63 @@
+/* `?debug` only: a plain read-out of the player-stats store (the diegetic HUD comes in P11).
+   Top centre: clear of stats-gl (top-left), leva (the right edge, top to bottom when its folders
+   are open) and the overlay text (bottom-left). */
+.hud {
+  --ink: #d6d3c4;
+  --dim: #8f8c80;
+  --track: rgb(255 255 255 / 0.12);
+  --stamina: #8fbf7f;
+  --tired: #c9734f;
+  --battery: #e0b56a;
+
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: grid;
+  gap: 6px;
+  width: 210px;
+  padding: 8px 10px;
+  background: rgb(0 0 0 / 0.6);
+  color: var(--ink);
+  font:
+    11px / 1.3 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  pointer-events: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 84px 1fr 34px;
+  align-items: center;
+  gap: 6px;
+}
+
+.label {
+  color: var(--dim);
+}
+
+.track {
+  height: 6px;
+  background: var(--track);
+}
+
+.fill {
+  height: 100%;
+  background: var(--stamina);
+}
+
+.tired {
+  background: var(--tired);
+}
+
+.battery {
+  background: var(--battery);
+}
+
+.value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

@@ -6,7 +6,9 @@ import type { LoadStep } from '@game/loading';
 import { pendingStep } from '@game/loading';
 import { isInGame } from '@game/stores/flow';
 import type { FlowStore } from '@game/stores/flow.store';
+import type { PlayerStatsStore } from '@game/stores/player-stats.store';
 import type { SettingsPatch, SettingsStore } from '@game/stores/settings.store';
+import { DebugHud } from '@ui/debug/DebugHud';
 import type { ReactElement } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
@@ -30,11 +32,12 @@ export type AppProps = {
   readonly flags: Flags;
   readonly settings: SettingsStore;
   readonly flow: FlowStore;
+  readonly stats: PlayerStatsStore;
   readonly fatal: FatalStore;
 };
 
 /** The shell: flow-driven screens over the lazily loaded game scene (ARCHITECTURE §5.1, §11). */
-export function App({ flags, settings, flow, fatal }: AppProps): ReactElement {
+export function App({ flags, settings, flow, stats, fatal }: AppProps): ReactElement {
   const setup = useRenderSetup(flags, settings);
   const flowSnapshot = useStore(flow);
   const inGame = isInGame(flowSnapshot);
@@ -69,6 +72,13 @@ export function App({ flags, settings, flow, fatal }: AppProps): ReactElement {
     [settings],
   );
   useEffect(() => installPauseControls(flow, () => canvas.current), [flow]);
+
+  // ?debug HUD: count its commits, to check it re-renders at the store's ≤10 Hz (P2.8).
+  const hudCommits = useRef(0);
+  const onHudCommit = useCallback(() => {
+    hudCommits.current += 1;
+  }, []);
+  useEffect(() => exposeDebugState('hud', () => ({ commits: hudCommits.current })), []);
 
   // The game chunk (three, R3F, Rapier) downloads only when a game starts (PRD §6.2 budget).
   useEffect(() => {
@@ -127,6 +137,7 @@ export function App({ flags, settings, flow, fatal }: AppProps): ReactElement {
           quality={setup.quality}
           flow={flow}
           settings={settings}
+          stats={stats}
           level={flags.level}
           debug={flags.debug}
           onCanvas={onCanvas}
@@ -140,6 +151,9 @@ export function App({ flags, settings, flow, fatal }: AppProps): ReactElement {
       )}
       {state === 'loading' && <LoadingScreen done={loaded} onBegin={begin} />}
       {state === 'paused' && <PauseScreen onResume={resume} />}
+      {flags.debug && (state === 'playing' || state === 'paused') && (
+        <DebugHud stats={stats} onCommit={onHudCommit} />
+      )}
     </>
   );
 }
