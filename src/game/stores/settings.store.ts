@@ -43,6 +43,12 @@ const AccessibilitySchema = z.object({
   mouseSmoothing: flag(false),
 });
 
+const ControlsSchema = z.object({
+  /** GDD §11 hold/toggle: crouch toggles by default, so long crouched walks don't need a held key. */
+  toggleCrouch: flag(true),
+  toggleSprint: flag(false),
+});
+
 const nested = <T extends z.ZodObject>(schema: T) => schema.catch(() => schema.parse({}));
 
 /**
@@ -77,12 +83,13 @@ export const SettingsSchema = z.object({
   volume: nested(VolumeSchema),
   subtitles: nested(SubtitlesSchema),
   accessibility: nested(AccessibilitySchema),
+  controls: nested(ControlsSchema),
   bindings: BindingsSchema,
 });
 
 export type Settings = z.output<typeof SettingsSchema>;
 
-/** A partial update; nested groups (volume, subtitles, accessibility, bindings) merge one level deep. */
+/** A partial update; nested groups (volume, subtitles, accessibility, controls, bindings) merge one level deep. */
 export type SettingsPatch = {
   readonly [K in keyof Settings]?: Settings[K] extends object ? Partial<Settings[K]> : Settings[K];
 };

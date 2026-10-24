@@ -3,14 +3,13 @@ import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import type { QualityStore } from '@engine/render/quality';
 import { Physics } from '@react-three/rapier';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Suspense, useMemo } from 'react';
 import { useStore } from 'zustand';
 import { Crates } from './Crates';
 import { LevelMeshes } from './LevelMeshes';
 import { LevelPhysics } from './LevelPhysics';
 import { Moonlight } from './Moonlight';
-import { SpawnCamera } from './SpawnCamera';
 
 type LevelSceneProps = {
   readonly level: LevelDef;
@@ -19,13 +18,16 @@ type LevelSceneProps = {
   readonly debug: boolean;
   /** Rapier has loaded and the level's colliders exist. */
   readonly onReady: () => void;
+  /** Rendered inside `<Physics>` (the player, later creatures and props). */
+  readonly children?: ReactNode;
 };
 
 /**
  * A hand-built level (ARCHITECTURE §10.6): lighting, merged static meshes, and the physics world
  * (stepped by the scheduler) with the level's colliders and crates.
  */
-export function LevelScene({ level, quality, debug, onReady }: LevelSceneProps): ReactElement {
+export function LevelScene(props: LevelSceneProps): ReactElement {
+  const { level, quality, debug, onReady, children } = props;
   const { background, ambient, moon } = level.lighting;
   const shadowMapSize = useStore(quality, (s) => s.settings.shadows.sunMapSize);
   const backgroundArgs = useMemo(() => [background] as const, [background]);
@@ -35,12 +37,12 @@ export function LevelScene({ level, quality, debug, onReady }: LevelSceneProps):
       <ambientLight color={ambient.color} intensity={ambient.intensity} />
       <Moonlight moon={moon} mapSize={shadowMapSize} />
       <LevelMeshes level={level} />
-      <SpawnCamera level={level} />
       <Suspense fallback={null}>
         <Physics paused timeStep="vary">
           <PhysicsStepper />
           <LevelPhysics level={level} onReady={onReady} />
           <Crates level={level} />
+          {children}
           {debug && <ColliderDebug />}
         </Physics>
       </Suspense>

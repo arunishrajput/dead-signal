@@ -1,0 +1,107 @@
+import type { PlayerTuning } from '@content/tuning/player';
+import { COLLISION, queryGroups } from '@engine/physics/groups';
+import type { Collider, PhysicsWorld, RapierModule } from '@engine/physics/rapier';
+import type { Vector3 } from 'three/webgpu';
+import type { Stance } from './movement';
+import { capsuleFor } from './movement';
+
+type CharacterController = ReturnType<PhysicsWorld['createCharacterController']>;
+type RigidBody = ReturnType<PhysicsWorld['createRigidBody']>;
+
+export type PlayerBody = {
+  readonly body: RigidBody;
+  readonly collider: Collider;
+  readonly controller: CharacterController;
+  /** What the player bumps into: the static and dynamic world and interactables. */
+  readonly obstacles: number;
+  /** Resizes the capsule, keeping the feet in place. */
+  setStance(stance: Stance): void;
+  /** True when a standing capsule at `feet` would be free (the crouch → stand ceiling check). */
+  canStand(feet: Vector3): boolean;
+  /** Moves the body instantly (no sweep), e.g. a teleport. */
+  teleport(feet: Vector3): void;
+  dispose(): void;
+};
+
+const DEG = Math.PI / 180;
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
+// The stand-up test uses a slightly thinner capsule lifted off the floor, so touching a wall or
+// standing on the ground doesn't count as blocked; it still sees a ceiling 3 cm above head height.
+const STAND_CHECK_SHRINK_M = 0.02;
+const STAND_CHECK_LIFT_M = 0.05;
+
+/**
+ * The player's Rapier body (ARCHITECTURE §12): a kinematic position-based rigid body with a
+ * capsule collider, moved by Rapier's kinematic character controller (KCC) with autostep, slope
+ * limits and snap-to-ground from the GDD §7.1 body tuning. The rigid body lets the KCC push crates.
+ */
+export function createPlayerBody(
+  world: PhysicsWorld,
+  rapier: RapierModule,
+  tuning: PlayerTuning,
+  feet: Vector3,
+): PlayerBody {
+  const { body: b } = tuning;
+  const standing = capsuleFor('standing', b);
+  const body = world.createRigidBody(
+    rapier.RigidBodyDesc.kinematicPositionBased().setTranslation(feet.x, feet.y, feet.z),
+  );
+  const collider = world.createCollider(
+    rapier.ColliderDesc.capsule(standing.halfHeight, b.radiusM)
+      .setTranslation(0, standing.centerY, 0)
+      .setCollisionGroups(COLLISION.player),
+    body,
+  );
+
+  const controller = world.createCharacterController(b.skinM);
+  controller.setUp({ x: 0, y: 1, z: 0 });
+  controller.setMaxSlopeClimbAngle(b.maxSlopeDeg * DEG);
+  // Steeper than the climb limit, the player slides down instead of standing on it.
+  controller.setMinSlopeSlideAngle(b.maxSlopeDeg * DEG);
+  controller.enableAutostep(b.stepM, b.stepMinWidthM, false);
+  controller.enableSnapToGround(b.snapToGroundM);
+  controller.setSlideEnabled(true);
+  controller.setApplyImpulsesToDynamicBodies(true);
+  controller.setCharacterMass(b.massKg);
+
+  const obstacles = queryGroups(['WORLD_STATIC', 'WORLD_DYNAMIC', 'INTERACTABLE']);
+  const standShape = new rapier.Capsule(standing.halfHeight, b.radiusM - STAND_CHECK_SHRINK_M);
+  const probe = { x: 0, y: 0, z: 0 };
+
+  return {
+    body,
+    collider,
+    controller,
+    obstacles,
+    setStance: (stance) => {
+      const size = capsuleFor(stance, b);
+      collider.setHalfHeight(size.halfHeight);
+      collider.setTranslationWrtParent({ x: 0, y: size.centerY, z: 0 });
+    },
+    canStand: (at) => {
+      probe.x = at.x;
+      probe.y = at.y + standing.centerY + STAND_CHECK_LIFT_M;
+      probe.z = at.z;
+      const hit = world.intersectionWithShape(
+        probe,
+        IDENTITY,
+        standShape,
+        rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+        obstacles,
+        collider,
+        body,
+      );
+      return hit === null;
+    },
+    teleport: (at) => {
+      body.setTranslation(at, true);
+      body.setNextKinematicTranslation(at);
+    },
+    dispose: () => {
+      // Same guard as removeColliders: the world may already be freed and replaced.
+      if (world.getRigidBody(body.handle) !== body) return;
+      world.removeCharacterController(controller);
+      world.removeRigidBody(body);
+    },
+  };
+}

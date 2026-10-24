@@ -9,6 +9,19 @@ type Fixtures = {
   readonly consoleErrors: string[];
 };
 
+/** `__DS__.state().player` (game/player/player-sim.ts). */
+export type PlayerState = {
+  feet: [number, number, number];
+  speedMps: number;
+  vy: number;
+  grounded: boolean;
+  stance: 'standing' | 'crouching';
+  wantsCrouch: boolean;
+  sprinting: boolean;
+  yawDeg: number;
+  pitchDeg: number;
+};
+
 /** The parts of `window.__DS__` (ARCHITECTURE §19) the specs use. Test builds always have it. */
 export type DebugHook = {
   readonly ready: boolean;
@@ -28,7 +41,13 @@ export type DebugHook = {
     sim?: { frame: number; elapsedS: number; droppedS: number; paused: boolean };
     physics?: { steps: number; simulatedS: number; colliders: number };
     input?: { held: string[]; look: { x: number; y: number } };
+    player?: PlayerState;
   };
+  /** Moves the player to a level marker or position, optionally setting the view. */
+  teleport(
+    target: string | [number, number, number],
+    view?: { yawDeg?: number; pitchDeg?: number },
+  ): void;
   crash(kind: 'render' | 'system' | 'async'): void;
   /** Debug frame limiter: run the game loop at `fps` (null = every display frame). */
   frameLimit(fps: number | null): void;
@@ -90,4 +109,24 @@ export async function startGame(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: /Click to begin/ }).click({ timeout: 30_000 });
   await expect.poll(() => flowState(page)).toBe('playing');
+}
+
+export const playerState = (page: Page): Promise<PlayerState | undefined> =>
+  page.evaluate(() => window.__DS__?.state().player);
+
+/** Waits until `predicate` holds for the player state (polls; fails after `timeout`). */
+export async function expectPlayer(
+  page: Page,
+  predicate: (p: PlayerState) => boolean,
+  timeout = 10_000,
+): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const p = await playerState(page);
+        return p ? predicate(p) : false;
+      },
+      { timeout },
+    )
+    .toBe(true);
 }

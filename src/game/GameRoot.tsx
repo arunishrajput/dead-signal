@@ -23,6 +23,7 @@ import { useGameInput } from './input/useGameInput';
 import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
+import { Player } from './player/Player';
 import { createGamePostEffects, POST_EXPOSURE } from './render/post';
 import type { Flow } from './stores/flow';
 import { isSimulating } from './stores/flow';
@@ -69,7 +70,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
   );
   // Systems unregister themselves on unmount; this only catches stragglers.
   useEffect(() => () => scheduler.clear(), [scheduler]);
-  useGameInput(scheduler, settings);
+  const input = useGameInput(scheduler, settings);
 
   const resolved = useMemo(() => resolveLevel(level), [level]);
   useEffect(() => {
@@ -170,7 +171,9 @@ export function GameRoot(props: GameRootProps): ReactElement {
         <SchedulerDriver scheduler={scheduler} limiter={limiter} />
         <PostRenderer effects={postEffects} quality={quality} exposure={POST_EXPOSURE} />
         <DebugTools overlay={debug} />
-        <LevelScene level={resolved.level} quality={quality} debug={debug} onReady={onWorldReady} />
+        <LevelScene level={resolved.level} quality={quality} debug={debug} onReady={onWorldReady}>
+          <Player input={input} settings={settings} level={resolved.level} />
+        </LevelScene>
         <Warmup
           start={worldReady}
           onCompiled={onCompiled}

@@ -92,6 +92,18 @@ describe('settings store', () => {
     expect(store.getState().fovDeg).toBe(80);
   });
 
+  it('defaults to toggle crouch and held sprint, and persists the choice', () => {
+    expect(defaultSettings().controls).toEqual({ toggleCrouch: true, toggleSprint: false });
+    const storage = memoryStorage();
+    createSettingsStore(storage)
+      .getState()
+      .update({ controls: { toggleSprint: true } });
+    expect(createSettingsStore(storage).getState().controls).toEqual({
+      toggleCrouch: true,
+      toggleSprint: true,
+    });
+  });
+
   it('persists rebound actions, merging per action, and resets one with undefined', () => {
     const storage = memoryStorage();
     const a = createSettingsStore(storage);
