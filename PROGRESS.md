@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 0 (Pre-project setup)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P0.4 Scaffold and dependency pinning
-- **Next action:** P0.4: resolve latest stable versions + peer ranges, hand-write package.json / vite / tsconfig / entry files, `pnpm install`.
+- **Current task:** P0.5 Quality tooling
+- **Next action:** P0.5: biome.json, scripts (typecheck/lint/format/test/check), `scripts/check-layers.ts`, TS 7 decision.
 - **Waiting on user:** M0.2 KTX-Software: the installer `~/Downloads/KTX-Software-4.4.2-Darwin-arm64.pkg` was opened for the owner to click through (see `docs/MANUAL_SETUP.md` § M0.2). Not needed until Phase 3.
 - **Last updated:** 2026-10-24, Phase 0 session
 
@@ -42,10 +42,10 @@ Phase 0: Pre-project setup. Sequential, no subagents (per BUILD_PLAN).
 - [x] P0.1 Toolchain verification: all tools present except toktx (owner installing the official .pkg, M0.2; Homebrew dropped the `ktx-software` formula). See Environment.
 - [x] P0.2 Git init and hygiene: `main` branch, `.gitignore`/`.gitattributes`/`.editorconfig`/`.nvmrc` (26); initial commit holds all planning docs + `.claude` config (settings.local.json ignored).
 - [x] P0.3 GitHub repo: https://github.com/arunishrajput/dead-signal created PRIVATE (owner approved), default branch `main`, `origin` tracking set, push works.
-- [~] P0.4 Scaffold and dependency pinning
-- [ ] P0.5 Quality tooling
+- [x] P0.4 Scaffold and dependency pinning: hand-written package.json/vite/tsconfig (app+node split)/index.html/main.tsx/App.tsx; latest stable deps pinned exact; `pnpm peers check` clean; one three@0.186.1; dev server and `vite build` work. Biome pinned 2.6.2 (2.6.3 is under pnpm 11's 1-day release-age gate). Versions in ARCHITECTURE §2 + ADR-0006.
+- [~] P0.5 Quality tooling
+- [ ] P0.7 Toolchain-proof scene (done before P0.6: the smoke test asserts the canvas this task creates)
 - [ ] P0.6 Test harness
-- [ ] P0.7 Toolchain-proof scene
 - [ ] P0.8 CI
 - [ ] P0.9 Claude workflow verification
 - [ ] P0.10 Close Phase 0
@@ -76,6 +76,8 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
+- P0.4: pnpm 11 config lives in `pnpm-workspace.yaml` (no `.npmrc`); keep the default 1-day `minimumReleaseAge` (recorded in ADR-0006).
+- P0.4: task order P0.7 before P0.6 (smoke test needs the scene's canvas).
 - Planning session (locked by owner): WebGPU-first with WebGL2 fallback (ADR-0001) · rural-India setting with a strong premise (GDD) · procedural + CC0 assets (ADR-0004) · private GitHub repo `dead-signal` (ADR-0005).
 
 ## Known Issues / Tech Debt

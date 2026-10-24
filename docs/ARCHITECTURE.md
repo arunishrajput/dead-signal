@@ -14,28 +14,30 @@ Items marked **[verify in PN]** are design intent that the named phase must conf
 6. **Resumable development.** Small modules, explicit contracts, tests, and docs kept in sync, so any session can pick up any module cold.
 
 ## 2. Tech stack
-Exact versions live in `package.json` (pinned exact). This table records roles and the versions current at planning; **Phase 0 updates this table** with the installed versions.
+Exact versions live in `package.json` (pinned exact; `saveExact` in `pnpm-workspace.yaml`). Installed and verified in P0.4 (2026-10-24); `pnpm peers check` reports no issues.
 
-| Concern | Choice | Planning-time version | Notes |
+| Concern | Choice | Installed version | Notes |
 |---|---|---|---|
-| UI framework | React + react-dom | 19.3 | R3F 9 peer range `>=19 <19.4` |
-| 3D engine | three.js (`three/webgpu`, `three/tsl`) | 0.186 | WebGPURenderer, NodeMaterials, TSL, built-in post |
-| React renderer | @react-three/fiber | 9.8 | async `gl` factory for WebGPURenderer |
-| Helpers | @react-three/drei | 10.7 | **Allowlist only** (§9.6) |
-| Physics | @react-three/rapier (+ @dimforge/rapier3d-compat) | 2.2 | KCC, heightfields, raycasts; manual stepping |
-| State | zustand (vanilla `createStore` + `useStore`) | 5.0 | meta/game state only |
-| Validation | zod | 4.x | content schemas, saves, URL flags |
-| Storage | idb-keyval | 6.x | IndexedDB saves |
-| Navigation | recast-navigation (+ @recast-navigation/three) | 0.43 | tiled navmesh in a worker **[verify in P13: vs navcat]** |
-| Noise | simplex-noise | 4.x | plus our own fbm/warp utilities |
-| Debug | stats-gl, leva (dev-only, lazy) | 4.x / 0.10 | stats-gl supports WebGPU |
-| Build | Vite | 8.x | Rolldown/Oxc |
-| Language | TypeScript | 7.0 (fallback 6.x) | strict **[verify in P0: TS 7 with the Vite/Vitest toolchain]** |
-| Lint/format | Biome | 2.x | plus a custom layer check script |
-| Unit tests | Vitest | 5.x | |
-| E2E | Playwright (+ Playwright MCP for agent runtime checks) | 1.64 | |
-| Assets | gltf-transform, toktx (KTX-Software), ffmpeg, optional Blender (headless) | | `scripts/assets/*` |
-| Package manager | pnpm | 11.x | `packageManager` field pinned |
+| UI framework | react + react-dom | 19.3.1 | R3F 9 peer range `>=19 <19.4` (bump React only together with R3F) |
+| 3D engine | three.js (`three/webgpu`, `three/tsl`) | 0.186.1 (+ @types/three 0.186.0) | WebGPURenderer, NodeMaterials, TSL, built-in post |
+| React renderer | @react-three/fiber | 9.8.2 | async `gl` factory for WebGPURenderer |
+| Helpers | @react-three/drei | 10.7.9 | **Allowlist only** (§9.6). Brings its own nested stats-gl 2.x; we use our direct stats-gl |
+| Physics | @react-three/rapier (→ @dimforge/rapier3d-compat 0.19.2, transitive) | 2.2.0 | KCC, heightfields, raycasts; manual stepping. Don't add rapier3d-compat directly unless it matches rapier's pin |
+| State | zustand (vanilla `createStore` + `useStore`) | 5.0.16 | meta/game state only |
+| Validation | zod | 4.6.7 | content schemas, saves, URL flags |
+| Storage | idb-keyval | 6.3.0 | IndexedDB saves |
+| Navigation | recast-navigation (+ @recast-navigation/three) | not installed yet (P13) | tiled navmesh in a worker **[verify in P13: vs navcat]** |
+| Noise | simplex-noise | 4.0.3 | plus our own fbm/warp utilities |
+| Debug | stats-gl, leva (dev-only, lazy) | 4.2.3 / 0.10.1 | stats-gl supports WebGPU |
+| Build | vite (+ @vitejs/plugin-react) | 8.3.5 (+ 6.1.2) | Rolldown/Oxc |
+| Language | TypeScript (native `tsc`) | 7.0.2 | strict; decision in ADR-0006 |
+| WebGPU types | @webgpu/types | 0.1.74 | `navigator.gpu` and GPU* types (not in TS's DOM lib) |
+| Lint/format | @biomejs/biome | 2.6.2 | plus a custom layer check script |
+| Unit tests | vitest | 5.0.5 | |
+| E2E | @playwright/test (+ Playwright MCP for agent runtime checks) | 1.64.1 | |
+| Node types | @types/node | 26.6.5 | configs, scripts, e2e only (`tsconfig.node.json`) |
+| Assets | gltf-transform, toktx (KTX-Software 4.4.2), ffmpeg 9.0.1, optional Blender 5.2.3 (headless) | | `scripts/assets/*` |
+| Runtime / package manager | Node / pnpm | 26.8.2 (`.nvmrc` 26) / 11.21.0 | `packageManager` field pinned |
 | CI | GitHub Actions | | typecheck, lint, test, build, e2e (WebGL project) |
 
 **One three.js instance (hard).** Vite aliases the bare specifier `three` to `three/webgpu` with an exact-match regex (`/^three$/`), so drei, rapier and our code share one module instance. `three/tsl` and `three/addons/*` are imported directly. **[verify in P0]**
@@ -92,7 +94,7 @@ dead-signal/
 │  ├─ workers/                     # chunkgen.worker.ts, navmesh.worker.ts, …
 │  └─ generated/                   # build-script outputs (asset manifest types), committed
 ├─ tests/e2e/                      # Playwright specs (+ fixtures using window.__DS__)
-└─ (configs) vite.config.ts · tsconfig*.json · biome.json · vitest.config.ts · playwright.config.ts · .nvmrc
+└─ (configs) package.json · pnpm-workspace.yaml · vite.config.ts · tsconfig{,.base,.app,.node}.json · biome.json · vitest.config.ts · playwright.config.ts · .nvmrc
 ```
 Path aliases: `@app/*`, `@ui/*`, `@engine/*`, `@game/*`, `@content/*`, `@workers/*`, `@generated/*`.
 

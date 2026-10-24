@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client", "@webgpu/types"],
+    "paths": {
+      "@app/*": ["./src/app/*"],
+      "@ui/*": ["./src/ui/*"],
+      "@engine/*": ["./src/engine/*"],
+      "@game/*": ["./src/game/*"],
+      "@content/*": ["./src/content/*"],
+      "@workers/*": ["./src/workers/*"],
+      "@generated/*": ["./src/generated/*"]
+    }
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,43 @@
+{
+  "name": "dead-signal",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-based open-world first-person psychological horror game.",
+  "packageManager": "pnpm@11.21.0",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "@react-three/rapier": "2.2.0",
+    "idb-keyval": "6.3.0",
+    "leva": "0.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "simplex-noise": "4.0.3",
+    "stats-gl": "4.2.3",
+    "three": "0.186.1",
+    "zod": "4.6.7",
+    "zustand": "5.0.16"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.2",
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.186.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "@webgpu/types": "0.1.74",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
+  }
+}

@@ -24,7 +24,9 @@ We need fast iteration, strict typing, cheap linting and formatting, unit tests 
 - ⚠️ TS 7 is new; some type-aware tooling may lag. The Phase 0 check decides.
 
 ## Outcome (filled in by Phase 0)
-- Installed versions: _(P0.4)_
+- Installed versions (P0.4, 2026-10-24): see ARCHITECTURE §2 for the full table. Tooling: pnpm 11.21.0, Node 26.8.2, vite 8.3.5 + @vitejs/plugin-react 6.1.2, typescript 7.0.2, @biomejs/biome 2.6.2, vitest 5.0.5, @playwright/test 1.64.1.
+- **pnpm 11 differences from the plan:** pnpm 11 reads only auth/registry settings from `.npmrc`, so `saveExact: true` lives in `pnpm-workspace.yaml` and there is no `.npmrc`. pnpm 11 also enforces a default `minimumReleaseAge` of one day on install, with a lockfile supply-chain check. We keep that default. Biome 2.6.3 was published the same day as P0.4, so we pinned **2.6.2** rather than adding `minimumReleaseAgeExclude` entries. Rule: never pin a release younger than the gate; wait for it to age instead.
+- Two tsconfigs under a references root: `tsconfig.app.json` (src, DOM + `vite/client` + `@webgpu/types`) and `tsconfig.node.json` (configs, scripts, e2e, Node types), both extending `tsconfig.base.json`, so Node globals never leak into browser code.
 - TypeScript decision: _(P0.5)_
 - Playwright WebGPU project status: _(P0.6)_
 
