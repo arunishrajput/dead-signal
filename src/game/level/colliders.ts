@@ -3,12 +3,12 @@ import type { SurfaceId } from '@content/world/surfaces';
 import { COLLISION } from '@engine/physics/groups';
 import type { Collider, PhysicsWorld, RapierModule } from '@engine/physics/rapier';
 import { removeColliders } from '@engine/physics/rapier';
+import type { SurfaceMap } from '@game/world/surface-map';
 import { hillsGrid, levelSolids } from './geometry';
 
 export type LevelColliders = {
-  /** The surface a level collider was built with (undefined for other colliders). */
-  surfaceOf(handle: number): SurfaceId | undefined;
   readonly count: number;
+  /** Removes the colliders and their surface entries. */
   dispose(): void;
 };
 
@@ -16,15 +16,15 @@ const DEG = Math.PI / 180;
 
 /**
  * Builds the level's static colliders straight on the Rapier world: one fixed collider per solid,
- * no rigid body and no React component each. Each one remembers its surface by handle (P2.4
- * footsteps and noise read it).
+ * no rigid body and no React component each. Each one is registered with its surface in `surfaces`
+ * (footsteps and noise read it).
  */
 export function buildLevelColliders(
   world: PhysicsWorld,
   rapier: RapierModule,
   level: LevelDef,
+  surfaces: SurfaceMap,
 ): LevelColliders {
-  const surfaces = new Map<number, SurfaceId>();
   const colliders: Collider[] = [];
   const add = (desc: InstanceType<RapierModule['ColliderDesc']>, surface: SurfaceId): void => {
     desc.setCollisionGroups(COLLISION.worldStatic);
@@ -61,12 +61,11 @@ export function buildLevelColliders(
   }
 
   return {
-    surfaceOf: (handle) => surfaces.get(handle),
     count: colliders.length,
     dispose: () => {
+      for (const collider of colliders) surfaces.delete(collider.handle);
       removeColliders(world, colliders);
       colliders.length = 0;
-      surfaces.clear();
     },
   };
 }

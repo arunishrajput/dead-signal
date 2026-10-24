@@ -18,6 +18,11 @@ export type PlayerBody = {
   setStance(stance: Stance): void;
   /** True when a standing capsule at `feet` would be free (the crouch → stand ceiling check). */
   canStand(feet: Vector3): boolean;
+  /**
+   * The collider just below `feet` (a short ray), for when the controller counts as grounded
+   * without a ground contact: Rapier reports grounded up to skin + 5 cm above the floor.
+   */
+  groundBelow(feet: Vector3): number | null;
   /** Moves the body instantly (no sweep), e.g. a teleport. */
   teleport(feet: Vector3): void;
   dispose(): void;
@@ -29,6 +34,9 @@ const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 // standing on the ground doesn't count as blocked; it still sees a ceiling 3 cm above head height.
 const STAND_CHECK_SHRINK_M = 0.02;
 const STAND_CHECK_LIFT_M = 0.05;
+// The ground ray starts a little above the feet and reaches past Rapier's grounded range.
+const GROUND_RAY_FROM_M = 0.1;
+const GROUND_RAY_LENGTH_M = 0.25;
 
 /**
  * The player's Rapier body (ARCHITECTURE §12): a kinematic position-based rigid body with a
@@ -67,6 +75,7 @@ export function createPlayerBody(
   const obstacles = queryGroups(['WORLD_STATIC', 'WORLD_DYNAMIC', 'INTERACTABLE']);
   const standShape = new rapier.Capsule(standing.halfHeight, b.radiusM - STAND_CHECK_SHRINK_M);
   const probe = { x: 0, y: 0, z: 0 };
+  const groundRay = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
 
   return {
     body,
@@ -92,6 +101,19 @@ export function createPlayerBody(
         body,
       );
       return hit === null;
+    },
+    groundBelow: (at) => {
+      groundRay.origin = { x: at.x, y: at.y + GROUND_RAY_FROM_M, z: at.z };
+      const hit = world.castRay(
+        groundRay,
+        GROUND_RAY_LENGTH_M,
+        true,
+        rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+        obstacles,
+        collider,
+        body,
+      );
+      return hit ? hit.collider.handle : null;
     },
     teleport: (at) => {
       body.setTranslation(at, true);

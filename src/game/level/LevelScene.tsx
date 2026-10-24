@@ -2,6 +2,7 @@ import type { LevelDef } from '@content/schemas/level.schema';
 import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import type { QualityStore } from '@engine/render/quality';
+import type { SurfaceMap } from '@game/world/surface-map';
 import { Physics } from '@react-three/rapier';
 import type { ReactElement, ReactNode } from 'react';
 import { Suspense, useMemo } from 'react';
@@ -14,6 +15,7 @@ import { Moonlight } from './Moonlight';
 type LevelSceneProps = {
   readonly level: LevelDef;
   readonly quality: QualityStore;
+  readonly surfaces: SurfaceMap;
   /** `?debug`: the collider wireframe toggle. */
   readonly debug: boolean;
   /** Rapier has loaded and the level's colliders exist. */
@@ -27,7 +29,7 @@ type LevelSceneProps = {
  * (stepped by the scheduler) with the level's colliders and crates.
  */
 export function LevelScene(props: LevelSceneProps): ReactElement {
-  const { level, quality, debug, onReady, children } = props;
+  const { level, quality, surfaces, debug, onReady, children } = props;
   const { background, ambient, moon } = level.lighting;
   const shadowMapSize = useStore(quality, (s) => s.settings.shadows.sunMapSize);
   const backgroundArgs = useMemo(() => [background] as const, [background]);
@@ -40,7 +42,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       <Suspense fallback={null}>
         <Physics paused timeStep="vary">
           <PhysicsStepper />
-          <LevelPhysics level={level} onReady={onReady} />
+          <LevelPhysics level={level} surfaces={surfaces} onReady={onReady} />
           <Crates level={level} />
           {children}
           {debug && <ColliderDebug />}

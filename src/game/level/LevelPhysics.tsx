@@ -1,5 +1,6 @@
 import type { LevelDef } from '@content/schemas/level.schema';
 import { exposeDebug } from '@engine/debug/ds';
+import type { SurfaceMap } from '@game/world/surface-map';
 import { useRapier } from '@react-three/rapier';
 import { useEffect } from 'react';
 import { buildLevelColliders } from './colliders';
@@ -10,6 +11,8 @@ const CAST_RANGE_M = 200;
 
 type LevelPhysicsProps = {
   readonly level: LevelDef;
+  /** Where the level registers its colliders' surfaces. */
+  readonly surfaces: SurfaceMap;
   /** The colliders exist (Rapier's WASM has loaded): the world is playable. */
   readonly onReady: () => void;
 };
@@ -18,11 +21,11 @@ type LevelPhysicsProps = {
  * Builds the level's static colliders and exposes `__DS__.level`: its id, its markers and
  * `castDown(x, z)` → `{ y, surface }` (the top surface under a point), for tests and debugging.
  */
-export function LevelPhysics({ level, onReady }: LevelPhysicsProps): null {
+export function LevelPhysics({ level, surfaces, onReady }: LevelPhysicsProps): null {
   const { world, rapier } = useRapier();
 
   useEffect(() => {
-    const colliders = buildLevelColliders(world, rapier, level);
+    const colliders = buildLevelColliders(world, rapier, level, surfaces);
     const ray = new rapier.Ray({ x: 0, y: CAST_FROM_Y, z: 0 }, { x: 0, y: -1, z: 0 });
     const removeDebug = exposeDebug('level', {
       id: level.id,
@@ -33,7 +36,7 @@ export function LevelPhysics({ level, onReady }: LevelPhysicsProps): null {
         if (!hit) return null;
         return {
           y: CAST_FROM_Y - hit.timeOfImpact,
-          surface: colliders.surfaceOf(hit.collider.handle) ?? null,
+          surface: surfaces.get(hit.collider.handle),
         };
       },
     });
@@ -42,7 +45,7 @@ export function LevelPhysics({ level, onReady }: LevelPhysicsProps): null {
       removeDebug();
       colliders.dispose();
     };
-  }, [world, rapier, level, onReady]);
+  }, [world, rapier, level, surfaces, onReady]);
 
   return null;
 }

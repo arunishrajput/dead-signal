@@ -1,6 +1,11 @@
 import type { LevelDef } from '@content/schemas/level.schema';
+import type { PlayerTuning } from '@content/tuning/player';
+import type { SurfaceId } from '@content/world/surfaces';
+import { DEFAULT_SURFACE } from '@content/world/surfaces';
 import { Vector3 } from 'three/webgpu';
 import type { JumpTimers, Stance, Vec2 } from './movement';
+import type { Stamina } from './stamina';
+import { createStamina } from './stamina';
 
 /**
  * The player's hot simulation state (ARCHITECTURE §7): owned and mutated by the player systems,
@@ -28,6 +33,13 @@ export type PlayerSim = {
   readonly jump: JumpTimers;
   /** Handle of the collider under the feet (null in the air). */
   groundCollider: number | null;
+  /** What the feet are on (the last ground's surface while airborne). */
+  surface: SurfaceId;
+  /** Horizontal speed actually moved over the last fixed step (walls and steps included). */
+  groundSpeedMps: number;
+  readonly stamina: Stamina;
+  /** Current noise radius (movement or exhausted breathing, with the surface), for HUD and AI. */
+  noiseRadiusM: number;
   /** Set on the step the player lands: the fall speed at impact (m/s, positive). Else 0. */
   landedSpeedMps: number;
   /** True on the step a jump starts. */
@@ -36,7 +48,7 @@ export type PlayerSim = {
 
 const DEG = Math.PI / 180;
 
-export function createPlayerSim(): PlayerSim {
+export function createPlayerSim(tuning: PlayerTuning): PlayerSim {
   return {
     feet: new Vector3(),
     prevFeet: new Vector3(),
@@ -53,6 +65,10 @@ export function createPlayerSim(): PlayerSim {
     grounded: false,
     jump: { coyoteS: 0, bufferS: 0 },
     groundCollider: null,
+    surface: DEFAULT_SURFACE,
+    groundSpeedMps: 0,
+    stamina: createStamina(tuning.stamina),
+    noiseRadiusM: 0,
     landedSpeedMps: 0,
     jumped: false,
   };
@@ -99,6 +115,10 @@ export type PlayerSnapshot = {
   readonly stance: Stance;
   readonly wantsCrouch: boolean;
   readonly sprinting: boolean;
+  readonly stamina: number;
+  readonly exhausted: boolean;
+  readonly surface: SurfaceId;
+  readonly noiseRadiusM: number;
   readonly yawDeg: number;
   readonly pitchDeg: number;
 };
@@ -113,6 +133,10 @@ export function playerSnapshot(sim: PlayerSim): PlayerSnapshot {
     stance: sim.stance,
     wantsCrouch: sim.wantsCrouch,
     sprinting: sim.sprinting,
+    stamina: round(sim.stamina.value, 1),
+    exhausted: sim.stamina.exhausted,
+    surface: sim.surface,
+    noiseRadiusM: round(sim.noiseRadiusM, 2),
     yawDeg: round(sim.yawRad / DEG, 1),
     pitchDeg: round(sim.pitchRad / DEG, 1),
   };

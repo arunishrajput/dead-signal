@@ -1,23 +1,34 @@
 import type { LevelDef } from '@content/schemas/level.schema';
+import { NOISE_TUNING } from '@content/tuning/noise';
 import { useScheduler } from '@engine/core/scheduler-react';
-import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
+import { exposeDebug, exposeDebugState, isDebugHookEnabled } from '@engine/debug/ds';
+import { registerOverlayLine } from '@engine/debug/overlay';
 import { registerDebugFolder } from '@engine/debug/panel';
+import type { GameEventBus } from '@game/events';
 import type { GameInput } from '@game/input/game-input';
 import type { SettingsStore } from '@game/stores/settings.store';
+import type { SurfaceMap } from '@game/world/surface-map';
 import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
-import { useEffect } from 'react';
+import type { ReactElement } from 'react';
+import { useEffect, useState } from 'react';
 import { createPlayerBody } from './body';
 import { createCameraRigSystem } from './camera-rig.system';
 import { createControllerSystem } from './controller.system';
-import { createLiveTuning, playerDebugFolder } from './debug';
+import { createLiveTuning, playerDebugFolder, playerOverlayLine } from './debug';
 import { createIntentSystem } from './intent.system';
+import { NoiseRings } from './NoiseRings';
+import { createNoiseSystem } from './noise.system';
 import { createPlayerSim, placePlayer, playerSnapshot, spawnPlayer } from './player-sim';
 
 type PlayerProps = {
   readonly input: GameInput;
   readonly settings: SettingsStore;
   readonly level: LevelDef;
+  readonly surfaces: SurfaceMap;
+  readonly events: GameEventBus;
+  /** `?debug`: noise rings. */
+  readonly debug: boolean;
 };
 
 type TeleportTarget = string | readonly [number, number, number];
@@ -27,18 +38,19 @@ const DEG = Math.PI / 180;
 
 /**
  * The player (ARCHITECTURE §13): owns the hot sim state, the Rapier body and the player systems
- * (intent → controller → camera rig), spawned at the level's spawn. Mount inside `<Physics>`.
- * Debug: `__DS__.teleport(marker | [x, y, z], { yawDeg, pitchDeg })`, `__DS__.state().player`,
- * and the Player panel folder.
+ * (intent → controller → camera rig, noise), spawned at the level's spawn. Mount inside
+ * `<Physics>`. Debug: `__DS__.teleport(marker | [x, y, z], { yawDeg, pitchDeg })`,
+ * `__DS__.state().player` and `.noise`, the Player panel folder, an overlay line and noise rings.
  */
-export function Player({ input, settings, level }: PlayerProps): null {
+export function Player(props: PlayerProps): ReactElement | null {
+  const { input, settings, level, surfaces, events, debug } = props;
   const scheduler = useScheduler();
   const { world, rapier } = useRapier();
   const camera = useThree((s) => s.camera);
+  const [tuning] = useState(createLiveTuning);
+  const [sim] = useState(() => createPlayerSim(tuning));
 
   useEffect(() => {
-    const tuning = createLiveTuning();
-    const sim = createPlayerSim();
     spawnPlayer(sim, level, tuning.body.skinM);
     const body = createPlayerBody(world, rapier, tuning, sim.feet);
 
@@ -52,17 +64,32 @@ export function Player({ input, settings, level }: PlayerProps): null {
 
     const removers = [
       scheduler.register(createIntentSystem({ input, sim, settings, tuning })),
-      scheduler.register(createControllerSystem({ sim, body, tuning, rapier })),
+      scheduler.register(createControllerSystem({ sim, body, tuning, rapier, surfaces, events })),
       scheduler.register(createCameraRigSystem({ sim, camera, tuning })),
+      scheduler.register(createNoiseSystem({ sim, tuning, noise: NOISE_TUNING, events })),
       exposeDebug('teleport', teleport),
       exposeDebugState('player', () => playerSnapshot(sim)),
       registerDebugFolder('Player', playerDebugFolder(tuning)),
+      registerOverlayLine('player', () => playerOverlayLine(sim)),
     ];
+    if (isDebugHookEnabled()) {
+      // For tests: how much noise the player has made, and the last of it.
+      let emitted = 0;
+      let lastRadius = 0;
+      removers.push(
+        events.on('noise:emitted', (noise) => {
+          if (noise.source !== 'player') return;
+          emitted += 1;
+          lastRadius = noise.radius;
+        }),
+        exposeDebugState('noise', () => ({ emitted, lastRadius })),
+      );
+    }
     return () => {
       for (const remove of removers) remove();
       body.dispose();
     };
-  }, [scheduler, world, rapier, camera, input, settings, level]);
+  }, [scheduler, world, rapier, camera, input, settings, level, surfaces, events, sim, tuning]);
 
-  return null;
+  return debug ? <NoiseRings sim={sim} events={events} /> : null;
 }

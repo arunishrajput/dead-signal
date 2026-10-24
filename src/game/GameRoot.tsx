@@ -19,6 +19,7 @@ import type { ReactElement } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
+import { createGameEvents } from './events';
 import { useGameInput } from './input/useGameInput';
 import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
@@ -29,6 +30,7 @@ import type { Flow } from './stores/flow';
 import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
 import type { SettingsStore } from './stores/settings.store';
+import { createSurfaceMap } from './world/surface-map';
 
 // R3F builds JSX elements from this catalogue. The cast covers a library gap: the namespace also
 // exports constants and functions, which `Catalogue` (constructors only) does not model.
@@ -71,6 +73,10 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // Systems unregister themselves on unmount; this only catches stragglers.
   useEffect(() => () => scheduler.clear(), [scheduler]);
   const input = useGameInput(scheduler, settings);
+  const [events] = useState(createGameEvents);
+  // Listeners unsubscribe themselves; this only catches stragglers.
+  useEffect(() => () => events.clear(), [events]);
+  const [surfaces] = useState(createSurfaceMap);
 
   const resolved = useMemo(() => resolveLevel(level), [level]);
   useEffect(() => {
@@ -171,8 +177,21 @@ export function GameRoot(props: GameRootProps): ReactElement {
         <SchedulerDriver scheduler={scheduler} limiter={limiter} />
         <PostRenderer effects={postEffects} quality={quality} exposure={POST_EXPOSURE} />
         <DebugTools overlay={debug} />
-        <LevelScene level={resolved.level} quality={quality} debug={debug} onReady={onWorldReady}>
-          <Player input={input} settings={settings} level={resolved.level} />
+        <LevelScene
+          level={resolved.level}
+          quality={quality}
+          surfaces={surfaces}
+          debug={debug}
+          onReady={onWorldReady}
+        >
+          <Player
+            input={input}
+            settings={settings}
+            level={resolved.level}
+            surfaces={surfaces}
+            events={events}
+            debug={debug}
+          />
         </LevelScene>
         <Warmup
           start={worldReady}

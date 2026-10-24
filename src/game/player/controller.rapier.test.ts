@@ -4,7 +4,10 @@ import { GREYBOX } from '@content/levels/greybox';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { SystemContext } from '@engine/core/scheduler';
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { GameEventBus } from '../events';
+import { createGameEvents } from '../events';
 import { buildLevelColliders } from '../level/colliders';
+import { createSurfaceMap } from '../world/surface-map';
 import { createPlayerBody } from './body';
 import { createControllerSystem } from './controller.system';
 import { createLiveTuning } from './debug';
@@ -31,20 +34,30 @@ type Intent = {
 
 type Rig = {
   readonly sim: PlayerSim;
+  readonly events: GameEventBus;
   /** Runs `seconds` of fixed steps with a constant intent; calls `each` after every step. */
   run(seconds: number, intent: Intent, each?: (sim: PlayerSim, i: number) => void): void;
 };
 
 function rig(at: string | readonly [number, number, number], yawDeg = 0): Rig {
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  buildLevelColliders(world, RAPIER, GREYBOX);
+  const surfaces = createSurfaceMap();
+  buildLevelColliders(world, RAPIER, GREYBOX, surfaces);
   const tuning = createLiveTuning();
-  const sim = createPlayerSim();
+  const sim = createPlayerSim(tuning);
   const position = typeof at === 'string' ? GREYBOX.markers[at] : at;
   if (!position) throw new Error(`no marker ${String(at)}`);
   placePlayer(sim, position, yawDeg, 0, tuning.body.skinM);
   const body = createPlayerBody(world, RAPIER, tuning, sim.feet);
-  const controller = createControllerSystem({ sim, body, tuning, rapier: RAPIER });
+  const events = createGameEvents();
+  const controller = createControllerSystem({
+    sim,
+    body,
+    tuning,
+    rapier: RAPIER,
+    surfaces,
+    events,
+  });
   world.step();
   // Settle onto the ground first.
   for (let i = 0; i < 20; i++) {
@@ -53,6 +66,7 @@ function rig(at: string | readonly [number, number, number], yawDeg = 0): Rig {
   }
   return {
     sim,
+    events,
     run: (seconds, intent, each) => {
       const steps = Math.round(seconds / DT);
       for (let i = 0; i < steps; i++) {
@@ -200,5 +214,45 @@ describe('player controller in the greybox', () => {
     expect(sim.feet.x).toBeGreaterThan(17);
     // The velocity keeps only the part along the wall.
     expect(Math.abs(sim.velocity.y)).toBeLessThan(0.05);
+  });
+
+  it('knows the surface underfoot from its contacts', () => {
+    for (const surface of ['gravel', 'mud', 'puddle', 'grass', 'tin', 'carpet'] as const) {
+      const { sim } = rig(surface);
+      expect(sim.surface, surface).toBe(surface);
+    }
+    const stairs = rig('stairsLowBottom');
+    expect(stairs.sim.surface).toBe('dirt');
+    stairs.run(2, { forward: 1 });
+    expect(stairs.sim.surface).toBe('wood');
+  });
+
+  it('sprints until exhausted, then only walks until recovered', () => {
+    const { sim, run } = rig('laneStart', -90);
+    run(6, { forward: 1, sprint: true });
+    expect(sim.sprinting).toBe(true);
+    expect(sim.groundSpeedMps).toBeCloseTo(5.2, 1);
+    run(1, { forward: 1, sprint: true });
+    expect(sim.stamina.exhausted).toBe(true);
+    expect(sim.sprinting).toBe(false);
+    run(1, { forward: 1, sprint: true });
+    expect(sim.groundSpeedMps).toBeCloseTo(1.6, 1);
+  });
+
+  it('reports jumps and landings with the surface', () => {
+    const { run, events } = rig('gravel');
+    const seen: string[] = [];
+    events.on('player:jumped', () => seen.push('jumped'));
+    let fallSpeedMps = 0;
+    events.on('player:landed', (e) => {
+      seen.push(`landed ${e.surface}`);
+      fallSpeedMps = e.fallSpeedMps;
+    });
+    run(1.5, { jumpAt: 2 });
+    expect(seen).toEqual(['jumped', 'landed gravel']);
+    // A jump lands about as fast as it left: √(2 g h) ≈ 4.2 m/s (Rapier counts it grounded a few
+    // centimetres early, so a little less).
+    expect(fallSpeedMps).toBeGreaterThan(3.9);
+    expect(fallSpeedMps).toBeLessThan(4.3);
   });
 });

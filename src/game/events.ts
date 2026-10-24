@@ -1,11 +1,31 @@
+import type { SurfaceId } from '@content/world/surfaces';
 import type { EventBus } from '@engine/core/events';
 import { createEventBus } from '@engine/core/events';
 
+/** A world position in an event payload (a fresh plain object per event; events are rare). */
+export type Vec3 = { readonly x: number; readonly y: number; readonly z: number };
+
 /**
  * Every game event (ARCHITECTURE §8). Naming: `domain:verb-past`. Each phase adds the events it
- * introduces here and documents them in §8 (the first ones arrive with the player in P2).
+ * introduces here and documents them in §8.
  */
-export type GameEvents = Record<never, never>;
+export type GameEvents = {
+  /** Something audible happened: AI hearing (P13) checks `radius` against distance (GDD §7.4). */
+  'noise:emitted': {
+    readonly pos: Vec3;
+    readonly radius: number;
+    readonly source: 'player' | 'object' | 'radio' | 'creature';
+  };
+  /** The player left the ground in a jump (fired from the fixed step). */
+  'player:jumped': { readonly pos: Vec3 };
+  /** The player touched down after being airborne. */
+  'player:landed': {
+    readonly pos: Vec3;
+    /** Fall speed at impact, m/s (positive). */
+    readonly fallSpeedMps: number;
+    readonly surface: SurfaceId;
+  };
+};
 
 export type GameEventBus = EventBus<GameEvents>;
 

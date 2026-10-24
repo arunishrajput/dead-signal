@@ -50,6 +50,19 @@ export function createDebugOverlay(): DebugOverlay {
 
 const ms = (value: number): string => value.toFixed(2).padStart(6);
 
+const extraLines = new Map<string, () => string>();
+
+/**
+ * Adds a line to the overlay (after the timings), e.g. the player's stamina and noise. Called at
+ * the overlay's refresh rate, so it may allocate. Returns a function that removes it.
+ */
+export function registerOverlayLine(key: string, line: () => string): () => void {
+  extraLines.set(key, line);
+  return () => {
+    if (extraLines.get(key) === line) extraLines.delete(key);
+  };
+}
+
 /** The overlay's text: frame summary, per-phase ms, the slowest systems and the log tail. */
 export function formatOverlay(scheduler: Scheduler, perf: PerfSnapshot, logLines = 5): string {
   const lines = [
@@ -71,6 +84,7 @@ export function formatOverlay(scheduler: Scheduler, perf: PerfSnapshot, logLines
     .slice(0, 4)
     .map((s) => `${s.id} ${s.ms.toFixed(2)}`);
   if (slowest.length > 0) lines.push(`top: ${slowest.join('  ')}`);
+  for (const line of extraLines.values()) lines.push(line());
   const tail = log.tail(logLines);
   if (tail.length > 0) lines.push('', ...tail.map(formatEntry));
   return lines.join('\n');

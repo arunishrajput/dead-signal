@@ -25,6 +25,16 @@ export type PlayerTuning = {
     /** Up and down look limit. */
     readonly maxPitchDeg: number;
   };
+  readonly stamina: {
+    readonly max: number;
+    readonly sprintDrainPerS: number;
+    readonly regenPerS: number;
+    /** Regen starts this long after the last sprint. */
+    readonly regenDelayS: number;
+    /** Dropping below this exhausts: no sprinting (and loud breathing) until `recoverAt`. */
+    readonly exhaustedBelow: number;
+    readonly recoverAt: number;
+  };
   readonly body: {
     readonly radiusM: number;
     readonly standingHeightM: number;
@@ -58,6 +68,14 @@ export const PLAYER_TUNING: PlayerTuning = {
   gravityMps2: 9.81,
   maxFallMps: 40,
   look: { maxPitchDeg: 85 },
+  stamina: {
+    max: 100,
+    sprintDrainPerS: 14,
+    regenPerS: 9,
+    regenDelayS: 1.2,
+    exhaustedBelow: 10,
+    recoverAt: 35,
+  },
   body: {
     radiusM: 0.3,
     standingHeightM: 1.75,

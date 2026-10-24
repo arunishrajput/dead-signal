@@ -1,6 +1,8 @@
 import type { PlayerTuning } from '@content/tuning/player';
 import type { System } from '@engine/core/scheduler';
 import type { RapierModule } from '@engine/physics/rapier';
+import type { GameEventBus } from '@game/events';
+import type { SurfaceMap } from '@game/world/surface-map';
 import type { PlayerBody } from './body';
 import type { FallStep, Vec2 } from './movement';
 import {
@@ -14,12 +16,15 @@ import {
   worldMove,
 } from './movement';
 import type { PlayerSim } from './player-sim';
+import { canSprintWith, tickStamina } from './stamina';
 
 type ControllerDeps = {
   readonly sim: PlayerSim;
   readonly body: PlayerBody;
   readonly tuning: PlayerTuning;
   readonly rapier: RapierModule;
+  readonly surfaces: SurfaceMap;
+  readonly events: GameEventBus;
 };
 
 const DEG = Math.PI / 180;
@@ -44,7 +49,8 @@ type Collision = NonNullable<ReturnType<PlayerBody['controller']['computedCollis
  * the velocity (clipping on every riser contact stalls on stairs); and grounded moves need a tiny
  * downward probe (see GROUND_PROBE_M).
  */
-export function createControllerSystem({ sim, body, tuning, rapier }: ControllerDeps): System {
+export function createControllerSystem(deps: ControllerDeps): System {
+  const { sim, body, tuning, rapier, surfaces, events } = deps;
   const wish: Vec2 = { x: 0, y: 0 };
   const step: FallStep = { dy: 0, vy: 0 };
   const desired = { x: 0, y: 0, z: 0 };
@@ -72,7 +78,11 @@ export function createControllerSystem({ sim, body, tuning, rapier }: Controller
         sim.stance = 'standing';
       }
 
-      sim.sprinting = sim.sprintRequested && canSprint(sim.stance, sim.move.y, move);
+      sim.sprinting =
+        sim.sprintRequested &&
+        canSprint(sim.stance, sim.move.y, move) &&
+        canSprintWith(sim.stamina);
+      tickStamina(sim.stamina, sim.sprinting, dtS, tuning.stamina);
       worldMove(sim.move, sim.yawRad, wish);
       const speed = topSpeed(sim.stance, sim.sprinting, move);
       wish.x *= speed;
@@ -112,6 +122,7 @@ export function createControllerSystem({ sim, body, tuning, rapier }: Controller
       sim.feet.x += moved.x;
       sim.feet.y += moved.y;
       sim.feet.z += moved.z;
+      sim.groundSpeedMps = Math.hypot(moved.x, moved.z) / dtS;
       body.body.setNextKinematicTranslation(sim.feet);
 
       const groundMinY = Math.cos(tuning.body.maxSlopeDeg * DEG);
@@ -132,9 +143,21 @@ export function createControllerSystem({ sim, body, tuning, rapier }: Controller
         }
       }
 
-      if (sim.grounded && !wasGrounded && !sim.jumped) {
+      if (sim.grounded) {
+        sim.groundCollider ??= body.groundBelow(sim.feet);
+        sim.surface = surfaces.get(sim.groundCollider);
+      }
+
+      if (sim.jumped) {
+        events.emit('player:jumped', { pos: { x: sim.feet.x, y: sim.feet.y, z: sim.feet.z } });
+      } else if (sim.grounded && !wasGrounded) {
         sim.landedSpeedMps = Math.max(0, -sim.vy);
         sim.vy = 0;
+        events.emit('player:landed', {
+          pos: { x: sim.feet.x, y: sim.feet.y, z: sim.feet.z },
+          fallSpeedMps: sim.landedSpeedMps,
+          surface: sim.surface,
+        });
       }
     },
   };
