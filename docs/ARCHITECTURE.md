@@ -125,18 +125,19 @@ app ──▶ ui ──▶ game ──▶ engine
 5. Flow transitions are driven by the `flow` store's state machine (§11).
 
 ### 5.2 Renderer bootstrap (WebGPU-first)
+Verified in P1.2 (three 0.186.1, R3F 9.8.2):
 ```ts
-// engine/render/createRenderer.ts (shape; exact API verified in P1)
-import { WebGPURenderer } from 'three/webgpu';
-export async function createRenderer(canvas: HTMLCanvasElement, opts: { backend: 'webgpu' | 'webgl'; antialias: boolean }) {
-  const renderer = new WebGPURenderer({ canvas, antialias: opts.antialias, forceWebGL: opts.backend === 'webgl' });
-  await renderer.init();
-  return renderer; // caller reads renderer.backend to report which backend actually runs
-}
-// R3F: <Canvas gl={(props) => createRenderer(props.canvas, …)} frameloop="always"> plus extend(THREE from 'three/webgpu')
+// engine/render/capabilities.ts: detectCapabilities(probes?, timeoutMs = 2000) → Capabilities (no three import)
+// engine/render/backend.ts:      selectBackend({ flag, setting, caps }) → { ok, backend, source, fellBack } | { ok: false, missing }
+// engine/render/renderer.ts:
+export async function createRenderer(canvas: HTMLCanvasElement, opts: RendererOptions): Promise<WebGPURenderer>;
+export function activeBackend(renderer: Renderer): Backend; // 'isWebGPUBackend' in renderer.backend
+// game/GameRoot.tsx: <Canvas gl={async ({ canvas }) => createRenderer(canvas, …)}> plus extend(THREE from 'three/webgpu')
 ```
-- `?renderer=webgl|webgpu` overrides. Auto mode uses WebGPU if `navigator.gpu?.requestAdapter()` returns an adapter, otherwise WebGL.
-- **Device lost:** listen for loss, show the "graphics device lost" overlay, try to recreate once, else offer a reload (the save is intact).
+- **Selection** (pure, unit-tested): `?renderer` flag > renderer setting > auto. Auto picks WebGPU when an adapter arrives within 2 s and isn't a software fallback adapter (`adapter.info.isFallbackAdapter`), else WebGL. Asking for a backend the browser lacks falls back to the other one with a warning. No WebGPU **and** no WebGL2, or no WebAssembly (Rapier), shows the **unsupported** screen listing what's missing.
+- Even with `forceWebGL: false`, `WebGPURenderer.init()` silently drops to WebGL2 when its own adapter request fails, so the reported backend always comes from `activeBackend()`, never from the request.
+- R3F's `gl` factory parameter is typed `{ canvas: unknown }` and narrowed with `instanceof HTMLCanvasElement`: R3F's prop type uses a different `OffscreenCanvas` declaration than the DOM lib. R3F creates the renderer once per Canvas mount and ignores later `gl` changes.
+- **Device lost:** `createRenderer` chains three's default `renderer.onDeviceLost` (it logs a `console.error` and stops all rendering on that renderer), then calls `opts.onDeviceLost`. The app remounts `GameRoot` (new `key` → new Canvas → new renderer) once (`MAX_RENDERER_RECREATES`), then shows the "graphics device lost" screen with a reload button (the save is intact). The WebGPU backend ignores losses with reason `destroyed`, so `device.destroy()` can't simulate one; WebGL loss is testable with `WEBGL_lose_context.loseContext()` (verified: recreate, then screen).
 - Color: output sRGB; tone mapping happens in the post pipeline (AgX, tunable exposure).
 
 ## 6. Frame loop and Scheduler (hard)

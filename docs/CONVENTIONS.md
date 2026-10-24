@@ -64,7 +64,7 @@ Consistency matters more than any single preference: each future session reads c
 ## 7. Content and data
 - All tunable numbers live in `src/content/tuning/*` or the relevant content defs, never as literals in systems (except physical constants and math).
 - Content files export typed data validated by zod at module load in dev and test (`schema.parse`), and once at build in prod (a `pnpm check` content validation step).
-- Player-facing strings go through the strings table (`content/strings/en.ts`, Hindi strings alongside) by key. No hard-coded UI text in components.
+- Player-facing strings go through the strings table (`content/strings/en.ts`, Hindi strings alongside) by key. No hard-coded UI text in components. Strings tables are plain typed objects (TypeScript checks them completely, so they skip zod); other languages declare `satisfies StringTable` to mirror `en`'s shape. Debug-only overlays and log messages are not player-facing.
 - Fictional brands only; follow the cultural care rules (GDD §14).
 
 ## 8. Testing

@@ -1,0 +1,52 @@
+/* Shared layout for full-viewport message screens (unsupported, device lost, fatal error). */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #050607;
+  color: #c9c6b8;
+  font:
+    16px / 1.55 ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+
+.panel {
+  max-width: 34rem;
+}
+
+.title {
+  margin: 0 0 0.75rem;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #e4e0d0;
+}
+
+.list {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.hint {
+  color: #8f8c80;
+}
+
+.button {
+  margin-top: 0.5rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid #6b685c;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover,
+.button:focus-visible {
+  border-color: #c9c6b8;
+  outline: none;
+}

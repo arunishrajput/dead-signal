@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 1 (Engine core)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P1.2
-- **Next action:** P1.2 capabilities + renderer factory. Notes carried from Phase 0: `scripts/check-layers.ts` is already fully implemented with 12 unit tests (P0.5); `src/app/proof/` is throwaway, deleted once P1's renderer factory and demo scene replace it (the e2e smoke spec relies on `body[data-ready|data-backend]` until `__DS__` exists).
+- **Current task:** P1.3
+- **Next action:** P1.3 scheduler + R3F driver. Notes carried from Phase 0: `scripts/check-layers.ts` is already fully implemented with 12 unit tests (P0.5); `src/app/proof/` is throwaway, deleted once P1's renderer factory and demo scene replace it (the e2e smoke spec relies on `body[data-ready|data-backend]` until `__DS__` exists).
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-24, Phase 0 closed; owner decision on voice lines recorded (ADR-0009)
 
@@ -42,7 +42,8 @@ Phase 1: Engine core. **Delegation plan:** all tasks inline (no subagents). The 
 
 - [x] **P1.1 Directory skeleton and layer enforcement.** `src/` layout from ARCHITECTURE §3 (only folders with real files) and path aliases; `scripts/check-layers.ts` complete with file:line reports. **AC:** violations fail `pnpm check` with a clear message; unit tests for layer mapping.
   - Done: the checker was already complete from P0.5 (12 tests); re-verified that a probe engine→app/game import fails with file:line. Biome per-folder `noRestrictedImports` rejected (an override replaces the global `three` ban; ARCHITECTURE §4). `src/` folders get created by the tasks that fill them (no empty placeholders).
-- [ ] **P1.2 Capabilities and renderer factory.** `engine/render/capabilities.ts` (WebGPU adapter probe with timeout, WebGL2, WASM, pointer lock, audio), `createRenderer` (§5.2), backend selection (flag > setting > auto), device-lost handling, "unsupported" screen. **AC:** unit tests for selection; both backends boot; `?renderer=webgl` forces fallback; simulated "no WebGPU" picks WebGL.
+- [x] **P1.2 Capabilities and renderer factory.** `engine/render/capabilities.ts` (WebGPU adapter probe with timeout, WebGL2, WASM, pointer lock, audio), `createRenderer` (§5.2), backend selection (flag > setting > auto), device-lost handling, "unsupported" screen. **AC:** unit tests for selection; both backends boot; `?renderer=webgl` forces fallback; simulated "no WebGPU" picks WebGL.
+  - Done: `engine/render/{capabilities,backend,renderer}.ts` + 13 tests; `engine/core/flags.ts` (zod, pulled forward from P1.8) + 4 tests; `game/GameRoot.tsx` owns the Canvas; proof moved to `game/demo/`; Unsupported + DeviceLost screens with strings in `content/strings/en.ts`. Playwright MCP: WebGPU ✔, `?renderer=webgl` ✔, no-`navigator.gpu` → WebGL ✔, `?renderer=webgpu` without WebGPU → WebGL + warning ✔, no WASM → unsupported screen ✔, WebGL context loss → recreate, 2nd loss → device-lost screen ✔. E2E both ✔.
 - [ ] **P1.3 Scheduler and loop.** `engine/core/scheduler.ts` per §6 (phases, ordering, tickHz throttling + staggering, fixed-step accumulator max 4 substeps, dt clamp, enable/disable, dispose, perf marks) + R3F driver that owns rendering. **AC:** unit tests for ordering, throttling, accumulator, substep cap; demo scene runs through the scheduler.
 - [ ] **P1.4 Event bus.** `createEventBus<M>()` + `game/events.ts` skeleton. **AC:** unit tests (typed emit/on, unsubscribe, emit-during-emit safety, listener errors isolated and logged).
 - [ ] **P1.5 Stores.** Vanilla zustand `settings` (persisted to localStorage for now) and `flow` (state machine per §11 with guarded transitions). **AC:** unit tests for flow transitions/guards; settings round-trip.
