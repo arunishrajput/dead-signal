@@ -17,11 +17,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
 import { DemoScene } from './demo/DemoScene';
+import { useGameInput } from './input/useGameInput';
 import type { LoadStep } from './loading';
 import { createGamePostEffects, POST_EXPOSURE } from './render/post';
 import type { Flow } from './stores/flow';
 import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
+import type { SettingsStore } from './stores/settings.store';
 
 // R3F builds JSX elements from this catalogue. The cast covers a library gap: the namespace also
 // exports constants and functions, which `Catalogue` (constructors only) does not model.
@@ -34,6 +36,7 @@ export type GameRootProps = {
   readonly backend: Backend;
   readonly quality: QualityStore;
   readonly flow: FlowStore;
+  readonly settings: SettingsStore;
   /** `?debug`: profiling and overlays. */
   readonly debug: boolean;
   readonly onCanvas: (canvas: HTMLCanvasElement) => void;
@@ -47,12 +50,14 @@ export type GameRootProps = {
  * Remount it (new `key`) to get a fresh renderer.
  */
 export function GameRoot(props: GameRootProps): ReactElement {
-  const { backend, quality, flow, debug, onCanvas, onLoadStep, onDeviceLost, onFatal } = props;
+  const { backend, quality, flow, settings, debug, onCanvas, onLoadStep, onDeviceLost, onFatal } =
+    props;
   const [scheduler] = useState(() =>
     createScheduler({ onSystemError: (id, error) => onFatal(error, `system ${id}`) }),
   );
   // Systems unregister themselves on unmount; this only catches stragglers.
   useEffect(() => () => scheduler.clear(), [scheduler]);
+  useGameInput(scheduler, settings);
 
   // Only `playing` simulates; loading, pause and menus freeze the world but keep rendering.
   useEffect(() => {

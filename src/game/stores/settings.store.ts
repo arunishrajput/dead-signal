@@ -1,6 +1,10 @@
+import type { ActionId } from '@content/input/bindings';
+import { ACTIONS, MAX_BINDINGS_PER_ACTION } from '@content/input/bindings';
 import type { Range } from '@content/tuning/settings';
 import { SETTINGS_TUNING } from '@content/tuning/settings';
 import { log } from '@engine/core/log';
+import type { BindingOverrides, InputCode } from '@engine/input';
+import { isInputCode } from '@engine/input';
 import { QUALITY_TIERS } from '@engine/render/quality';
 import { z } from 'zod';
 import type { StoreApi } from 'zustand/vanilla';
@@ -41,6 +45,29 @@ const AccessibilitySchema = z.object({
 
 const nested = <T extends z.ZodObject>(schema: T) => schema.catch(() => schema.parse({}));
 
+/**
+ * Rebound actions only (the defaults live in `content/input/bindings.ts`). Each entry is checked on
+ * its own: an unknown action, a malformed code or an oversized list drops just that entry, which
+ * puts the action back on its default. Setting an action to `undefined` resets it the same way.
+ */
+const BindingsSchema = z
+  .record(z.string(), z.unknown())
+  .catch({})
+  .transform((raw): BindingOverrides<ActionId> => {
+    const out: Partial<Record<ActionId, readonly InputCode[]>> = {};
+    for (const action of ACTIONS) {
+      const codes = raw[action];
+      if (
+        Array.isArray(codes) &&
+        codes.length <= MAX_BINDINGS_PER_ACTION &&
+        codes.every((code) => isInputCode(code))
+      ) {
+        out[action] = [...new Set<InputCode>(codes)];
+      }
+    }
+    return out;
+  });
+
 export const SettingsSchema = z.object({
   renderer: z.enum(['auto', 'webgpu', 'webgl']).catch('auto'),
   quality: z.enum(['auto', ...QUALITY_TIERS]).catch('auto'),
@@ -50,11 +77,12 @@ export const SettingsSchema = z.object({
   volume: nested(VolumeSchema),
   subtitles: nested(SubtitlesSchema),
   accessibility: nested(AccessibilitySchema),
+  bindings: BindingsSchema,
 });
 
 export type Settings = z.output<typeof SettingsSchema>;
 
-/** A partial update; nested groups (volume, subtitles, accessibility) merge one level deep. */
+/** A partial update; nested groups (volume, subtitles, accessibility, bindings) merge one level deep. */
 export type SettingsPatch = {
   readonly [K in keyof Settings]?: Settings[K] extends object ? Partial<Settings[K]> : Settings[K];
 };

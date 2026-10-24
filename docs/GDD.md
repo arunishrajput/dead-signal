@@ -167,7 +167,7 @@ Without all 25 tales, staying silent fails: *"You are silent because you are emp
 - **Noise:** radio on = an 8 m noise radius. Off = silent, and no warnings.
 - **Ghost broadcasts:** location- and time-gated audio from 1986, which is where most of the 25 tales live.
 - **Riddle answers:** during a riddle, ghost voices speak *words* at certain frequencies. Tune to the answer and hold for 3 s to "speak" it.
-- **Ear-cover:** hold **C** (while not crouch-held; rebindable): it muffles all audio, prevents "hearing your name" (Rule 1) and slowly calms fear, but you're deaf to danger.
+- **Ear-cover:** hold **V** (rebindable; C is crouch, because Ctrl can't be used in a browser): it muffles all audio, prevents "hearing your name" (Rule 1) and slowly calms fear, but you're deaf to danger.
 
 ### 7.4 Noise model (meters, before surface multipliers)
 crouch 1.5 · walk 4 · sprint 16 · land from a jump 8 · exhausted breathing 6 · radio on 8 · door open 5 / slam 15 · knocking objects over 10 · bells 40.
@@ -197,7 +197,7 @@ There's no health bar. The **Chudail** and **Nishi** kill on a catch (short firs
 ### 7.9 The Nishi call (the Third Call rule)
 - The Director spawns a Nishi when you're alone, in darkness, fear ≥ 90, and it's been at least 4 min since the last one. It never fires inside the safe radius of a shrine or diya.
 - **Call 1:** your name from behind or to the side (spatialized, 6–12 m) in a loved voice (Sharda, Bhola, Jaiswal; later your *own* voice). **Call 2** comes 3–5 s later, closer.
-- **The rule:** for 6 s after each call, if your **camera turns within ±50°** of the source direction, **or you move toward it** (≥1.5 m of closing distance), the Nishi takes you. Keep walking, keep looking away, or cover your ears (hold C) to break the call.
+- **The rule:** for 6 s after each call, if your **camera turns within ±50°** of the source direction, **or you move toward it** (≥1.5 m of closing distance), the Nishi takes you. Keep walking, keep looking away, or cover your ears (hold V) to break the call.
 - A real third call only happens in authored story moments (Prologue tutorial, Night 3 reveal, the finale).
 
 ### 7.10 Inventory

@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 2 (Player controller)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P2.1 Input system
-- **Next action:** P2.1 input system (`engine/input`). Carried from Phase 1: Rapier stepping already exists (`<Physics paused timeStep="vary">` + `engine/physics/PhysicsStepper.tsx`); player and camera interpolate with `scheduler.ctx.alpha` (P2.5); the demo scene is replaced by the greybox (P2.2); pointer lock and Esc live in `app/pause-controls.ts`, so input reads mouse deltas only while locked; `startGame(page)` in `tests/e2e/fixtures.ts` clicks through boot and loading.
+- **Current task:** P2.2 Physics integration and greybox level
+- **Next action:** P2.2 greybox level behind `?level=greybox` (replaces `game/demo/`), collision groups, collider debug view, fixed-60 Hz check at a throttled frame rate. Rapier stepping already exists (`<Physics paused timeStep="vary">` + `engine/physics/PhysicsStepper.tsx`). P2.3 reads `useGameInput`'s return value (GameRoot discards it for now) and composes the move axes from the four move actions plus `input.leftStick`; jump/crouch edges must be latched in `preUpdate` because `fixed` can run 0 substeps in a frame.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-24, Phase 2 started
 
@@ -40,7 +40,7 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 
 Phase 2, Player controller (milestone M2, walkable greybox). Delegation plan: none. The plan's optional P2.7 subagent isn't worth a brief here: the flashlight hangs off the camera rig built in P2.5 in the same session, and context is ample.
 
-- [ ] **P2.1 Input system.** `engine/input`: keyboard, mouse (pointer lock, raw delta, sensitivity), gamepad (basic); action map with default bindings plus rebinding from settings; per-frame action states; `__DS__.input` injection. **AC:** unit tests for the mapping and state transitions; rebinding persists.
+- [x] **P2.1 Input system.** `engine/input` (codes, bindings, gamepad, `createInput` + `input.poll` system), actions and defaults in `content/input/bindings.ts`, tuning in `content/tuning/input.ts`, `settings.bindings` overrides (lenient per entry), `useGameInput` in GameRoot with live rebinding, `__DS__.input` + `state().input`. 31 new unit tests; runtime (dev, Playwright MCP): real keys → held actions, injection, unknown action throws, a saved rebinding (jump → J) applies after reload; 0 console errors.
 - [ ] **P2.2 Physics integration and greybox level.** `<Physics paused>` with manual fixed stepping from the scheduler; collision groups; `?level=greybox` with a ground, ramps (20°/35°/50°), stairs (0.18 m and 0.4 m steps), boxes, a low ceiling tunnel (crouch test), a doorway and room, and a small heightfield patch. **AC:** physics runs at a fixed 60 Hz regardless of frame rate (test at a throttled FPS); collider debug view in `?debug`.
 - [ ] **P2.3 Character controller.** Rapier KCC capsule; walk/sprint/crouch (capsule resize + ceiling check)/jump with coyote time and buffering; acceleration curves; slope limits; autostep; snap to ground; air control; values from `content/tuning/player.ts`. Pure movement math in testable functions. **AC:** unit tests for the speed and acceleration math; in greybox, climbs the 0.18 m stairs, is blocked by 0.4 m steps and the 50° ramp, can't stand up under the low ceiling; no jitter on slopes.
 - [ ] **P2.4 Stamina and noise.** Stamina drain/regen/exhaustion per GDD; `noise:emitted` events from movement with surface multipliers (surface detection stub via collider user data). **AC:** unit tests; the debug HUD shows stamina and noise radius rings in `?debug`.
@@ -75,10 +75,11 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-_(none yet)_
+- P2.1 default bindings: no Ctrl anywhere (browsers keep Ctrl+W/D/S under pointer lock, so a Ctrl crouch would close the tab). Crouch → C, so ear-cover moves C → V (GDD §7.3, §7.9 updated). Interact → LMB because Q/E are lean (GDD §7.1), as in Amnesia. Radio → X. Esc isn't an action (pause stays in `app/pause-controls.ts`). Recorded in ARCHITECTURE §13.
+- P2.1 tap semantics: a press and release between two polls counts as one frame of `held` (wheel notches use the same path).
+- P2.1 no `unadjustedMovement` pointer lock: raw (unaccelerated) input feels very different on a Mac trackpad; revisit as a settings option with the P12 settings menu.
 
 ## Known Issues / Tech Debt
-- Tooling (2026-10-24, P1.6): after an MCP reconnect, the Playwright MCP refused to launch ("Browser is already in use" for its profile): a stale server from before the reconnect still holds it. Not killed, in case another session owns it. Runtime checks fall back to throwaway `@playwright/test` scripts in `node_modules/.cache/ds-verify/` (CONVENTIONS §8.1). Restarting Claude Code should clear it; try the MCP again at the start of Phase 2.
 - Two console **warnings** from libraries, harmless and not fixable on our side yet: `THREE.Clock: This module has been deprecated` (R3F 9.8.2 creates a Clock internally) and `using deprecated parameters for the initialization function` (rapier3d-compat 0.19.2's wasm-bindgen `init()`, called by @react-three/rapier 2.2.0). Recheck when R3F or rapier update.
 
 ## Session Log (newest first)

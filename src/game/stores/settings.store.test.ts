@@ -92,6 +92,49 @@ describe('settings store', () => {
     expect(store.getState().fovDeg).toBe(80);
   });
 
+  it('persists rebound actions, merging per action, and resets one with undefined', () => {
+    const storage = memoryStorage();
+    const a = createSettingsStore(storage);
+    expect(a.getState().bindings).toEqual({});
+    a.getState().update({ bindings: { jump: ['key:KeyJ'] } });
+    a.getState().update({ bindings: { crouch: ['key:KeyZ', 'pad:b'] } });
+    const b = createSettingsStore(storage);
+    expect(b.getState().bindings).toEqual({
+      jump: ['key:KeyJ'],
+      crouch: ['key:KeyZ', 'pad:b'],
+    });
+    b.getState().update({ bindings: { jump: undefined } });
+    expect(createSettingsStore(storage).getState().bindings).toEqual({
+      crouch: ['key:KeyZ', 'pad:b'],
+    });
+  });
+
+  it('drops only the invalid saved bindings', () => {
+    const saved = {
+      version: 1,
+      settings: {
+        bindings: {
+          jump: ['key:KeyJ', 'key:KeyJ'],
+          crouch: ['ctrl'],
+          fly: ['key:KeyF'],
+          sprint: 'key:ShiftLeft',
+          interact: ['mouse:0', 'mouse:1', 'mouse:2', 'mouse:3', 'mouse:4'],
+        },
+      },
+    };
+    const store = createSettingsStore(
+      memoryStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify(saved) }),
+    );
+    // Duplicates collapse; bad codes, unknown actions, non-lists and oversized lists are dropped.
+    expect(store.getState().bindings).toEqual({ jump: ['key:KeyJ'] });
+    const corrupt = { version: 1, settings: { bindings: 'none' } };
+    expect(
+      createSettingsStore(
+        memoryStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify(corrupt) }),
+      ).getState().bindings,
+    ).toEqual({});
+  });
+
   it('reset() restores the defaults', () => {
     const store = createSettingsStore(memoryStorage());
     store.getState().update({ fovDeg: 99, invertY: true });
