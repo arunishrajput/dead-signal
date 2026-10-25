@@ -104,6 +104,8 @@ export function createPropRenderer(sets: readonly PropSet[], initial: PropDistan
     update(camera) {
       const cx = camera.position.x;
       const cz = camera.position.z;
+      // This frame's view: the renderer only updates it when it draws (later, or never on CI).
+      camera.updateMatrixWorld();
       _proj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       _frustum.setFromProjectionMatrix(_proj, camera.coordinateSystem);
       const fade = distances.fadeM;

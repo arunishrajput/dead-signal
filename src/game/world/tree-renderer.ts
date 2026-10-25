@@ -196,6 +196,8 @@ export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistan
     update(camera) {
       const cx = camera.position.x;
       const cz = camera.position.z;
+      // This frame's view: the renderer only updates it when it draws (later, or never on CI).
+      camera.updateMatrixWorld();
       _proj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       _frustum.setFromProjectionMatrix(_proj, camera.coordinateSystem);
       const { lod0M, lod1M, fadeM, density } = distances;
