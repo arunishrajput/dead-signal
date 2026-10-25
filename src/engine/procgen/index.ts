@@ -25,6 +25,17 @@ export type { RibbonBuilder, RibbonGrid, RibbonOptions, RibbonPiece } from './ri
 export { createRibbonBuilder } from './ribbon';
 export type { Rng } from './rng';
 export { createRng, hashSeed } from './rng';
+export type {
+  Scatter,
+  ScatterBand,
+  ScatterGrid,
+  ScatterInstances,
+  ScatterLayerSpec,
+  ScatterSpec,
+  ScatterVariantSpec,
+  ScatterZoned,
+} from './scatter';
+export { bandValue, createScatter, SCATTER_STRIDE } from './scatter';
 export type { Polyline, PolylineHit } from './spline';
 export { catmullRom, nearestOnPolyline, straightPolyline } from './spline';
 export type {

@@ -4,6 +4,8 @@
  * Rapier heightfield. Pure: it runs in the chunk workers and in tests, from the same `Terrain`.
  */
 import type { JobHandler } from '../streaming/worker-host';
+import type { Scatter, ScatterInstances, ScatterSpec } from './scatter';
+import { createScatter } from './scatter';
 import type { Terrain, TerrainSpec } from './terrain';
 import { createTerrain, createTerrainSample } from './terrain';
 
@@ -25,6 +27,8 @@ export type TerrainChunkRequest = {
   readonly lod: number;
   /** Also return LOD-0 heights for a heightfield collider. */
   readonly collider: boolean;
+  /** Also place the chunk's scatter (once per chunk visit: it doesn't depend on the LOD). */
+  readonly scatter?: boolean;
 };
 
 export type TerrainChunkData = {
@@ -48,12 +52,19 @@ export type TerrainChunkData = {
    * rows along z: `heights[row + col * (lod0Cells + 1)]`. Null unless requested.
    */
   readonly colliderHeights: Float32Array | null;
-  /** Time spent generating, ms (measured where it ran). */
+  /** The chunk's scatter instances per variant, when requested (`engine/procgen/scatter.ts`). */
+  readonly scatter: readonly ScatterInstances[] | null;
+  /** Time spent generating, ms (measured where it ran), and the scatter's share of it. */
   readonly buildMs: number;
+  readonly scatterMs: number;
 };
 
-/** What a chunk worker needs to build the same terrain as the main thread. */
-export type TerrainChunkInit = { readonly spec: TerrainSpec; readonly grid: TerrainGrid };
+/** What a chunk worker needs to build the same terrain (and scatter) as the main thread. */
+export type TerrainChunkInit = {
+  readonly spec: TerrainSpec;
+  readonly grid: TerrainGrid;
+  readonly scatter?: ScatterSpec | null;
+};
 
 /** Chunks per side of the world. */
 export function chunksPerSide(grid: TerrainGrid): number {
@@ -80,6 +91,7 @@ export function generateTerrainChunk(
   grid: TerrainGrid,
   request: TerrainChunkRequest,
   now: () => number = () => performance.now(),
+  scatter: Scatter | null = null,
 ): TerrainChunkData {
   const started = now();
   const { cx, cz, lod } = request;
@@ -207,6 +219,9 @@ export function generateTerrainChunk(
     }
   }
 
+  const scatterStarted = now();
+  const placed = request.scatter && scatter ? scatter.chunk(cx, cz) : null;
+  const finished = now();
   return {
     cx,
     cz,
@@ -221,7 +236,9 @@ export function generateTerrainChunk(
     minY,
     maxY,
     colliderHeights,
-    buildMs: now() - started,
+    scatter: placed,
+    buildMs: finished - started,
+    scatterMs: placed ? finished - scatterStarted : 0,
   };
 }
 
@@ -231,6 +248,7 @@ export function chunkTransferables(data: TerrainChunkData): ArrayBuffer[] {
     (a) => a.buffer as ArrayBuffer,
   );
   if (data.colliderHeights) buffers.push(data.colliderHeights.buffer as ArrayBuffer);
+  for (const layer of data.scatter ?? []) buffers.push(layer.data.buffer as ArrayBuffer);
   return buffers;
 }
 
@@ -240,14 +258,21 @@ export function terrainChunkJobs(): JobHandler<
   TerrainChunkRequest,
   TerrainChunkData
 > {
-  let state: { terrain: Terrain; grid: TerrainGrid } | null = null;
+  let state: { terrain: Terrain; grid: TerrainGrid; scatter: Scatter | null } | null = null;
   return {
-    init: ({ spec, grid }) => {
-      state = { terrain: createTerrain(spec), grid };
+    init: ({ spec, grid, scatter }) => {
+      const terrain = createTerrain(spec);
+      state = { terrain, grid, scatter: scatter ? createScatter(terrain, scatter, grid) : null };
     },
     run: (request) => {
       if (!state) throw new Error('[chunkgen] job before init');
-      const data = generateTerrainChunk(state.terrain, state.grid, request);
+      const data = generateTerrainChunk(
+        state.terrain,
+        state.grid,
+        request,
+        undefined,
+        state.scatter,
+      );
       return { result: data, transfer: chunkTransferables(data) };
     },
   };

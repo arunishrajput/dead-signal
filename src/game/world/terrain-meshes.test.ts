@@ -30,7 +30,9 @@ function chunk(cx: number, cz: number, lod = 0): TerrainChunkData {
     minY: 10,
     maxY: 12,
     colliderHeights: null,
+    scatter: null,
     buildMs: 0,
+    scatterMs: 0,
   };
 }
 

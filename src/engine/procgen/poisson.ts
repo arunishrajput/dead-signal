@@ -15,6 +15,11 @@ export type PoissonOptions = {
   readonly maxAttempts?: number;
   /** A density mask: candidates where it returns false are rejected (roads, water, clearings). */
   readonly accept?: (x: number, y: number) => boolean;
+  /**
+   * Toroidal: distances wrap around the edges, so the pattern tiles seamlessly with itself (one
+   * tile reused across chunks, shifted per chunk).
+   */
+  readonly wrap?: boolean;
 };
 
 /** How many random first points to try before giving up on a mask that rejects them all. */
@@ -27,10 +32,13 @@ export function poissonDisk(rng: Rng, o: PoissonOptions): Float32Array {
   const accept = o.accept;
   if (width <= 0 || height <= 0 || radius <= 0) return new Float32Array(0);
 
-  // A grid of r/√2 cells holds at most one sample, so a neighbour check is a 5×5 cell scan.
-  const cell = radius / Math.SQRT2;
-  const cols = Math.ceil(width / cell);
-  const rows = Math.ceil(height / cell);
+  const wrap = o.wrap === true;
+  // A grid of cells no wider than r/√2 holds at most one sample, so a neighbour check is a 5×5
+  // cell scan. Cells divide the area exactly, so a wrapped scan lines up across the edges.
+  const cols = Math.ceil(width / (radius / Math.SQRT2));
+  const rows = Math.ceil(height / (radius / Math.SQRT2));
+  const cellW = width / cols;
+  const cellH = height / rows;
   const grid = new Int32Array(cols * rows).fill(-1);
   const xs: number[] = [];
   const ys: number[] = [];
@@ -39,14 +47,24 @@ export function poissonDisk(rng: Rng, o: PoissonOptions): Float32Array {
 
   const fits = (x: number, y: number): boolean => {
     if (x < 0 || y < 0 || x >= width || y >= height) return false;
-    const cx = Math.floor(x / cell);
-    const cy = Math.floor(y / cell);
-    for (let j = Math.max(0, cy - 2); j <= Math.min(rows - 1, cy + 2); j++) {
-      for (let i = Math.max(0, cx - 2); i <= Math.min(cols - 1, cx + 2); i++) {
+    const cx = Math.floor(x / cellW);
+    const cy = Math.floor(y / cellH);
+    for (let dj = -2; dj <= 2; dj++) {
+      let j = cy + dj;
+      if (wrap) j = (j + rows) % rows;
+      else if (j < 0 || j >= rows) continue;
+      for (let di = -2; di <= 2; di++) {
+        let i = cx + di;
+        if (wrap) i = (i + cols) % cols;
+        else if (i < 0 || i >= cols) continue;
         const s = grid[j * cols + i] ?? -1;
         if (s < 0) continue;
-        const dx = (xs[s] ?? 0) - x;
-        const dy = (ys[s] ?? 0) - y;
+        let dx = Math.abs((xs[s] ?? 0) - x);
+        let dy = Math.abs((ys[s] ?? 0) - y);
+        if (wrap) {
+          dx = Math.min(dx, width - dx);
+          dy = Math.min(dy, height - dy);
+        }
         if (dx * dx + dy * dy < r2) return false;
       }
     }
@@ -58,7 +76,9 @@ export function poissonDisk(rng: Rng, o: PoissonOptions): Float32Array {
     xs.push(x);
     ys.push(y);
     active.push(index);
-    grid[Math.floor(y / cell) * cols + Math.floor(x / cell)] = index;
+    grid[
+      Math.min(rows - 1, Math.floor(y / cellH)) * cols + Math.min(cols - 1, Math.floor(x / cellW))
+    ] = index;
   };
 
   for (let t = 0; t < SEED_TRIES && xs.length === 0; t++) {
@@ -76,8 +96,12 @@ export function poissonDisk(rng: Rng, o: PoissonOptions): Float32Array {
       // Uniform by area in the annulus [r, 2r].
       const angle = rng.next() * 2 * Math.PI;
       const dist = radius * Math.sqrt(1 + 3 * rng.next());
-      const x = (xs[s] ?? 0) + Math.cos(angle) * dist;
-      const y = (ys[s] ?? 0) + Math.sin(angle) * dist;
+      let x = (xs[s] ?? 0) + Math.cos(angle) * dist;
+      let y = (ys[s] ?? 0) + Math.sin(angle) * dist;
+      if (wrap) {
+        x = ((x % width) + width) % width;
+        y = ((y % height) + height) % height;
+      }
       if (fits(x, y)) {
         add(x, y);
         placed = true;

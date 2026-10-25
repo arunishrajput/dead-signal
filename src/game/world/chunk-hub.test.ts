@@ -2,7 +2,8 @@ import type { TerrainChunkData } from '@engine/procgen';
 import { describe, expect, it } from 'vitest';
 import { createChunkHub } from './chunk-hub';
 
-const chunk = (cx: number, cz: number, lod = 0) => ({ cx, cz, lod }) as unknown as TerrainChunkData;
+const chunk = (cx: number, cz: number, lod = 0) =>
+  ({ cx, cz, lod, scatter: null }) as unknown as TerrainChunkData;
 
 describe('createChunkHub', () => {
   it('tells listeners about applies and unloads, and late listeners about shown chunks', () => {
@@ -22,6 +23,16 @@ describe('createChunkHub', () => {
     off();
     hub.apply(chunk(5, 5));
     expect(seen.length).toBe(4);
+  });
+
+  it("carries a chunk's scatter forward to builds that come without it", () => {
+    const hub = createChunkHub();
+    const scatter = [{ id: 'oak', data: new Float32Array(8) }];
+    hub.apply({ ...chunk(2, 2), scatter } as unknown as TerrainChunkData);
+    const seen: unknown[] = [];
+    hub.subscribe({ apply: (d) => seen.push(d.scatter), unload: () => {} });
+    hub.apply({ ...chunk(2, 2, 1), scatter: null } as unknown as TerrainChunkData);
+    expect(seen).toEqual([scatter, scatter]);
   });
 
   it('clears every shown chunk', () => {

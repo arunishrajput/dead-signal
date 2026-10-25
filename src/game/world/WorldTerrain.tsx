@@ -5,7 +5,7 @@ import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { registerOverlayLine } from '@engine/debug/overlay';
 import { registerDebugFolder } from '@engine/debug/panel';
 import type { TerrainChunkData } from '@engine/procgen';
-import { chunksPerSide } from '@engine/procgen';
+import { chunksPerSide, SCATTER_STRIDE } from '@engine/procgen';
 import type { QualityStore } from '@engine/render/quality';
 import type { StreamingBudget, StreamingRadii } from '@engine/streaming/chunk-streamer';
 import { createChunkStreamer } from '@engine/streaming/chunk-streamer';
@@ -89,7 +89,13 @@ export function WorldTerrain(props: WorldTerrainProps): null {
     const tuning = TERRAIN_TUNING.streaming;
     const { grid } = world;
     const side = chunksPerSide(grid);
-    const workers = createTerrainWorkers({ spec: world.spec, grid });
+    const workers = createTerrainWorkers({ spec: world.spec, grid, scatter: world.scatter });
+    // Chunks whose scatter arrived: it doesn't depend on the LOD, so later jobs skip it.
+    const scattered = new Map<number, number>();
+    let scatterMsMax = 0;
+    let scatterMsTotal = 0;
+    let scatterJobs = 0;
+    const keyOf = (cx: number, cz: number): number => cz * side + cx;
     const radiiFor = (rings: number): StreamingRadii => ({
       loadM: rings * grid.chunkSizeM,
       loadHysteresisM: tuning.loadHysteresisM,
@@ -138,16 +144,34 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       priority: tuning.priority,
       hooks: {
         generate: (cx, cz, want, signal) =>
-          workers.run({ cx, cz, lod: want.lod, collider: want.collider }, { signal }),
-        apply: (_cx, _cz, data) => {
+          workers.run(
+            {
+              cx,
+              cz,
+              lod: want.lod,
+              collider: want.collider,
+              scatter: world.scatter !== null && !scattered.has(keyOf(cx, cz)),
+            },
+            { signal },
+          ),
+        apply: (cx, cz, data) => {
           meshes.set(data);
           colliders.set(data);
+          if (data.scatter) {
+            let count = 0;
+            for (const layer of data.scatter) count += layer.data.length / SCATTER_STRIDE;
+            scattered.set(keyOf(cx, cz), count);
+            scatterMsMax = Math.max(scatterMsMax, data.scatterMs);
+            scatterMsTotal += data.scatterMs;
+            scatterJobs++;
+          }
           hub.apply(data);
         },
         dropCollider: (cx, cz) => colliders.remove(cx, cz),
         unload: (cx, cz) => {
           meshes.remove(cx, cz);
           colliders.remove(cx, cz);
+          scattered.delete(keyOf(cx, cz));
           hub.unload(cx, cz);
         },
         onError: (cx, cz, error) => terrainLog.warn(`chunk ${cx},${cz} failed; retrying`, error),
@@ -204,6 +228,12 @@ export function WorldTerrain(props: WorldTerrainProps): null {
         physicsColliders: colliders.count,
         pooledColliders: colliders.pooled,
         pool: workers.stats(),
+        scatter: {
+          chunks: scattered.size,
+          instances: [...scattered.values()].reduce((a, b) => a + b, 0),
+          msMax: scatterMsMax,
+          msMean: scatterMsTotal / Math.max(1, scatterJobs),
+        },
       })),
       exposeDebug('terrain', {
         // A worker round trip, for tests: builds one chunk and summarizes it.

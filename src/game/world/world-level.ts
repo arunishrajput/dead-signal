@@ -1,24 +1,30 @@
 import type { LevelDef, Vec3Tuple } from '@content/schemas/level.schema';
 import type { WorldLayout } from '@content/schemas/world.schema';
 import { TERRAIN_TUNING } from '@content/tuning/terrain';
-import type { Terrain, TerrainGrid, TerrainSpec } from '@engine/procgen';
+import { SCATTER_RULES } from '@content/world/worlds';
+import type { ScatterSpec, Terrain, TerrainGrid, TerrainSpec } from '@engine/procgen';
 import { createTerrain } from '@engine/procgen';
+import { scatterSpecOf } from './scatter-spec';
 import { terrainSpecOf } from './terrain-spec';
 
-/** An open world ready to stream: its layout, the terrain spec and grid the workers get, and the
- * main thread's own copy of the terrain (spawn heights, queries). */
+/** An open world ready to stream: its layout, the terrain and scatter specs and the grid the
+ * workers get, and the main thread's own copy of the terrain (spawn heights, queries). */
 export type OpenWorld = {
   readonly layout: WorldLayout;
   readonly spec: TerrainSpec;
+  /** What grows and lies where (null: the world has no scatter rules). */
+  readonly scatter: ScatterSpec | null;
   readonly grid: TerrainGrid;
   readonly terrain: Terrain;
 };
 
 export function createOpenWorld(layout: WorldLayout, seed?: number): OpenWorld {
   const spec = terrainSpecOf(layout, seed);
+  const rules = SCATTER_RULES[layout.id];
   return {
     layout,
     spec,
+    scatter: rules ? scatterSpecOf(layout, rules, seed) : null,
     grid: {
       halfExtentM: layout.halfExtentM,
       chunkSizeM: layout.chunkSizeM,

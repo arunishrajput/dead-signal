@@ -46,6 +46,25 @@ describe('Poisson-disk sampling', () => {
     expect(poissonDisk(createRng('mask'), { ...opts, accept: () => false })).toHaveLength(0);
   });
 
+  it('wraps: points stay the radius apart across the edges, so the tile repeats seamlessly', () => {
+    const tile = { width: 32, height: 32, radius: 2.5, wrap: true };
+    const pts = poissonDisk(createRng('tile'), tile);
+    let min = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < pts.length; i += 2) {
+      for (let j = i + 2; j < pts.length; j += 2) {
+        let dx = Math.abs((pts[i] ?? 0) - (pts[j] ?? 0));
+        let dy = Math.abs((pts[i + 1] ?? 0) - (pts[j + 1] ?? 0));
+        dx = Math.min(dx, tile.width - dx);
+        dy = Math.min(dy, tile.height - dy);
+        min = Math.min(min, Math.hypot(dx, dy));
+      }
+    }
+    expect(min).toBeGreaterThanOrEqual(tile.radius - 1e-4);
+    // Filled about as densely as Bridson manages (roughly half the hexagonal packing).
+    const packing = (tile.width * tile.height) / ((tile.radius * tile.radius * Math.sqrt(3)) / 2);
+    expect(pts.length / 2).toBeGreaterThan(packing * 0.45);
+  });
+
   it('returns nothing for an empty area', () => {
     expect(poissonDisk(createRng('x'), { width: 0, height: 10, radius: 1 })).toHaveLength(0);
   });

@@ -308,6 +308,8 @@ export const KALAGHAT = WorldLayoutSchema.parse({
       { biome: 'meadow', center: [-860, -720], radiusM: 80, blendM: 40 },
       { biome: 'terraces', center: [-320, -520], radiusM: 120, blendM: 40, stepM: 2.2 },
       { biome: 'scar', center: [-600, 420], radiusM: 90, blendM: 40 },
+      // A sacred deodar grove round the Bhairav Mandir (P5.2).
+      { biome: 'grove', center: [-160, -260], radiusM: 70, blendM: 40 },
     ],
     ground: {
       forest: { 'forest-floor': 0.85, mud: 0.15 },
@@ -315,6 +317,7 @@ export const KALAGHAT = WorldLayoutSchema.parse({
       town: { gravel: 0.5, mud: 0.5 },
       terraces: { grass: 0.55, mud: 0.45 },
       scar: { mud: 0.6, gravel: 0.4 },
+      grove: { 'forest-floor': 0.9, mud: 0.1 },
     },
   },
   shoulderGround: { gravel: 0.7, mud: 0.3 },

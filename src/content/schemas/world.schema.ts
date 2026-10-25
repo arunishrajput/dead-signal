@@ -21,7 +21,7 @@ const Fraction = z.number().min(0).max(1);
 export const GROUND_MATERIALS = ['grass', 'forest-floor', 'mud', 'gravel'] as const;
 export type GroundMaterial = (typeof GROUND_MATERIALS)[number];
 
-export const BIOMES = ['forest', 'meadow', 'town', 'terraces', 'scar'] as const;
+export const BIOMES = ['forest', 'meadow', 'town', 'terraces', 'scar', 'grove'] as const;
 export type Biome = (typeof BIOMES)[number];
 
 export const ROAD_KINDS = ['highway', 'service', 'drive', 'lane', 'path'] as const;

@@ -10,7 +10,9 @@ export type ChunkListener = {
 
 /**
  * Where the terrain announces its chunks (ARCHITECTURE §10.2) and other world layers listen. A
- * listener that subscribes late is first told about every chunk already shown.
+ * listener that subscribes late is first told about every chunk already shown. A chunk's scatter
+ * comes with its first build only (it doesn't depend on the LOD), so later builds carry the
+ * earlier scatter forward: every `apply` has it.
  */
 export type ChunkHub = {
   subscribe(listener: ChunkListener): () => void;
@@ -39,8 +41,12 @@ export function createChunkHub(): ChunkHub {
       };
     },
     apply(data) {
-      shown.set(key(data.cx, data.cz), data);
-      for (const listener of listeners) listener.apply(data);
+      const k = key(data.cx, data.cz);
+      const previous = shown.get(k);
+      const full =
+        data.scatter === null && previous?.scatter ? { ...data, scatter: previous.scatter } : data;
+      shown.set(k, full);
+      for (const listener of listeners) listener.apply(full);
     },
     unload,
     clear() {
