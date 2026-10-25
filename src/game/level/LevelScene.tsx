@@ -3,9 +3,11 @@ import { exposeDebug } from '@engine/debug/ds';
 import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import type { QualityStore } from '@engine/render/quality';
+import type { GameEventBus } from '@game/events';
 import type { PlayerPose } from '@game/player/pose';
 import type { GroundGate } from '@game/world/ground-gate';
 import type { SurfaceMap } from '@game/world/surface-map';
+import { WorldBounds } from '@game/world/WorldBounds';
 import { WorldTerrain } from '@game/world/WorldTerrain';
 import type { OpenWorld } from '@game/world/world-level';
 import { Physics } from '@react-three/rapier';
@@ -40,6 +42,8 @@ type LevelSceneProps = {
   readonly pose: PlayerPose;
   /** Where an open world reports which ground has colliders yet. */
   readonly ground: GroundGate;
+  /** The game's event bus (an open world's bounds report out-of-bounds players on it). */
+  readonly events: GameEventBus;
   /** `?debug`: the collider wireframe toggle and the chunk map. */
   readonly debug: boolean;
   /** Rapier has loaded, the level's colliders exist and an open world has loaded its spawn area. */
@@ -53,7 +57,7 @@ type LevelSceneProps = {
  * the scheduler) with the level's colliders and crates; an open world's streamed terrain (§10.2).
  */
 export function LevelScene(props: LevelSceneProps): ReactElement {
-  const { level, world, quality, surfaces, pose, ground, debug, onReady, children } = props;
+  const { level, world, quality, surfaces, pose, ground, events, debug, onReady, children } = props;
   const [physicsReady, setPhysicsReady] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
   const onPhysicsReady = useCallback(() => setPhysicsReady(true), []);
@@ -101,6 +105,15 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               ground={ground}
               debug={debug}
               onReady={onWorldReady}
+            />
+          )}
+          {world && (
+            <WorldBounds
+              world={world}
+              pose={pose}
+              events={events}
+              fogColor={background}
+              spawn={level.spawn.position}
             />
           )}
           <Crates level={level} />

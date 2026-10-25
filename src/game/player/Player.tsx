@@ -116,6 +116,10 @@ export function Player(props: PlayerProps): ReactElement {
       scheduler.register(createNoiseSystem({ sim, tuning, noise: NOISE_TUNING, events })),
       scheduler.register(createStatsSystem({ sim, flashlight, store: stats, tuning })),
       exposeDebug('teleport', teleport),
+      // The bounds system's recovery (P4.8): back to the last safe spot.
+      events.on('player:out-of-bounds', ({ recoverTo }) =>
+        teleport([recoverTo.x, recoverTo.y, recoverTo.z]),
+      ),
       exposeDebugState('player', () => playerSnapshot(sim)),
       exposeDebugState('camera', () => ({
         position: camera.position.toArray(),

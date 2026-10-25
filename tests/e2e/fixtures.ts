@@ -80,6 +80,13 @@ export type DebugHook = {
     };
     viewer?: { focus: string | null; environment: string | null; orbit: boolean };
     streaming?: StreamingState;
+    bounds?: {
+      edge: number;
+      insideM: number;
+      fogDensity: number;
+      lastSafe: [number, number, number];
+      recoveries: number;
+    };
     assets?: {
       entries: number;
       loading: number;

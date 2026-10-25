@@ -106,3 +106,53 @@ test('holds the player after a teleport until the ground there has streamed in',
   await expectPlayer(page, (p) => !p.held && p.grounded, 20_000);
   expect(Math.abs(await depthBelowGround(page))).toBeLessThan(0.1);
 });
+
+test('keeps the player inside the playable area and recovers them from outside', async ({
+  page,
+  renderer,
+}) => {
+  test.slow(CI, 'software GL; the world compiles and streams slowly');
+  await openGame(page, renderer, 'level=world');
+  await startGame(page);
+  await simulateOnlyOnCI(page);
+  await expectPlayer(page, (p) => p.grounded && !p.held, 15_000);
+  const bounds = () => page.evaluate(() => window.__DS__?.state().bounds);
+
+  // 20 m from the west edge (−950 m) on the low SW pass, sprinting west (yaw 90° faces −x).
+  await page.evaluate(() => {
+    const ds = window.__DS__;
+    if (!ds) return;
+    ds.teleport([-930, ds.terrain.heightAt(-930, -800), -800], { yawDeg: 90 });
+  });
+  await expectPlayer(page, (p) => p.grounded && !p.held, 20_000);
+  const before = (await bounds())?.recoveries ?? 0;
+  await page.evaluate(() => {
+    window.__DS__?.input.hold('moveForward');
+    window.__DS__?.input.hold('sprint');
+  });
+  await expectPlayer(page, (p) => p.feet[0] < -945, 15_000);
+  await page.waitForTimeout(2000);
+  await page.evaluate(() => window.__DS__?.input.releaseAll());
+  const atWall = await playerState(page);
+  expect(atWall?.feet[0]).toBeGreaterThan(-950.5);
+  const edge = await bounds();
+  expect(edge?.edge).toBeGreaterThan(0.95);
+  expect(edge?.fogDensity).toBeGreaterThan(0.02);
+  expect(edge?.recoveries).toBe(before);
+
+  // Put outside the square, then under the ground: both times back to a safe spot inside.
+  await page.evaluate(() => {
+    const ds = window.__DS__;
+    if (!ds) return;
+    ds.teleport([-1000, ds.terrain.heightAt(-1000, -800), -800]);
+  });
+  await expectPlayer(page, (p) => p.feet[0] > -950, 5_000);
+  await page.evaluate(() => {
+    const ds = window.__DS__;
+    if (!ds) return;
+    ds.teleport([-900, ds.terrain.heightAt(-900, -780) - 20, -780]);
+  });
+  await expect.poll(() => depthBelowGround(page), { timeout: 5_000 }).toBeLessThan(1);
+  expect((await playerState(page))?.feet[0]).toBeGreaterThan(-950);
+  expect((await bounds())?.recoveries).toBe(before + 2);
+});

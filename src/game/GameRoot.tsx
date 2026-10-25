@@ -200,6 +200,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             surfaces={surfaces}
             pose={pose}
             ground={ground}
+            events={events}
             debug={debug}
             onReady={onWorldReady}
           >

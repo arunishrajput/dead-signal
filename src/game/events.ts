@@ -32,6 +32,15 @@ export type GameEvents = {
   'flashlight:shaken': { readonly boostS: number };
   /** The player left the ground in a jump (fired from the fixed step). */
   'player:jumped': { readonly pos: Vec3 };
+  /**
+   * The player left the playable area or fell through the ground (P4.8): the player teleports to
+   * `recoverTo`, the last safe spot the bounds system recorded.
+   */
+  'player:out-of-bounds': {
+    readonly pos: Vec3;
+    readonly recoverTo: Vec3;
+    readonly reason: 'outside' | 'below-ground';
+  };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;
