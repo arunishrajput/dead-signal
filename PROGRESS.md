@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 4 (Terrain & chunk streaming)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** —
-- **Next action:** Start Phase 4 at P4.1 (world definition). Read first: GDD §6.1; ARCHITECTURE §10, §12, §20; PRD §6.1.
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P4.1 (world definition)
+- **Next action:** P4.1: `content/world/layout.ts` + its zod schema and tests.
 - **Waiting on user:** Nothing.
-- **Last updated:** 2026-10-25, Phase 3 closed
+- **Last updated:** 2026-10-25, Phase 4 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -18,7 +18,7 @@
 | 1 | Engine core | complete | `phase-01-done` |
 | 2 | Player controller | complete | `phase-02-done` |
 | 3 | Asset pipeline & procedural toolkit | complete | `phase-03-done` |
-| 4 | Terrain & chunk streaming | not_started | — |
+| 4 | Terrain & chunk streaming | in_progress | — |
 | 5 | Roads, vegetation & scatter | not_started | — |
 | 6 | Time of day & lighting | not_started | — |
 | 7 | Weather & atmosphere | not_started | — |
@@ -38,7 +38,22 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 4 not started. (Phase 3's tasks P3.1–P3.8, with P3.5 split into a/b, are all done; details in the git history, `[P3.k]` commits, and the Session Log.)
+**Phase 4: Terrain & chunk streaming.** Goal: the 2×2 km valley exists: deterministic heights matching the GDD map, streamed chunks with LOD and colliders generated in workers, a TSL splat material, and world bounds, all within budget.
+**Delegation plan:** none; every task runs inline, in order. The suggested parallel pair (P4.2 height function, P4.3 worker infra) shares the terrain contract that P4.1–P4.2 define, so splitting it would cost more briefing than it saves.
+**Layering plan:** the generic terrain recipe (noise base, ridges, channels, pads, carved roads, splat masks) and chunk generation live in `engine/procgen` (worker-safe, no content imports); `content/world/layout.ts` holds the authored Kalaghat data; `game/world` maps the layout to the engine's terrain spec, which the main thread posts to the workers.
+
+- [ ] **P4.1 World definition.** `content/world/layout.ts`: bounds, chunk size, seed, POI anchors (GDD §6.1 coordinates, flatten radii and heights), road control points, river path, biome rules, exclusion zones. Zod-validated. **AC:** schema tests; layout matches the GDD map.
+- [ ] **P4.2 Height function.** A pure `sampleHeight` (bowl + fbm hills + ridges + river valley + POI flattening + road carving with smooth shoulders); `scripts/world/preview.ts` renders a heightmap and layout PNG for visual review (Claude inspects it). **AC:** determinism tests; the preview PNG is committed to `docs/images/` and shows the valley, river, ridge and POI pads.
+- [ ] **P4.3 Worker generation.** `workers/chunkgen.worker.ts` + `engine/streaming/worker-pool.ts` (size = clamp(hwConcurrency − 1, 1, 4)): positions, normals and splat weights for LOD 0/1/2, transferable buffers, a typed message protocol, cancellation. **AC:** tests run generation in Node (the same code path); worker round-trip in the browser.
+- [ ] **P4.4 Streaming manager.** The chunk lifecycle (§10.2), rings per tier, hysteresis, priority queue, per-frame budget, cancellation; a debug overlay with the chunk grid colored by state. **AC:** unit tests with a fake clock (load/unload ordering, budget adherence, cancellation); no chunk thrash when walking along a boundary.
+- [ ] **P4.5 Terrain mesh and LOD.** Per-chunk geometry from worker data; LOD by ring; skirts; a shared material; frustum culling. **AC:** no visible seams or cracks (screenshots at LOD boundaries); build ≤1.5 ms per frame.
+- [ ] **P4.6 Terrain colliders.** Rapier heightfield per inner-ring chunk (create and destroy with streaming); a player safety hold if the collider beneath them isn't ready. **AC:** a 10-minute walk with no fall-through (E2E path); collider counts stay bounded.
+- [ ] **P4.7 Terrain material.** TSL splatting by slope, height, noise and authored masks (road shoulders, POI pads, river banks); triplanar on steep rock; detail normals; a distance-based detail fade; a wetness uniform hook. **AC:** screenshots at dusk and night (temporary lights), both renderers.
+- [ ] **P4.8 World bounds.** Soft (fog density ramp and radio static near the edge, from P9) plus hard (a collider ring, steep terrain); out-of-bounds recovery teleport. **AC:** the player can't leave the playable area.
+- [ ] **P4.9 Perf route and close.** E2E `perf-route` v1: fly or walk the highway → bazaar → ridge, recording frame times and streaming ms into `test-results/perf.json`; compare with PRD budgets. Close. **AC:** p95 within budget at High on Dev; tag `phase-04-done`.
+
+**Exit demo:** walk from the highway junction into the valley; terrain streams seamlessly with no hitches; the debug grid shows chunk states.
+**Docs to update:** ARCHITECTURE §10 (actual numbers), GDD §6.1 if the layout shifted, PERF notes in PROGRESS.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
