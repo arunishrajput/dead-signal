@@ -36,3 +36,17 @@ export type {
   TerrainSpec,
 } from './terrain';
 export { createTerrain, createTerrainSample } from './terrain';
+export type {
+  TerrainChunkData,
+  TerrainChunkInit,
+  TerrainChunkRequest,
+  TerrainGrid,
+} from './terrain-chunk';
+export {
+  chunkOriginX,
+  chunkOriginZ,
+  chunksPerSide,
+  chunkTransferables,
+  generateTerrainChunk,
+  terrainChunkJobs,
+} from './terrain-chunk';

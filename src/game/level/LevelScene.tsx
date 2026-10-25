@@ -3,6 +3,8 @@ import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import type { QualityStore } from '@engine/render/quality';
 import type { SurfaceMap } from '@game/world/surface-map';
+import { WorldTerrain } from '@game/world/WorldTerrain';
+import type { OpenWorld } from '@game/world/world-level';
 import { Physics } from '@react-three/rapier';
 import type { ReactElement, ReactNode } from 'react';
 import { Suspense, useMemo } from 'react';
@@ -19,6 +21,8 @@ const ORIGIN: Vec3Tuple = [0, 0, 0];
 
 type LevelSceneProps = {
   readonly level: LevelDef;
+  /** The streamed open world, for a level with a `world` (P4). */
+  readonly world: OpenWorld | null;
   readonly quality: QualityStore;
   readonly surfaces: SurfaceMap;
   /** `?debug`: the collider wireframe toggle. */
@@ -34,7 +38,7 @@ type LevelSceneProps = {
  * (stepped by the scheduler) with the level's colliders and crates.
  */
 export function LevelScene(props: LevelSceneProps): ReactElement {
-  const { level, quality, surfaces, debug, onReady, children } = props;
+  const { level, world, quality, surfaces, debug, onReady, children } = props;
   const { background, ambient, moon } = level.lighting;
   const shadowMapSize = useStore(quality, (s) => s.settings.shadows.sunMapSize);
   const backgroundArgs = useMemo(() => [background] as const, [background]);
@@ -51,6 +55,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
         </>
       )}
       {level.showcase === 'materials' && <MaterialBalls origin={level.markers.balls ?? ORIGIN} />}
+      {world && <WorldTerrain world={world} />}
       <Suspense fallback={null}>
         <Physics paused timeStep="vary">
           <PhysicsStepper />

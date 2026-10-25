@@ -74,6 +74,14 @@ export const LevelSchema = z.object({
   id: z.string().regex(/^level:[a-z0-9-]+$/),
   /** A built-in exhibit the level shows (P3): every registry asset, or the TSL material balls. */
   showcase: z.enum(['assets', 'materials']).optional(),
+  /**
+   * An open-world layout (`content/world/worlds.ts`) streamed as terrain chunks (P4). The game
+   * places the spawn and one marker per POI on the terrain, replacing the level's own.
+   */
+  world: z
+    .string()
+    .regex(/^world:[a-z0-9-]+$/)
+    .optional(),
   spawn: z.object({ position: Vec3, yawDeg: z.number() }),
   /** Named points for tests and debugging (feet positions). */
   markers: z.record(z.string(), Vec3),

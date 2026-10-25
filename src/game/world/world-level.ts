@@ -1,0 +1,55 @@
+import type { LevelDef, Vec3Tuple } from '@content/schemas/level.schema';
+import type { WorldLayout } from '@content/schemas/world.schema';
+import { TERRAIN_TUNING } from '@content/tuning/terrain';
+import type { Terrain, TerrainGrid, TerrainSpec } from '@engine/procgen';
+import { createTerrain } from '@engine/procgen';
+import { terrainSpecOf } from './terrain-spec';
+
+/** An open world ready to stream: its layout, the terrain spec and grid the workers get, and the
+ * main thread's own copy of the terrain (spawn heights, queries). */
+export type OpenWorld = {
+  readonly layout: WorldLayout;
+  readonly spec: TerrainSpec;
+  readonly grid: TerrainGrid;
+  readonly terrain: Terrain;
+};
+
+export function createOpenWorld(layout: WorldLayout, seed?: number): OpenWorld {
+  const spec = terrainSpecOf(layout, seed);
+  return {
+    layout,
+    spec,
+    grid: {
+      halfExtentM: layout.halfExtentM,
+      chunkSizeM: layout.chunkSizeM,
+      lod0Cells: TERRAIN_TUNING.lod0Cells,
+      skirtDepthM: TERRAIN_TUNING.skirtDepthM,
+    },
+    terrain: createTerrain(spec),
+  };
+}
+
+/** A POI's marker name: its id without the `poi:` prefix (`poi:dhaba` → `dhaba`). */
+export function markerName(poiId: string): string {
+  return poiId.startsWith('poi:') ? poiId.slice(4) : poiId;
+}
+
+/**
+ * The open-world level with a marker on the terrain for every POI (feet positions, named by
+ * `markerName`) and the spawn at the layout's spawn POI.
+ */
+export function placeOnTerrain(level: LevelDef, world: OpenWorld): LevelDef {
+  const markers: Record<string, Vec3Tuple> = {};
+  for (const poi of world.layout.pois) {
+    const [x, z] = poi.position;
+    markers[markerName(poi.id)] = [x, world.terrain.height(x, z), z];
+  }
+  const spawn = markers[markerName(world.layout.spawn.poi)];
+  if (!spawn) throw new Error(`[world] spawn POI ${world.layout.spawn.poi} has no marker`);
+  markers.spawn = spawn;
+  return {
+    ...level,
+    spawn: { position: spawn, yawDeg: world.layout.spawn.yawDeg },
+    markers,
+  };
+}

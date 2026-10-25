@@ -46,7 +46,7 @@ export const RULES: Readonly<Record<Layer, Rule>> = {
   engine: { value: ['engine'], typeOnly: [], packages: 'any' },
   content: { value: ['content'], typeOnly: ['engine', 'generated'], packages: ['zod'] },
   workers: {
-    value: ['workers', 'engine/procgen', 'content', 'generated'],
+    value: ['workers', 'engine/procgen', 'engine/streaming/worker-host', 'content', 'generated'],
     typeOnly: ['engine'],
     packages: 'any',
   },

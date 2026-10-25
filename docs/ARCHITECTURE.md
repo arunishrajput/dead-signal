@@ -103,13 +103,13 @@ Path aliases: `@app/*`, `@ui/*`, `@engine/*`, `@game/*`, `@content/*`, `@workers
 ```
 app ──▶ ui ──▶ game ──▶ engine
  │       │       │
- └───────┴───────┴──▶ content (data)    workers ──▶ engine/procgen, content
+ └───────┴───────┴──▶ content (data)    workers ──▶ engine/procgen, engine/streaming/worker-host, content
 ```
 - `engine` imports only third-party packages and other `engine` modules.
 - `content` imports only `zod` and type-only imports from `engine` (e.g. vector types).
 - `game` may import `engine` and `content`, never `ui` or `app`.
 - `ui` may import `game` (stores, read-only selectors, event types), `content` (strings), `engine` (types).
-- `workers` may import `engine/procgen`, `content` and `generated` at runtime, and the rest of `engine` as types only.
+- `workers` may import `engine/procgen`, `engine/streaming/worker-host` (the worker side of the pool protocol, P4.3), `content` and `generated` at runtime, and the rest of `engine` as types only.
 - `generated` (build-script output) may be imported by every layer except `engine` (`content` as types only).
 - Files directly in `src/` (`main.tsx`) count as `app`. No layer may import Node built-ins (`node:*`) or reach outside `src/` with a relative path.
 - **Type-only** means `import type` / `export type`. An inline `import { type X }` still loads the module under `verbatimModuleSyntax`, so it counts as a runtime import.
@@ -272,6 +272,8 @@ Meters, Y-up, +Z north. Origin is the bazaar chowk; world bounds are ±1024 m (p
 - **Priority:** distance, minus a bonus for being in the view direction, plus a bonus for movement direction.
 - **Budgets:** ≤1 chunk build step per frame and ≤1.5 ms of main-thread streaming work (hard cap 2 ms). Heavy work (height sampling, normals, scatter placement, navmesh tiles) happens in **workers** and returns transferable typed arrays.
 - **Chunk contents:** terrain mesh (LOD 0/1/2 by ring; skirts), heightfield collider (inner ring), scatter instance buffers (trees, bushes, rocks), road segments, POI parts overlapping the chunk, audio emitters, navmesh tile, interactables.
+- **Chunk data** (P4.3, `engine/procgen/terrain-chunk.ts`): `generateTerrainChunk(terrain, grid, { cx, cz, lod, collider })` → transferable typed arrays: positions relative to the chunk's −x/−z corner (y absolute), normals by central differences over the LOD's own grid with a one-vertex apron (neighbours at the same LOD share edge vertices and normals exactly), 4 ground weights as normalized bytes, `Uint16` indices with a skirt on all four edges (`TERRAIN_TUNING.skirtDepthM` per LOD), the height range, and optionally LOD-0 heights in Rapier's heightfield order (column-major, rows along z). Cells split along the +x-corner–+z-corner diagonal, the same as Rapier's heightfield (verified with a saddle cell), so the LOD-0 mesh and the collider are one surface. 64 cells at LOD 0 (1 m), 32, 16. Measured in a worker on the M4 Pro: LOD 0 ≈ 7 ms, LOD 1 ≈ 2 ms, LOD 2 ≈ 0.5 ms.
+- **Worker pool** (P4.3, `engine/streaming/worker-pool.ts` + `worker-host.ts`): `createWorkerPool({ create, size })` with `init(payload)` (broadcast; workers handle it before any job), `run(job, { signal, transfer })`, `stats()`, `dispose()`. One job per worker at a time, FIFO; an aborted job leaves the queue at once, or, if a worker has it, rejects at once and its late result is dropped. `defaultPoolSize(hardwareConcurrency)` = clamp(cores − 1, 1, 4). The worker side is `createWorkerHost(handler, post)` (`{ init, run }` → typed `done`/`error` messages); `workers/chunkgen.worker.ts` only wires `terrainChunkJobs()` to `self`, so unit tests run the identical path in-process. The main thread posts the terrain spec and grid (`game/world/terrain-workers.ts`). A level with `world` (`?level=world`) gets an `OpenWorld` (layout, spec, grid, main-thread `Terrain`) from `resolveLevel`, with one marker per POI on the terrain (`?spawn=<poi>`, facing the bazaar) and `?seed`; `__DS__.terrain.generate(cx, cz, lod?, collider?)` is a worker round trip for tests.
 
 ### 10.3 Generation (pure, deterministic)
 ```ts

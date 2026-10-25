@@ -54,8 +54,12 @@ export type GameRootProps = {
   readonly settings: SettingsStore;
   /** Where the player's stats are published for the HUD (created by the app). */
   readonly stats: PlayerStatsStore;
-  /** `?level=`: a hand-built level's id or short name (default: the greybox). */
+  /** `?level=`: a level's id or short name (default: the greybox). */
   readonly level: string | undefined;
+  /** `?spawn=`: a marker of the level to start at (open world: a POI, e.g. `bazaar`). */
+  readonly spawn: string | undefined;
+  /** `?seed=`: the open world's seed. */
+  readonly seed: number | undefined;
   /** `?debug`: profiling and overlays. */
   readonly debug: boolean;
   readonly onCanvas: (canvas: HTMLCanvasElement) => void;
@@ -69,7 +73,7 @@ export type GameRootProps = {
  * Remount it (new `key`) to get a fresh renderer.
  */
 export function GameRoot(props: GameRootProps): ReactElement {
-  const { backend, quality, flow, settings, stats, level, debug } = props;
+  const { backend, quality, flow, settings, stats, level, spawn, seed, debug } = props;
   const { onCanvas, onLoadStep, onDeviceLost, onFatal } = props;
   const [scheduler] = useState(() =>
     createScheduler({ onSystemError: (id, error) => onFatal(error, `system ${id}`) }),
@@ -82,7 +86,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
   useEffect(() => () => events.clear(), [events]);
   const [surfaces] = useState(createSurfaceMap);
 
-  const resolved = useMemo(() => resolveLevel(level), [level]);
+  const resolved = useMemo(() => resolveLevel(level, { spawn, seed }), [level, spawn, seed]);
   useEffect(() => {
     if (resolved.warning) levelLog.warn(resolved.warning);
   }, [resolved]);
@@ -184,6 +188,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
         <AssetProvider>
           <LevelScene
             level={resolved.level}
+            world={resolved.world}
             quality={quality}
             surfaces={surfaces}
             debug={debug}
