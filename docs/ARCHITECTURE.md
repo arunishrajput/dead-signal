@@ -280,6 +280,13 @@ generateChunk(seed, cx, cz, world: WorldDef, lod): ChunkData  // positions, norm
 ```
 Authored inputs come from `content/world/`: POI anchors (position, radius, flatten height, rotation), road splines, river path, biome rules, exclusion zones. **No randomness without a seeded RNG.**
 
+`engine/procgen` (P3.5a; public API in its `index.ts`, worker-safe):
+- **RNG:** `createRng(...seed)` (sfc32 seeded through a string/number hash; `next`, `range`, `int`, `chance`, `pick`, `normal`) and `rng.fork(...label)`: an independent stream from the root seed and a label, not from the parent's position, so `createRng(worldSeed).fork('chunk', cx, cz)` gives a chunk the same numbers however much else has run. `hashSeed(...parts)` for keys.
+- **Noise:** `createSimplex2/3(...seed)` (simplex-noise, seeded), `fbm2/3` ([-1, 1], normalized octaves), `ridged2` ([0, 1]), `warp2` (domain warp into an `out` vector). Options objects are read, never copied: hoist them out of loops.
+- **Poisson disk:** `poissonDisk(rng, { width, height, radius, accept? })` → interleaved `Float32Array` (Bridson; `accept` is a density mask).
+- **Geometry:** `GeometryData` (typed arrays, transferable) from `uvBox`, `chamferBox` ("bevel-lite": 45° edge chamfers, flat-shaded), `cylinder` (tapered, base on the origin), `extrude` (x–z footprint up the y axis, either winding), `transformGeometry`, `mergeGeometry`; UVs are world-scale (1 unit per `uvScaleM`, default 1 m) and box-projected, so texture sets tile at `repeat = 1 / sizeM`. `toBufferGeometry` wraps it for three on the main thread.
+- **LOD:** `selectLod(distance, thresholds, current, hysteresisM)` (pure, for instancing and chunk rings) and `createLod(levels, distances)` (a three `LOD`, e.g. over a model's `LOD0…n`).
+
 ### 10.4 POIs and buildings
 POI prefabs are data (`content/pois/*.ts`): building kit pieces, props, lights, interactables, hide spots, spawn markers, audio zones, triggers. The POI builder instantiates them through batched or instanced meshes and simplified colliders. A POI has two LODs: an exterior shell (far) and full detail with interiors (within ~120 m).
 
