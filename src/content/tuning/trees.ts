@@ -67,7 +67,8 @@ export type TreeTuning = {
   };
 };
 
-const CELLS = 3;
+/** Cells in the foliage atlas (`game/world/foliage-texture.ts`). */
+const CELLS = 5;
 
 export const TREE_TUNING: TreeTuning = {
   species: {

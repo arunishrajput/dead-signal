@@ -97,6 +97,15 @@ export type DebugHook = {
       colliders: number;
       pooledColliders: number;
     };
+    /** `game/world/WorldUndergrowth.tsx`. */
+    props?: {
+      lod0: number;
+      lod1: number;
+      chunks: number;
+      kinds: number;
+      colliders: number;
+      pooledColliders: number;
+    };
     /** `game/world/WorldRoads.tsx`. */
     roads?: { shown: number; made: number; milestones: number; kerbs: number; textured: boolean };
     bounds?: {
@@ -138,6 +147,11 @@ export type DebugHook = {
   trees: {
     /** The tree nearest (x, z): [x, y, z, trunk radius], or null. */
     nearest(x: number, z: number): [number, number, number, number] | null;
+  };
+  /** Undergrowth and props (`?level=world`). */
+  props: {
+    /** The nearest instance of a scatter variant to (x, z): [x, y, z, scale], or null. */
+    nearest(id: string, x: number, z: number): [number, number, number, number] | null;
   };
   assets: { ids(): string[] };
   viewer: {

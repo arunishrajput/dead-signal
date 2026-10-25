@@ -19,6 +19,8 @@ export {
 export { createLod, selectLod } from './lod';
 export type { FbmOptions, Noise2, Noise3, Vec2Out, WarpOptions } from './noise';
 export { createSimplex2, createSimplex3, fbm2, fbm3, ridged2, warp2 } from './noise';
+export type { PlantModel, PlantRecipe } from './plant';
+export { buildPlant } from './plant';
 export type { PoissonOptions } from './poisson';
 export { poissonDisk } from './poisson';
 export type { RibbonBuilder, RibbonGrid, RibbonOptions, RibbonPiece } from './ribbon';

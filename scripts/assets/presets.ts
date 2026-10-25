@@ -49,6 +49,8 @@ export const MODEL_PRESETS = {
   prop: { lods: [1], lodError: 0, textureSizePx: 1024, colorEncoding: 'etc1s' },
   'prop-lod': { lods: [1, 0.5, 0.25], lodError: 0.01, textureSizePx: 1024, colorEncoding: 'etc1s' },
   hero: { lods: [1], lodError: 0, textureSizePx: 2048, colorEncoding: 'uastc' },
+  /** Scans capped by the entry's `maxTris`, with a coarse LOD1 for instanced scatter (P5.4). */
+  'scan-lod': { lods: [1, 0.35], lodError: 0.05, textureSizePx: 1024, colorEncoding: 'etc1s' },
 } as const satisfies Record<string, ModelPreset>;
 
 export type HdriPreset = {

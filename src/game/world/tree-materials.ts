@@ -1,6 +1,5 @@
 import type { TreeSpecies } from '@content/tuning/trees';
 import type { LoadedTextureSet } from '@engine/assets';
-import { bayer4 } from '@engine/render/tsl/dither';
 import { noiseTex } from '@engine/render/tsl/noise-texture';
 import { perturbNormal } from '@engine/render/tsl/normal-frame';
 import { windSway } from '@engine/render/tsl/sway';
@@ -17,18 +16,17 @@ import {
   mix,
   normalGeometry,
   positionGeometry,
-  screenCoordinate,
-  select,
   smoothstep,
   texture,
-  uniform,
   uv,
   vec2,
   vec3,
   vec4,
 } from 'three/tsl';
-import type { Node, Texture, UniformNode } from 'three/webgpu';
+import type { Node, Texture } from 'three/webgpu';
 import { DoubleSide, MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
+import type { LodUniforms } from './instanced-material';
+import { depthPrepass, lodMask, perInstance, placeNormal, placeVertex } from './instanced-material';
 
 /**
  * Tree materials (P5.3, TSL). Trees are instanced in the shader, not with `InstancedMesh`: a plain
@@ -43,100 +41,25 @@ import { DoubleSide, MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'thr
  * Bayer threshold, the farther LOD's where it doesn't, so the two complement each other.
  */
 
-/** LOD distances shared by a species' materials; the quality tier changes them. */
-export type TreeLodUniforms = {
-  readonly lod0M: UniformNode<'float', number>;
-  readonly lod1M: UniformNode<'float', number>;
-  readonly fadeM: UniformNode<'float', number>;
-};
-
-export function createTreeLodUniforms(
-  lod0M: number,
-  lod1M: number,
-  fadeM: number,
-): TreeLodUniforms {
-  return { lod0M: uniform(lod0M), lod1M: uniform(lod1M), fadeM: uniform(fadeM) };
-}
-
-type Band = 'lod0' | 'lod1' | 'impostor';
-
-/** True where this pixel of a tree at `distance` belongs to the LOD `band`. */
-function lodMask(band: Band, lods: TreeLodUniforms, distance: Node<'float'>): Node<'bool'> {
-  const threshold = bayer4(vec2(screenCoordinate.xy));
-  const near = (opacity: Node<'float'>) => opacity.greaterThan(threshold);
-  const far = (opacity: Node<'float'>) => opacity.greaterThan(float(15 / 16).sub(threshold));
-  const in0 = smoothstep(lods.lod0M.sub(lods.fadeM), lods.lod0M.add(lods.fadeM), distance);
-  const in1 = smoothstep(lods.lod1M.sub(lods.fadeM), lods.lod1M.add(lods.fadeM), distance);
-  if (band === 'lod0') return near(float(1).sub(in0));
-  if (band === 'impostor') return far(in1);
-  // LOD1 comes in after LOD0 (as the farther one) and gives way to impostors (as the nearer).
-  const mid = lods.lod0M.add(lods.lod1M).mul(0.5);
-  return select(distance.lessThan(mid), far(in0), near(float(1).sub(in1)));
-}
-
-/**
- * A depth-only prepass material (alpha-tested by its `maskNode`), pushed a hair away from the
- * camera so the lit pass's own depth, computed by a different shader, never lands just behind it.
- */
-function depthPrepass(name: string): MeshBasicNodeMaterial {
-  const m = new MeshBasicNodeMaterial();
-  m.name = name;
-  m.side = DoubleSide;
-  m.colorWrite = false;
-  m.polygonOffset = true;
-  m.polygonOffsetFactor = 1;
-  m.polygonOffsetUnits = 1;
-  return m;
-}
-
-/** The per-tree instance values. */
-function perTree() {
-  const a = attribute('instanceA', 'vec4');
-  const b = attribute('instanceB', 'vec4');
-  return {
-    root: a.xyz,
-    scale: a.w,
-    yaw: b.x,
-    phase: b.y,
-    model: b.z,
-    distance: cameraPosition.xz.distance(a.xz),
-  };
-}
-
-/** Turns a vector about +y by `yaw` (three's `makeRotationY`). */
-function turnY(v: Node<'vec3'>, yaw: Node<'float'>): Node<'vec3'> {
-  const c = yaw.cos();
-  const s = yaw.sin();
-  return vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
-}
-
 /** The vertex's world position: turned, scaled, placed on the root, swayed. */
 function placed(species: TreeSpecies, wind: WindUniforms, flutter: Node<'float'>): Node<'vec3'> {
-  const t = perTree();
+  const t = perInstance();
   const h = positionGeometry.y.div(species.recipe.heightM).clamp(0, 1.2);
-  return turnY(positionGeometry.mul(t.scale), t.yaw)
-    .add(t.root)
-    .add(
-      windSway(wind, {
-        root: t.root.xz,
-        phase: t.phase,
-        bend: h.mul(h),
-        amplitudeM: species.sway.amplitudeM,
-        swayHz: species.sway.swayHz,
-        flutter: {
-          weight: flutter,
-          amplitudeM: species.sway.flutterM,
-          hz: species.sway.flutterHz,
-        },
-        flutterAt: positionGeometry,
-      }),
-    );
-}
-
-/** The vertex normal turned with the tree, in world and view space. */
-function turnedNormal() {
-  const world = turnY(normalGeometry, perTree().yaw).normalize();
-  return { world, view: cameraViewMatrix.mul(vec4(world, 0)).xyz.normalize() };
+  return placeVertex().add(
+    windSway(wind, {
+      root: t.root.xz,
+      phase: t.phase,
+      bend: h.mul(h),
+      amplitudeM: species.sway.amplitudeM,
+      swayHz: species.sway.swayHz,
+      flutter: {
+        weight: flutter,
+        amplitudeM: species.sway.flutterM,
+        hz: species.sway.flutterHz,
+      },
+      flutterAt: positionGeometry,
+    }),
+  );
 }
 
 /** Bark: the texture set tiled in metres round and up the bark, tinted, mossy low down. */
@@ -145,7 +68,7 @@ function barkSurface(species: TreeSpecies, set: LoadedTextureSet | null) {
   const tile = uv().div(set?.sizeM ?? 2);
   const albedo = set?.maps.albedo;
   const base = albedo ? texture(albedo, tile).rgb.mul(tint) : tint.mul(0.25);
-  const n = turnedNormal();
+  const n = placeNormal();
   // Moss: on upward faces and the lower trunk, patchy.
   const low = smoothstep(4, 0.5, positionGeometry.y);
   const up = smoothstep(-0.2, 0.6, n.world.y);
@@ -205,7 +128,7 @@ export function createTreeMaterials(
   atlasPx: readonly [number, number],
   alphaCutoff: number,
   wind: WindUniforms,
-  lods: TreeLodUniforms,
+  lods: LodUniforms,
 ): TreeMaterials {
   const bands: readonly ['lod0', 'lod1'] = ['lod0', 'lod1'];
   const sway = attribute('sway', 'float');
@@ -214,12 +137,12 @@ export function createTreeMaterials(
     m.name = `bark ${band}`;
     m.metalness = 0;
     m.positionNode = placed(species, wind, sway);
-    m.maskNode = lodMask(band, lods, perTree().distance);
+    m.maskNode = lodMask(band, lods, perInstance().distance);
     return m;
   }) as unknown as readonly [MeshStandardNodeMaterial, MeshStandardNodeMaterial];
   const leaves = foliageSurface(species, atlas, atlasPx);
   const foliageMask = (band: 'lod0' | 'lod1') =>
-    leaves.alpha.greaterThan(alphaCutoff).and(lodMask(band, lods, perTree().distance));
+    leaves.alpha.greaterThan(alphaCutoff).and(lodMask(band, lods, perInstance().distance));
   const foliageDepth = bands.map((band) => {
     const m = depthPrepass(`foliage depth ${band}`);
     m.positionNode = placed(species, wind, sway);
@@ -235,11 +158,11 @@ export function createTreeMaterials(
     m.depthWrite = false;
     m.positionNode = placed(species, wind, sway);
     // Per tree a touch lighter or darker, so a stand isn't one colour.
-    const vary = perTree().phase.mul(0.3).add(0.85);
+    const vary = perInstance().phase.mul(0.3).add(0.85);
     m.colorNode = vec4(leaves.color.mul(vary), 1);
     m.roughnessNode = float(1);
     // The card's rounded normal, turned with the tree, on both faces (no back-face flip).
-    m.normalNode = turnedNormal().view;
+    m.normalNode = placeNormal().view;
     m.maskNode = foliageMask(band);
     return m;
   }) as unknown as readonly [MeshStandardNodeMaterial, MeshStandardNodeMaterial];
@@ -331,9 +254,9 @@ export function createImpostorMaterial(
   species: TreeSpecies,
   atlas: ImpostorAtlas,
   wind: WindUniforms,
-  lods: TreeLodUniforms,
+  lods: LodUniforms,
 ): MeshStandardNodeMaterial {
-  const t = perTree();
+  const t = perInstance();
   const toCamera = vec3(cameraPosition.x.sub(t.root.x), float(0), cameraPosition.z.sub(t.root.z));
   const forward = toCamera.normalize();
   const right = vec3(forward.z, float(0), forward.x.negate());
@@ -362,7 +285,7 @@ export function createImpostorMaterial(
   const bearing = lx.atan(lz);
   const step = (Math.PI * 2) / atlas.views;
   const view = bearing.div(step).round().mod(atlas.views).add(atlas.views).mod(atlas.views);
-  const tile = vec2(view.add(uv().x).div(atlas.views), t.model.add(uv().y).div(atlas.rows));
+  const tile = vec2(view.add(uv().x).div(atlas.views), t.extra.x.add(uv().y).div(atlas.rows));
   const albedo = texture(atlas.albedo, tile);
   // Baked normals face the bake camera's hemisphere; keep them there (filtered edges can tip).
   const raw = texture(atlas.normal, tile).xyz.mul(2).sub(1);

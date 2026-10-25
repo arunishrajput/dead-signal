@@ -12,6 +12,7 @@ import { WorldBounds } from '@game/world/WorldBounds';
 import { WorldRoads } from '@game/world/WorldRoads';
 import { WorldTerrain } from '@game/world/WorldTerrain';
 import { WorldTrees } from '@game/world/WorldTrees';
+import { WorldUndergrowth } from '@game/world/WorldUndergrowth';
 import { WorldWind } from '@game/world/WorldWind';
 import type { OpenWorld } from '@game/world/world-level';
 import { createWorldUniforms } from '@game/world/world-uniforms';
@@ -67,13 +68,16 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   const [worldReady, setWorldReady] = useState(false);
   const [roadsReady, setRoadsReady] = useState(false);
   const [treesReady, setTreesReady] = useState(false);
+  const [propsReady, setPropsReady] = useState(false);
   const onPhysicsReady = useCallback(() => setPhysicsReady(true), []);
   const onWorldReady = useCallback(() => setWorldReady(true), []);
   const onRoadsReady = useCallback(() => setRoadsReady(true), []);
   const onTreesReady = useCallback(() => setTreesReady(true), []);
+  const onPropsReady = useCallback(() => setPropsReady(true), []);
+  const layersReady = worldReady && roadsReady && treesReady && propsReady;
   useEffect(() => {
-    if (physicsReady && (world === null || (worldReady && roadsReady && treesReady))) onReady();
-  }, [physicsReady, worldReady, roadsReady, treesReady, world, onReady]);
+    if (physicsReady && (world === null || layersReady)) onReady();
+  }, [physicsReady, layersReady, world, onReady]);
   // An open world's layers share its chunk announcements and material uniforms.
   const [hub] = useState(createChunkHub);
   const [uniforms] = useState(createWorldUniforms);
@@ -131,6 +135,17 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               pose={pose}
               surfaces={surfaces}
               onReady={onTreesReady}
+            />
+          )}
+          {world && (
+            <WorldUndergrowth
+              world={world}
+              hub={hub}
+              uniforms={uniforms}
+              quality={quality}
+              pose={pose}
+              surfaces={surfaces}
+              onReady={onPropsReady}
             />
           )}
           {world && (

@@ -6,12 +6,12 @@ import {
   BufferAttribute,
   Frustum,
   Group,
-  InstancedBufferAttribute,
   InstancedBufferGeometry,
   Matrix4,
-  Mesh,
   Sphere,
 } from 'three/webgpu';
+import type { Bucket } from './instance-buckets';
+import { clearBucket, createBucket, finishBucket, pushInstance } from './instance-buckets';
 
 /**
  * Draws the scattered trees (P5.3), instanced in the shader (`tree-materials.ts`): every bucket
@@ -61,20 +61,9 @@ export type TreeRenderer = {
   dispose(): void;
 };
 
-/** Depth prepasses draw before everything else; the lit passes test against their depth. */
-const PREPASS_RENDER_ORDER = -3;
-
 /** The camera may move this far between bucket updates of LOD0/LOD1 (they run every frame). */
 const NEAR_MARGIN_M = 3;
 const IMPOSTOR_REFRESH_M = 8;
-
-type Instances = { a: InstancedBufferAttribute; b: InstancedBufferAttribute; count: number };
-
-type Bucket = {
-  readonly meshes: readonly Mesh[];
-  readonly geometries: readonly InstancedBufferGeometry[];
-  readonly instances: Instances;
-};
 
 const QUAD = {
   positions: new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]),
@@ -106,95 +95,12 @@ export function impostorGeometry(): InstancedBufferGeometry {
   return g;
 }
 
-/** Fresh per-instance buffers for `capacity` trees. */
-export function treeInstances(capacity: number): Instances {
-  return {
-    a: new InstancedBufferAttribute(new Float32Array(capacity * 4), 4),
-    b: new InstancedBufferAttribute(new Float32Array(capacity * 4), 4),
-    count: 0,
-  };
-}
-
 export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistances): TreeRenderer {
   const group = new Group();
   group.name = 'trees';
   let distances = initial;
   const chunks = new Map<number, { x0: number; z0: number; size: number; trees: TreeChunk }>();
   const disposables: { dispose(): void }[] = [];
-
-  /** A part: its geometry (meshes may share one), material, shadow casting, and whether it's a
-   * depth prepass. */
-  type Part = readonly [InstancedBufferGeometry, Material, { shadows: boolean; prepass?: boolean }];
-  const bucket = (parts: readonly Part[], capacity: number): Bucket => {
-    const instances = treeInstances(capacity);
-    const geometries = [...new Set(parts.map(([g]) => g))];
-    for (const geometry of geometries) {
-      geometry.setAttribute('instanceA', instances.a);
-      geometry.setAttribute('instanceB', instances.b);
-      geometry.instanceCount = 0;
-      disposables.push(geometry);
-    }
-    const meshes = parts.map(([geometry, material, o]) => {
-      const mesh = new Mesh(geometry, material);
-      mesh.frustumCulled = false;
-      mesh.castShadow = o.shadows;
-      mesh.receiveShadow = !o.prepass;
-      if (o.prepass) mesh.renderOrder = PREPASS_RENDER_ORDER;
-      mesh.visible = false;
-      group.add(mesh);
-      return mesh;
-    });
-    return { meshes, geometries, instances };
-  };
-  /** Room for `need` trees: bigger buffers (copied) on every geometry of the bucket. */
-  const grow = (b: Bucket, need: number): void => {
-    const capacity = b.instances.a.count;
-    if (need <= capacity) return;
-    const next = treeInstances(Math.max(need, capacity * 2));
-    next.a.array.set(b.instances.a.array);
-    next.b.array.set(b.instances.b.array);
-    b.instances.a = next.a;
-    b.instances.b = next.b;
-    for (const g of b.geometries) {
-      g.setAttribute('instanceA', next.a);
-      g.setAttribute('instanceB', next.b);
-    }
-  };
-  const push = (
-    b: Bucket,
-    x: number,
-    y: number,
-    z: number,
-    s: number,
-    yaw: number,
-    phase: number,
-    model: number,
-  ): void => {
-    grow(b, b.instances.count + 1);
-    const k = b.instances.count * 4;
-    const a = b.instances.a.array;
-    const bb = b.instances.b.array;
-    a[k] = x;
-    a[k + 1] = y;
-    a[k + 2] = z;
-    a[k + 3] = s;
-    bb[k] = yaw;
-    bb[k + 1] = phase;
-    bb[k + 2] = model;
-    bb[k + 3] = 0;
-    b.instances.count++;
-  };
-  const finish = (b: Bucket): void => {
-    const { count } = b.instances;
-    for (const g of b.geometries) g.instanceCount = count;
-    for (const mesh of b.meshes) mesh.visible = count > 0;
-    if (count === 0) return;
-    for (const attr of [b.instances.a, b.instances.b]) {
-      attr.clearUpdateRanges();
-      attr.addUpdateRange(0, count * 4);
-      attr.needsUpdate = true;
-    }
-  };
 
   const perSet = sets.map((set) => ({
     set,
@@ -203,13 +109,15 @@ export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistan
         const foliage = treePartGeometry(lods[lod].foliage);
         // LOD0 casts shadows: the bark, and the foliage through its alpha-tested prepass.
         const shadows = lod === 0;
-        return bucket(
+        return createBucket(
+          group,
           [
             [treePartGeometry(lods[lod].bark), set.bark[lod], { shadows }],
             [foliage, set.foliageDepth[lod], { shadows, prepass: true }],
             [foliage, set.foliage[lod], { shadows: false }],
           ],
           capacity,
+          disposables,
         );
       };
       return {
@@ -220,7 +128,12 @@ export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistan
         radius: Math.max(lods[0].heightM / 2, lods[0].crownRadiusM) + 1,
       };
     }),
-    impostor: bucket([[impostorGeometry(), set.impostor, { shadows: false }]], 4096),
+    impostor: createBucket(
+      group,
+      [[impostorGeometry(), set.impostor, { shadows: false }]],
+      4096,
+      disposables,
+    ),
   }));
 
   let impostorsDirty = true;
@@ -236,7 +149,7 @@ export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistan
     const from = distances.lod1M - distances.fadeM - IMPOSTOR_REFRESH_M - NEAR_MARGIN_M;
     const { thin } = distances;
     for (const { set, models, impostor } of perSet) {
-      impostor.instances.count = 0;
+      clearBucket(impostor);
       for (const chunk of chunks.values()) {
         const list = chunk.trees[set.id];
         if (!list) continue;
@@ -249,7 +162,7 @@ export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistan
           if (d < from) continue;
           const f = Math.min(1, Math.max(0, (d - thin.fromM) / (thin.toM - thin.fromM)));
           if (rank >= distances.density * (1 - f * (1 - thin.keep))) continue;
-          push(
+          pushInstance(
             impostor,
             x,
             list[i + 1] ?? 0,
@@ -258,10 +171,11 @@ export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistan
             list[i + 3] ?? 0,
             phaseOf(rank),
             modelOf(rank, models.length),
+            0,
           );
         }
       }
-      finish(impostor);
+      finishBucket(impostor);
     }
     lastImpostorX = cx;
     lastImpostorZ = cz;
@@ -292,8 +206,8 @@ export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistan
       let lod1 = 0;
       for (const { set, models } of perSet) {
         for (const m of models) {
-          m.lod0.instances.count = 0;
-          m.lod1.instances.count = 0;
+          clearBucket(m.lod0);
+          clearBucket(m.lod1);
         }
         for (const chunk of chunks.values()) {
           const list = chunk.trees[set.id];
@@ -321,13 +235,13 @@ export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistan
             if (!_frustum.intersectsSphere(_sphere)) continue;
             const yaw = list[i + 3] ?? 0;
             const phase = phaseOf(rank);
-            if (in0) push(m.lod0, x, y, z, s, yaw, phase, model);
-            if (in1) push(m.lod1, x, y, z, s, yaw, phase, model);
+            if (in0) pushInstance(m.lod0, x, y, z, s, yaw, phase, model, 0);
+            if (in1) pushInstance(m.lod1, x, y, z, s, yaw, phase, model, 0);
           }
         }
         for (const m of models) {
-          finish(m.lod0);
-          finish(m.lod1);
+          finishBucket(m.lod0);
+          finishBucket(m.lod1);
           lod0 += m.lod0.instances.count;
           lod1 += m.lod1.instances.count;
         }

@@ -1,11 +1,11 @@
-// Trunk colliders in a headless Rapier world (the 0.19.2 build @react-three/rapier uses): capsules
-// round the trees near the player, pooled and parked rather than removed.
+// Scatter colliders in a headless Rapier world (the 0.19.2 build @react-three/rapier uses):
+// trunks, logs and boulders near the player, pooled and parked rather than removed.
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { PhysicsWorld, RapierModule } from '@engine/physics/rapier';
 import { SCATTER_STRIDE } from '@engine/procgen';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { createScatterColliders } from './scatter-colliders';
 import { createSurfaceMap } from './surface-map';
-import { createTreeColliders } from './tree-colliders';
 
 beforeAll(async () => {
   await RAPIER.init();
@@ -22,19 +22,19 @@ function row(count: number): Float32Array {
 function setup() {
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }) as unknown as PhysicsWorld;
   const surfaces = createSurfaceMap();
-  const colliders = createTreeColliders({
+  const colliders = createScatterColliders({
     world: physics,
     rapier: RAPIER as unknown as RapierModule,
     surfaces,
-    shapes: { pine: { radiusM: 0.4, heightM: 4 } },
+    shapes: { pine: { kind: 'upright', radiusM: 0.4, heightM: 4, surface: 'wood' } },
     radiusM: 25,
     hysteresisM: 5,
   });
-  const chunks = new Map([[7, { x0: -50, z0: -50, size: 500, trees: { pine: row(30) } }]]);
+  const chunks = new Map([[7, { x0: -50, z0: -50, size: 500, instances: { pine: row(30) } }]]);
   return { physics, surfaces, colliders, chunks };
 }
 
-describe('tree colliders', () => {
+describe('scatter colliders', () => {
   it('stands a capsule round each trunk within the radius, solid to a ray from the side', () => {
     const { physics, surfaces, colliders, chunks } = setup();
     colliders.update(0, 0, chunks, 1);
@@ -74,5 +74,39 @@ describe('tree colliders', () => {
     // Ranks are i / 30: density 0.05 keeps trees 0 and 1.
     colliders.update(0, 0, chunks, 0.05);
     expect(colliders.count).toBe(2);
+  });
+
+  it('lays a log’s capsule along its yaw and puts a boulder’s ball on the ground', () => {
+    const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }) as unknown as PhysicsWorld;
+    const colliders = createScatterColliders({
+      world: physics,
+      rapier: RAPIER as unknown as RapierModule,
+      surfaces: createSurfaceMap(),
+      shapes: {
+        log: { kind: 'lying', radiusM: 0.2, lengthM: 3, surface: 'wood' },
+        boulder: { kind: 'ball', radiusM: 0.7, liftM: 0.4, surface: 'stone' },
+      },
+      radiusM: 25,
+      hysteresisM: 5,
+    });
+    // A log at the origin turned 90° (its x axis onto −z), a boulder at (10, 0, 0).
+    const log = new Float32Array([0, 0, 0, Math.PI / 2, 1, 0, 0, 0]);
+    const boulder = new Float32Array([10, 0, 0, 0, 2, 0, 0, 0]);
+    colliders.update(
+      0,
+      0,
+      new Map([[1, { x0: -32, z0: -32, size: 64, instances: { log, boulder } }]]),
+      1,
+    );
+    physics.step();
+    const hit = (ox: number, oz: number, dx: number, dz: number) =>
+      physics.castRay(new RAPIER.Ray({ x: ox, y: 0.2, z: oz }, { x: dx, y: 0, z: dz }), 20, true)
+        ?.timeOfImpact ?? null;
+    // Along z the log is 3 m long: a ray along x at z = 1.2 still hits it, at z = 1.8 it doesn't.
+    expect(hit(-5, 1.2, 1, 0)).toBeCloseTo(5 - 0.2, 2);
+    expect(hit(-5, 1.8, 1, 0)).toBeNull();
+    // The boulder (scale 2): radius 1.4, centre 0.8 up.
+    expect(hit(10, -5, 0, 1)).toBeCloseTo(5 - Math.sqrt(1.4 ** 2 - 0.6 ** 2), 2);
+    colliders.dispose();
   });
 });

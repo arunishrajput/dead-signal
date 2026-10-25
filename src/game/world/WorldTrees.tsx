@@ -17,23 +17,17 @@ import { useEffect } from 'react';
 import type { InstancedBufferGeometry, Material } from 'three/webgpu';
 import { BufferAttribute, BufferGeometry, Mesh } from 'three/webgpu';
 import type { ChunkHub } from './chunk-hub';
-import { createFoliageAtlas } from './foliage-texture';
+import { acquireFoliageAtlas, FOLIAGE_ATLAS_CELLS, releaseFoliageAtlas } from './foliage-texture';
 import { bakeImpostors } from './impostors';
+import { createInstances } from './instance-buckets';
+import { createLodUniforms } from './instanced-material';
+import type { ScatterChunkEntry } from './scatter-colliders';
+import { createScatterColliders } from './scatter-colliders';
 import type { SurfaceMap } from './surface-map';
-import { createTreeColliders } from './tree-colliders';
 import type { TreeMaterials } from './tree-materials';
-import {
-  createImpostorMaterial,
-  createTreeLodUniforms,
-  createTreeMaterials,
-} from './tree-materials';
-import type { TreeChunk, TreeDistances, TreeSet } from './tree-renderer';
-import {
-  createTreeRenderer,
-  impostorGeometry,
-  treeInstances,
-  treePartGeometry,
-} from './tree-renderer';
+import { createImpostorMaterial, createTreeMaterials } from './tree-materials';
+import type { TreeDistances, TreeSet } from './tree-renderer';
+import { createTreeRenderer, impostorGeometry, treePartGeometry } from './tree-renderer';
 import type { OpenWorld } from './world-level';
 import type { WorldUniforms } from './world-uniforms';
 
@@ -96,10 +90,13 @@ export function WorldTrees(props: WorldTreesProps): null {
     const started = performance.now();
     const settings = quality.getState().settings;
     const lods = TREE_TUNING.lods[settings.tier];
-    const lodUniforms = createTreeLodUniforms(lods.lod0M, lods.lod1M, TREE_TUNING.fadeM);
-    const atlas = createFoliageAtlas(TREE_TUNING.atlas, 3);
-    cleanups.push(() => atlas.dispose());
-    const atlasPx = [TREE_TUNING.atlas.cellPx * 3, TREE_TUNING.atlas.cellPx] as const;
+    const lodUniforms = createLodUniforms(lods.lod0M, lods.lod1M, TREE_TUNING.fadeM);
+    const atlas = acquireFoliageAtlas(TREE_TUNING.atlas);
+    cleanups.push(releaseFoliageAtlas);
+    const atlasPx = [
+      TREE_TUNING.atlas.cellPx * FOLIAGE_ATLAS_CELLS,
+      TREE_TUNING.atlas.cellPx,
+    ] as const;
 
     const built = SPECIES.map((id) => {
       const species = TREE_TUNING.species[id];
@@ -203,10 +200,7 @@ export function WorldTrees(props: WorldTreesProps): null {
 
       const side = chunksPerSide(world.grid);
       const size = world.grid.chunkSizeM;
-      const treeChunks = new Map<
-        number,
-        { x0: number; z0: number; size: number; trees: TreeChunk }
-      >();
+      const treeChunks = new Map<number, ScatterChunkEntry>();
       const unsubscribe = hub.subscribe({
         apply: (data) => {
           const key = data.cz * side + data.cx;
@@ -223,9 +217,9 @@ export function WorldTrees(props: WorldTreesProps): null {
             return;
           }
           // A rebuild at another LOD carries the same scatter: nothing to do.
-          const known = treeChunks.get(key)?.trees;
+          const known = treeChunks.get(key)?.instances;
           if (known && SPECIES.every((id) => known[id] === found[id])) return;
-          treeChunks.set(key, { x0: data.originX, z0: data.originZ, size, trees: found });
+          treeChunks.set(key, { x0: data.originX, z0: data.originZ, size, instances: found });
           trees.setChunk(key, data.originX, data.originZ, size, found);
         },
         unload: (cx, cz) => {
@@ -236,14 +230,20 @@ export function WorldTrees(props: WorldTreesProps): null {
       });
       cleanups.push(unsubscribe);
 
-      const colliders = createTreeColliders({
+      const colliders = createScatterColliders({
         world: physics,
         rapier,
         surfaces,
         shapes: Object.fromEntries(
           SPECIES.map((id) => {
             const s = TREE_TUNING.species[id];
-            return [id, { radiusM: s.recipe.trunk.baseRadiusM, heightM: s.collider.heightM }];
+            const shape = {
+              kind: 'upright',
+              radiusM: s.recipe.trunk.baseRadiusM,
+              heightM: s.collider.heightM,
+              surface: 'wood',
+            } as const;
+            return [id, shape];
           }),
         ),
         radiusM: TREE_TUNING.colliders.radiusM,
@@ -298,7 +298,7 @@ export function WorldTrees(props: WorldTreesProps): null {
             const density = distancesFor(quality.getState().settings.tier, tierDensity()).density;
             for (const chunk of treeChunks.values()) {
               for (const id of SPECIES) {
-                const list = chunk.trees[id];
+                const list = chunk.instances[id];
                 if (!list) continue;
                 for (let i = 0; i < list.length; i += SCATTER_STRIDE) {
                   if ((list[i + 7] ?? 1) >= density) break;
@@ -394,7 +394,7 @@ function treePrecompile(
     shadows: boolean,
     receive = true,
   ): void => {
-    const instances = treeInstances(1);
+    const instances = createInstances(1);
     geometry.setAttribute('instanceA', instances.a);
     geometry.setAttribute('instanceB', instances.b);
     geometry.instanceCount = 1;

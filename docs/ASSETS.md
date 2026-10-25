@@ -36,7 +36,9 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 
 **Used so far (P3):** Poly Haven only: 14 PBR texture sets, 2 night HDRIs (reference, `dev` group) and 1 model (the pipeline sample), all CC0, every one listed in `assets/manifest.json` and `public/credits.json`. ambientCG's API refused connections throughout P3 (the fetcher supports it, tested against its documented v2 shape); Kenney, Quaternius and manual sources arrive with the content that needs them.
 
-**Procedural (P5):** the trees (deodar, chir pine, banj oak) are generated in code (`engine/procgen/tree.ts`; Poly Haven's scanned trees are 0.4–17 M triangles, ADR-0014), their foliage atlas is drawn on a canvas at load and their impostors are baked at load: no files. The bark uses `tex/bark-pine-01`. Road and vegetation noise comes from a texture baked at startup (`engine/render/tsl/noise-texture.ts`).
+**Scans for scatter (P5.4):** Poly Haven `rock_07`, `boulder_01`, `dead_tree_trunk`, `tree_stump_01` and `root_cluster_01` (CC0) as `mdl/rock-01`, `mdl/boulder-01`, `mdl/log-01`, `mdl/stump-01`, `mdl/roots-01`, simplified from 28k–225k to 0.9–2.5k triangles (`maxTris`) with a 35% LOD1 (`scan-lod`). Their fern and shrub scans are thousands of alpha-cut leaves (52k triangles for `shrub_02`) that don't survive simplification, so ferns and bushes are procedural like the trees.
+
+**Procedural (P5):** the trees (deodar, chir pine, banj oak) and the ferns and bushes are generated in code (`engine/procgen/tree.ts`; Poly Haven's scanned trees are 0.4–17 M triangles, ADR-0014), their foliage atlas is drawn on a canvas at load and their impostors are baked at load: no files. The bark uses `tex/bark-pine-01`. Road and vegetation noise comes from a texture baked at startup (`engine/render/tsl/noise-texture.ts`).
 
 **Not allowed:** NC (non-commercial), ND, "free for personal use", unknown licenses, ripped game or film assets, real brand logos or trademarks, likenesses of real people, AI-generated content that imitates real brands or people. CC-BY-SA only after asking the owner (its share-alike terms carry over to derivatives).
 
@@ -72,7 +74,7 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 | `title`, `author`, `attribution` | Credits ledger text (§7) |
 | `preset` | A key of the type's table in `scripts/assets/presets.ts` (§4) |
 | `group` | `boot` · `title` · `world-core` · `dev` (viewer only) · `poi-<name>` (ARCHITECTURE §18) |
-| type-specific | texture: `maps` (outputs; default `albedo`, `normal`, `orm`), `sizeM` (tile size in metres), `flatten` (`{ sigma }`: terrain layers; the albedo's colour variation larger than ~sigma × the tile is divided out in linear light with a wrap-around Gaussian and replaced by the mean colour, so the tile doesn't read as a lattice; P4.7, `flattenAlbedo` in `build-texture.ts`) · model: `category` (`trees`, `bushes`, `rocks`, `props`, `building-kit`, `buildings`, `creatures`: the output folder and its §5 budget) · audio: `loop` |
+| type-specific | model: `maxTris` (P5.4: LOD0 is first simplified to at most this many triangles with meshopt's `Permissive` mode, since scans' fragmented UV atlases stop the normal simplifier at seams; then the preset's chain) · texture: `maps` (outputs; default `albedo`, `normal`, `orm`), `sizeM` (tile size in metres), `flatten` (`{ sigma }`: terrain layers; the albedo's colour variation larger than ~sigma × the tile is divided out in linear light with a wrap-around Gaussian and replaced by the mean colour, so the tile doesn't read as a lattice; P4.7, `flattenAlbedo` in `build-texture.ts`) · model: `category` (`trees`, `bushes`, `rocks`, `props`, `building-kit`, `buildings`, `creatures`: the output folder and its §5 budget) · audio: `loop` |
 
 ## 4. Formats and processing presets
 | Type | Runtime format | Preset notes |
@@ -90,7 +92,7 @@ Tools: `@gltf-transform/core` + `functions` (API, not the CLI), `meshoptimizer` 
 | Type | Presets | Steps |
 |---|---|---|
 | Texture | `pbr-512`, `pbr-1k` (default), `pbr-2k-hero` | sharp downscales to fit (lanczos3; colour filtered with gamma, never upscaled), packs `ao`/`rough`/`metal` into ORM when the source has no `arm`; then `ktx create` with mipmaps: albedo sRGB ETC1S (RGBA only when the source has real transparency), ORM linear ETC1S, normal linear UASTC + zstd 18 with `--normalize` and no RDO; hero colour UASTC with RDO λ 1. Out: `textures/<name>/{albedo,normal,orm}.ktx2` |
-| Model | `prop`, `prop-lod` (LODs 1/0.5/0.25, error 0.01), `hero` (2K, UASTC colour) | gltf-transform `dedup → prune → resample → weld`, an optional LOD chain (sibling scene nodes `LOD0…n` sharing materials and textures), every texture → KTX2 like above (normals UASTC), `meshopt` (EXT_meshopt_compression + KHR_mesh_quantization). Out: `models/<category>/<name>.glb` |
+| Model | `prop`, `prop-lod` (LODs 1/0.5/0.25, error 0.01), `hero` (2K, UASTC colour), `scan-lod` (LODs 1/0.35, error 0.05; with the entry's `maxTris`) | gltf-transform `dedup → prune → resample → weld`, an optional LOD chain (sibling scene nodes `LOD0…n` sharing materials and textures), every texture → KTX2 like above (normals UASTC), `meshopt` (EXT_meshopt_compression + KHR_mesh_quantization). Out: `models/<category>/<name>.glb` |
 | HDRI | `hdri-1k`, `hdri-2k` | Poly Haven EXR at the preset width → `ktx create` RGBA16F + zstd 19, no mips (PMREM makes its own); re-encoded with `--scale` if a source is wider. Out: `hdri/<name>.ktx2` |
 | Audio | `sfx`, `ambience`, `vo`, `music` | ffmpeg two-pass `loudnorm` (linear, true peak −1.5 dBTP), 48 kHz, preset channels and bitrate, `bitexact` muxing. `AUDIO_FORMAT` switches Opus/WebM ↔ AAC/.m4a (P9 decides). Out: `audio/<category>/<name>.<ext>` |
 

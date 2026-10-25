@@ -16,6 +16,17 @@ export const ASSETS = {
     "gpuBytes": 4194304,
     "url": "assets/hdri/satara-night-01.ktx2"
   },
+  "mdl/boulder-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 1650660,
+    "gpuBytes": 4194303,
+    "url": "assets/models/rocks/boulder-01.glb",
+    "lodTris": [
+      1000,
+      350
+    ]
+  },
   "mdl/electric-pole-01": {
     "type": "model",
     "group": "world-core",
@@ -26,6 +37,17 @@ export const ASSETS = {
       592
     ]
   },
+  "mdl/log-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 1596276,
+    "gpuBytes": 4194303,
+    "url": "assets/models/props/log-01.glb",
+    "lodTris": [
+      2000,
+      700
+    ]
+  },
   "mdl/oil-drum-01": {
     "type": "model",
     "group": "dev",
@@ -34,6 +56,39 @@ export const ASSETS = {
     "url": "assets/models/props/oil-drum-01.glb",
     "lodTris": [
       1473
+    ]
+  },
+  "mdl/rock-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 1331348,
+    "gpuBytes": 4194303,
+    "url": "assets/models/rocks/rock-01.glb",
+    "lodTris": [
+      900,
+      314
+    ]
+  },
+  "mdl/roots-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 1674268,
+    "gpuBytes": 4194303,
+    "url": "assets/models/props/roots-01.glb",
+    "lodTris": [
+      2484,
+      867
+    ]
+  },
+  "mdl/stump-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 1656412,
+    "gpuBytes": 4194303,
+    "url": "assets/models/props/stump-01.glb",
+    "lodTris": [
+      1500,
+      525
     ]
   },
   "tex/asphalt-01": {

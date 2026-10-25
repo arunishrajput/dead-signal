@@ -10,16 +10,36 @@ import {
 } from 'three/webgpu';
 
 /**
- * The foliage atlas (P5.3): one cell per kind of card, drawn on a canvas at load (deterministic:
- * a seeded RNG), cells side by side along u: 0 a deodar spray (a twig with tufts of short
- * needles), 1 a chir pine tuft (long needles bursting from a twig's end), 2 a banj oak cluster
- * (lance-shaped leaves round a twig). Red is shading (0 deep inside … 1 the lit outer needles),
- * alpha is coverage; materials tint red between a species' dark and light colours. A card's v
- * runs from its base (0) to its tip (1): the canvas's top row is the tip.
+ * The foliage atlas (P5.3, P5.4): one cell per kind of card, drawn on a canvas at load
+ * (deterministic: a seeded RNG), cells side by side along u: 0 a deodar spray (a twig with tufts of
+ * short needles), 1 a chir pine tuft (long needles bursting from a twig's end), 2 a banj oak
+ * cluster (lance-shaped leaves round a twig), 3 a fern frond (a rachis with tapering pinnae),
+ * 4 a bush's leaves (small rounded leaves on a twig). Red is shading (0 deep inside … 1 the lit
+ * outer needles), alpha is coverage; materials tint red between a kind's dark and light colours.
+ * A card's v runs from its base (0) to its tip (1): the canvas's top row is the tip.
  */
+export const FOLIAGE_ATLAS_CELLS = 5;
+
+let shared: { texture: CanvasTexture<OffscreenCanvas>; holders: number } | null = null;
+
+/** The atlas, drawn once and shared (trees and undergrowth); release it when done. */
+export function acquireFoliageAtlas(tuning: FoliageAtlasTuning): CanvasTexture<OffscreenCanvas> {
+  shared ??= { texture: createFoliageAtlas(tuning), holders: 0 };
+  shared.holders++;
+  return shared.texture;
+}
+
+export function releaseFoliageAtlas(): void {
+  if (!shared) return;
+  shared.holders--;
+  if (shared.holders > 0) return;
+  shared.texture.dispose();
+  shared = null;
+}
+
 export function createFoliageAtlas(
   tuning: FoliageAtlasTuning,
-  cells = 3,
+  cells = FOLIAGE_ATLAS_CELLS,
 ): CanvasTexture<OffscreenCanvas> {
   const size = tuning.cellPx;
   const canvas = new OffscreenCanvas(size * cells, size);
@@ -31,6 +51,8 @@ export function createFoliageAtlas(
   drawDeodarSpray(ctx, 0, size, rng.fork('deodar'));
   drawPineTuft(ctx, size, size, rng.fork('pine'));
   drawOakCluster(ctx, size * 2, size, rng.fork('oak'));
+  drawFernFrond(ctx, size * 3, size, rng.fork('fern'));
+  drawBushLeaves(ctx, size * 4, size, rng.fork('bush'));
   const texture = new CanvasTexture(canvas);
   texture.name = 'foliage atlas';
   // Shading and coverage, not colour: no sRGB decode.
@@ -199,6 +221,89 @@ function drawOakCluster(ctx: Ctx, x0: number, size: number, rng: Rng): void {
     ctx.moveTo(0, 0);
     ctx.lineTo(length * 0.9, 0);
     ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/** Fern: a curving rachis with paired pinnae, longest a third of the way up, tapering to the tip. */
+function drawFernFrond(ctx: Ctx, x0: number, size: number, rng: Rng): void {
+  const cx = x0 + size / 2;
+  const baseY = size - 6;
+  const steps = 40;
+  const rachis: [number, number][] = [];
+  const bend = (rng.next() - 0.5) * 0.25;
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps;
+    rachis.push([cx + Math.sin(f * Math.PI * 0.6) * bend * size * 0.3, baseY - f * (size - 14)]);
+  }
+  stroke(ctx, rachis, 4, 0.2);
+  const pairs = 26;
+  for (let i = 2; i < pairs; i++) {
+    const f = i / pairs;
+    const [px, py] = rachis[Math.round(f * steps)] ?? [cx, baseY];
+    // Longest a third of the way up, tapering to the tip and the base.
+    const length = size * 0.44 * Math.sin(Math.PI * Math.min(1, 0.15 + f)) ** 0.8 * (1 - f * 0.45);
+    for (const side of [-1, 1]) {
+      const angle = side * (1.2 - f * 0.3) + (rng.next() - 0.5) * 0.12;
+      const lobes = 7;
+      const brightness = 0.45 + rng.next() * 0.45;
+      for (let k = 0; k < lobes; k++) {
+        // Each pinna: a row of small lobes along a slightly curved line, shrinking outwards.
+        const t0 = k / lobes;
+        const t1 = (k + 1) / lobes;
+        const ax = px + Math.sin(angle) * length * t0;
+        const ay = py - Math.cos(angle) * length * t0 - length * 0.08 * t0 * t0;
+        const bx = px + Math.sin(angle) * length * t1;
+        const by = py - Math.cos(angle) * length * t1 - length * 0.08 * t1 * t1;
+        const width = (size * 0.018 + 4) * (1 - t0 * 0.75);
+        ctx.fillStyle = shade(brightness * (0.85 + rng.next() * 0.15));
+        ctx.beginPath();
+        ctx.ellipse(
+          (ax + bx) / 2,
+          (ay + by) / 2,
+          Math.hypot(bx - ax, by - ay) * 0.6,
+          width,
+          Math.atan2(by - ay, bx - ax),
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      }
+    }
+  }
+}
+
+/** Bush: many small rounded leaves on short twigs, filling a rough oval. */
+function drawBushLeaves(ctx: Ctx, x0: number, size: number, rng: Rng): void {
+  const cx = x0 + size / 2;
+  const cy = size * 0.52;
+  for (let t = 0; t < 7; t++) {
+    const a = -Math.PI / 2 + (rng.next() - 0.5) * 1.6;
+    stroke(
+      ctx,
+      [
+        [cx, size - 8],
+        [cx + Math.cos(a) * size * 0.4, size - 8 + Math.sin(a) * size * 0.5],
+      ],
+      3,
+      0.18,
+    );
+  }
+  const leaves = 140;
+  for (let i = 0; i < leaves; i++) {
+    const a = rng.next() * Math.PI * 2;
+    const r = Math.sqrt(rng.next());
+    const lx = cx + Math.cos(a) * r * size * 0.43;
+    const ly = cy + Math.sin(a) * r * size * 0.4;
+    const length = size * (0.045 + rng.next() * 0.035);
+    const brightness = 0.3 + (1 - r) * 0.15 + rng.next() * 0.5 * r;
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(rng.next() * Math.PI * 2);
+    ctx.fillStyle = shade(brightness);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, length, length * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 }

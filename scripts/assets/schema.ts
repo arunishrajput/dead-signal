@@ -161,6 +161,11 @@ const modelEntry = z.object({
   type: z.literal('model'),
   preset: z.enum(keysOf(MODEL_PRESETS)),
   category: z.enum(MODEL_CATEGORIES),
+  /**
+   * Scans: simplify LOD0 to at most this many triangles first (meshopt), then build the preset's
+   * LOD chain from it. Scanned rocks and wood keep their shape far below their source counts.
+   */
+  maxTris: z.number().int().positive().optional(),
 });
 
 const hdriEntry = z.object({

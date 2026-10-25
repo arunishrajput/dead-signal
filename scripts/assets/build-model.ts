@@ -12,6 +12,7 @@ import type { Document, Mesh, Node, Scene } from '@gltf-transform/core';
 import { Logger, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRTextureBasisu } from '@gltf-transform/extensions';
 import {
+  compactPrimitive,
   dedup,
   getGLPrimitiveCount,
   getTextureColorSpace,
@@ -177,6 +178,47 @@ async function compressTextures(
   return { count: textures.length, gpuBytes };
 }
 
+/**
+ * Simplifies every mesh in the first scene so the scene has at most `maxTris` triangles. Scans
+ * have fragmented UV atlases, and the usual simplifier won't collapse an edge across a UV seam
+ * (a boulder stopped at 54k of 124k), so this runs meshopt in `Permissive` mode (seams may move,
+ * which a scan's noisy texture hides) with a loose error bound, then compacts the vertices.
+ * Shared meshes are simplified once.
+ */
+export function capTriangles(doc: Document, maxTris: number): number {
+  const scene: Scene | undefined = doc.getRoot().listScenes()[0];
+  if (scene === undefined) throw new Error('model has no scene');
+  const before = trisUnder(scene.listChildren());
+  if (before <= maxTris) return before;
+  const ratio = maxTris / before;
+  const done = new Set<Mesh>();
+  for (const root of scene.listChildren()) {
+    root.traverse((n) => {
+      const mesh = n.getMesh();
+      if (!mesh || done.has(mesh)) return;
+      done.add(mesh);
+      for (const prim of mesh.listPrimitives()) {
+        const position = prim.getAttribute('POSITION');
+        const indices = prim.getIndices();
+        if (!position || !indices) continue;
+        const source = Uint32Array.from(indices.getArray() ?? []);
+        const target = Math.max(3, Math.floor((source.length * ratio) / 3) * 3);
+        const [simplified, _error] = MeshoptSimplifier.simplify(
+          source,
+          Float32Array.from(position.getArray() ?? []),
+          3,
+          target,
+          1,
+          ['Permissive'],
+        );
+        indices.setArray(simplified as Uint32Array<ArrayBuffer>);
+        compactPrimitive(prim);
+      }
+    });
+  }
+  return trisUnder(scene.listChildren());
+}
+
 export async function buildModel(
   e: ModelEntry,
   srcDir: string,
@@ -186,6 +228,7 @@ export async function buildModel(
   const preset = MODEL_PRESETS[e.preset];
   const doc = await io.read(findModel(srcDir));
   await doc.transform(dedup(), prune(), resample(), weld());
+  if (e.maxTris !== undefined) capTriangles(doc, e.maxTris);
   const lodTris = buildLods(doc, preset.lods, preset.lodError);
   const { count, gpuBytes } = await compressTextures(doc, preset, tmpDir);
   await doc.transform(prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
