@@ -33,6 +33,7 @@ import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
 import type { PlayerStatsStore } from './stores/player-stats.store';
 import type { SettingsStore } from './stores/settings.store';
+import { createGroundGate } from './world/ground-gate';
 import { createSurfaceMap } from './world/surface-map';
 
 // R3F builds JSX elements from this catalogue. The cast covers a library gap: the namespace also
@@ -86,6 +87,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // Listeners unsubscribe themselves; this only catches stragglers.
   useEffect(() => () => events.clear(), [events]);
   const [surfaces] = useState(createSurfaceMap);
+  const [ground] = useState(createGroundGate);
 
   const resolved = useMemo(() => resolveLevel(level, { spawn, seed }), [level, spawn, seed]);
   // Starts at the spawn, so streaming loads the right place before the player first moves.
@@ -197,6 +199,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             quality={quality}
             surfaces={surfaces}
             pose={pose}
+            ground={ground}
             debug={debug}
             onReady={onWorldReady}
           >
@@ -209,6 +212,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
               quality={quality}
               stats={stats}
               pose={pose}
+              ground={ground}
               debug={debug}
             />
           </LevelScene>

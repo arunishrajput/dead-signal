@@ -1,3 +1,4 @@
+import { TERRAIN_TUNING } from '@content/tuning/terrain';
 import { LOOKS } from '@content/world/looks';
 import {
   attribute,
@@ -26,10 +27,6 @@ export type TerrainMaterial = {
   dispose(): void;
 };
 
-/** Slope (1 − normal.y) where rock starts and where it has taken over. */
-const ROCK_FROM = 0.22;
-const ROCK_FULL = 0.42;
-
 export function createTerrainMaterial(): TerrainMaterial {
   const ground = attribute('ground', 'vec4');
   const { grass, forestFloor, mud, gravel } = LOOKS.ground;
@@ -38,7 +35,8 @@ export function createTerrainMaterial(): TerrainMaterial {
     .add(color(forestFloor).mul(ground.y))
     .add(color(mud).mul(ground.z))
     .add(color(gravel).mul(ground.w));
-  const rocky = smoothstep(ROCK_FROM, ROCK_FULL, float(1).sub(normalWorld.y));
+  const { from, full } = TERRAIN_TUNING.rockSlope;
+  const rocky = smoothstep(from, full, float(1).sub(normalWorld.y));
   const albedo = mix(blended, color(LOOKS.stone), rocky);
 
   const lodTint = uniform(0);

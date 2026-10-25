@@ -36,7 +36,7 @@ export function LevelPhysics({ level, surfaces, onReady }: LevelPhysicsProps): n
         if (!hit) return null;
         return {
           y: CAST_FROM_Y - hit.timeOfImpact,
-          surface: surfaces.get(hit.collider.handle),
+          surface: surfaces.get(hit.collider.handle, x, z),
         };
       },
     });

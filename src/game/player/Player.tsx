@@ -11,6 +11,7 @@ import type { GameEventBus } from '@game/events';
 import type { GameInput } from '@game/input/game-input';
 import type { PlayerStatsStore } from '@game/stores/player-stats.store';
 import type { SettingsStore } from '@game/stores/settings.store';
+import type { GroundGate } from '@game/world/ground-gate';
 import type { SurfaceMap } from '@game/world/surface-map';
 import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
@@ -41,6 +42,8 @@ type PlayerProps = {
   readonly stats: PlayerStatsStore;
   /** Where the player's position is published for other systems (streaming). */
   readonly pose: PlayerPose;
+  /** Whether there is ground under a point yet; the controller holds the player until there is. */
+  readonly ground: GroundGate;
   /** `?debug`: noise rings. */
   readonly debug: boolean;
 };
@@ -57,7 +60,7 @@ const DEG = Math.PI / 180;
  * `__DS__.state().player` and `.noise`, the Player panel folder, an overlay line and noise rings.
  */
 export function Player(props: PlayerProps): ReactElement {
-  const { input, settings, level, surfaces, events, quality, stats, pose, debug } = props;
+  const { input, settings, level, surfaces, events, quality, stats, pose, ground, debug } = props;
   const scheduler = useScheduler();
   const { world, rapier } = useRapier();
   // The player's own camera: the default when the player mounts. Another camera made the default
@@ -106,7 +109,9 @@ export function Player(props: PlayerProps): ReactElement {
         update: writePose,
       }),
       scheduler.register(createIntentSystem({ input, sim, settings, tuning })),
-      scheduler.register(createControllerSystem({ sim, body, tuning, rapier, surfaces, events })),
+      scheduler.register(
+        createControllerSystem({ sim, body, tuning, rapier, surfaces, events, ground }),
+      ),
       scheduler.register(rig),
       scheduler.register(createNoiseSystem({ sim, tuning, noise: NOISE_TUNING, events })),
       scheduler.register(createStatsSystem({ sim, flashlight, store: stats, tuning })),
@@ -158,6 +163,7 @@ export function Player(props: PlayerProps): ReactElement {
     events,
     stats,
     pose,
+    ground,
     sim,
     flashlight,
     tuning,

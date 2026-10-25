@@ -8,6 +8,11 @@ export type TerrainTuning = {
    */
   readonly skirtDepthM: readonly [number, number, number];
   /**
+   * Slope (1 − normal.y) where bare rock starts and where it has taken over. The material blends
+   * across it; footsteps count as rock past the middle.
+   */
+  readonly rockSlope: { readonly from: number; readonly full: number };
+  /**
    * Distances are from the player to a chunk's nearest point. How far chunks load comes from the
    * quality tier (`viewDistanceRings` × chunk size, PRD §6.1); everything else is here.
    */
@@ -41,6 +46,7 @@ export type TerrainTuning = {
 export const TERRAIN_TUNING: TerrainTuning = {
   lod0Cells: 64,
   skirtDepthM: [2, 4, 8],
+  rockSlope: { from: 0.22, full: 0.42 },
   streaming: {
     lodM: [64, 192],
     lodHysteresisM: 16,

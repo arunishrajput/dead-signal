@@ -24,6 +24,24 @@ export type PlayerState = {
   noiseRadiusM: number;
   yawDeg: number;
   pitchDeg: number;
+  /** Held still: no collider under the feet yet (streamed terrain). */
+  held: boolean;
+};
+
+/** `__DS__.state().streaming` (game/world/WorldTerrain.tsx). */
+export type StreamingState = {
+  chunks: Record<'unloaded' | 'requested' | 'generating' | 'generated' | 'active', number>;
+  lods: number[];
+  colliders: number;
+  physicsColliders: number;
+  meshes: number;
+  triangles: number;
+  inFlight: number;
+  buildMsLastUpdate: number;
+  buildMsMax: number;
+  built: number;
+  cancelled: number;
+  failed: number;
 };
 
 /** The parts of `window.__DS__` (ARCHITECTURE §19) the specs use. Test builds always have it. */
@@ -59,6 +77,7 @@ export type DebugHook = {
       coneDeg: number;
     };
     viewer?: { focus: string | null; environment: string | null; orbit: boolean };
+    streaming?: StreamingState;
     assets?: {
       entries: number;
       loading: number;
@@ -78,6 +97,13 @@ export type DebugHook = {
     };
   };
   flashlight: { setCharge(charge: number): void };
+  /** The open world's terrain (`?level=world`). */
+  terrain: {
+    heightAt(x: number, z: number): number;
+    resetMax(): void;
+    /** Pauses (false) or resumes streaming. */
+    streaming(on: boolean): void;
+  };
   assets: { ids(): string[] };
   viewer: {
     environments(): string[];

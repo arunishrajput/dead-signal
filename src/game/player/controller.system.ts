@@ -2,6 +2,8 @@ import type { PlayerTuning } from '@content/tuning/player';
 import type { System } from '@engine/core/scheduler';
 import type { RapierModule } from '@engine/physics/rapier';
 import type { GameEventBus } from '@game/events';
+import type { GroundGate } from '@game/world/ground-gate';
+import { createGroundGate } from '@game/world/ground-gate';
 import type { SurfaceMap } from '@game/world/surface-map';
 import type { PlayerBody } from './body';
 import { footfallsBetween, strideLengthM } from './camera';
@@ -26,6 +28,8 @@ type ControllerDeps = {
   readonly rapier: RapierModule;
   readonly surfaces: SurfaceMap;
   readonly events: GameEventBus;
+  /** Whether a collider exists under a point yet (streamed terrain); default: always. */
+  readonly ground?: GroundGate;
 };
 
 const DEG = Math.PI / 180;
@@ -50,6 +54,7 @@ type Collision = NonNullable<ReturnType<PlayerBody['controller']['computedCollis
  */
 export function createControllerSystem(deps: ControllerDeps): System {
   const { sim, body, tuning, rapier, surfaces, events } = deps;
+  const ground = deps.ground ?? createGroundGate();
   const wish: Vec2 = { x: 0, y: 0 };
   const step: FallStep = { dy: 0, vy: 0 };
   const desired = { x: 0, y: 0, z: 0 };
@@ -68,6 +73,17 @@ export function createControllerSystem(deps: ControllerDeps): System {
       sim.prevStepPhase = sim.stepPhase;
       sim.landedSpeedMps = 0;
       sim.jumped = false;
+
+      // Safety hold: nothing to stand on yet (a spawn or teleport into a chunk whose collider is
+      // still streaming). Stay put, at rest, until it exists.
+      sim.held = !ground.ready(sim.feet.x, sim.feet.z);
+      if (sim.held) {
+        sim.velocity.x = 0;
+        sim.velocity.y = 0;
+        sim.vy = 0;
+        sim.groundSpeedMps = 0;
+        return;
+      }
 
       // Crouching is instant; standing up waits for headroom (the tunnel test).
       if (sim.wantsCrouch && sim.stance === 'standing') {
@@ -162,7 +178,7 @@ export function createControllerSystem(deps: ControllerDeps): System {
 
       if (sim.grounded) {
         sim.groundCollider ??= body.groundBelow(sim.feet);
-        sim.surface = surfaces.get(sim.groundCollider);
+        sim.surface = surfaces.get(sim.groundCollider, sim.feet.x, sim.feet.z);
       }
 
       // Footfalls (P2.6): one per stride crossed this step, on alternating feet.

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SURFACES } from '../world/surfaces';
 
 /**
  * The open world's authored layout (GDD §6.1, ARCHITECTURE §10): bounds and the chunk grid, the
@@ -199,6 +200,11 @@ export const WorldLayoutSchema = z
     /** Ground on road verges and on the river's banks. */
     shoulderGround: GroundMixSchema,
     bankGround: GroundMixSchema,
+    /** What footsteps hear on the terrain: the dominant ground material, or rock on steep slopes. */
+    surfaces: z.object({
+      ground: z.record(GroundMaterialSchema, z.enum(SURFACES)),
+      rock: z.enum(SURFACES),
+    }),
     /** Extra places scatter (P5) leaves empty; pads, roads and the river are excluded anyway. */
     exclusions: z.array(ExclusionSchema),
     /** Where a new game puts the player. */

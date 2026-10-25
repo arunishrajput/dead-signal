@@ -88,7 +88,7 @@ export const KALAGHAT = WorldLayoutSchema.parse({
       id: 'poi:bazaar',
       name: 'Bazaar & chowk',
       position: [0, 0],
-      pad: { heightM: 0, radiusM: 70, blendM: 50, ground: { gravel: 0.5, mud: 0.5 } },
+      pad: { heightM: 0, radiusM: 70, blendM: 50, ground: { gravel: 0.6, mud: 0.4 } },
     },
     {
       id: 'poi:post-exchange',
@@ -319,6 +319,10 @@ export const KALAGHAT = WorldLayoutSchema.parse({
   },
   shoulderGround: { gravel: 0.7, mud: 0.3 },
   bankGround: { mud: 1 },
+  surfaces: {
+    ground: { grass: 'grass', 'forest-floor': 'dirt', mud: 'mud', gravel: 'gravel' },
+    rock: 'stone',
+  },
 
   exclusions: [
     { center: [100, 760], radiusM: 60, reason: 'the mast and its guy wires' },

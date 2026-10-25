@@ -1,20 +1,23 @@
 import type { SurfaceId } from '@content/world/surfaces';
 import { DEFAULT_SURFACE } from '@content/world/surfaces';
 
+/** A collider whose surface varies with position (terrain: grass here, mud by the river). */
+export type SurfaceResolver = (x: number, z: number) => SurfaceId;
+
 /**
  * Which surface each walkable collider is (GDD §7.4), by Rapier collider handle. Whoever builds
- * colliders registers them (the level now, terrain chunks and POIs later); the player reads it
- * for footsteps and noise. One per running game.
+ * colliders registers them (the level, terrain chunks, POIs later), with a fixed surface or a
+ * resolver by position; the player reads it for footsteps and noise. One per running game.
  */
 export type SurfaceMap = {
-  set(handle: number, surface: SurfaceId): void;
+  set(handle: number, surface: SurfaceId | SurfaceResolver): void;
   delete(handle: number): void;
-  /** The collider's surface, or the default for unknown colliders (crates, props). */
-  get(handle: number | null): SurfaceId;
+  /** The surface at (x, z) on the collider, or the default for unknown colliders (crates). */
+  get(handle: number | null, x?: number, z?: number): SurfaceId;
 };
 
 export function createSurfaceMap(): SurfaceMap {
-  const surfaces = new Map<number, SurfaceId>();
+  const surfaces = new Map<number, SurfaceId | SurfaceResolver>();
   return {
     set: (handle, surface) => {
       surfaces.set(handle, surface);
@@ -22,7 +25,10 @@ export function createSurfaceMap(): SurfaceMap {
     delete: (handle) => {
       surfaces.delete(handle);
     },
-    get: (handle) =>
-      handle === null ? DEFAULT_SURFACE : (surfaces.get(handle) ?? DEFAULT_SURFACE),
+    get: (handle, x = 0, z = 0) => {
+      const surface = handle === null ? undefined : surfaces.get(handle);
+      if (surface === undefined) return DEFAULT_SURFACE;
+      return typeof surface === 'function' ? surface(x, z) : surface;
+    },
   };
 }

@@ -11,6 +11,8 @@ import { createGameEvents } from '@game/events';
 import { buildLevelColliders } from '@game/level/colliders';
 import type { SettingsStore } from '@game/stores/settings.store';
 import { createSettingsStore } from '@game/stores/settings.store';
+import type { GroundGate } from '@game/world/ground-gate';
+import type { SurfaceMap } from '@game/world/surface-map';
 import { createSurfaceMap } from '@game/world/surface-map';
 import { PerspectiveCamera } from 'three/webgpu';
 import { createPlayerBody } from './body';
@@ -64,15 +66,25 @@ export async function initRapier(): Promise<void> {
   await RAPIER.init();
 }
 
+export type HeadlessRigOptions = {
+  /** Build the greybox's colliders (default true); false for a world of `extra` colliders only. */
+  readonly greybox?: boolean;
+  /** The controller's ground gate (streamed terrain); default: always solid. */
+  readonly ground?: GroundGate;
+  /** The surface map colliders register with (default: a new one). */
+  readonly surfaces?: SurfaceMap;
+};
+
 /** A rig at a greybox marker or position; `extra` adds colliders (e.g. a test obstacle). */
 export function createHeadlessRig(
   at: string | readonly [number, number, number],
   yawDeg = 0,
   extra?: (world: PhysicsWorld, rapier: typeof RAPIER) => void,
+  options: HeadlessRigOptions = {},
 ): HeadlessRig {
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  const surfaces = createSurfaceMap();
-  buildLevelColliders(world, RAPIER, GREYBOX, surfaces);
+  const surfaces = options.surfaces ?? createSurfaceMap();
+  if (options.greybox ?? true) buildLevelColliders(world, RAPIER, GREYBOX, surfaces);
   extra?.(world, RAPIER);
   const tuning = createLiveTuning();
   const sim = createPlayerSim(tuning);
@@ -90,6 +102,7 @@ export function createHeadlessRig(
     rapier: RAPIER,
     surfaces,
     events,
+    ...(options.ground ? { ground: options.ground } : {}),
   });
   const rig = createCameraRigSystem({
     sim,

@@ -12,9 +12,15 @@ import { createChunkStreamer } from '@engine/streaming/chunk-streamer';
 import { createGridOverlay } from '@engine/streaming/grid-overlay';
 import type { PlayerPose } from '@game/player/pose';
 import { useThree } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
 import { useEffect } from 'react';
+import type { GroundGate } from './ground-gate';
+import { resetGroundGate } from './ground-gate';
+import type { SurfaceMap } from './surface-map';
+import { createTerrainColliders } from './terrain-colliders';
 import { createTerrainMaterial } from './terrain-material';
 import { createTerrainMeshes } from './terrain-meshes';
+import { createTerrainSurface } from './terrain-surface';
 import { createTerrainWorkers } from './terrain-workers';
 import type { OpenWorld } from './world-level';
 
@@ -23,6 +29,10 @@ type WorldTerrainProps = {
   /** The player's position: the streaming focus. */
   readonly pose: PlayerPose;
   readonly quality: QualityStore;
+  /** Where the terrain colliders register their (positional) surface. */
+  readonly surfaces: SurfaceMap;
+  /** Installed while the terrain runs: there is ground where a chunk has its collider. */
+  readonly ground: GroundGate;
   /** `?debug`: the chunk-grid overlay. */
   readonly debug: boolean;
   /** Called once every chunk within the ready radius of the spawn is built. Keep it stable. */
@@ -42,9 +52,10 @@ const OVERLAY_HZ = 5;
  * `wireframe`), an overlay line, the Terrain panel folder and, with `?debug`, the chunk map.
  */
 export function WorldTerrain(props: WorldTerrainProps): null {
-  const { world, pose, quality, debug, onReady } = props;
+  const { world, pose, quality, surfaces, ground, debug, onReady } = props;
   const scheduler = useScheduler();
   const scene = useThree((s) => s.scene);
+  const { world: physics, rapier } = useRapier();
 
   useEffect(() => {
     const tuning = TERRAIN_TUNING.streaming;
@@ -74,6 +85,14 @@ export function WorldTerrain(props: WorldTerrainProps): null {
     const terrainMaterial = createTerrainMaterial();
     const meshes = createTerrainMeshes(terrainMaterial.material, side);
     scene.add(meshes.group);
+    const colliders = createTerrainColliders({
+      world: physics,
+      rapier,
+      grid,
+      surfaces,
+      surface: createTerrainSurface(world),
+    });
+    ground.ready = colliders.covers;
     const streamer = createChunkStreamer<TerrainChunkData>({
       chunksPerSide: side,
       chunkSizeM: grid.chunkSizeM,
@@ -84,9 +103,15 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       hooks: {
         generate: (cx, cz, want, signal) =>
           workers.run({ cx, cz, lod: want.lod, collider: want.collider }, { signal }),
-        apply: (_cx, _cz, data) => meshes.set(data),
-        dropCollider: () => {},
-        unload: (cx, cz) => meshes.remove(cx, cz),
+        apply: (_cx, _cz, data) => {
+          meshes.set(data);
+          colliders.set(data);
+        },
+        dropCollider: (cx, cz) => colliders.remove(cx, cz),
+        unload: (cx, cz) => {
+          meshes.remove(cx, cz);
+          colliders.remove(cx, cz);
+        },
         onError: (cx, cz, error) => terrainLog.warn(`chunk ${cx},${cz} failed; retrying`, error),
       },
     });
@@ -99,12 +124,14 @@ export function WorldTerrain(props: WorldTerrainProps): null {
     let lastX = pose.x;
     let lastZ = pose.z;
     let ready = false;
+    let paused = false;
     const removers = [
       scheduler.register({
         id: 'world.streaming',
         phase: 'streaming',
         enabled: true,
         update: () => {
+          if (paused) return;
           const dx = pose.x - lastX;
           const dz = pose.z - lastZ;
           const moved = Math.hypot(dx, dz);
@@ -130,6 +157,7 @@ export function WorldTerrain(props: WorldTerrainProps): null {
         ...streamer.stats(),
         meshes: meshes.count,
         triangles: meshes.triangles(),
+        physicsColliders: colliders.count,
         pool: workers.stats(),
       })),
       exposeDebug('terrain', {
@@ -154,11 +182,17 @@ export function WorldTerrain(props: WorldTerrainProps): null {
           };
         },
         stats: () => ({ streaming: streamer.stats(), pool: workers.stats() }),
+        /** The main thread's terrain height (what the ground should be). */
+        heightAt: (x: number, z: number) => world.terrain.height(x, z),
         chunk: (cx: number, cz: number) => ({
           state: streamer.stateOf(cx, cz),
           shown: streamer.shownOf(cx, cz),
         }),
         resetMax: () => streamer.resetMax(),
+        /** Stops (false) or resumes streaming, e.g. to test the player's ground hold. */
+        streaming: (on: boolean) => {
+          paused = !on;
+        },
         lodTint: (on: boolean) => {
           terrainMaterial.lodTint.value = on ? 1 : 0;
         },
@@ -210,8 +244,10 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       scene.remove(meshes.group);
       meshes.dispose();
       terrainMaterial.dispose();
+      resetGroundGate(ground);
+      colliders.dispose();
     };
-  }, [world, pose, quality, debug, onReady, scheduler, scene]);
+  }, [world, pose, quality, surfaces, ground, debug, onReady, scheduler, scene, physics, rapier]);
 
   return null;
 }

@@ -3,6 +3,7 @@ import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import type { QualityStore } from '@engine/render/quality';
 import type { PlayerPose } from '@game/player/pose';
+import type { GroundGate } from '@game/world/ground-gate';
 import type { SurfaceMap } from '@game/world/surface-map';
 import { WorldTerrain } from '@game/world/WorldTerrain';
 import type { OpenWorld } from '@game/world/world-level';
@@ -28,6 +29,8 @@ type LevelSceneProps = {
   readonly surfaces: SurfaceMap;
   /** The player's position (the open world streams around it). */
   readonly pose: PlayerPose;
+  /** Where an open world reports which ground has colliders yet. */
+  readonly ground: GroundGate;
   /** `?debug`: the collider wireframe toggle and the chunk map. */
   readonly debug: boolean;
   /** Rapier has loaded, the level's colliders exist and an open world has loaded its spawn area. */
@@ -41,7 +44,7 @@ type LevelSceneProps = {
  * the scheduler) with the level's colliders and crates; an open world's streamed terrain (§10.2).
  */
 export function LevelScene(props: LevelSceneProps): ReactElement {
-  const { level, world, quality, surfaces, pose, debug, onReady, children } = props;
+  const { level, world, quality, surfaces, pose, ground, debug, onReady, children } = props;
   const [physicsReady, setPhysicsReady] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
   const onPhysicsReady = useCallback(() => setPhysicsReady(true), []);
@@ -74,6 +77,8 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               world={world}
               pose={pose}
               quality={quality}
+              surfaces={surfaces}
+              ground={ground}
               debug={debug}
               onReady={onWorldReady}
             />

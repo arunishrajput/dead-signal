@@ -52,6 +52,8 @@ export type PlayerSim = {
   landedSpeedMps: number;
   /** True on the step a jump starts. */
   jumped: boolean;
+  /** Held still because no collider exists under the feet yet (streaming terrain). */
+  held: boolean;
 };
 
 const DEG = Math.PI / 180;
@@ -82,6 +84,7 @@ export function createPlayerSim(tuning: PlayerTuning): PlayerSim {
     noiseRadiusM: 0,
     landedSpeedMps: 0,
     jumped: false,
+    held: false,
   };
 }
 
@@ -132,6 +135,7 @@ export type PlayerSnapshot = {
   readonly noiseRadiusM: number;
   readonly yawDeg: number;
   readonly pitchDeg: number;
+  readonly held: boolean;
 };
 
 /** `__DS__.state().player`: a rounded, plain snapshot (debug; allocates). */
@@ -150,5 +154,6 @@ export function playerSnapshot(sim: PlayerSim): PlayerSnapshot {
     noiseRadiusM: round(sim.noiseRadiusM, 2),
     yawDeg: round(sim.yawRad / DEG, 1),
     pitchDeg: round(sim.pitchRad / DEG, 1),
+    held: sim.held,
   };
 }
