@@ -11,6 +11,7 @@ import type { SurfaceMap } from '@game/world/surface-map';
 import { WorldBounds } from '@game/world/WorldBounds';
 import { WorldGrass } from '@game/world/WorldGrass';
 import { WorldRoads } from '@game/world/WorldRoads';
+import { WorldRoadside } from '@game/world/WorldRoadside';
 import { WorldTerrain } from '@game/world/WorldTerrain';
 import { WorldTrees } from '@game/world/WorldTrees';
 import { WorldUndergrowth } from '@game/world/WorldUndergrowth';
@@ -71,13 +72,16 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   const [treesReady, setTreesReady] = useState(false);
   const [propsReady, setPropsReady] = useState(false);
   const [grassReady, setGrassReady] = useState(false);
+  const [roadsideReady, setRoadsideReady] = useState(false);
   const onPhysicsReady = useCallback(() => setPhysicsReady(true), []);
   const onWorldReady = useCallback(() => setWorldReady(true), []);
   const onRoadsReady = useCallback(() => setRoadsReady(true), []);
   const onTreesReady = useCallback(() => setTreesReady(true), []);
   const onPropsReady = useCallback(() => setPropsReady(true), []);
   const onGrassReady = useCallback(() => setGrassReady(true), []);
-  const layersReady = worldReady && roadsReady && treesReady && propsReady && grassReady;
+  const onRoadsideReady = useCallback(() => setRoadsideReady(true), []);
+  const layersReady =
+    worldReady && roadsReady && treesReady && propsReady && grassReady && roadsideReady;
   useEffect(() => {
     if (physicsReady && (world === null || layersReady)) onReady();
   }, [physicsReady, layersReady, world, onReady]);
@@ -170,6 +174,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               onReady={onRoadsReady}
             />
           )}
+          {world && <WorldRoadside world={world} surfaces={surfaces} onReady={onRoadsideReady} />}
           {world && (
             <WorldBounds
               world={world}

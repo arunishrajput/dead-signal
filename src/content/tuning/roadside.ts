@@ -36,8 +36,14 @@ export type RoadsideTuning = {
     readonly roads: readonly string[];
     /** Outward from the paved edge, where the barrier stands. */
     readonly offsetM: number;
-    /** A drop of `dropM` within `lookM` beyond the barrier line calls for a barrier. */
+    /**
+     * A barrier stands where the ground `lookM` beyond its line lies `dropM` below it on the
+     * valley side (dropping `valleyM` more than across the road), or `cliffM` below it anywhere.
+     * An ordinary embankment, falling alike on both sides, gets none.
+     */
     readonly dropM: number;
+    readonly valleyM: number;
+    readonly cliffM: number;
     readonly lookM: number;
     readonly stepM: number;
     readonly minRunM: number;
@@ -98,7 +104,9 @@ export const ROADSIDE_TUNING: RoadsideTuning = {
   barriers: {
     roads: ['road:highway', 'road:ghat-road', 'road:ridge-service'],
     offsetM: 0.9,
-    dropM: 1.6,
+    dropM: 1.2,
+    valleyM: 0.6,
+    cliffM: 3.5,
     lookM: 3.5,
     stepM: 2,
     minRunM: 14,

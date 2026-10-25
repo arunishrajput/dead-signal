@@ -253,6 +253,17 @@
       }
     ]
   },
+  "mdl/sedan-01": {
+    "key": "90cf067b3dfd9026",
+    "files": [
+      {
+        "path": "sedan-01.glb",
+        "url": "blender:scripts/blender/vehicle.py",
+        "sha256": "6e3ab47c7c9162ad2833980d3c35203102adec0be443958b77bede84f529cd56",
+        "bytes": 24912
+      }
+    ]
+  },
   "mdl/stump-01": {
     "key": "f37220b7ca40b1d0",
     "files": [
@@ -285,6 +296,17 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/tree_stump_01/tree_stump_01.bin",
         "sha256": "b4d9ca70b3c908c4a638fbd6a23ed96c84055bbbf14cf44b89e31ad59fa21e0a",
         "bytes": 965380
+      }
+    ]
+  },
+  "mdl/truck-01": {
+    "key": "a86bce1c93cc2460",
+    "files": [
+      {
+        "path": "truck-01.glb",
+        "url": "blender:scripts/blender/vehicle.py",
+        "sha256": "9d36cc73587de15fb586fab895a96214c759e7174f7de75334939ed1eec5c47c",
+        "bytes": 65120
       }
     ]
   },

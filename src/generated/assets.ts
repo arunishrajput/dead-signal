@@ -114,6 +114,16 @@ export const ASSETS = {
       867
     ]
   },
+  "mdl/sedan-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 12188,
+    "gpuBytes": 0,
+    "url": "assets/models/props/sedan-01.glb",
+    "lodTris": [
+      416
+    ]
+  },
   "mdl/stump-01": {
     "type": "model",
     "group": "world-core",
@@ -123,6 +133,16 @@ export const ASSETS = {
     "lodTris": [
       1500,
       525
+    ]
+  },
+  "mdl/truck-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 22956,
+    "gpuBytes": 0,
+    "url": "assets/models/props/truck-01.glb",
+    "lodTris": [
+      1268
     ]
   },
   "tex/asphalt-01": {

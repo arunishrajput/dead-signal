@@ -1,5 +1,5 @@
-import type { Mesh } from 'three/webgpu';
-import { Group } from 'three/webgpu';
+import type { Object3D } from 'three/webgpu';
+import { Group, Mesh } from 'three/webgpu';
 
 /**
  * Shader pipelines for materials that nothing in view uses yet (a road kind across the valley, a
@@ -38,4 +38,38 @@ export function createPrecompileGroup(
     };
   }
   return group;
+}
+
+/**
+ * Warms a few real meshes in place instead (a handful of static draws, `InstancedMesh` included):
+ * frustum culling stays off on every mesh under `root` until one of them has been drawn `frames`
+ * times, so the warm-up compile and the first frames build them all wherever they stand; then
+ * each mesh gets its own setting back. Returns a cancel that restores them early (unmount).
+ */
+export function warmInPlace(root: Object3D, frames = 10): () => void {
+  const meshes: Mesh[] = [];
+  root.traverse((o) => {
+    if (o instanceof Mesh) meshes.push(o);
+  });
+  const culled = meshes.map((m) => m.frustumCulled);
+  for (const m of meshes) m.frustumCulled = false;
+  const sentinel = meshes[0];
+  if (!sentinel) return () => {};
+  const previous = sentinel.onAfterRender;
+  let drawn = 0;
+  let done = false;
+  const restore = (): void => {
+    if (done) return;
+    done = true;
+    meshes.forEach((m, i) => {
+      m.frustumCulled = culled[i] ?? true;
+    });
+    sentinel.onAfterRender = previous;
+  };
+  sentinel.onAfterRender = (...args) => {
+    previous.apply(sentinel, args);
+    drawn += 1;
+    if (drawn >= frames) restore();
+  };
+  return restore;
 }

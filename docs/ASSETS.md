@@ -30,11 +30,13 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 | **Freesound** | SFX | Only **CC0** (CC-BY 4.0 with credit) | Needs an account: **manual** | Record each sound ID |
 | **Sonniss GDC bundles** | Pro SFX | Royalty-free, commercial OK, no attribution required; **raw redistribution not allowed** | Large manual downloads | Only processed derivatives ship |
 | **Mixamo** | Animations | Free with an Adobe account; may be used in games; **not redistributable standalone** | Manual | Documented exception; only baked into our glbs |
-| **Google Fonts** | Fonts (Noto Sans Devanagari, Mukta, Kalam, Special Elite, …) | OFL / Apache 2.0 | Scripted | Self-hosted woff2 |
+| **Google Fonts** | Fonts (Noto Sans Devanagari, Mukta, Kalam, Special Elite, …) | OFL / Apache 2.0 | Scripted through **Fontsource** (the same families as npm packages on jsDelivr, pinned versions, a woff2 per script subset): manifest `source: fontsource` | Self-hosted woff2 |
 | **ElevenLabs** (elevenlabs.io), model `eleven_v4` | Voice lines (VO) | Commercial licence on the owner's paid plan (Creator) | API, scripted (`scripts/audio/generate-vo.ts`; key in `.env.local`) | ADR-0009. Voice Library / Voice Design voices only; no cloning of real people. Manifest `source: elevenlabs` |
 | **Procedural / self-made** | Geometry, textures (TSL), audio (worklets), Blender-script outputs | Ours | — | Listed as `source: procedural` or `blender` |
 
 **Used so far (P3):** Poly Haven only: 14 PBR texture sets, 2 night HDRIs (reference, `dev` group) and 1 model (the pipeline sample), all CC0, every one listed in `assets/manifest.json` and `public/credits.json`. ambientCG's API refused connections throughout P3 (the fetcher supports it, tested against its documented v2 shape); Kenney, Quaternius and manual sources arrive with the content that needs them.
+
+**Roadside (P5.7):** fonts Mukta Bold (road signs) and Kalam Bold (hand-painted boards), OFL 1.1, Latin + Devanagari subsets (`font/mukta-bold-01`, `font/kalam-bold-01`, ~128 KB each); Blender generators for a goods truck and a sedan (`scripts/blender/vehicle.py --kind truck|sedan`: `mdl/truck-01`, 1.3k triangles, "HORN OK PLEASE" on the tailgate; `mdl/sedan-01`, 0.4k), fictional makes; the P3.7 electric pole (`mdl/electric-pole-01`) now stands along the roads.
 
 **Scans for scatter (P5.4):** Poly Haven `rock_07`, `boulder_01`, `dead_tree_trunk`, `tree_stump_01` and `root_cluster_01` (CC0) as `mdl/rock-01`, `mdl/boulder-01`, `mdl/log-01`, `mdl/stump-01`, `mdl/roots-01`, simplified from 28k–225k to 0.9–2.5k triangles (`maxTris`) with a 35% LOD1 (`scan-lod`). Their fern and shrub scans are thousands of alpha-cut leaves (52k triangles for `shrub_02`) that don't survive simplification, so ferns and bushes are procedural like the trees.
 
@@ -62,10 +64,10 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 ```
 | Field | Rule |
 |---|---|
-| `id` | `<prefix>/<kebab-name>-NN` (§6); the prefix must match `type`: `tex`, `mdl`, `hdri`, audio `sfx`/`amb`/`vo`/`music` |
-| `type` | `texture` · `model` · `hdri` · `audio` (fonts join when P12 needs them) |
-| `source` | `polyhaven` · `ambientcg` · `kenney` · `quaternius` · `url` · `manual` · `procedural` · `blender` · `elevenlabs`; each source allows only some types and licenses (§2) |
-| `sourceId` | Provider ID; required for `polyhaven`, `ambientcg`, `elevenlabs` (the VO line key) |
+| `id` | `<prefix>/<kebab-name>-NN` (§6); the prefix must match `type`: `tex`, `mdl`, `hdri`, audio `sfx`/`amb`/`vo`/`music`, `font` |
+| `type` | `texture` · `model` · `hdri` · `audio` · `font` (P5.7) |
+| `source` | `polyhaven` · `ambientcg` · `kenney` · `quaternius` · `url` · `manual` · `procedural` · `blender` · `elevenlabs` · `fontsource`; each source allows only some types and licenses (§2) |
+| `sourceId` | Provider ID; required for `polyhaven`, `ambientcg`, `elevenlabs` (the VO line key), `fontsource` (the package, e.g. `mukta`) |
 | `url` | https download (file or zip); required for `kenney`, `quaternius`, `url`. `files` lists the zip members to keep |
 | `sourceUrl` | https page credited in-game; derived for `polyhaven`/`ambientcg`, required for other third-party sources |
 | `manual` | `{ section: "M3.1", files: [...] }`: required for `manual`; the section must exist in MANUAL_SETUP |
@@ -74,7 +76,7 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 | `title`, `author`, `attribution` | Credits ledger text (§7) |
 | `preset` | A key of the type's table in `scripts/assets/presets.ts` (§4) |
 | `group` | `boot` · `title` · `world-core` · `dev` (viewer only) · `poi-<name>` (ARCHITECTURE §18) |
-| type-specific | model: `maxTris` (P5.4: LOD0 is first simplified to at most this many triangles with meshopt's `Permissive` mode, since scans' fragmented UV atlases stop the normal simplifier at seams; then the preset's chain) · texture: `maps` (outputs; default `albedo`, `normal`, `orm`), `sizeM` (tile size in metres), `flatten` (`{ sigma }`: terrain layers; the albedo's colour variation larger than ~sigma × the tile is divided out in linear light with a wrap-around Gaussian and replaced by the mean colour, so the tile doesn't read as a lattice; P4.7, `flattenAlbedo` in `build-texture.ts`) · model: `category` (`trees`, `bushes`, `rocks`, `props`, `building-kit`, `buildings`, `creatures`: the output folder and its §5 budget) · audio: `loop` |
+| type-specific | model: `maxTris` (P5.4: LOD0 is first simplified to at most this many triangles with meshopt's `Permissive` mode, since scans' fragmented UV atlases stop the normal simplifier at seams; then the preset's chain) · texture: `maps` (outputs; default `albedo`, `normal`, `orm`), `sizeM` (tile size in metres), `flatten` (`{ sigma }`: terrain layers; the albedo's colour variation larger than ~sigma × the tile is divided out in linear light with a wrap-around Gaussian and replaced by the mean colour, so the tile doesn't read as a lattice; P4.7, `flattenAlbedo` in `build-texture.ts`) · model: `category` (`trees`, `bushes`, `rocks`, `props`, `building-kit`, `buildings`, `creatures`: the output folder and its §5 budget) · audio: `loop` · font: `family` (the CSS family registered at runtime), `version` (the Fontsource version, pinned), `weight`, `subsets` (`latin`, `latin-ext`, `devanagari`) |
 
 ## 4. Formats and processing presets
 | Type | Runtime format | Preset notes |
@@ -84,7 +86,7 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 | Models | glb + **meshopt** (EXT_meshopt_compression), textures KTX2 | dedup, prune, weld, quantize; LOD chain via simplify |
 | HDRIs | Reduced-size KTX2 (or EXR) for PMREM | ≤ 2K, night and dusk only |
 | Audio | **To be decided in P9** after a cross-browser `decodeAudioData` test. Default plan: Opus in WebM; fallback AAC (.m4a) if Safari fails | SFX mono 96 kbps; ambience stereo 128 kbps; VO mono 64–96 kbps; loudness SFX −18 LUFS, ambience −23, VO −16 (pre-radio-DSP) |
-| Fonts | woff2, subset (Latin + Devanagari) | |
+| Fonts | woff2, subset (Latin + Devanagari) | Fontsource's subsets as published: the build copies each subset's woff2 and reads its `unicode-range` from the weight's CSS; the runtime registers one `FontFace` per subset (`acquireFont`), so canvas text mixes scripts in one family |
 
 Tools: `@gltf-transform/core` + `functions` (API, not the CLI), `meshoptimizer` (encoder + simplifier), `sharp` (resize, ORM packing), **KTX-Software's `ktx create`** (the successor of `toktx` in the same package; see MANUAL_SETUP M0.2), **ffmpeg**, optional **Blender** headless (`/Applications/Blender.app/Contents/MacOS/Blender -b -P script.py -- args`).
 
@@ -120,7 +122,7 @@ public/assets/
   textures/<id>/{albedo,normal,orm}.ktx2
   hdri/<id>.ktx2
   audio/<category>/<id>.<ext>         # sfx/, amb/, vo/, music/
-  fonts/<family>-<weight>.woff2
+  fonts/<id>/<subset>.woff2           # e.g. fonts/mukta-bold-01/devanagari.woff2
 ```
 IDs: `<type-prefix>/<kebab-name>-NN`, e.g. `tex/limewash-blue-01`, `mdl/almirah-steel-01`, `sfx/door-creak-03`, `vo/sharda-n1-004`.
 

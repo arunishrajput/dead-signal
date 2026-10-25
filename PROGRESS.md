@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 5 (Roads, vegetation & scatter)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P5.7 (roadside props)
-- **Next action:** P5.7: electric poles with sagging catenary wires, fictional Devanagari/English signboards (procedural textures), crash barriers, an abandoned truck and car (low poly), placed by rules along the roads; screenshots of the highway junction.
+- **Current task:** P5.8 (perf pass and close)
+- **Next action:** P5.8: perf route v2 (the forest, the meadow's grass, the junction), fix the top hotspots (candidates: roadside poles all drawn with shadows, vehicle draws per material, road material on WebGPU, tree cost), check budgets at every tier, then close Phase 5 (docs, Session Log, tag `phase-05-done`).
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-25, Phase 5 started
 
@@ -53,7 +53,9 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 - [x] **P5.5 Grass.** GPU-instanced grass around the camera (a ring buffer independent of chunks), density from the splat, TSL wind plus player push, distance fade; reduced on WebGL. **AC:** grass radius per tier; ≤ 1 ms GPU at High (estimated by toggling).
   - Done (ADR-0014 addendum): a camera-following ring field (toroidal RG32F height + grass weight on the 1 m terrain grid, refilled nearest-first), quadtree patches (8/16/32 m) drawing Bayer-ranked prefixes of a shared cell pattern, **baked** into plain geometry rather than instanced (instancing a 7- or 3-vertex blade cost the same: 2.0 ms vs 1.2 baked), Lambert lighting (0.45 vs 1.1 ms Standard), wind sway, player push, clumps and dry patches, cleared off roads/water/rock. Radius 20/35/55/80 m by tier, WebGL ×0.8 radius ×0.6 density. Measured toggling (M4 Pro, 1280×800, meadow): Low 0.28, Medium 0.31, High 0.45, Ultra 0.76 ms GPU; WebGL High 0.4 ms. `grass.spec` (meadow, radius per tier, road clear; runtime tier switching) on both backends; 517 unit tests; full E2E 48/48.
   - Fixed on the way (pre-existing since P5.3/P5.4): switching the quality tier to or from Low during play in the open world crashed (`ShadowNode` with a null shadow map): the flashlight toggled `castShadow`, and three reused render objects of meshes hidden meanwhile. `FlashlightRig` now replaces the light instead (CONVENTIONS, shadows); the new spec fails without it.
-- [~] **P5.7 Roadside props.** Electric poles with sagging catenary wires, fictional shop and road signboards (procedural Devanagari/English textures), crash barriers, an abandoned truck and car (low poly), placed by rules along roads. **AC:** screenshots of the highway junction.
+- [x] **P5.7 Roadside props.** Electric poles with sagging catenary wires, fictional shop and road signboards (procedural Devanagari/English textures), crash barriers, an abandoned truck and car (low poly), placed by rules along roads. **AC:** screenshots of the highway junction.
+  - Done: `planRoadside` (pure, unit-tested on Kalaghat) lays a power line on 3 roads (90 poles, 348 wires: sagging three-sided tubes kept ~1 px wide far off), W-beam crash barriers on the valley side and at cliffs (~1.2 km, mostly the ridge zigzags), 8 authored signs (route, caution, welcome, restricted, hand-painted shop boards; Devanagari above English, `{km}` filled), the kilometre stones' faces, and 2 vehicles. Signs are painted at load into a canvas atlas with bundled OFL fonts (new `font` asset type, `fontsource` provider: Mukta and Kalam, Latin + Devanagari) and weathered; the truck and sedan are new Blender generators (`vehicle.py`; 1.3k and 0.4k tris; "HORN OK PLEASE"). 721 static colliders (poles, barriers, sign posts, low boards, vehicles). `warmInPlace` warms the instanced meshes for the loading-screen compile. Junction screenshots (both backends) in `roadside.spec`; the truck stops the player at its side. At the junction: +0.2 ms GPU, +30 draws, +214k tris (P5.8).
+  - Also: the runtime tier-switch spec waits up to 30 s (WebGL recompiles every lit material when the torch's shadow comes or goes: ~0.4–1.8 s alone, more under a parallel suite).
 - [ ] **P5.8 Perf pass and close.** perf-route v2; fix the top hotspots. Close. **AC:** budgets met at all tiers; tag `phase-05-done`.
 
 **Delegation:** none planned. BUILD_PLAN suggests P5.3 and P5.5 in parallel, but both share the vegetation renderer and the `WorldTerrain` wiring, and every task needs the one Playwright browser for visual tuning, so the orchestrator does them in sequence.
@@ -85,8 +87,10 @@ Verified by P0.1 on 2026-10-24:
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
 - Grass is baked geometry in quadtree patches, not instancing or compute (ADR-0014 addendum, P5.5).
 - A light whose shadow turns on or off is replaced, never toggled (CONVENTIONS, shadows; P5.5).
+- Fonts joined the asset pipeline in P5.7 instead of P12 (signboards need Devanagari on every OS): a `font` type from Fontsource, a woff2 per script subset (ASSETS §2–§4).
 
 ## Known Issues / Tech Debt
+- Roadside (P5.7): +214k triangles and +30 draw calls at the junction: the 90 poles are one instanced mesh (all drawn, and into the shadow map), and each vehicle material is its own draw. P5.8: cull poles by chunk or drop far ones from the shadow pass; merge vehicle materials.
 - Trees (P5.3): +4.1 ms GPU in a dense forest view on the M4 Pro at 1280×800, untested on Target-class hardware (M1, 1080p); bark still discards for its LOD dither (an exclusive bark LOD switch saves ~0.4 ms); only LOD0 casts moon shadows (P6 CSM revisits). P5.8/P18.
 - A first-ever WebGL load compiles shaders for ~6–11 s after the world is ready (11 s after the P5.5 material changes; warm: ~2 s); WebGPU 2.4 s after shader changes, ~1 s warm. P5.8/P18.
 - three r186 builds a separate shader per `InstancedMesh` (`object.uuid` in the build key): use shader instancing (ADR-0014) for anything with many instanced buckets.

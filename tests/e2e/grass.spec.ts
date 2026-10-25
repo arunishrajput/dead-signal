@@ -86,9 +86,15 @@ test('follows the quality tier at runtime: the ring resizes and nothing breaks',
   // The torch's shadow comes and goes with Low: its light is rebuilt each time (FlashlightRig).
   await page.evaluate(() => window.__DS__?.input.press('flashlight'));
   for (const tier of ['low', 'ultra', 'low', 'medium', 'high']) {
+    const started = Date.now();
     await page.evaluate((t) => window.__DS__?.quality.set(t), tier);
-    await expect.poll(async () => (await grass(page))?.tierRadiusM).toBe(RADIUS_M[tier]);
-    await expect.poll(async () => (await grass(page))?.pending).toBe(0);
+    // A tier that turns the torch's shadow on or off recompiles every lit material (WebGL
+    // compiles synchronously: seconds).
+    await expect
+      .poll(async () => (await grass(page))?.tierRadiusM, { timeout: 30_000 })
+      .toBe(RADIUS_M[tier]);
+    await expect.poll(async () => (await grass(page))?.pending, { timeout: 10_000 }).toBe(0);
+    test.info().annotations.push({ type: tier, description: `${Date.now() - started} ms` });
     // A few frames at the new tier, with meshes hidden at the last one shown again.
     await page.waitForTimeout(800);
     expect(await flowState(page)).toBe('playing');

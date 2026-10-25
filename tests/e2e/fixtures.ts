@@ -106,6 +106,16 @@ export type DebugHook = {
       colliders: number;
       pooledColliders: number;
     };
+    /** `game/world/WorldRoadside.tsx`. */
+    roadside?: {
+      poles: number;
+      spans: number;
+      barrierM: number;
+      signs: number;
+      plaques: number;
+      vehicles: number;
+      colliders: number;
+    };
     /** `game/world/WorldGrass.tsx`. */
     grass?: {
       patches: number;
@@ -158,6 +168,13 @@ export type DebugHook = {
     nearest(x: number, z: number): [number, number, number, number] | null;
     /** Every drawn tree within `radiusM`: [x, y, z, trunk radius] each. */
     near(x: number, z: number, radiusM: number): [number, number, number, number][];
+  };
+  /** Roadside furniture (`?level=world`). */
+  roadside: {
+    /** Signs as [id, x, y, z, yaw]. */
+    signs(): [string, number, number, number, number][];
+    /** Vehicles as [id, x, y, z, yaw]. */
+    vehicles(): [string, number, number, number, number][];
   };
   /** Grass (`?level=world`). */
   grass: {
