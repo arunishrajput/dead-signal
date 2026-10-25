@@ -67,6 +67,8 @@ const TerrainRecipeSchema = z.object({
       NonNegative,
       NonNegative,
     ]),
+    /** Hollows in the valley floor fill up to this height: flat, alluvial ground. */
+    floorM: z.number(),
   }),
   /** Rolling hills over the whole map. */
   hills: NoiseLayerSchema,
@@ -76,6 +78,10 @@ const TerrainRecipeSchema = z.object({
   detail: NoiseLayerSchema,
   /** Domain warp that bends the hills and mountains (not the authored features). */
   warp: z.object({ amplitudeM: NonNegative, wavelengthM: Positive }),
+  /** Where the hills and mountains are damped to `keep` of their height (passes, town sites). */
+  calm: z.array(z.object({ center: Vec2, radiusM: Positive, blendM: Positive, keep: Fraction })),
+  /** Road cuttings and embankments: steepest slope (rise per m), and how far they may reach. */
+  embankment: z.object({ slope: Positive, maxM: Positive }),
 });
 
 /** A crest line the terrain rises to (smooth max): the relay ridge, the haveli spur. */
@@ -99,7 +105,8 @@ const PoiSchema = z.object({
    */
   pad: z
     .object({
-      heightM: z.number(),
+      /** Omitted: the natural ground's height at the POI (P4.2 tunes the landscape around it). */
+      heightM: z.number().optional(),
       radiusM: Positive,
       /** Width of the smooth ring from the pad back to the natural ground. */
       blendM: Positive,
@@ -116,6 +123,10 @@ const RoadSchema = z.object({
   widthM: Positive,
   /** Graded verge each side of the carriageway, blending back to the natural ground. */
   shoulderM: Positive,
+  /** Length of the moving average that evens out the road's grade along the ground. */
+  gradeSmoothingM: Positive.default(60),
+  /** Steepest grade the road is held to (rise per meter), cutting and filling as needed. */
+  maxGrade: Positive,
   /**
    * Control points of a centripetal Catmull-Rom spline through them, `[x, z]` or `[x, z, y]`.
    * A point without y follows the smoothed natural ground, or the pad it sits on (P4.2).
@@ -131,12 +142,18 @@ const RiverSchema = z.object({
   name: z.string().min(1),
   /** `[x, z, bedHeightM]` from upstream to downstream; bed heights must not rise downstream. */
   points: z.array(Vec3).min(2),
+  /** The bed also stays at least this far below the lowest ground beside the river. */
+  depthM: Positive,
   /** Flat bed (water) width. */
   widthM: Positive,
   /** Mud band each side of the water. */
   bankM: Positive,
-  /** Rise of the valley walls per meter away from the bed (1 = 45°). */
+  /** Rise of the valley walls per meter away from the bed at the water's edge (1 = 45°). */
   wallSlope: Positive,
+  /** Extra rise per meter, per meter: the walls steepen into a gorge with distance. */
+  wallCurve: NonNegative,
+  /** Rock relief on the walls, from the mountain noise. */
+  wallRoughnessM: NonNegative,
 });
 
 const BiomeZoneSchema = z.object({
@@ -146,6 +163,8 @@ const BiomeZoneSchema = z.object({
   blendM: Positive,
   /** Terraces only: the height of one step. */
   stepM: Positive.optional(),
+  /** Terraces only: the fraction of each step taken by its riser (the rest is flat). */
+  riserFraction: z.number().gt(0).lt(1).default(0.3),
 });
 
 const ExclusionSchema = z.object({

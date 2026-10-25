@@ -7,7 +7,9 @@ import { WorldLayoutSchema } from '../schemas/world.schema';
  * Dhaba) and descends past the terraces and the Bhairav Mandir to the bus stand. A gated service
  * road climbs to the relay station on the +120 m ridge in the N.
  *
- * Pad heights are relative to the bazaar chowk. Road points without a height follow the ground.
+ * Heights are relative to the bazaar chowk. Pads without a height sit at the natural ground's height
+ * (the landscape is tuned so they land where the map wants them); road points without a height
+ * follow the ground.
  */
 export const KALAGHAT = WorldLayoutSchema.parse({
   id: 'world:kalaghat',
@@ -19,17 +21,21 @@ export const KALAGHAT = WorldLayoutSchema.parse({
   terrain: {
     datum: [0, 0],
     bowl: {
-      center: [-60, 20],
+      center: [0, 0],
       exponent: 4,
-      innerRadiusM: 560,
+      innerRadiusM: 600,
       outerRadiusM: 1080,
       // N, NE, E, SE, S, SW, W, NW. The SW is the highway's pass, the S the river's gorge.
-      rimHeightsM: [320, 290, 300, 260, 240, 110, 290, 330],
+      rimHeightsM: [320, 290, 300, 260, 240, 45, 290, 330],
+      floorM: -8,
     },
     hills: { amplitudeM: 16, wavelengthM: 420, octaves: 4 },
     mountains: { amplitudeM: 70, wavelengthM: 320, octaves: 5 },
     detail: { amplitudeM: 0.6, wavelengthM: 18, octaves: 3 },
     warp: { amplitudeM: 70, wavelengthM: 650 },
+    // The SW pass: a smooth saddle for the junction and the highway's switchbacks.
+    calm: [{ center: [-760, -650], radiusM: 180, blendM: 140, keep: 0.15 }],
+    embankment: { slope: 0.9, maxM: 40 },
   },
 
   ridges: [
@@ -42,7 +48,27 @@ export const KALAGHAT = WorldLayoutSchema.parse({
         [560, 840],
       ],
       crestM: 124,
-      halfWidthM: 170,
+      halfWidthM: 420,
+    },
+    // The hillside the landslide came down (the scar is on its south-east flank).
+    {
+      id: 'ridge:scar-hill',
+      points: [
+        [-860, 620],
+        [-690, 500],
+      ],
+      crestM: 95,
+      halfWidthM: 230,
+    },
+    // A low shoulder off the SW pass; the terraced fields step down its north-east flank.
+    {
+      id: 'ridge:terrace-hill',
+      points: [
+        [-560, -760],
+        [-380, -600],
+      ],
+      crestM: 22,
+      halfWidthM: 180,
     },
     // The spur the Rawat Haveli sits on, above the river.
     {
@@ -86,32 +112,32 @@ export const KALAGHAT = WorldLayoutSchema.parse({
       id: 'poi:phc-hostel',
       name: 'PHC & school hostel',
       position: [-420, 150],
-      pad: { heightM: 6, radiusM: 45, blendM: 30, ground: { gravel: 0.4, grass: 0.4, mud: 0.2 } },
+      pad: { radiusM: 45, blendM: 30, ground: { gravel: 0.4, grass: 0.4, mud: 0.2 } },
     },
     {
       id: 'poi:mandir',
       name: 'Bhairav Mandir',
       position: [-160, -260],
-      pad: { heightM: 4, radiusM: 28, blendM: 22, ground: { gravel: 0.6, grass: 0.4 } },
+      pad: { radiusM: 28, blendM: 22, ground: { gravel: 0.6, grass: 0.4 } },
     },
     {
       id: 'poi:haveli',
       name: 'Rawat Haveli',
       position: [620, 260],
-      pad: { heightM: 36, radiusM: 45, blendM: 35, ground: { gravel: 0.5, grass: 0.5 } },
+      pad: { radiusM: 45, blendM: 35, ground: { gravel: 0.5, grass: 0.5 } },
     },
     {
       id: 'poi:baoli',
       name: 'Baoli (stepwell)',
       position: [660, 220],
-      pad: { heightM: 30, radiusM: 18, blendM: 12, ground: { mud: 0.6, grass: 0.4 } },
+      pad: { radiusM: 18, blendM: 12, ground: { mud: 0.6, grass: 0.4 } },
     },
     { id: 'poi:iron-bridge', name: 'Iron bridge', position: [380, -250], yawDeg: 90 },
     {
       id: 'poi:kaal-ghat',
       name: 'Kaal Ghat & bargad',
       position: [460, -360],
-      pad: { heightM: -6, radiusM: 34, blendM: 20, ground: { mud: 0.7, gravel: 0.3 } },
+      pad: { radiusM: 34, blendM: 20, ground: { mud: 0.7, gravel: 0.3 } },
     },
     {
       id: 'poi:relay-station',
@@ -123,7 +149,7 @@ export const KALAGHAT = WorldLayoutSchema.parse({
       id: 'poi:staff-quarters',
       name: 'Staff quarters',
       position: [40, 690],
-      pad: { heightM: 108, radiusM: 30, blendM: 25, ground: { grass: 0.6, gravel: 0.4 } },
+      pad: { radiusM: 30, blendM: 25, ground: { grass: 0.6, gravel: 0.4 } },
     },
     { id: 'poi:terraces', name: 'Terraced fields', position: [-320, -520] },
     { id: 'poi:landslide-scar', name: 'Landslide scar', position: [-600, 420] },
@@ -131,7 +157,7 @@ export const KALAGHAT = WorldLayoutSchema.parse({
       id: 'poi:dhaba',
       name: 'Bhola Dhaba & junction',
       position: [-860, -720],
-      pad: { heightM: 74, radiusM: 40, blendM: 30, ground: { gravel: 0.6, mud: 0.4 } },
+      pad: { radiusM: 40, blendM: 30, ground: { gravel: 0.6, mud: 0.4 } },
     },
   ],
 
@@ -139,6 +165,7 @@ export const KALAGHAT = WorldLayoutSchema.parse({
     {
       id: 'road:highway',
       kind: 'highway',
+      maxGrade: 0.08,
       widthM: 7,
       shoulderM: 2.5,
       from: 'poi:dhaba',
@@ -153,15 +180,17 @@ export const KALAGHAT = WorldLayoutSchema.parse({
         [-520, -500],
         [-420, -440],
         [-300, -400],
-        [-200, -320],
-        [-120, -210],
-        [-40, -120],
+        [-200, -360],
+        [-60, -270],
+        [-20, -140],
         [40, -60],
       ],
     },
     {
       id: 'road:ridge-service',
       kind: 'service',
+      // A steep, gated service road: 120 m of climb in about a kilometre.
+      maxGrade: 0.15,
       widthM: 4.5,
       shoulderM: 1.5,
       from: 'poi:bazaar',
@@ -169,17 +198,22 @@ export const KALAGHAT = WorldLayoutSchema.parse({
       points: [
         [10, 60],
         [40, 170],
-        [130, 280],
-        [50, 380],
-        [170, 480],
-        [70, 590],
+        [100, 280],
+        [180, 360],
+        // Zigzags up the ridge's face.
+        [-30, 420],
+        [190, 470],
+        [-30, 530],
+        [190, 590],
         [40, 690],
+        [-30, 715],
         [100, 760],
       ],
     },
     {
       id: 'road:haveli-drive',
       kind: 'drive',
+      maxGrade: 0.1,
       widthM: 4,
       shoulderM: 1.5,
       from: 'poi:post-exchange',
@@ -195,6 +229,7 @@ export const KALAGHAT = WorldLayoutSchema.parse({
     {
       id: 'road:phc-lane',
       kind: 'lane',
+      maxGrade: 0.12,
       widthM: 4,
       shoulderM: 1,
       from: 'poi:talkies',
@@ -209,6 +244,7 @@ export const KALAGHAT = WorldLayoutSchema.parse({
     {
       id: 'road:ghat-road',
       kind: 'lane',
+      maxGrade: 0.1,
       widthM: 5,
       shoulderM: 1.5,
       from: 'poi:bus-stand',
@@ -225,12 +261,13 @@ export const KALAGHAT = WorldLayoutSchema.parse({
     {
       id: 'road:mandir-lane',
       kind: 'lane',
+      maxGrade: 0.14,
       widthM: 3.5,
       shoulderM: 1,
       to: 'poi:mandir',
       points: [
-        [-120, -210],
-        [-140, -240],
+        [-60, -270],
+        [-110, -262],
         [-160, -260],
       ],
     },
@@ -253,9 +290,12 @@ export const KALAGHAT = WorldLayoutSchema.parse({
       [500, -720, -18],
       [540, -1000, -22],
     ],
+    depthM: 4,
     widthM: 18,
     bankM: 6,
-    wallSlope: 0.7,
+    wallSlope: 1.2,
+    wallCurve: 0.012,
+    wallRoughnessM: 30,
   },
 
   biomes: {

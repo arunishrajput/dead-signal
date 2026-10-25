@@ -23,3 +23,16 @@ export type { PoissonOptions } from './poisson';
 export { poissonDisk } from './poisson';
 export type { Rng } from './rng';
 export { createRng, hashSeed } from './rng';
+export type { Polyline, PolylineHit } from './spline';
+export { catmullRom, nearestOnPolyline, straightPolyline } from './spline';
+export type {
+  GroundWeights,
+  Terrain,
+  TerrainChannelLine,
+  TerrainNoiseLayer,
+  TerrainPoint,
+  TerrainRoadLine,
+  TerrainSample,
+  TerrainSpec,
+} from './terrain';
+export { createTerrain, createTerrainSample } from './terrain';

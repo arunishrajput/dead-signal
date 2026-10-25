@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 4 (Terrain & chunk streaming)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P4.2 (height function)
-- **Next action:** P4.2: `sampleHeight` in `engine/procgen`, the layout → terrain spec mapping in `game/world`, and `scripts/world/preview.ts`.
+- **Current task:** P4.3 (worker generation)
+- **Next action:** P4.3: chunk generation (positions, normals, splat, skirts per LOD) in `engine/procgen`, `workers/chunkgen.worker.ts`, `engine/streaming/worker-pool.ts`.
 - **Waiting on user:** Nothing.
 - **Last updated:** 2026-10-25, Phase 4 started
 
@@ -44,7 +44,8 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 
 - [x] **P4.1 World definition.** `content/world/layout.ts`: bounds, chunk size, seed, POI anchors (GDD §6.1 coordinates, flatten radii and heights), road control points, river path, biome rules, exclusion zones. Zod-validated. **AC:** schema tests; layout matches the GDD map.
   - Done: `WorldLayoutSchema` (`content/schemas/world.schema.ts`) + `KALAGHAT` (`content/world/layout.ts`): 15 POIs at the GDD coordinates with pads, 6 roads, the Syahi Gad (bed heights falling downstream), 2 ridges, 7 biome zones with ground mixes, exclusions, spawn at the dhaba. 15 tests in `game/world/layout.test.ts` (content may not import vitest). They caught the Kaal Ghat pad ending 4 m short of the bank; the river point moved east.
-- [ ] **P4.2 Height function.** A pure `sampleHeight` (bowl + fbm hills + ridges + river valley + POI flattening + road carving with smooth shoulders); `scripts/world/preview.ts` renders a heightmap and layout PNG for visual review (Claude inspects it). **AC:** determinism tests; the preview PNG is committed to `docs/images/` and shows the valley, river, ridge and POI pads.
+- [x] **P4.2 Height function.** A pure `sampleHeight` (bowl + fbm hills + ridges + river valley + POI flattening + road carving with smooth shoulders); `scripts/world/preview.ts` renders a heightmap and layout PNG for visual review (Claude inspects it). **AC:** determinism tests; the preview PNG is committed to `docs/images/` and shows the valley, river, ridge and POI pads.
+  - Done: `engine/procgen/terrain.ts` (generic recipe: bowl + warped hills + rim mountains, calm zones, valley floor fill, ridges, terraces, pads, roads with grade-limited heights and slope-limited cuttings, river channels with auto-lowered beds; 4 ground weights) + `spline.ts` (centripetal Catmull-Rom) + `segment-grid.ts`; `game/world/terrain-spec.ts` maps the layout. `pnpm world:preview` (Vite module runner, `--region/--labels` for routing) → `docs/images/world-preview.png`. 0.8 µs/sample. Tuning against the preview changed the layout: pads default to the natural height (only the chowk 0 and the relay 120 are pinned; town pads 1.5/1/−1), the SW rim is a low smooth pass (dhaba 44 m), the relay ridge is 420 m wide with a zigzag service road (15%), a terrace-hill and a scar-hill ridge, river walls steeper. 34 new tests (determinism, pads, roads on the ground and within grade, river below its banks and under the bridge, rim heights, splat).
 - [ ] **P4.3 Worker generation.** `workers/chunkgen.worker.ts` + `engine/streaming/worker-pool.ts` (size = clamp(hwConcurrency − 1, 1, 4)): positions, normals and splat weights for LOD 0/1/2, transferable buffers, a typed message protocol, cancellation. **AC:** tests run generation in Node (the same code path); worker round-trip in the browser.
 - [ ] **P4.4 Streaming manager.** The chunk lifecycle (§10.2), rings per tier, hysteresis, priority queue, per-frame budget, cancellation; a debug overlay with the chunk grid colored by state. **AC:** unit tests with a fake clock (load/unload ordering, budget adherence, cancellation); no chunk thrash when walking along a boundary.
 - [ ] **P4.5 Terrain mesh and LOD.** Per-chunk geometry from worker data; LOD by ring; skirts; a shared material; frustum culling. **AC:** no visible seams or cracks (screenshots at LOD boundaries); build ≤1.5 ms per frame.
@@ -81,7 +82,8 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-- (none yet)
+- The terrain recipe is generic engine code (`engine/procgen/terrain.ts`) driven by a plain-data spec; `game/world` maps the Kalaghat layout to it and the main thread posts the spec to workers (workers can't import `game`). ADR at phase close.
+- Roads and rivers are features of the height function (carved, graded), so a road mesh (P5) only needs the compiled centerline heights; the river runs last so bridges span it.
 
 ## Known Issues / Tech Debt
 - Debug panel (since P1): leva shows each control's value from when its folder registered; values changed elsewhere (`__DS__`, the game, e.g. the Flashlight `on` toggle after pressing F) aren't reflected until the folder re-registers. Harmless for tuning; fix with a periodic `get()` refresh in `DebugPanel.tsx` if it gets in the way.
