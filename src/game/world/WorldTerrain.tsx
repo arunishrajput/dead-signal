@@ -15,6 +15,7 @@ import type { PlayerPose } from '@game/player/pose';
 import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import { useEffect, useRef } from 'react';
+import type { ChunkHub } from './chunk-hub';
 import type { GroundGate } from './ground-gate';
 import { resetGroundGate } from './ground-gate';
 import type { SurfaceMap } from './surface-map';
@@ -25,6 +26,7 @@ import { createTerrainMeshes } from './terrain-meshes';
 import { createTerrainSurface } from './terrain-surface';
 import { createTerrainWorkers } from './terrain-workers';
 import type { OpenWorld } from './world-level';
+import type { WorldUniforms } from './world-uniforms';
 
 type WorldTerrainProps = {
   readonly world: OpenWorld;
@@ -35,6 +37,9 @@ type WorldTerrainProps = {
   readonly surfaces: SurfaceMap;
   /** Installed while the terrain runs: there is ground where a chunk has its collider. */
   readonly ground: GroundGate;
+  /** Where built and unloaded chunks are announced (roads, scatter). */
+  readonly hub: ChunkHub;
+  readonly uniforms: WorldUniforms;
   /** `?debug`: the chunk-grid overlay. */
   readonly debug: boolean;
   /**
@@ -60,7 +65,7 @@ const TEXTURE_WAIT_MS = 20_000;
  * `?debug`, the chunk map.
  */
 export function WorldTerrain(props: WorldTerrainProps): null {
-  const { world, pose, quality, surfaces, ground, debug, onReady } = props;
+  const { world, pose, quality, surfaces, ground, hub, uniforms, debug, onReady } = props;
   const scheduler = useScheduler();
   const scene = useThree((s) => s.scene);
   const { world: physics, rapier } = useRapier();
@@ -105,7 +110,7 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       maxInFlight,
     };
 
-    const terrainMaterial = createTerrainMaterial();
+    const terrainMaterial = createTerrainMaterial(uniforms.wetness);
     if (textures.current) terrainMaterial.setTextures(textures.current);
     material.current = terrainMaterial;
     // Normal maps on LOD-0 chunks only (their detail has faded out by the LOD-1 distance), and
@@ -137,11 +142,13 @@ export function WorldTerrain(props: WorldTerrainProps): null {
         apply: (_cx, _cz, data) => {
           meshes.set(data);
           colliders.set(data);
+          hub.apply(data);
         },
         dropCollider: (cx, cz) => colliders.remove(cx, cz),
         unload: (cx, cz) => {
           meshes.remove(cx, cz);
           colliders.remove(cx, cz);
+          hub.unload(cx, cz);
         },
         onError: (cx, cz, error) => terrainLog.warn(`chunk ${cx},${cz} failed; retrying`, error),
       },
@@ -304,6 +311,7 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       for (const remove of removers) remove();
       unsubscribeQuality();
       streamer.dispose();
+      hub.clear();
       workers.dispose();
       scene.remove(meshes.group);
       meshes.dispose();
@@ -312,7 +320,21 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       resetGroundGate(ground);
       colliders.dispose();
     };
-  }, [world, pose, quality, surfaces, ground, debug, onReady, scheduler, scene, physics, rapier]);
+  }, [
+    world,
+    pose,
+    quality,
+    surfaces,
+    ground,
+    hub,
+    uniforms,
+    debug,
+    onReady,
+    scheduler,
+    scene,
+    physics,
+    rapier,
+  ]);
 
   return null;
 }

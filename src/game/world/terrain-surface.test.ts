@@ -17,6 +17,21 @@ describe('createTerrainSurface', () => {
     expect(surface(river?.line.x[k] ?? 0, river?.line.z[k] ?? 0)).toBe('mud');
   });
 
+  it('hears the paved road on its carriageway and the verge beside it', () => {
+    const surface = createTerrainSurface(world);
+    const highway = world.terrain.roads[KALAGHAT.roads.findIndex((r) => r.id === 'road:highway')];
+    if (!highway) throw new Error('no highway');
+    const k = Math.floor(highway.line.count / 3);
+    const x = highway.line.x[k] ?? 0;
+    const z = highway.line.z[k] ?? 0;
+    expect(surface(x, z)).toBe('stone');
+    // 5 m to the side: off the 7 m carriageway, on the gravel verge.
+    const dx = (highway.line.x[k + 1] ?? 0) - x;
+    const dz = (highway.line.z[k + 1] ?? 0) - z;
+    const len = Math.hypot(dx, dz);
+    expect(surface(x - (dz / len) * 5, z + (dx / len) * 5)).toBe('gravel');
+  });
+
   it('hears rock on steep slopes', () => {
     const surface = createTerrainSurface(world);
     // Find a steep spot on the eastern gorge walls.

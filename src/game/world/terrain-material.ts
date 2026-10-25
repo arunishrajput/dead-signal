@@ -39,8 +39,9 @@ export type TerrainTextures = {
  * chunks) and `far` (without: LOD 1–2, and everywhere on Low). Both start with flat colours
  * blended by the chunks' ground weights (the `ground` attribute) and switch to the textured
  * splat (`engine/render/tsl/splat.ts`) once the texture sets have loaded. Rock covers steep
- * slopes (noise-broken, so its edges aren't contour lines) and, partly, the high rim. A
- * `wetness` uniform (0–1, the weather's in P7) darkens the soil and adds a water film.
+ * slopes (noise-broken, so its edges aren't contour lines) and, partly, the high rim. The
+ * `wetness` uniform (0–1, shared with the roads; the weather's in P7) darkens the soil and adds a
+ * water film.
  * Debug: `lodTint` (0–1) colours each chunk by its LOD (`mesh.userData.lod`).
  */
 export type TerrainMaterial = {
@@ -66,7 +67,9 @@ const DEFAULT_TILE_M = 2;
 
 type Graph = { color: Node<'vec4'>; roughness: Node<'float'>; normal: Node<'vec3'> | null };
 
-export function createTerrainMaterial(): TerrainMaterial {
+export function createTerrainMaterial(
+  wetness: UniformNode<'float', number> = uniform(0),
+): TerrainMaterial {
   const tuning = TERRAIN_TUNING.material;
   const weights = attribute('ground', 'vec4');
   const slope = float(1).sub(normalWorld.y);
@@ -92,7 +95,6 @@ export function createTerrainMaterial(): TerrainMaterial {
     vec3(0.9, 0.25, 0.2),
     select(lod.lessThan(1.5), vec3(0.25, 0.8, 0.3), vec3(0.25, 0.4, 0.95)),
   );
-  const wetness = uniform(0);
 
   const near = new MeshStandardNodeMaterial();
   near.name = 'terrain (near)';

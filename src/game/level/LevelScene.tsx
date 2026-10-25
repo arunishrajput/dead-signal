@@ -5,11 +5,14 @@ import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import type { QualityStore } from '@engine/render/quality';
 import type { GameEventBus } from '@game/events';
 import type { PlayerPose } from '@game/player/pose';
+import { createChunkHub } from '@game/world/chunk-hub';
 import type { GroundGate } from '@game/world/ground-gate';
 import type { SurfaceMap } from '@game/world/surface-map';
 import { WorldBounds } from '@game/world/WorldBounds';
+import { WorldRoads } from '@game/world/WorldRoads';
 import { WorldTerrain } from '@game/world/WorldTerrain';
 import type { OpenWorld } from '@game/world/world-level';
+import { createWorldUniforms } from '@game/world/world-uniforms';
 import { Physics } from '@react-three/rapier';
 import type { ReactElement, ReactNode } from 'react';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
@@ -60,11 +63,16 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   const { level, world, quality, surfaces, pose, ground, events, debug, onReady, children } = props;
   const [physicsReady, setPhysicsReady] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
+  const [roadsReady, setRoadsReady] = useState(false);
   const onPhysicsReady = useCallback(() => setPhysicsReady(true), []);
   const onWorldReady = useCallback(() => setWorldReady(true), []);
+  const onRoadsReady = useCallback(() => setRoadsReady(true), []);
   useEffect(() => {
-    if (physicsReady && (world === null || worldReady)) onReady();
-  }, [physicsReady, worldReady, world, onReady]);
+    if (physicsReady && (world === null || (worldReady && roadsReady))) onReady();
+  }, [physicsReady, worldReady, roadsReady, world, onReady]);
+  // An open world's layers share its chunk announcements and material uniforms.
+  const [hub] = useState(createChunkHub);
+  const [uniforms] = useState(createWorldUniforms);
   // Debug and screenshots only, until time of day and lighting arrive (P6).
   const [lightingPatch, setLightingPatch] = useState<LightingPatch>(null);
   useEffect(() => exposeDebug('lighting', (patch: LightingPatch) => setLightingPatch(patch)), []);
@@ -103,8 +111,19 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               quality={quality}
               surfaces={surfaces}
               ground={ground}
+              hub={hub}
+              uniforms={uniforms}
               debug={debug}
               onReady={onWorldReady}
+            />
+          )}
+          {world && (
+            <WorldRoads
+              world={world}
+              hub={hub}
+              uniforms={uniforms}
+              surfaces={surfaces}
+              onReady={onRoadsReady}
             />
           )}
           {world && (

@@ -80,6 +80,11 @@ export type GrimeOptions = {
   readonly scaleM: number;
   /** Splash-back from the ground: dirt rising this high above the object's base (local y = 0). */
   readonly groundM: number;
+  /**
+   * The object-space position the splash-back is measured in (default `positionLocal`). Instanced
+   * meshes pass `positionGeometry`: their `positionLocal` already includes the instance transform.
+   */
+  readonly local?: Node<'vec3'>;
 };
 
 /**
@@ -89,7 +94,7 @@ export type GrimeOptions = {
 export function grime(base: SurfaceNodes, o: GrimeOptions): SurfaceNodes {
   const patches = coverageMask(noise01(o.scaleM, 4, 1), 0.45, 0.25);
   const ground = float(1)
-    .sub(smoothstep(0, o.groundM, positionLocal.y))
+    .sub(smoothstep(0, o.groundM, (o.local ?? positionLocal).y))
     .mul(noise01(o.scaleM * 0.3, 3, 2).add(0.4));
   // Streaks: noise stretched 12× vertically, only on walls (fading as faces turn upward).
   const stretched = positionWorld.mul(vec3(1, 1 / 12, 1));

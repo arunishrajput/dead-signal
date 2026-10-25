@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { nearestOnPolyline } from './spline';
 import type { TerrainSpec } from './terrain';
-import { createTerrain, createTerrainSample } from './terrain';
+import { createTerrain, createTerrainFeatures, createTerrainSample } from './terrain';
 
 const LAYER = { amplitudeM: 10, wavelengthM: 200, octaves: 3, gain: 0.5, lacunarity: 2 };
 
@@ -194,5 +195,32 @@ describe('createTerrain', () => {
     terrain.sample(300, -50, s);
     expect(s.ground[2]).toBeGreaterThan(0.9); // the river bank
     expect(s.height).toBe(terrain.height(300, -50));
+  });
+
+  it('measures distances to the roads and the river, ∞ beyond their reach', () => {
+    const f = createTerrainFeatures(SPEC);
+    expect(f.roadDistanceM.length).toBe(1);
+    expect(f.channelDistanceM.length).toBe(1);
+    // A control point of the road, and points beside it: the same distance as a brute-force
+    // search of the compiled centerline.
+    terrain.features(100, 60, f);
+    expect(f.roadDistanceM[0]).toBeCloseTo(0, 6);
+    const line = terrain.roads[0]?.line;
+    if (!line) throw new Error('no road');
+    const hit = { distanceM: 0, segment: 0, t: 0, s: 0 };
+    for (const [x, z] of [
+      [52, 25],
+      [140, 90],
+      [10, 12],
+    ] as const) {
+      terrain.features(x, z, f);
+      expect(f.roadDistanceM[0]).toBeCloseTo(nearestOnPolyline(line, x, z, hit).distanceM, 6);
+    }
+    // Far from the road (beyond verge + embankment reach), it has no influence.
+    terrain.features(-400, -400, f);
+    expect(f.roadDistanceM[0]).toBe(Number.POSITIVE_INFINITY);
+    // On the river's line.
+    terrain.features(300, -50, f);
+    expect(f.channelDistanceM[0]).toBeLessThan(1);
   });
 });

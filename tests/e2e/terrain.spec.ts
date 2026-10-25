@@ -45,6 +45,10 @@ test('loads the spawn area, then walks the highway without falling through', asy
   expect(loaded?.chunks.active).toBeGreaterThan(20);
   await expectPlayer(page, (p) => p.grounded && !p.held, 15_000);
   expect(Math.abs(await depthBelowGround(page))).toBeLessThan(0.1);
+  // The highway starts at the dhaba: its road pieces show with the spawn's chunks (P5.1).
+  const roads = await page.evaluate(() => window.__DS__?.state().roads);
+  expect(roads?.shown).toBeGreaterThan(0);
+  expect(roads?.textured).toBe(true);
 
   // Sprint into the valley (north-east, down the highway's first bends) for a while.
   const start = (await playerState(page))?.feet ?? [0, 0, 0];

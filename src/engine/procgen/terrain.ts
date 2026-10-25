@@ -145,12 +145,30 @@ export type TerrainChannelLine = {
   readonly widthM: number;
 };
 
+/**
+ * Distances from a point to each road's and channel's centerline, in spec order (∞ where a feature
+ * has no influence: beyond a road's embankment reach, or past a channel's walls). Reuse it.
+ */
+export type TerrainFeatures = {
+  readonly roadDistanceM: Float64Array;
+  readonly channelDistanceM: Float64Array;
+};
+
+export function createTerrainFeatures(spec: TerrainSpec): TerrainFeatures {
+  return {
+    roadDistanceM: new Float64Array(spec.roads.length),
+    channelDistanceM: new Float64Array(spec.channels.length),
+  };
+}
+
 export type Terrain = {
   readonly spec: TerrainSpec;
   /** Final height at (x, z). */
   height(x: number, z: number): number;
   /** Height and ground weights together (chunk generation). */
   sample(x: number, z: number, out: TerrainSample): TerrainSample;
+  /** Distances to the roads and channels (scatter masks, surfaces under foot). */
+  features(x: number, z: number, out: TerrainFeatures): TerrainFeatures;
   /** Step 1 only: the natural ground before terraces, pads, roads and channels. */
   naturalHeight(x: number, z: number): number;
   /** Each pad's height (authored, or the natural height at its centre). */
@@ -432,6 +450,19 @@ export function createTerrain(spec: TerrainSpec): Terrain {
     height: (x, z) => evaluate(x, z, null),
     sample: (x, z, out) => {
       evaluate(x, z, out);
+      return out;
+    },
+    features: (x, z, out) => {
+      if (roads.length > 0) nearestByOwner(roadGrid, x, z, roadNearest);
+      for (let k = 0; k < out.roadDistanceM.length; k++) {
+        out.roadDistanceM[k] = Math.sqrt(roadNearest.distance2[k] ?? Number.POSITIVE_INFINITY);
+      }
+      if (spec.channels.length > 0) nearestByOwner(channelGrid, x, z, channelNearest);
+      for (let k = 0; k < out.channelDistanceM.length; k++) {
+        out.channelDistanceM[k] = Math.sqrt(
+          channelNearest.distance2[k] ?? Number.POSITIVE_INFINITY,
+        );
+      }
       return out;
     },
     naturalHeight: natural,

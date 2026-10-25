@@ -1,7 +1,8 @@
 import { GROUND_MATERIALS } from '@content/schemas/world.schema';
+import { ROAD_TUNING } from '@content/tuning/roads';
 import { TERRAIN_TUNING } from '@content/tuning/terrain';
 import type { SurfaceId } from '@content/world/surfaces';
-import { createTerrainSample } from '@engine/procgen';
+import { createTerrainFeatures, createTerrainSample } from '@engine/procgen';
 import type { SurfaceResolver } from './surface-map';
 import type { OpenWorld } from './world-level';
 
@@ -11,16 +12,22 @@ const SLOPE_STEP_M = 0.5;
 const REUSE_WITHIN_M = 0.25;
 
 /**
- * What the terrain sounds like underfoot (GDD §7.4): rock past the middle of the rock slope range
- * (where the material is mostly rock), else the dominant ground material's surface from the
- * layout. Costs five terrain evaluations, so a query close to the previous one is answered from
- * a one-entry cache.
+ * What the terrain sounds like underfoot (GDD §7.4): a paved road's surface on its carriageway
+ * (P5.1, the road look's), rock past the middle of the rock slope range (where the material is
+ * mostly rock), else the dominant ground material's surface from the layout. Costs about six
+ * terrain evaluations, so a query close to the previous one is answered from a one-entry cache.
  */
 export function createTerrainSurface(world: OpenWorld): SurfaceResolver {
   const { terrain } = world;
   const { ground, rock } = world.layout.surfaces;
   const rockFrom = (TERRAIN_TUNING.rockSlope.from + TERRAIN_TUNING.rockSlope.full) / 2;
   const sample = createTerrainSample();
+  const features = createTerrainFeatures(terrain.spec);
+  /** Per road: half its paved width and its surface, or null for unpaved kinds. */
+  const paved = world.layout.roads.map((road) => {
+    const look = ROAD_TUNING.looks[road.kind];
+    return look ? { halfWidthM: road.widthM / 2, surface: look.surface } : null;
+  });
   let lastX = Number.NaN;
   let lastZ = Number.NaN;
   let last: SurfaceId = rock;
@@ -28,6 +35,14 @@ export function createTerrainSurface(world: OpenWorld): SurfaceResolver {
     if (Math.abs(x - lastX) < REUSE_WITHIN_M && Math.abs(z - lastZ) < REUSE_WITHIN_M) return last;
     lastX = x;
     lastZ = z;
+    terrain.features(x, z, features);
+    for (let k = 0; k < paved.length; k++) {
+      const road = paved[k];
+      if (road && (features.roadDistanceM[k] ?? Number.POSITIVE_INFINITY) <= road.halfWidthM) {
+        last = road.surface;
+        return last;
+      }
+    }
     const s = SLOPE_STEP_M;
     const dx = (terrain.height(x + s, z) - terrain.height(x - s, z)) / (2 * s);
     const dz = (terrain.height(x, z + s) - terrain.height(x, z - s)) / (2 * s);

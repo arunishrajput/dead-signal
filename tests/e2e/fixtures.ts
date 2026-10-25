@@ -88,6 +88,8 @@ export type DebugHook = {
     };
     viewer?: { focus: string | null; environment: string | null; orbit: boolean };
     streaming?: StreamingState;
+    /** `game/world/WorldRoads.tsx`. */
+    roads?: { shown: number; made: number; milestones: number; kerbs: number; textured: boolean };
     bounds?: {
       edge: number;
       insideM: number;

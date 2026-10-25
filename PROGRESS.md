@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 5 (Roads, vegetation & scatter)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P5.1 (road network)
-- **Next action:** P5.1: per-chunk road ribbons from the compiled centerlines (`terrain.roads`), the TSL asphalt material, milestones and kerbs.
+- **Current task:** P5.2 (scatter system)
+- **Next action:** P5.2: deterministic per-chunk scatter (Poisson + biome rules + masks + exclusions) in the chunk workers, instance buffers per asset type.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-25, Phase 5 started
 
@@ -39,7 +39,8 @@
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
 **Phase 5: Roads, vegetation & scatter.** Goal: the valley looks like a monsoon forest with an old highway (BUILD_PLAN P5). Order changed: the wind system (P5.6) comes before the trees, because trees and grass both sway with it.
-- [ ] **P5.1 Road network.** Spline roads from the layout (the compiled centripetal Catmull-Rom centerlines, `terrain.roads`), per-chunk road meshes (width, camber, shoulders, edge breakup), a TSL asphalt material (cracks, potholes, patching, puddle mask), milestones and kerbs. **AC:** roads sit perfectly on the carved terrain; screenshots; draw calls counted.
+- [x] **P5.1 Road network.** Spline roads from the layout (the compiled centripetal Catmull-Rom centerlines, `terrain.roads`), per-chunk road meshes (width, camber, shoulders, edge breakup), a TSL asphalt material (cracks, potholes, patching, puddle mask), milestones and kerbs. **AC:** roads sit perfectly on the carved terrain; screenshots; draw calls counted.
+  - Done: ribbons per chunk per kind from `terrain.roads` (`engine/procgen/ribbon.ts`, `game/world/roads.ts`), crowned 2.5%, 3 cm + 1.6 mm/m from the camera above the graded ground (every paved vertex within ±6 cm, unit-tested on the real layout; LOD poke-through measured), junction and bridge-gap clips; TSL asphalt per kind (broken edge, warped Voronoi cracks behind a branch, potholes, patches, worn centre line, moss, wet puddles); 5 milestones, 364 kerb blocks, milestone colliders; paved surfaces underfoot; a chunk hub for world layers; texture noise (`noiseTex`, `cellHash`) after MaterialX noise cost +3.2 ms; a pre-compile group for unseen materials. Roads +0.1 ms GPU on WebGL / +0.7 ms on WebGPU at 1280×800 with the highway over ~40% of the screen; 13 of 50 draw calls in that view (10 ribbons, 3 furniture). Both backends checked in Playwright.
 - [ ] **P5.2 Scatter system.** Deterministic per-chunk placement (Poisson + biome rules + masks + exclusions) into instance buffers per asset type, generated in the chunk workers. **AC:** determinism tests; density follows biome rules.
 - [ ] **P5.6 Wind system** (moved up). A global wind uniform (direction, strength, gust noise) shared by vegetation (later rain and audio); content-driven. **AC:** a visible gust wave moves across the trees (checked again in P5.3).
 - [ ] **P5.3 Trees.** Deodar, pine and oak, procedural (Poly Haven's scanned trees are 2–17 M triangles, far past the 8k budget): LOD0/LOD1 meshes plus impostors for far rings, instanced per type, capsule colliders (inner ring, pooled), TSL wind sway, dithered LOD transitions. **AC:** a forest at High within budget; no LOD pop visible at walking speed.
@@ -78,6 +79,7 @@ _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
 - (none yet)
 
 ## Known Issues / Tech Debt
+- Road material: +0.7 ms GPU on WebGPU against +0.1 ms on WebGL for the same view (P5.1, 1280×800, the highway over ~40% of the screen). Look at it in the P5.8 perf pass (derivative normal mapping without tangents, the `If` branch, the edge `discard` on Apple's tile-based GPU: +0.26 ms on WebGL).
 - **Rapier 0.19.2 corrupts its state when colliders are removed during play** (P4.7): `physics.step` panics ("unreachable" or a stack overflow) a few steps after removals, about half the time under load. Terrain colliders are pooled and parked instead (ARCHITECTURE §12); level colliders are only removed on unmount. Anything that creates and destroys colliders during play (doors, props, creatures in P10–P14) must pool too until Rapier is upgraded; recheck with 0.19.3+ (pinned by @react-three/rapier 2.2.0).
 - Terrain GPU cost (P4.7): the splat adds ~1.6 ms full-screen on the M4 Pro at 1281×862 (≈ several ms on the M1-class Target at 1080p, untested). P18: texture arrays with two layers per pixel, per-tier anisotropy, measure on Target-class hardware.
 - **Perf-route stalls with tracing on** (P4.9): with Playwright's tracing on (its screencast), about one run in four dropped one ~95 ms frame outside the page's main thread (long-animation-frame entry: no blocking time, no scripts; 3 of 11 runs, both backends, streaming idle). `playwright.perf.config.ts` turns tracing off; 0 of 4 runs since. If it comes back, `longFrames` in perf.json says whether the page caused it; retrace with a Chrome GPU trace.

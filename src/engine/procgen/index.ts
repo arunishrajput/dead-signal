@@ -21,6 +21,8 @@ export type { FbmOptions, Noise2, Noise3, Vec2Out, WarpOptions } from './noise';
 export { createSimplex2, createSimplex3, fbm2, fbm3, ridged2, warp2 } from './noise';
 export type { PoissonOptions } from './poisson';
 export { poissonDisk } from './poisson';
+export type { RibbonBuilder, RibbonGrid, RibbonOptions, RibbonPiece } from './ribbon';
+export { createRibbonBuilder } from './ribbon';
 export type { Rng } from './rng';
 export { createRng, hashSeed } from './rng';
 export type { Polyline, PolylineHit } from './spline';
@@ -29,13 +31,14 @@ export type {
   GroundWeights,
   Terrain,
   TerrainChannelLine,
+  TerrainFeatures,
   TerrainNoiseLayer,
   TerrainPoint,
   TerrainRoadLine,
   TerrainSample,
   TerrainSpec,
 } from './terrain';
-export { createTerrain, createTerrainSample } from './terrain';
+export { createTerrain, createTerrainFeatures, createTerrainSample } from './terrain';
 export type {
   TerrainChunkData,
   TerrainChunkInit,

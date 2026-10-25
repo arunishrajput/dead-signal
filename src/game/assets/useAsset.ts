@@ -52,3 +52,46 @@ export function useModel(id: AssetId | null): LoadedModel | null {
 export function useTextureSet(id: AssetId | null): LoadedTextureSet | null {
   return useAcquired(id, acquireTextureSet);
 }
+
+/**
+ * Several texture sets at once (a list fixed for the component's life, e.g. a content constant):
+ * one entry per id, each `null` until it loads (or if it failed).
+ */
+export function useTextureSets(ids: readonly AssetId[]): readonly (LoadedTextureSet | null)[] {
+  const assets = useAssets();
+  const key = ids.join('|');
+  const [loaded, setLoaded] = useState<{
+    readonly key: string;
+    readonly sets: readonly (LoadedTextureSet | null)[];
+  }>({ key, sets: ids.map(() => null) });
+  useEffect(() => {
+    let live = true;
+    const list = key.split('|') as AssetId[];
+    const held: AssetId[] = [];
+    const sets: (LoadedTextureSet | null)[] = list.map(() => null);
+    list.forEach((id, i) => {
+      assets.acquireTextureSet(id).then(
+        (set) => {
+          // Landed after unmount: it holds a ref all the same.
+          if (!live) {
+            assets.release(id);
+            return;
+          }
+          held.push(id);
+          sets[i] = set;
+          setLoaded({ key, sets: [...sets] });
+        },
+        (error: unknown) => {
+          assetLog.error(
+            `failed to load ${id}: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        },
+      );
+    });
+    return () => {
+      live = false;
+      for (const id of held) assets.release(id);
+    };
+  }, [assets, key]);
+  return loaded.key === key ? loaded.sets : ids.map(() => null);
+}
