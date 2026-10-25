@@ -53,7 +53,6 @@ dead-signal/
 ├─ assets-src/                     # raw downloads (gitignored, reproducible via assets:fetch)
 ├─ public/
 │  ├─ assets/{models,textures,hdri,audio,fonts}/   # optimized, committed
-│  ├─ basis/                       # KTX2 transcoder files
 │  └─ credits.json                 # generated license ledger
 ├─ scripts/
 │  ├─ assets/{fetch,build,schema}.ts
@@ -289,6 +288,7 @@ Every interactable or mutable thing has a **stable EntityId** (`poi:haveli/door:
 
 ### 10.6 Test levels (P2.2)
 Hand-built levels (`?level=<id>`, `content/levels/`; the greybox is the default until the open world in P4) are data validated by `LevelSchema` at module load: solids (`box`, `ramp` wedges, `stairs`, `hills` heightfields), dynamic `crates`, a per-surface greybox `palette`, moonlight and named `markers` (feet positions for tests). `game/level/geometry.ts` turns them into plain numbers shared by the meshes and the colliders (stairs expand to solid boxes, ramps to convex wedges, hills to one height grid in Rapier's column-major order, rows along z, verified by ray casts against the mesh). Static geometry merges into **one mesh per surface** with a TSL world-space grid material (`engine/render/tsl/grid.ts`). Colliders are created straight on the Rapier world (`buildLevelColliders`, no React component per collider), each remembering its surface by handle. `__DS__.level` → `{ id, markers, castDown(x, z) → { y, surface } }`.
+A level may set `showcase`: `assets` (`?level=assets`, P3.4: every registry model and texture set in a row, `game/level/AssetGallery.tsx`) or `materials` (P3.5b). Levels share the greybox palette (`GREYBOX_PALETTE`).
 
 ## 11. Game flow
 State machine in `game/stores/flow.ts`:
@@ -395,9 +395,15 @@ export interface SaveSlice<T> {
 - Triggers: shrine saves (manual slots 1–3), autosave on chapter transitions and after broadcasts.
 
 ## 18. Assets at runtime
-- The `engine/assets` registry is typed by `src/generated/assets.ts` (built by `pnpm assets:build`): `AssetId → { url, type, size, group }`.
-- Loaders: GLTFLoader + MeshoptDecoder + KTX2Loader (with `detectSupport(renderer)`), plus audio fetch → `decodeAudioData`.
-- **Preload groups:** `boot`, `title`, `world-core`, and one per POI; chunk-level assets stream with chunks. A ref-counted cache disposes GPU resources when the count reaches zero (after a grace period).
+Implemented in P3.4 (`engine/assets`, public API in its `index.ts`):
+- **Registry:** `pnpm assets:build` writes `src/generated/assets.ts` (`ASSETS`, `AssetId`). The engine can't import `generated` (§4), so `createAssetRegistry(table, baseUrl)` takes it from the game and types it with `AssetRecord` (a union matching the generated shape): texture `{ maps: { albedo?, normal?, orm? }, sizeM?, gpuBytes }`, model `{ url, lodTris, gpuBytes }`, hdri `{ url, gpuBytes }`, audio `{ url, loop }`, each with `group` and `bytes`. URLs are relative to the site base.
+- **Loaders** (`createThreeLoaders(renderer, transcoderPath?)`): GLTFLoader + `MeshoptDecoder` + `KTX2Loader.detectSupport(renderer)` (it must run after `renderer.init()`, so the system is created inside the Canvas). The Basis transcoder is the one three's KTX2Loader references with `new URL(…, import.meta.url)`: Vite serves it from `node_modules` in dev and emits it content-hashed into `dist/assets/` (verified in P3.4), so nothing is copied and it always matches the three version. HDRIs come back with equirect mapping; audio as raw bytes for P9. Models built with a LOD chain expose `lods` (the `LOD0…n` children); `instantiateModel` clones a placeable copy sharing geometry, materials and textures.
+- **Cache** (`createRefCache`): `acquire` loads once and shares; `release` at zero refs starts a grace period (`ASSET_TUNING.graceMs`, 10 s) before disposal, and re-acquiring cancels it; a load nobody holds is aborted when its grace ends and disposed on arrival; failed loads are forgotten (a failed acquire holds no ref). `clear()` disposes everything (unmount).
+- **System** (`createAssetSystem`): typed `acquireTextureSet/Model/Hdri`, `release`, and `preloadGroup(group, onProgress)` → a handle that holds the group until `release()`; progress is weighted by download bytes. Texture sets get repeat wrapping and `ASSET_TUNING.anisotropy`. `stats()` reports entries, refs, idle and the registry's GPU estimate of what's loaded.
+- **Preload groups:** `boot`, `title`, `world-core`, `dev` (viewer only) and one per POI; chunk-level assets stream with chunks (P4+), and the world's groups join the loading steps when the world uses them.
+- **Game wiring:** `game/assets/AssetProvider` (inside the Canvas, after the renderer exists) creates the system and disposes it on unmount; `useModel(id)` / `useTextureSet(id)` hold a ref while mounted and return `null` until loaded (they don't suspend). R3F must not dispose cached resources: place models with `<primitive object={instantiateModel(m)} dispose={null} />`.
+- **Materials:** `engine/render/tsl/texture-set.ts` turns a set into TSL nodes or a `MeshStandardNodeMaterial` (ORM → ao/roughness/metalness). Tiling and the KTX2 orientation fix (`flipV`, on by default for our bottom-left-origin geometry; off for glTF) are in the node graph, so shared textures are never mutated.
+- **Debug:** `__DS__.state().assets` (stats), `__DS__.assets.{ids, stats, preload(group)}`; `?level=assets` shows every model and texture set.
 
 ## 19. Debug, testing and observability
 - **URL flags** (zod-validated in `engine/core/flags.ts`, P1.2): see CLAUDE.md. Invalid values are dropped with a `[flags]` warning, never thrown. `?debug` also lowers `log.level` to `debug`. `?debug` enables the stats-gl overlay, per-phase timings, leva panel (lazy), collider/navmesh/AI/chunk overlays, and console helpers.

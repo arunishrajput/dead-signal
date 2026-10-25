@@ -19,6 +19,7 @@ import type { ReactElement } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
+import { AssetProvider } from './assets/AssetProvider';
 import { createGameEvents } from './events';
 import { useGameInput } from './input/useGameInput';
 import { LevelScene } from './level/LevelScene';
@@ -180,30 +181,32 @@ export function GameRoot(props: GameRootProps): ReactElement {
         <SchedulerDriver scheduler={scheduler} limiter={limiter} />
         <PostRenderer effects={postEffects} quality={quality} exposure={POST_EXPOSURE} />
         <DebugTools overlay={debug} />
-        <LevelScene
-          level={resolved.level}
-          quality={quality}
-          surfaces={surfaces}
-          debug={debug}
-          onReady={onWorldReady}
-        >
-          <Player
-            input={input}
-            settings={settings}
+        <AssetProvider>
+          <LevelScene
             level={resolved.level}
-            surfaces={surfaces}
-            events={events}
             quality={quality}
-            stats={stats}
+            surfaces={surfaces}
             debug={debug}
+            onReady={onWorldReady}
+          >
+            <Player
+              input={input}
+              settings={settings}
+              level={resolved.level}
+              surfaces={surfaces}
+              events={events}
+              quality={quality}
+              stats={stats}
+              debug={debug}
+            />
+          </LevelScene>
+          <Warmup
+            start={worldReady}
+            onCompiled={onCompiled}
+            onWarm={onWarm}
+            onError={onWarmupError}
           />
-        </LevelScene>
-        <Warmup
-          start={worldReady}
-          onCompiled={onCompiled}
-          onWarm={onWarm}
-          onError={onWarmupError}
-        />
+        </AssetProvider>
         {crashRender && <CrashOnRender />}
       </SchedulerContext>
     </Canvas>

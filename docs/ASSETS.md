@@ -16,7 +16,7 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 ```
 - **Fetch** (`pnpm assets:fetch [--only <id>,…] [--force]`) is idempotent: `assets/fetch.lock.json` (committed) records each entry's request key and every file's sha256, so an entry whose files are on disk with the locked hashes is skipped without a network request. Provider checksums (Poly Haven md5) are verified on download, and a file that changed upstream is reported. Requests go one at a time with a 500 ms gap per host, retries with backoff on 429/5xx, and an identifying User-Agent, within each provider's terms. Downloads use provider-neutral names (`albedo`, `normal`, `arm` or `ao`/`rough`/`metal`, `hdri.exr`; glTFs keep their relative paths) so the build needs no provider knowledge.
 - **Manual** entries (`source: "manual"`) are files the owner downloads (login-gated sources). Fetch checks `assets-src/manual/<id>/…` and prints the MANUAL_SETUP section if they're missing.
-- **Build** (`pnpm assets:build [--only <id>,…] [--force]`) is deterministic: the same inputs give byte-identical outputs (verified with `--force` twice in P3.3: every encoder runs bit-exact, the generated files are sorted and carry no timestamps). A local cache (`assets-src/.build-cache.json`, gitignored) skips entries whose inputs, preset, encoder settings and tool versions are unchanged. A full build deletes outputs no entry produces any more and copies three's KTX2 transcoder into `public/basis/`. It prints a size report and enforces budgets (§5): over-budget triangles, bones, file size, total or initial download fail the build; always-loaded texture memory past the Low tier warns.
+- **Build** (`pnpm assets:build [--only <id>,…] [--force]`) is deterministic: the same inputs give byte-identical outputs (verified with `--force` twice in P3.3: every encoder runs bit-exact, the generated files are sorted and carry no timestamps). A local cache (`assets-src/.build-cache.json`, gitignored) skips entries whose inputs, preset, encoder settings and tool versions are unchanged. A full build deletes outputs no entry produces any more. (The KTX2 transcoder ships with the code: three's KTX2Loader references it and Vite emits it, ARCHITECTURE §18.) It prints a size report and enforces budgets (§5): over-budget triangles, bones, file size, total or initial download fail the build; always-loaded texture memory past the Low tier warns.
 
 ## 2. Sources and licenses
 | Source | Content | License | Access | Notes |
@@ -112,7 +112,6 @@ public/assets/
   hdri/<id>.ktx2
   audio/<category>/<id>.<ext>         # sfx/, amb/, vo/, music/
   fonts/<family>-<weight>.woff2
-public/basis/                         # KTX2 transcoder
 ```
 IDs: `<type-prefix>/<kebab-name>-NN`, e.g. `tex/limewash-blue-01`, `mdl/almirah-steel-01`, `sfx/door-creak-03`, `vo/sharda-n1-004`.
 

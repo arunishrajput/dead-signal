@@ -58,6 +58,14 @@ export type DebugHook = {
       intensityCd: number;
       coneDeg: number;
     };
+    assets?: {
+      entries: number;
+      loading: number;
+      refs: number;
+      idle: number;
+      loaded: string[];
+      gpuBytes: number;
+    };
     camera?: {
       position: [number, number, number];
       rollDeg: number;
@@ -121,12 +129,18 @@ export { expect };
  * draw with SwiftShader (no GPU), where the auto tier (Medium: torch shadows) runs below 1 FPS,
  * so CI pins Low.
  */
-export async function openGame(page: Page, renderer: RendererOption): Promise<void> {
+export async function openGame(
+  page: Page,
+  renderer: RendererOption,
+  /** Extra URL flags, e.g. `level=assets`. */
+  query = '',
+): Promise<void> {
   test.skip(
     renderer === 'webgpu' && !!process.env.CI,
     'WebGPU E2E runs locally only (no GPU adapter on CI runners)',
   );
-  await page.goto(`/?renderer=${renderer}${process.env.CI ? '&quality=low' : ''}`);
+  const extra = `${process.env.CI ? '&quality=low' : ''}${query ? `&${query}` : ''}`;
+  await page.goto(`/?renderer=${renderer}${extra}`);
   if (renderer === 'webgpu') {
     // Probe on the app's origin: about:blank isn't a secure context, so navigator.gpu is absent there.
     const hasAdapter = await page.evaluate(

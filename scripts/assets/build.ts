@@ -1,7 +1,8 @@
 /**
  * `pnpm assets:build [--only <id>[,<id>…]] [--force]`: `assets-src/` → optimized
- * `public/assets/**`, `src/generated/assets.ts`, `public/credits.json` and `public/basis/` (the
- * KTX2 transcoder), then a size report and the budget checks (ASSETS.md §1, §4, §5).
+ * `public/assets/**`, `src/generated/assets.ts` and `public/credits.json`, then a size report and
+ * the budget checks (ASSETS.md §1, §4, §5). The KTX2 transcoder isn't copied: three's KTX2Loader
+ * references it with `new URL(…, import.meta.url)`, so Vite ships it with the code.
  *
  * Deterministic: the same inputs give byte-identical outputs (every encoder runs bit-exact; the
  * generated files are sorted and carry no timestamps). A local cache (`assets-src/.build-cache.json`)
@@ -10,7 +11,6 @@
  */
 import { createHash } from 'node:crypto';
 import {
-  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -51,8 +51,6 @@ const OUTPUT_DIRS = ['textures', 'models', 'hdri', 'audio'].map((d) => join(PUBL
 const REGISTRY_PATH = join(REPO_ROOT, 'src', 'generated', 'assets.ts');
 const CREDITS_PATH = join(PUBLIC, 'credits.json');
 const CACHE_PATH = join(ASSETS_SRC, '.build-cache.json');
-const BASIS_SRC = join(REPO_ROOT, 'node_modules', 'three', 'examples', 'jsm', 'libs', 'basis');
-const BASIS_FILES = ['basis_transcoder.js', 'basis_transcoder.wasm'];
 
 type Cache = Record<string, { readonly key: string; readonly record: BuildRecord }>;
 
@@ -183,16 +181,6 @@ async function buildEntry(e: AssetEntry, io: () => Promise<NodeIO>): Promise<Bui
   }
 }
 
-/** Copies three's KTX2 transcoder next to the assets so it always matches the three version. */
-function copyTranscoder(): OutputFile[] {
-  const out = join(PUBLIC, 'basis');
-  mkdirSync(out, { recursive: true });
-  return BASIS_FILES.map((f) => {
-    copyFileSync(join(BASIS_SRC, f), join(out, f));
-    return outputFile(`basis/${f}`);
-  });
-}
-
 /** Deletes files in the asset output folders that no record produced (removed entries). */
 function removeStale(records: readonly BuildRecord[]): string[] {
   const keep = new Set(records.flatMap((r) => r.files.map((f) => join(PUBLIC, f.path))));
@@ -271,15 +259,14 @@ async function main(): Promise<void> {
     return;
   }
 
-  const transcoder = copyTranscoder();
   const removed = args.only === undefined ? removeStale(records) : [];
   for (const f of removed) console.log(`- removed stale ${f}`);
   mkdirSync(dirname(REGISTRY_PATH), { recursive: true });
   writeFileSync(REGISTRY_PATH, renderRegistry(records));
   writeFileSync(CREDITS_PATH, renderCredits(manifest));
 
-  console.log(`\n${formatReport(records, transcoder)}\n`);
-  const { errors, warnings } = checkBudgets(records, transcoder);
+  console.log(`\n${formatReport(records)}\n`);
+  const { errors, warnings } = checkBudgets(records);
   for (const w of warnings) console.warn(`⚠ budget: ${w}`);
   for (const e of errors) console.error(`✖ budget: ${e}`);
   const secs = ((performance.now() - started) / 1000).toFixed(1);

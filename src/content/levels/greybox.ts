@@ -1,5 +1,19 @@
 import { LevelSchema } from '../schemas/level.schema';
 
+/** The greybox look per surface, shared by the other test levels. */
+export const GREYBOX_PALETTE = {
+  stone: { color: '#6b6f73', roughness: 0.9 },
+  dirt: { color: '#4f463d', roughness: 0.95 },
+  grass: { color: '#46553a', roughness: 0.95 },
+  gravel: { color: '#77736c', roughness: 0.95 },
+  mud: { color: '#3b2f25', roughness: 0.8 },
+  wood: { color: '#7a5a3a', roughness: 0.85 },
+  tin: { color: '#8a9096', roughness: 0.45, metalness: 0.7 },
+  glass: { color: '#9ab0b8', roughness: 0.1 },
+  puddle: { color: '#232c36', roughness: 0.12 },
+  carpet: { color: '#6a2e2e', roughness: 1 },
+} as const;
+
 /**
  * The player test level (BUILD_PLAN P2.2, `?level=greybox`). Ahead of the spawn (−z), left to
  * right: ramps at 20°/35°/50° (the player's max slope is 46°, GDD §7.1), stairs with 0.18 m and
@@ -141,18 +155,7 @@ export const GREYBOX = LevelSchema.parse({
     { center: [1.8, 0.25, -7.5], size: 0.5 },
     { center: [1.1, 0.25, -8.3], size: 0.5, yawDeg: 20 },
   ],
-  palette: {
-    stone: { color: '#6b6f73', roughness: 0.9 },
-    dirt: { color: '#4f463d', roughness: 0.95 },
-    grass: { color: '#46553a', roughness: 0.95 },
-    gravel: { color: '#77736c', roughness: 0.95 },
-    mud: { color: '#3b2f25', roughness: 0.8 },
-    wood: { color: '#7a5a3a', roughness: 0.85 },
-    tin: { color: '#8a9096', roughness: 0.45, metalness: 0.7 },
-    glass: { color: '#9ab0b8', roughness: 0.1 },
-    puddle: { color: '#232c36', roughness: 0.12 },
-    carpet: { color: '#6a2e2e', roughness: 1 },
-  },
+  palette: GREYBOX_PALETTE,
   lighting: {
     background: '#0b0e14',
     ambient: { color: '#8a9ab8', intensity: 0.06 },

@@ -1,4 +1,4 @@
-import type { LevelDef } from '@content/schemas/level.schema';
+import type { LevelDef, Vec3Tuple } from '@content/schemas/level.schema';
 import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import type { QualityStore } from '@engine/render/quality';
@@ -7,10 +7,13 @@ import { Physics } from '@react-three/rapier';
 import type { ReactElement, ReactNode } from 'react';
 import { Suspense, useMemo } from 'react';
 import { useStore } from 'zustand';
+import { AssetGallery } from './AssetGallery';
 import { Crates } from './Crates';
 import { LevelMeshes } from './LevelMeshes';
 import { LevelPhysics } from './LevelPhysics';
 import { Moonlight } from './Moonlight';
+
+const ORIGIN: Vec3Tuple = [0, 0, 0];
 
 type LevelSceneProps = {
   readonly level: LevelDef;
@@ -39,6 +42,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       <ambientLight color={ambient.color} intensity={ambient.intensity} />
       <Moonlight moon={moon} mapSize={shadowMapSize} />
       <LevelMeshes level={level} />
+      {level.showcase === 'assets' && <AssetGallery origin={level.markers.gallery ?? ORIGIN} />}
       <Suspense fallback={null}>
         <Physics paused timeStep="vary">
           <PhysicsStepper />

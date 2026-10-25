@@ -83,7 +83,7 @@ export type BudgetResult = { readonly errors: string[]; readonly warnings: strin
 const mb = (bytes: number): string => `${(bytes / MB).toFixed(1)} MB`;
 
 /**
- * Checks every budget. `extraFiles` are shipped files outside the records (the KTX2 transcoder),
+ * Checks every budget. `extraFiles` are shipped files outside the records (none yet; fonts later),
  * counted in the totals and the initial download.
  */
 export function checkBudgets(

@@ -72,6 +72,8 @@ const MaterialSchema = z.object({
 
 export const LevelSchema = z.object({
   id: z.string().regex(/^level:[a-z0-9-]+$/),
+  /** A built-in exhibit the level shows (P3): every registry asset, or the TSL material balls. */
+  showcase: z.enum(['assets', 'materials']).optional(),
   spawn: z.object({ position: Vec3, yawDeg: z.number() }),
   /** Named points for tests and debugging (feet positions). */
   markers: z.record(z.string(), Vec3),
