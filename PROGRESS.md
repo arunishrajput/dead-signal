@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 5 (Roads, vegetation & scatter)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** —
-- **Next action:** Start Phase 5 at P5.1 (road network). Read first: GDD §6.1, §13; ARCHITECTURE §9.1, §10; ASSETS.md budgets.
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P5.1 (road network)
+- **Next action:** P5.1: per-chunk road ribbons from the compiled centerlines (`terrain.roads`), the TSL asphalt material, milestones and kerbs.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
-- **Last updated:** 2026-10-25, Phase 4 closed
+- **Last updated:** 2026-10-25, Phase 5 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -19,7 +19,7 @@
 | 2 | Player controller | complete | `phase-02-done` |
 | 3 | Asset pipeline & procedural toolkit | complete | `phase-03-done` |
 | 4 | Terrain & chunk streaming | complete | `phase-04-done` |
-| 5 | Roads, vegetation & scatter | not_started | — |
+| 5 | Roads, vegetation & scatter | in_progress | — |
 | 6 | Time of day & lighting | not_started | — |
 | 7 | Weather & atmosphere | not_started | — |
 | 8 | Post-processing & vertical slice | not_started | — |
@@ -38,7 +38,17 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 5 not started. (Phase 4's tasks P4.1–P4.9 are all done; details in the git history, `[P4.k]` commits, and the Session Log.)
+**Phase 5: Roads, vegetation & scatter.** Goal: the valley looks like a monsoon forest with an old highway (BUILD_PLAN P5). Order changed: the wind system (P5.6) comes before the trees, because trees and grass both sway with it.
+- [ ] **P5.1 Road network.** Spline roads from the layout (the compiled centripetal Catmull-Rom centerlines, `terrain.roads`), per-chunk road meshes (width, camber, shoulders, edge breakup), a TSL asphalt material (cracks, potholes, patching, puddle mask), milestones and kerbs. **AC:** roads sit perfectly on the carved terrain; screenshots; draw calls counted.
+- [ ] **P5.2 Scatter system.** Deterministic per-chunk placement (Poisson + biome rules + masks + exclusions) into instance buffers per asset type, generated in the chunk workers. **AC:** determinism tests; density follows biome rules.
+- [ ] **P5.6 Wind system** (moved up). A global wind uniform (direction, strength, gust noise) shared by vegetation (later rain and audio); content-driven. **AC:** a visible gust wave moves across the trees (checked again in P5.3).
+- [ ] **P5.3 Trees.** Deodar, pine and oak, procedural (Poly Haven's scanned trees are 2–17 M triangles, far past the 8k budget): LOD0/LOD1 meshes plus impostors for far rings, instanced per type, capsule colliders (inner ring, pooled), TSL wind sway, dithered LOD transitions. **AC:** a forest at High within budget; no LOD pop visible at walking speed.
+- [ ] **P5.4 Undergrowth and rocks.** Ferns, bushes, rocks (colliders on large ones), fallen logs, roots (Poly Haven CC0 scans, simplified to budget). **AC:** screenshots; budget.
+- [ ] **P5.5 Grass.** GPU-instanced grass around the camera (a ring buffer independent of chunks), density from the splat, TSL wind plus player push, distance fade; reduced on WebGL. **AC:** grass radius per tier; ≤ 1 ms GPU at High (estimated by toggling).
+- [ ] **P5.7 Roadside props.** Electric poles with sagging catenary wires, fictional shop and road signboards (procedural Devanagari/English textures), crash barriers, an abandoned truck and car (low poly), placed by rules along roads. **AC:** screenshots of the highway junction.
+- [ ] **P5.8 Perf pass and close.** perf-route v2; fix the top hotspots. Close. **AC:** budgets met at all tiers; tag `phase-05-done`.
+
+**Delegation:** none planned. BUILD_PLAN suggests P5.3 and P5.5 in parallel, but both share the vegetation renderer and the `WorldTerrain` wiring, and every task needs the one Playwright browser for visual tuning, so the orchestrator does them in sequence.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
