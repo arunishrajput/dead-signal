@@ -2,6 +2,20 @@
 // URLs are relative to the site base (`import.meta.env.BASE_URL`).
 
 export const ASSETS = {
+  "hdri/moonlit-road-01": {
+    "type": "hdri",
+    "group": "dev",
+    "bytes": 1478926,
+    "gpuBytes": 4194304,
+    "url": "assets/hdri/moonlit-road-01.ktx2"
+  },
+  "hdri/satara-night-01": {
+    "type": "hdri",
+    "group": "dev",
+    "bytes": 1948483,
+    "gpuBytes": 4194304,
+    "url": "assets/hdri/satara-night-01.ktx2"
+  },
   "mdl/oil-drum-01": {
     "type": "model",
     "group": "dev",
@@ -11,6 +25,42 @@ export const ASSETS = {
     "lodTris": [
       1473
     ]
+  },
+  "tex/asphalt-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1485348,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/asphalt-01/albedo.ktx2",
+      "normal": "assets/textures/asphalt-01/normal.ktx2",
+      "orm": "assets/textures/asphalt-01/orm.ktx2"
+    },
+    "sizeM": 2.2
+  },
+  "tex/bark-pine-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1622922,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/bark-pine-01/albedo.ktx2",
+      "normal": "assets/textures/bark-pine-01/normal.ktx2",
+      "orm": "assets/textures/bark-pine-01/orm.ktx2"
+    },
+    "sizeM": 2
+  },
+  "tex/brick-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1553819,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/brick-01/albedo.ktx2",
+      "normal": "assets/textures/brick-01/normal.ktx2",
+      "orm": "assets/textures/brick-01/orm.ktx2"
+    },
+    "sizeM": 1.5
   },
   "tex/forest-floor-01": {
     "type": "texture",
@@ -23,6 +73,114 @@ export const ASSETS = {
       "orm": "assets/textures/forest-floor-01/orm.ktx2"
     },
     "sizeM": 3
+  },
+  "tex/grass-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1573538,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/grass-01/albedo.ktx2",
+      "normal": "assets/textures/grass-01/normal.ktx2",
+      "orm": "assets/textures/grass-01/orm.ktx2"
+    },
+    "sizeM": 2
+  },
+  "tex/gravel-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1587878,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/gravel-01/albedo.ktx2",
+      "normal": "assets/textures/gravel-01/normal.ktx2",
+      "orm": "assets/textures/gravel-01/orm.ktx2"
+    },
+    "sizeM": 2.17
+  },
+  "tex/limewash-blue-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1272148,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/limewash-blue-01/albedo.ktx2",
+      "normal": "assets/textures/limewash-blue-01/normal.ktx2",
+      "orm": "assets/textures/limewash-blue-01/orm.ktx2"
+    },
+    "sizeM": 2
+  },
+  "tex/mud-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1574883,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/mud-01/albedo.ktx2",
+      "normal": "assets/textures/mud-01/normal.ktx2",
+      "orm": "assets/textures/mud-01/orm.ktx2"
+    },
+    "sizeM": 2.35
+  },
+  "tex/planks-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1302587,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/planks-01/albedo.ktx2",
+      "normal": "assets/textures/planks-01/normal.ktx2",
+      "orm": "assets/textures/planks-01/orm.ktx2"
+    },
+    "sizeM": 2
+  },
+  "tex/plaster-white-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1581628,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/plaster-white-01/albedo.ktx2",
+      "normal": "assets/textures/plaster-white-01/normal.ktx2",
+      "orm": "assets/textures/plaster-white-01/orm.ktx2"
+    },
+    "sizeM": 1
+  },
+  "tex/rock-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1602092,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/rock-01/albedo.ktx2",
+      "normal": "assets/textures/rock-01/normal.ktx2",
+      "orm": "assets/textures/rock-01/orm.ktx2"
+    },
+    "sizeM": 3
+  },
+  "tex/slate-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1435784,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/slate-01/albedo.ktx2",
+      "normal": "assets/textures/slate-01/normal.ktx2",
+      "orm": "assets/textures/slate-01/orm.ktx2"
+    },
+    "sizeM": 1.5
+  },
+  "tex/tin-rusted-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1530086,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/tin-rusted-01/albedo.ktx2",
+      "normal": "assets/textures/tin-rusted-01/normal.ktx2",
+      "orm": "assets/textures/tin-rusted-01/orm.ktx2"
+    },
+    "sizeM": 1.8
   },
 } as const;
 

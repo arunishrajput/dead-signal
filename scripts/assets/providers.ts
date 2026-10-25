@@ -57,7 +57,9 @@ const phFile = z.object({
   size: z.number(),
   include: z.record(z.string(), z.object({ url: z.url(), md5: z.string() })).optional(),
 });
-const phFiles = z.record(z.string(), z.record(z.string(), z.record(z.string(), phFile)));
+/** One map: resolution → format → file. Listings also hold flat entries (e.g. HDRI `tonemapped`). */
+const phMap = z.record(z.string(), z.record(z.string(), phFile));
+const phFiles = z.record(z.string(), z.unknown());
 type PhFile = z.infer<typeof phFile>;
 type PhFiles = z.infer<typeof phFiles>;
 
@@ -72,8 +74,9 @@ function phPick(
   px: number,
   formats: readonly string[],
 ): PhFile | undefined {
-  const byRes = files[map];
-  if (byRes === undefined) return undefined;
+  const parsed = phMap.safeParse(files[map]);
+  if (!parsed.success) return undefined;
+  const byRes = parsed.data;
   const res = byRes[resolutionKey(px, Object.keys(byRes))];
   if (res === undefined) return undefined;
   for (const f of formats) {

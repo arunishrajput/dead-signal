@@ -94,7 +94,12 @@ describe('provider planners', () => {
   });
 
   it('falls back to separate roughness and AO maps without ARM', () => {
-    expect(planPolyhaven(texture, phTextureFiles(false)).map((p) => p.path)).toEqual([
+    // Listings mix maps with flat entries (an HDRI's `tonemapped` preview); they're ignored.
+    const files = {
+      ...phTextureFiles(false),
+      tonemapped: { url: `${DL}/x.jpg`, md5: 'x', size: 1 },
+    };
+    expect(planPolyhaven(texture, files).map((p) => p.path)).toEqual([
       'albedo.png',
       'normal.png',
       'rough.png',

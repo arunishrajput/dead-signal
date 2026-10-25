@@ -77,6 +77,7 @@ export type DebugHook = {
     };
   };
   flashlight: { setCharge(charge: number): void };
+  assets: { ids(): string[] };
   post: { draw(on: boolean): void };
   settings: {
     get(): { accessibility: { reduceMotion: boolean } };

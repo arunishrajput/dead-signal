@@ -33,6 +33,8 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 | **ElevenLabs** (elevenlabs.io), model `eleven_v4` | Voice lines (VO) | Commercial licence on the owner's paid plan (Creator) | API, scripted (`scripts/audio/generate-vo.ts`; key in `.env.local`) | ADR-0009. Voice Library / Voice Design voices only; no cloning of real people. Manifest `source: elevenlabs` |
 | **Procedural / self-made** | Geometry, textures (TSL), audio (worklets), Blender-script outputs | Ours | — | Listed as `source: procedural` or `blender` |
 
+**Used so far (P3):** Poly Haven only: 14 PBR texture sets, 2 night HDRIs (reference, `dev` group) and 1 model (the pipeline sample), all CC0, every one listed in `assets/manifest.json` and `public/credits.json`. ambientCG's API refused connections throughout P3 (the fetcher supports it, tested against its documented v2 shape); Kenney, Quaternius and manual sources arrive with the content that needs them.
+
 **Not allowed:** NC (non-commercial), ND, "free for personal use", unknown licenses, ripped game or film assets, real brand logos or trademarks, likenesses of real people, AI-generated content that imitates real brands or people. CC-BY-SA only after asking the owner (its share-alike terms carry over to derivatives).
 
 ## 3. Manifest entry (shape; the zod schema in `scripts/assets/schema.ts`)

@@ -9,11 +9,17 @@ test('loads and shows the built assets in the asset viewer', async ({
 }) => {
   await openGame(page, renderer, 'level=assets');
   await startGame(page);
+  // The viewer shows every model and texture set in the registry.
+  const shown = await page.evaluate(() =>
+    (window.__DS__?.assets.ids() ?? []).filter((id) => /^(mdl|tex)\//.test(id)),
+  );
+  expect(shown).toContain('mdl/oil-drum-01');
+  expect(shown).toContain('tex/forest-floor-01');
   await expect
     .poll(() => page.evaluate(() => window.__DS__?.state().assets?.loaded), { timeout: 30_000 })
-    .toEqual(['mdl/oil-drum-01', 'tex/forest-floor-01']);
+    .toEqual(shown);
   const assets = await page.evaluate(() => window.__DS__?.state().assets);
-  expect(assets).toMatchObject({ loading: 0, refs: 2 });
+  expect(assets).toMatchObject({ loading: 0, refs: shown.length });
   expect(assets?.gpuBytes).toBeGreaterThan(0);
   // The viewer stands in front of the row: both exhibits are drawn.
   await page.screenshot({ path: test.info().outputPath('assets.png') });

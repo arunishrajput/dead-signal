@@ -2,6 +2,24 @@
   "generatedBy": "pnpm assets:build (ASSETS.md §7)",
   "assets": [
     {
+      "id": "hdri/moonlit-road-01",
+      "title": "Narrow Moonlit Road",
+      "author": "Greg Zaal",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/narrow_moonlit_road",
+      "attribution": "Narrow Moonlit Road by Greg Zaal, Poly Haven (CC0)"
+    },
+    {
+      "id": "hdri/satara-night-01",
+      "title": "Satara Night (No Lamps)",
+      "author": "Greg Zaal",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/satara_night_no_lamps",
+      "attribution": "Satara Night (No Lamps) by Greg Zaal, Poly Haven (CC0)"
+    },
+    {
       "id": "mdl/oil-drum-01",
       "title": "Barrel 03",
       "author": "Serhii Khromov",
@@ -11,6 +29,33 @@
       "attribution": "Barrel 03 by Serhii Khromov, Poly Haven (CC0)"
     },
     {
+      "id": "tex/asphalt-01",
+      "title": "Road Damaged",
+      "author": "Dimitrios Savva",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/road_damaged",
+      "attribution": "Road Damaged by Dimitrios Savva, Poly Haven (CC0)"
+    },
+    {
+      "id": "tex/bark-pine-01",
+      "title": "Pine Bark",
+      "author": "Dimitrios Savva",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/pine_bark",
+      "attribution": "Pine Bark by Dimitrios Savva, Poly Haven (CC0)"
+    },
+    {
+      "id": "tex/brick-01",
+      "title": "Red Brick Plaster Patch 02",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/red_brick_plaster_patch_02",
+      "attribution": "Red Brick Plaster Patch 02 by Rob Tuytel, Poly Haven (CC0)"
+    },
+    {
       "id": "tex/forest-floor-01",
       "title": "Forest Leaves 02",
       "author": "Rob Tuytel",
@@ -18,6 +63,87 @@
       "source": "polyhaven",
       "url": "https://polyhaven.com/a/forest_leaves_02",
       "attribution": "Forest Leaves 02 by Rob Tuytel, Poly Haven (CC0)"
+    },
+    {
+      "id": "tex/grass-01",
+      "title": "Leafy Grass",
+      "author": "Charlotte Baglioni",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/leafy_grass",
+      "attribution": "Leafy Grass by Charlotte Baglioni, Poly Haven (CC0)"
+    },
+    {
+      "id": "tex/gravel-01",
+      "title": "Stony Dirt Path",
+      "author": "eye-candy.xyz",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/stony_dirt_path",
+      "attribution": "Stony Dirt Path by eye-candy.xyz, Poly Haven (CC0)"
+    },
+    {
+      "id": "tex/limewash-blue-01",
+      "title": "Blue Plaster Weathered",
+      "author": "Amal Kumar",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/blue_plaster_weathered",
+      "attribution": "Blue Plaster Weathered by Amal Kumar, Poly Haven (CC0)"
+    },
+    {
+      "id": "tex/mud-01",
+      "title": "Mud Forest",
+      "author": "eye-candy.xyz",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/mud_forest",
+      "attribution": "Mud Forest by eye-candy.xyz, Poly Haven (CC0)"
+    },
+    {
+      "id": "tex/planks-01",
+      "title": "Weathered Planks",
+      "author": "Dario Barresi and Dimitrios Savva",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/weathered_planks",
+      "attribution": "Weathered Planks by Dario Barresi and Dimitrios Savva, Poly Haven (CC0)"
+    },
+    {
+      "id": "tex/plaster-white-01",
+      "title": "White Rough Plaster",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/white_rough_plaster",
+      "attribution": "White Rough Plaster by Rob Tuytel, Poly Haven (CC0)"
+    },
+    {
+      "id": "tex/rock-01",
+      "title": "Mossy Rock",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/mossy_rock",
+      "attribution": "Mossy Rock by Rob Tuytel, Poly Haven (CC0)"
+    },
+    {
+      "id": "tex/slate-01",
+      "title": "Grey Roof Tiles 02",
+      "author": "Rob Tuytel",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/grey_roof_tiles_02",
+      "attribution": "Grey Roof Tiles 02 by Rob Tuytel, Poly Haven (CC0)"
+    },
+    {
+      "id": "tex/tin-rusted-01",
+      "title": "Worn Corrugated Iron",
+      "author": "Dimitrios Savva and Jenelle van Heerden",
+      "license": "CC0",
+      "source": "polyhaven",
+      "url": "https://polyhaven.com/a/worn_corrugated_iron",
+      "attribution": "Worn Corrugated Iron by Dimitrios Savva and Jenelle van Heerden, Poly Haven (CC0)"
     }
   ]
 }
