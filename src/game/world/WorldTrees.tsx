@@ -291,6 +291,26 @@ export function WorldTrees(props: WorldTreesProps): null {
         })),
         exposeDebug('trees', {
           stats: () => ({ ...trees.stats(), colliders: colliders.count }),
+          /** Every drawn tree within `radiusM` of (x, z): [x, y, z, trunk radius] each (tests). */
+          near: (x: number, z: number, radiusM: number) => {
+            const found: [number, number, number, number][] = [];
+            const density = distancesFor(quality.getState().settings.tier, tierDensity()).density;
+            for (const chunk of treeChunks.values()) {
+              for (const id of SPECIES) {
+                const list = chunk.instances[id];
+                if (!list) continue;
+                for (let i = 0; i < list.length; i += SCATTER_STRIDE) {
+                  if ((list[i + 7] ?? 1) >= density) break;
+                  const tx = list[i] ?? 0;
+                  const tz = list[i + 2] ?? 0;
+                  if (Math.hypot(tx - x, tz - z) > radiusM) continue;
+                  const r = TREE_TUNING.species[id].recipe.trunk.baseRadiusM * (list[i + 4] ?? 1);
+                  found.push([tx, list[i + 1] ?? 0, tz, r]);
+                }
+              }
+            }
+            return found;
+          },
           /** The tree nearest (x, z) among the loaded chunks: [x, y, z, trunk radius]. */
           nearest: (x: number, z: number) => {
             let best: [number, number, number, number] | null = null;

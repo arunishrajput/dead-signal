@@ -321,6 +321,24 @@ export function WorldUndergrowth(props: WorldUndergrowthProps): null {
             visible = on;
             renderer.group.visible = on;
           },
+          /** Every drawn instance (of kind `id`, or any) within `radiusM` of (x, z): [x, y, z, scale]. */
+          near: (x: number, z: number, radiusM: number, id?: string) => {
+            const found: [number, number, number, number][] = [];
+            for (const chunk of chunks.values()) {
+              for (const [kind, list] of Object.entries(chunk.instances)) {
+                if (id !== undefined && kind !== id) continue;
+                for (let i = 0; i < list.length; i += 8) {
+                  if ((list[i + 7] ?? 1) >= distances.density.props) break;
+                  const px = list[i] ?? 0;
+                  const pz = list[i + 2] ?? 0;
+                  if (Math.hypot(px - x, pz - z) <= radiusM) {
+                    found.push([px, list[i + 1] ?? 0, pz, list[i + 4] ?? 1]);
+                  }
+                }
+              }
+            }
+            return found;
+          },
           /** The nearest instance of a kind to (x, z): [x, y, z, scale], or null. */
           nearest: (id: string, x: number, z: number) => {
             let best: [number, number, number, number] | null = null;

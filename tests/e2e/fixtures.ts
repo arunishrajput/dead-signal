@@ -147,11 +147,15 @@ export type DebugHook = {
   trees: {
     /** The tree nearest (x, z): [x, y, z, trunk radius], or null. */
     nearest(x: number, z: number): [number, number, number, number] | null;
+    /** Every drawn tree within `radiusM`: [x, y, z, trunk radius] each. */
+    near(x: number, z: number, radiusM: number): [number, number, number, number][];
   };
   /** Undergrowth and props (`?level=world`). */
   props: {
     /** The nearest instance of a scatter variant to (x, z): [x, y, z, scale], or null. */
     nearest(id: string, x: number, z: number): [number, number, number, number] | null;
+    /** Every drawn instance (of kind `id`, or any) within `radiusM`: [x, y, z, scale] each. */
+    near(x: number, z: number, radiusM: number, id?: string): [number, number, number, number][];
   };
   assets: { ids(): string[] };
   viewer: {
