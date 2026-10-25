@@ -3,6 +3,7 @@ import { log } from '@engine/core/log';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { registerOverlayLine } from '@engine/debug/overlay';
+import { registerDebugFolder } from '@engine/debug/panel';
 import type { TerrainChunkData } from '@engine/procgen';
 import { chunksPerSide } from '@engine/procgen';
 import type { QualityStore } from '@engine/render/quality';
@@ -10,7 +11,10 @@ import type { StreamingBudget, StreamingRadii } from '@engine/streaming/chunk-st
 import { createChunkStreamer } from '@engine/streaming/chunk-streamer';
 import { createGridOverlay } from '@engine/streaming/grid-overlay';
 import type { PlayerPose } from '@game/player/pose';
+import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
+import { createTerrainMaterial } from './terrain-material';
+import { createTerrainMeshes } from './terrain-meshes';
 import { createTerrainWorkers } from './terrain-workers';
 import type { OpenWorld } from './world-level';
 
@@ -29,16 +33,18 @@ const terrainLog = log.logger('terrain');
 const OVERLAY_HZ = 5;
 
 /**
- * The open world's terrain (ARCHITECTURE §10.2): chunk workers plus the chunk streamer, run by the
- * `world.streaming` system around the player. Until the spawn area is ready it builds with the
+ * The open world's terrain (ARCHITECTURE §10.2): chunk workers, the chunk streamer run by the
+ * `world.streaming` system around the player, and one mesh per chunk sharing the terrain
+ * material (P4.5). Until the spawn area is ready it builds with the
  * loading budget (behind the loading screen); then with the play budget (1 build, 1.5 ms per
  * frame). The load distance follows the quality tier's view distance.
- * Debug: `__DS__.state().streaming`, `__DS__.terrain` (`generate`, `stats`, `chunk`), an overlay
- * line and, with `?debug`, the chunk-grid map.
+ * Debug: `__DS__.state().streaming`, `__DS__.terrain` (`generate`, `stats`, `chunk`, `lodTint`,
+ * `wireframe`), an overlay line, the Terrain panel folder and, with `?debug`, the chunk map.
  */
 export function WorldTerrain(props: WorldTerrainProps): null {
   const { world, pose, quality, debug, onReady } = props;
   const scheduler = useScheduler();
+  const scene = useThree((s) => s.scene);
 
   useEffect(() => {
     const tuning = TERRAIN_TUNING.streaming;
@@ -65,8 +71,9 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       maxInFlight,
     };
 
-    // What each chunk shows (its triangle count) until the meshes exist (P4.5).
-    const shown = new Map<number, number>();
+    const terrainMaterial = createTerrainMaterial();
+    const meshes = createTerrainMeshes(terrainMaterial.material, side);
+    scene.add(meshes.group);
     const streamer = createChunkStreamer<TerrainChunkData>({
       chunksPerSide: side,
       chunkSizeM: grid.chunkSizeM,
@@ -77,13 +84,9 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       hooks: {
         generate: (cx, cz, want, signal) =>
           workers.run({ cx, cz, lod: want.lod, collider: want.collider }, { signal }),
-        apply: (cx, cz, data) => {
-          shown.set(cz * side + cx, data.indices.length / 3);
-        },
+        apply: (_cx, _cz, data) => meshes.set(data),
         dropCollider: () => {},
-        unload: (cx, cz) => {
-          shown.delete(cz * side + cx);
-        },
+        unload: (cx, cz) => meshes.remove(cx, cz),
         onError: (cx, cz, error) => terrainLog.warn(`chunk ${cx},${cz} failed; retrying`, error),
       },
     });
@@ -123,7 +126,12 @@ export function WorldTerrain(props: WorldTerrainProps): null {
           }
         },
       }),
-      exposeDebugState('streaming', () => ({ ...streamer.stats(), pool: workers.stats() })),
+      exposeDebugState('streaming', () => ({
+        ...streamer.stats(),
+        meshes: meshes.count,
+        triangles: meshes.triangles(),
+        pool: workers.stats(),
+      })),
       exposeDebug('terrain', {
         // A worker round trip, for tests: builds one chunk and summarizes it.
         generate: async (cx: number, cz: number, lod = 0, collider = false) => {
@@ -151,10 +159,32 @@ export function WorldTerrain(props: WorldTerrainProps): null {
           shown: streamer.shownOf(cx, cz),
         }),
         resetMax: () => streamer.resetMax(),
+        lodTint: (on: boolean) => {
+          terrainMaterial.lodTint.value = on ? 1 : 0;
+        },
+        wireframe: (on: boolean) => {
+          terrainMaterial.material.wireframe = on;
+        },
+      }),
+      registerDebugFolder('Terrain', {
+        lodTint: {
+          kind: 'toggle',
+          get: () => terrainMaterial.lodTint.value > 0,
+          set: (on) => {
+            terrainMaterial.lodTint.value = on ? 1 : 0;
+          },
+        },
+        wireframe: {
+          kind: 'toggle',
+          get: () => terrainMaterial.material.wireframe,
+          set: (on) => {
+            terrainMaterial.material.wireframe = on;
+          },
+        },
       }),
       registerOverlayLine('streaming', () => {
         const s = streamer.stats();
-        return `chunks ${s.chunks.active} active (${s.lods.join('/')} by LOD, ${s.colliders} colliders) · ${s.chunks.requested + s.chunks.generating} pending · build ${s.buildMsLastUpdate.toFixed(2)} ms (max ${s.buildMsMax.toFixed(2)})`;
+        return `chunks ${s.chunks.active} active (${s.lods.join('/')} by LOD, ${s.colliders} colliders, ${(meshes.triangles() / 1000).toFixed(0)}k tris) · ${s.chunks.requested + s.chunks.generating} pending · build ${s.buildMsLastUpdate.toFixed(2)} ms (max ${s.buildMsMax.toFixed(2)})`;
       }),
     ];
     if (debug) {
@@ -177,8 +207,11 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       unsubscribeQuality();
       streamer.dispose();
       workers.dispose();
+      scene.remove(meshes.group);
+      meshes.dispose();
+      terrainMaterial.dispose();
     };
-  }, [world, pose, quality, debug, onReady, scheduler]);
+  }, [world, pose, quality, debug, onReady, scheduler, scene]);
 
   return null;
 }

@@ -11,4 +11,6 @@ export const LOOKS = {
   rust: { dark: '#3a1d0f', light: '#8f4b21' },
   moss: { dark: '#2e3a1d', light: '#5a6a30' },
   grime: '#3a3128',
+  /** Flat terrain colours per ground material (the untextured terrain, and texture tints). */
+  ground: { grass: '#4b5a33', forestFloor: '#3b3326', mud: '#4a3a2b', gravel: '#77736c' },
 } as const;
