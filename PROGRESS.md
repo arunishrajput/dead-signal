@@ -8,7 +8,7 @@
 - **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
 - **Current task:** —
 - **Next action:** Start Phase 4 at P4.1 (world definition). Read first: GDD §6.1; ARCHITECTURE §10, §12, §20; PRD §6.1.
-- **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
+- **Waiting on user:** Nothing.
 - **Last updated:** 2026-10-25, Phase 3 closed
 
 ## Phase Overview

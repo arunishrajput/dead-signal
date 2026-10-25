@@ -48,7 +48,8 @@ This project ships `.claude/settings.json` with a **SessionStart hook** (it show
 3. Type `/hooks` to see the SessionStart hook listed (optional).
 - **Claude verifies:** the hook output appears at the start of the session.
 
-### M0.5: (Recommended) Make interruptions painless ⏳
+### M0.5: (Recommended) Make interruptions painless ⏭️
+_Skipped 2026-10-25: the owner is happy with the current setup. Don't suggest it again._
 These are optional user-level settings that make the "one phase per session" workflow smoother:
 1. **Auto-continue after usage limits:** in Claude Code type `/config` and enable **auto-continue at usage limit** if it's offered. Or add `"autoContinueAtUsageLimit": true` to `~/.claude/settings.json`. Claude then waits for the limit to reset and carries on by itself.
 2. **Fewer permission prompts:** start sessions with `claude --permission-mode acceptEdits` (file edits are auto-approved; the commands listed in `.claude/settings.json` are already pre-approved).
