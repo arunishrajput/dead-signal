@@ -44,6 +44,7 @@ describe('resolveLevel', () => {
     const { level, warning } = resolveLevel('world', { spawn: 'haveli' });
     expect(warning).toBeNull();
     expect(level.spawn.position).toEqual(level.markers.haveli);
+    expect(level.markers.spawn).toEqual(level.markers.haveli);
     // Yaw 0 faces −z, positive turns left: from (620, 260) the bazaar lies at −x, −z.
     const yaw = (level.spawn.yawDeg * Math.PI) / 180;
     const [hx = 0, , hz = 0] = level.markers.haveli ?? [];

@@ -26,6 +26,7 @@ import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
 import { Player } from './player/Player';
+import { createPlayerPose } from './player/pose';
 import { createGamePostEffects, POST_EXPOSURE } from './render/post';
 import type { Flow } from './stores/flow';
 import { isSimulating } from './stores/flow';
@@ -87,6 +88,10 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const [surfaces] = useState(createSurfaceMap);
 
   const resolved = useMemo(() => resolveLevel(level, { spawn, seed }), [level, spawn, seed]);
+  // Starts at the spawn, so streaming loads the right place before the player first moves.
+  const [pose] = useState(() =>
+    createPlayerPose(resolved.level.spawn.position, resolved.level.spawn.yawDeg),
+  );
   useEffect(() => {
     if (resolved.warning) levelLog.warn(resolved.warning);
   }, [resolved]);
@@ -191,6 +196,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             world={resolved.world}
             quality={quality}
             surfaces={surfaces}
+            pose={pose}
             debug={debug}
             onReady={onWorldReady}
           >
@@ -202,6 +208,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
               events={events}
               quality={quality}
               stats={stats}
+              pose={pose}
               debug={debug}
             />
           </LevelScene>

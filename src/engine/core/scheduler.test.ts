@@ -223,15 +223,24 @@ describe('scheduler lifecycle', () => {
 });
 
 describe('scheduler pause and profiling', () => {
-  it('runs only input, lateUpdate and render while paused, and freezes sim time', () => {
+  it('runs only input, streaming, lateUpdate and render while paused, and freezes sim time', () => {
     const s = createScheduler();
     const log: string[] = [];
-    for (const phase of ['input', 'time', 'fixed', 'update', 'lateUpdate', 'render'] as const) {
+    for (const phase of [
+      'input',
+      'time',
+      'preUpdate',
+      'fixed',
+      'update',
+      'streaming',
+      'lateUpdate',
+      'render',
+    ] as const) {
       s.register(system(phase, phase, () => log.push(phase)));
     }
     s.paused = true;
     s.frame(STEP);
-    expect(log).toEqual(['input', 'lateUpdate', 'render']);
+    expect(log).toEqual(['input', 'streaming', 'lateUpdate', 'render']);
     expect(s.ctx.elapsedS).toBe(0);
     expect(s.ctx.paused).toBe(true);
   });

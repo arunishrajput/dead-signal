@@ -50,7 +50,11 @@ export function resolveLevel(flag: string | undefined, flags: LevelFlags = {}): 
       // Yaw 0 faces −z and positive turns left, so facing the origin from (x, z) is atan2(x, z).
       const facesBazaar = world !== null && name !== markerName(world.layout.spawn.poi);
       const yawDeg = facesBazaar ? Math.atan2(at[0], at[2]) * DEG : level.spawn.yawDeg;
-      level = { ...level, spawn: { position: at, yawDeg } };
+      level = {
+        ...level,
+        spawn: { position: at, yawDeg },
+        markers: { ...level.markers, spawn: at },
+      };
     } else {
       warnings.push(`?spawn=${flags.spawn} is not a marker of ${level.id}; using its spawn`);
     }

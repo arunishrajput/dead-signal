@@ -1,0 +1,20 @@
+/**
+ * Where the player stands and faces, for systems outside the player that only read it (terrain
+ * streaming now, AI and audio later). Owned by GameRoot, written by the player every frame
+ * (`player.pose`, which also runs while paused, so a teleport in a menu moves it).
+ */
+export type PlayerPose = {
+  /** Feet position, m. */
+  x: number;
+  y: number;
+  z: number;
+  /** View yaw: 0 faces −z, positive turns left. */
+  yawRad: number;
+};
+
+export function createPlayerPose(
+  feet: readonly [number, number, number] = [0, 0, 0],
+  yawDeg = 0,
+): PlayerPose {
+  return { x: feet[0], y: feet[1], z: feet[2], yawRad: (yawDeg * Math.PI) / 180 };
+}

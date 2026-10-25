@@ -27,6 +27,7 @@ import { createIntentSystem } from './intent.system';
 import { NoiseRings } from './NoiseRings';
 import { createNoiseSystem } from './noise.system';
 import { createPlayerSim, placePlayer, playerSnapshot, spawnPlayer } from './player-sim';
+import type { PlayerPose } from './pose';
 import { createStatsSystem } from './stats.system';
 
 type PlayerProps = {
@@ -38,6 +39,8 @@ type PlayerProps = {
   readonly quality: QualityStore;
   /** Where the player's stats are published for the HUD. */
   readonly stats: PlayerStatsStore;
+  /** Where the player's position is published for other systems (streaming). */
+  readonly pose: PlayerPose;
   /** `?debug`: noise rings. */
   readonly debug: boolean;
 };
@@ -54,7 +57,7 @@ const DEG = Math.PI / 180;
  * `__DS__.state().player` and `.noise`, the Player panel folder, an overlay line and noise rings.
  */
 export function Player(props: PlayerProps): ReactElement {
-  const { input, settings, level, surfaces, events, quality, stats, debug } = props;
+  const { input, settings, level, surfaces, events, quality, stats, pose, debug } = props;
   const scheduler = useScheduler();
   const { world, rapier } = useRapier();
   // The player's own camera: the default when the player mounts. Another camera made the default
@@ -87,7 +90,21 @@ export function Player(props: PlayerProps): ReactElement {
       body,
       events,
     });
+    const writePose = (): void => {
+      pose.x = sim.feet.x;
+      pose.y = sim.feet.y;
+      pose.z = sim.feet.z;
+      pose.yawRad = sim.yawRad;
+    };
+    writePose();
     const removers = [
+      // lateUpdate runs while paused too: a teleport from a menu or the console moves the pose.
+      scheduler.register({
+        id: 'player.pose',
+        phase: 'lateUpdate',
+        enabled: true,
+        update: writePose,
+      }),
       scheduler.register(createIntentSystem({ input, sim, settings, tuning })),
       scheduler.register(createControllerSystem({ sim, body, tuning, rapier, surfaces, events })),
       scheduler.register(rig),
@@ -140,6 +157,7 @@ export function Player(props: PlayerProps): ReactElement {
     surfaces,
     events,
     stats,
+    pose,
     sim,
     flashlight,
     tuning,

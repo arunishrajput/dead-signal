@@ -17,14 +17,11 @@ export const PHASES = [
 ] as const;
 export type Phase = (typeof PHASES)[number];
 
-/** Phases that stop while the game is paused; input, lateUpdate and render keep running. */
-const SIM_PHASES: ReadonlySet<Phase> = new Set([
-  'time',
-  'preUpdate',
-  'fixed',
-  'update',
-  'streaming',
-]);
+/**
+ * Phases that stop while the game is paused; input, streaming, lateUpdate and render keep running.
+ * Streaming advances no simulation: the world keeps loading behind the loading screen and menus.
+ */
+const SIM_PHASES: ReadonlySet<Phase> = new Set(['time', 'preUpdate', 'fixed', 'update']);
 
 /** Per-frame values shared by every system. One object, mutated in place each frame. */
 export type SystemContext = {

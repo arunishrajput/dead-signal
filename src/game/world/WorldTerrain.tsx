@@ -1,46 +1,184 @@
-import { exposeDebug } from '@engine/debug/ds';
+import { TERRAIN_TUNING } from '@content/tuning/terrain';
+import { log } from '@engine/core/log';
+import { useScheduler } from '@engine/core/scheduler-react';
+import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
+import { registerOverlayLine } from '@engine/debug/overlay';
+import type { TerrainChunkData } from '@engine/procgen';
+import { chunksPerSide } from '@engine/procgen';
+import type { QualityStore } from '@engine/render/quality';
+import type { StreamingBudget, StreamingRadii } from '@engine/streaming/chunk-streamer';
+import { createChunkStreamer } from '@engine/streaming/chunk-streamer';
+import { createGridOverlay } from '@engine/streaming/grid-overlay';
+import type { PlayerPose } from '@game/player/pose';
 import { useEffect } from 'react';
 import { createTerrainWorkers } from './terrain-workers';
 import type { OpenWorld } from './world-level';
 
 type WorldTerrainProps = {
   readonly world: OpenWorld;
+  /** The player's position: the streaming focus. */
+  readonly pose: PlayerPose;
+  readonly quality: QualityStore;
+  /** `?debug`: the chunk-grid overlay. */
+  readonly debug: boolean;
+  /** Called once every chunk within the ready radius of the spawn is built. Keep it stable. */
+  readonly onReady: () => void;
 };
 
+const terrainLog = log.logger('terrain');
+const OVERLAY_HZ = 5;
+
 /**
- * The open world's terrain (ARCHITECTURE §10.2): owns the chunk workers. Debug:
- * `__DS__.terrain.generate(cx, cz, lod?, collider?)` runs one chunk through a worker and
- * summarizes it (a round trip for tests); `__DS__.terrain.stats()` reports the pool.
+ * The open world's terrain (ARCHITECTURE §10.2): chunk workers plus the chunk streamer, run by the
+ * `world.streaming` system around the player. Until the spawn area is ready it builds with the
+ * loading budget (behind the loading screen); then with the play budget (1 build, 1.5 ms per
+ * frame). The load distance follows the quality tier's view distance.
+ * Debug: `__DS__.state().streaming`, `__DS__.terrain` (`generate`, `stats`, `chunk`), an overlay
+ * line and, with `?debug`, the chunk-grid map.
  */
-export function WorldTerrain({ world }: WorldTerrainProps): null {
+export function WorldTerrain(props: WorldTerrainProps): null {
+  const { world, pose, quality, debug, onReady } = props;
+  const scheduler = useScheduler();
+
   useEffect(() => {
-    const workers = createTerrainWorkers({ spec: world.spec, grid: world.grid });
-    const removeDebug = exposeDebug('terrain', {
-      generate: async (cx: number, cz: number, lod = 0, collider = false) => {
-        const started = performance.now();
-        const data = await workers.run({ cx, cz, lod, collider });
-        return {
-          cx: data.cx,
-          cz: data.cz,
-          lod: data.lod,
-          side: data.side,
-          vertices: data.positions.length / 3,
-          minY: data.minY,
-          maxY: data.maxY,
-          colliderHeights: data.colliderHeights?.length ?? 0,
-          // The worker's corner height against the main thread's terrain.
-          cornerY: data.positions[1],
-          expectedCornerY: world.terrain.height(data.originX, data.originZ),
-          buildMs: data.buildMs,
-          roundTripMs: performance.now() - started,
-        };
-      },
-      stats: () => workers.stats(),
+    const tuning = TERRAIN_TUNING.streaming;
+    const { grid } = world;
+    const side = chunksPerSide(grid);
+    const workers = createTerrainWorkers({ spec: world.spec, grid });
+    const radiiFor = (rings: number): StreamingRadii => ({
+      loadM: rings * grid.chunkSizeM,
+      loadHysteresisM: tuning.loadHysteresisM,
+      lodM: tuning.lodM,
+      lodHysteresisM: tuning.lodHysteresisM,
+      colliderM: tuning.colliderM,
+      colliderHysteresisM: tuning.colliderHysteresisM,
     });
+    const maxInFlight = workers.size + tuning.extraInFlight;
+    const loadingBudget: StreamingBudget = {
+      buildsPerFrame: tuning.loadingBuildsPerFrame,
+      budgetMs: tuning.loadingBudgetMs,
+      maxInFlight,
+    };
+    const playBudget: StreamingBudget = {
+      buildsPerFrame: tuning.buildsPerFrame,
+      budgetMs: tuning.budgetMs,
+      maxInFlight,
+    };
+
+    // What each chunk shows (its triangle count) until the meshes exist (P4.5).
+    const shown = new Map<number, number>();
+    const streamer = createChunkStreamer<TerrainChunkData>({
+      chunksPerSide: side,
+      chunkSizeM: grid.chunkSizeM,
+      halfExtentM: grid.halfExtentM,
+      radii: radiiFor(quality.getState().settings.viewDistanceRings),
+      budget: loadingBudget,
+      priority: tuning.priority,
+      hooks: {
+        generate: (cx, cz, want, signal) =>
+          workers.run({ cx, cz, lod: want.lod, collider: want.collider }, { signal }),
+        apply: (cx, cz, data) => {
+          shown.set(cz * side + cx, data.indices.length / 3);
+        },
+        dropCollider: () => {},
+        unload: (cx, cz) => {
+          shown.delete(cz * side + cx);
+        },
+        onError: (cx, cz, error) => terrainLog.warn(`chunk ${cx},${cz} failed; retrying`, error),
+      },
+    });
+    const unsubscribeQuality = quality.subscribe((state, previous) => {
+      const rings = state.settings.viewDistanceRings;
+      if (rings !== previous.settings.viewDistanceRings) streamer.setRadii(radiiFor(rings));
+    });
+
+    const focus = { x: pose.x, z: pose.z, viewX: 0, viewZ: -1, moveX: 0, moveZ: 0 };
+    let lastX = pose.x;
+    let lastZ = pose.z;
+    let ready = false;
+    const removers = [
+      scheduler.register({
+        id: 'world.streaming',
+        phase: 'streaming',
+        enabled: true,
+        update: () => {
+          const dx = pose.x - lastX;
+          const dz = pose.z - lastZ;
+          const moved = Math.hypot(dx, dz);
+          focus.moveX = moved > 1e-4 ? dx / moved : 0;
+          focus.moveZ = moved > 1e-4 ? dz / moved : 0;
+          lastX = pose.x;
+          lastZ = pose.z;
+          focus.x = pose.x;
+          focus.z = pose.z;
+          // Yaw 0 faces −z, positive turns left.
+          focus.viewX = -Math.sin(pose.yawRad);
+          focus.viewZ = -Math.cos(pose.yawRad);
+          streamer.update(focus);
+          if (!ready && streamer.settled(tuning.readyRadiusM)) {
+            ready = true;
+            streamer.setBudget(playBudget);
+            terrainLog.info(`spawn area ready (${streamer.stats().chunks.active} chunks)`);
+            onReady();
+          }
+        },
+      }),
+      exposeDebugState('streaming', () => ({ ...streamer.stats(), pool: workers.stats() })),
+      exposeDebug('terrain', {
+        // A worker round trip, for tests: builds one chunk and summarizes it.
+        generate: async (cx: number, cz: number, lod = 0, collider = false) => {
+          const started = performance.now();
+          const data = await workers.run({ cx, cz, lod, collider });
+          return {
+            cx: data.cx,
+            cz: data.cz,
+            lod: data.lod,
+            side: data.side,
+            vertices: data.positions.length / 3,
+            minY: data.minY,
+            maxY: data.maxY,
+            colliderHeights: data.colliderHeights?.length ?? 0,
+            // The worker's corner height against the main thread's terrain.
+            cornerY: data.positions[1],
+            expectedCornerY: world.terrain.height(data.originX, data.originZ),
+            buildMs: data.buildMs,
+            roundTripMs: performance.now() - started,
+          };
+        },
+        stats: () => ({ streaming: streamer.stats(), pool: workers.stats() }),
+        chunk: (cx: number, cz: number) => ({
+          state: streamer.stateOf(cx, cz),
+          shown: streamer.shownOf(cx, cz),
+        }),
+        resetMax: () => streamer.resetMax(),
+      }),
+      registerOverlayLine('streaming', () => {
+        const s = streamer.stats();
+        return `chunks ${s.chunks.active} active (${s.lods.join('/')} by LOD, ${s.colliders} colliders) · ${s.chunks.requested + s.chunks.generating} pending · build ${s.buildMsLastUpdate.toFixed(2)} ms (max ${s.buildMsMax.toFixed(2)})`;
+      }),
+    ];
+    if (debug) {
+      const overlay = createGridOverlay({ chunksPerSide: side, halfExtentM: grid.halfExtentM });
+      const snapshot = new Uint8Array(side * side);
+      removers.push(
+        scheduler.register({
+          id: 'world.streaming-overlay',
+          phase: 'lateUpdate',
+          tickHz: OVERLAY_HZ,
+          enabled: true,
+          update: () =>
+            overlay.draw(streamer.snapshot(snapshot), pose.x, pose.z, focus.viewX, focus.viewZ),
+        }),
+        () => overlay.dispose(),
+      );
+    }
     return () => {
-      removeDebug();
+      for (const remove of removers) remove();
+      unsubscribeQuality();
+      streamer.dispose();
       workers.dispose();
     };
-  }, [world]);
+  }, [world, pose, quality, debug, onReady, scheduler]);
+
   return null;
 }
