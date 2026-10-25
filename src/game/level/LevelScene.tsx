@@ -11,6 +11,7 @@ import type { SurfaceMap } from '@game/world/surface-map';
 import { WorldBounds } from '@game/world/WorldBounds';
 import { WorldRoads } from '@game/world/WorldRoads';
 import { WorldTerrain } from '@game/world/WorldTerrain';
+import { WorldWind } from '@game/world/WorldWind';
 import type { OpenWorld } from '@game/world/world-level';
 import { createWorldUniforms } from '@game/world/world-uniforms';
 import { Physics } from '@react-three/rapier';
@@ -117,6 +118,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               onReady={onWorldReady}
             />
           )}
+          {world && <WorldWind uniforms={uniforms} pose={pose} />}
           {world && (
             <WorldRoads
               world={world}

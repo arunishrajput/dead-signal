@@ -44,3 +44,47 @@ export function periodicNoise2(sizePx: number, cells: number, rng: Rng): Float32
   }
   return out;
 }
+
+/**
+ * Four channels of `periodicNoise2` (one RNG fork each) packed as RGBA bytes, 0–255 for −1…1: the
+ * data of the shared noise texture (`engine/render/tsl/noise-texture.ts`), also sampled on the CPU
+ * (`sampleNoiseRgba`) so CPU and GPU agree.
+ */
+export function bakeNoiseRgba(sizePx: number, cells: number, rng: Rng): Uint8Array {
+  const data = new Uint8Array(sizePx * sizePx * 4);
+  for (let c = 0; c < 4; c++) {
+    const channel = periodicNoise2(sizePx, cells, rng.fork('channel', c));
+    for (let i = 0; i < channel.length; i++) {
+      const v = Math.round(((channel[i] ?? 0) * 0.5 + 0.5) * 255);
+      data[i * 4 + c] = Math.min(255, Math.max(0, v));
+    }
+  }
+  return data;
+}
+
+/**
+ * One channel of baked RGBA noise at texture coordinates (u, v), bilinear with wrapping, in
+ * [0, 1]: what a GPU sampler with linear filtering and repeat wrapping returns at mip 0.
+ */
+export function sampleNoiseRgba(
+  data: Uint8Array,
+  sizePx: number,
+  u: number,
+  v: number,
+  channel: number,
+): number {
+  const x = u * sizePx - 0.5;
+  const y = v * sizePx - 0.5;
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const fx = x - x0;
+  const fy = y - y0;
+  const at = (i: number, j: number): number => {
+    const ii = ((i % sizePx) + sizePx) % sizePx;
+    const jj = ((j % sizePx) + sizePx) % sizePx;
+    return (data[(ii + jj * sizePx) * 4 + channel] ?? 0) / 255;
+  };
+  const a = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * fx;
+  const b = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * fx;
+  return a + (b - a) * fy;
+}

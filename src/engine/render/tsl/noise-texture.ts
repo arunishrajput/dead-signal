@@ -6,7 +6,7 @@
  * nodes for small props. Both textures are created once and shared by every material.
  */
 
-import { periodicNoise2 } from '@engine/procgen/periodic-noise';
+import { bakeNoiseRgba } from '@engine/procgen/periodic-noise';
 import { createRng } from '@engine/procgen/rng';
 import { float, texture, vec2 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
@@ -21,25 +21,24 @@ import {
 } from 'three/webgpu';
 
 /** Texels per side of the noise texture, and noise cells across it (32 texels per cell). */
-const NOISE_PX = 256;
-const NOISE_CELLS = 8;
+export const NOISE_PX = 256;
+export const NOISE_CELLS = 8;
 /** Texels per side of the white-noise texture. */
 const HASH_PX = 64;
 
+let noiseData: Uint8Array | null = null;
 let noiseTexture: DataTexture | null = null;
 let hashTexture: DataTexture | null = null;
 
+/** The noise texture's bytes (RGBA, `NOISE_PX`²), for CPU sampling (`sampleNoiseRgba`). */
+export function noiseTextureData(): Uint8Array {
+  noiseData ??= bakeNoiseRgba(NOISE_PX, NOISE_CELLS, createRng('tsl', 'noise-texture'));
+  return noiseData;
+}
+
 function noiseMap(): DataTexture {
   if (noiseTexture) return noiseTexture;
-  const rng = createRng('tsl', 'noise-texture');
-  const data = new Uint8Array(NOISE_PX * NOISE_PX * 4);
-  for (let c = 0; c < 4; c++) {
-    const channel = periodicNoise2(NOISE_PX, NOISE_CELLS, rng.fork('channel', c));
-    for (let i = 0; i < channel.length; i++) {
-      const v = Math.round(((channel[i] ?? 0) * 0.5 + 0.5) * 255);
-      data[i * 4 + c] = Math.min(255, Math.max(0, v));
-    }
-  }
+  const data = noiseTextureData();
   const tex = new DataTexture(data, NOISE_PX, NOISE_PX, RGBAFormat, UnsignedByteType);
   tex.name = 'noise';
   tex.wrapS = RepeatWrapping;
