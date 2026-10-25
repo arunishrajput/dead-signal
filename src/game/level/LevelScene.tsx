@@ -11,6 +11,7 @@ import { AssetGallery } from './AssetGallery';
 import { Crates } from './Crates';
 import { LevelMeshes } from './LevelMeshes';
 import { LevelPhysics } from './LevelPhysics';
+import { MaterialBalls } from './MaterialBalls';
 import { Moonlight } from './Moonlight';
 
 const ORIGIN: Vec3Tuple = [0, 0, 0];
@@ -43,6 +44,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       <Moonlight moon={moon} mapSize={shadowMapSize} />
       <LevelMeshes level={level} />
       {level.showcase === 'assets' && <AssetGallery origin={level.markers.gallery ?? ORIGIN} />}
+      {level.showcase === 'materials' && <MaterialBalls origin={level.markers.balls ?? ORIGIN} />}
       <Suspense fallback={null}>
         <Physics paused timeStep="vary">
           <PhysicsStepper />

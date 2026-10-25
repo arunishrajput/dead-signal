@@ -24,8 +24,14 @@ export function ColliderDebug(): ReactElement {
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
   const [lines] = useState(() => {
+    // A placeholder segment with an empty draw range: shader warm-up compiles hidden objects too,
+    // and WebGL warns about a geometry without a position attribute (seen in P3.5b).
+    const placeholder = new BufferGeometry();
+    placeholder.setAttribute('position', new BufferAttribute(new Float32Array(6), 3));
+    placeholder.setAttribute('color', new BufferAttribute(new Float32Array(8), 4));
+    placeholder.setDrawRange(0, 0);
     const segments = new LineSegments(
-      new BufferGeometry(),
+      placeholder,
       new LineBasicNodeMaterial({ vertexColors: true }),
     );
     segments.frustumCulled = false;
