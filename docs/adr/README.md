@@ -16,6 +16,7 @@ An ADR records a significant decision: what was decided, why, and what it costs.
 | [0010](0010-post-pipeline-stages.md) | Post pipeline in two stages, with tone mapping between them | Accepted |
 | [0011](0011-player-kcc-own-ground-snap.md) | Player controller on Rapier's KCC, with our own ground snap and contact filtering | Accepted (refines 0002) |
 | [0012](0012-asset-pipeline-implementation.md) | Asset pipeline implementation: committed fetch lock, `ktx create`, single-file LOD chains, Vite-shipped transcoder | Accepted (implements 0004) |
+| [0013](0013-terrain-and-streaming.md) | Terrain and streaming: a generic height recipe, worker chunks from a posted spec, pooled colliders | Accepted |
 
 ## Template
 ```markdown

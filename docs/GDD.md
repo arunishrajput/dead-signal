@@ -119,6 +119,7 @@ Without all 25 tales, staying silent fails: *"You are silent because you are emp
    │ Bhola Dhaba + junction (-860,-720) ← bypass tunnel (off-map, SW)
    └───────────────────────────────────────────────────────────────► E
 ```
+- **As built (P4, `content/world/layout.ts`, preview in `docs/images/world-preview.png`):** the coordinates above hold. The SW rim is a low pass, so the dhaba sits about 44 m above the chowk and the highway climbs down into the valley from there; the relay ridge is a broad 420 m shoulder that the service road climbs in zigzags (15% grade) to the station's pad at +120 m; two smaller ridges carry the terraces and the landslide scar. Only the chowk (0), the town lots beside it (post 1.5 m, talkies 1 m, bus stand −1 m) and the relay (+120 m) have fixed heights; every other POI's pad takes the natural ground there.
 - **Boundaries:** mountains rising +250–350 m around the bowl, landslides on the roads, the river gorge. Soft fog thickens near the edges, and the radio drowns in static ("the signal ends where the town ends").
 - **Streets and roads:** the old highway (asphalt, potholes, milestones), the bazaar lanes (stone and mud), forest footpaths, the ridge service road to the station (gated), the haveli drive.
 - **Safe-ish places:** Bhairav Mandir (temple bells, §7.6), the dhaba, and roadside **Deep Sthaan** shrines (save points).
