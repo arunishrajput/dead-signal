@@ -16,6 +16,16 @@ export const ASSETS = {
     "gpuBytes": 4194304,
     "url": "assets/hdri/satara-night-01.ktx2"
   },
+  "mdl/electric-pole-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 10356,
+    "gpuBytes": 0,
+    "url": "assets/models/props/electric-pole-01.glb",
+    "lodTris": [
+      592
+    ]
+  },
   "mdl/oil-drum-01": {
     "type": "model",
     "group": "dev",

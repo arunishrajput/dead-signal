@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 3 (Asset pipeline & procedural toolkit)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P3.7 (Blender headless harness)
-- **Next action:** P3.7: `scripts/blender/run.sh <script.py> <out.glb>` + a parametric electric pole with insulators (`source: blender`) through fetch/build into the viewer.
+- **Current task:** P3.8 (asset viewer and close)
+- **Next action:** P3.8: `?level=assets` browsing (focus/next/prev, info, HDRI environment toggle; orbit camera in debug only), then phase close (full verification, docs, session log, tag `phase-03-done`).
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-25, Phase 3 started
 
@@ -55,7 +55,8 @@ Phase 3, Asset pipeline & procedural toolkit. Read first: ASSETS.md, ARCHITECTUR
   - Done: `engine/render/tsl/{triplanar,weathering,wetness,dither}.ts` (triplanar colour + whiteout normals, grime/rust/peeling paint/moss over world-space MaterialX noise, porous wetness after Lagarde, Bayer dither `maskNode`), `content/world/looks.ts` (GDD §13 colours), `?level=materials` (`MaterialBalls`, 7 balls; wetness and dither animate). Playwright MCP: all 7 on WebGPU ✔ / WebGL ✔, GPU 2.6 / 1.9 ms at 1280×800 (asset viewer 2.0 ms), 0 errors; E2E `assets.spec` covers both levels on both backends. Fixed on the way: `ColliderDebug`'s empty hidden geometry made WebGL warn when the warm-up compile included it (debug-only race); it now starts with a placeholder segment.
 - [x] **P3.6 First asset batch.** Terrain (grass, forest floor, mud, gravel, rock), road asphalt, plaster/limewash, brick, slate, rusted tin, wood planks, bark; 1–2 night HDRIs for reference; the ledger is complete. **AC:** budgets met; credits.json lists every entry.
   - Done (Poly Haven, CC0, chosen from a thumbnail contact sheet for a monsoon hill town): terrain `grass` (leafy_grass), `forest-floor`, `mud` (mud_forest), `gravel` (stony_dirt_path), `rock` (mossy_rock); `asphalt` (road_damaged); `limewash-blue` (blue_plaster_weathered), `plaster-white` (white_rough_plaster); `brick` (red_brick_plaster_patch_02); `slate` (grey_roof_tiles_02); `tin-rusted` (worn_corrugated_iron); `planks` (weathered_planks); `bark-pine` (pine_bark); HDRIs `moonlit-road` (narrow_moonlit_road), `satara-night` (satara_night_no_lamps), both `dev`. Build 19.5 s; `--force` twice byte-identical (44 files); world-core 18.9 MB download, ~55 MB GPU (Low budget 256 MB); total 23.3 MB; credits.json 16/16. Viewer: all 13 sets + drum render (WebGPU). Fixed: Poly Haven HDRI listings carry a flat `tonemapped` entry; the planner now parses only the maps it reads. E2E asset spec now expects every registry model/texture.
-- [ ] **P3.7 Blender headless harness.** Blender 5.2.3 is installed (M0.3): `scripts/blender/run.sh <script.py> <out.glb>` + a sample parametric prop (electric pole with insulators) through the pipeline. **AC:** a sample glb in the pipeline.
+- [x] **P3.7 Blender headless harness.** Blender 5.2.3 is installed (M0.3): `scripts/blender/run.sh <script.py> <out.glb>` + a sample parametric prop (electric pole with insulators) through the pipeline. **AC:** a sample glb in the pipeline.
+  - Done: `scripts/blender/run.sh` (factory startup, Python errors fail, `--version`, `$BLENDER` → app → PATH) and `electric-pole.py` (parametric PCC pole, crossarm, braces, 3 + 1 pin insulators); fetch generates `source: blender` entries keyed by script hash + args + Blender version (byte-identical across runs on Blender 5.2.3), schema `args`; `mdl/electric-pole-01` 592 tris, 10 KB, `prop` (a `prop-lod` chain can't simplify flat-shaded seams: 592/592/592). Viewer: WebGPU ✔ / WebGL ✔ (first render showed the braces hanging upside down; fixed by deriving the tilt from the attachment points). 3 tests (fake runner: no-op re-run, regenerate on script/args change, missing Blender).
 - [ ] **P3.8 Asset viewer and close.** `?level=assets`: browse assets on both renderers (orbit camera in debug only). Close. **AC:** tag `phase-03-done`.
 
 ## Active Subagents

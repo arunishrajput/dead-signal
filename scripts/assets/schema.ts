@@ -128,6 +128,8 @@ const base = {
     .string()
     .regex(/^scripts\/blender\/[a-z0-9-]+\.py$/)
     .optional(),
+  /** Extra arguments for the Blender script (after `--out <file>`). */
+  args: z.array(z.string()).optional(),
   license: z.enum(LICENSES),
   author: z.string().min(1),
   attribution: z.string().min(1),

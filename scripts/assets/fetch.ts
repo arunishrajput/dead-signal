@@ -1,19 +1,21 @@
 /**
  * `pnpm assets:fetch [--only <id>[,<id>…]] [--force]`: downloads every manifest entry's source
- * files into `assets-src/<id>/` (ASSETS.md §1).
+ * files into `assets-src/<id>/` (ASSETS.md §1), and runs the Blender generators of
+ * `source: blender` entries into the same place (P3.7).
  *
  * Idempotent: `assets/fetch.lock.json` records each entry's request key and every file's sha256.
  * When the key matches and the files on disk hash the same, the entry is skipped without any
  * network request, so a second run is a no-op. Provider checksums (Poly Haven md5) are verified on
  * download; an upstream file that changed since the lock was written is reported.
  */
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { unzipSync } from 'fflate';
 import type { Http } from './http.ts';
 import { createHttp } from './http.ts';
-import { ASSETS_SRC, FETCH_LOCK_PATH, manualDir, sourceDir } from './paths.ts';
+import { ASSETS_SRC, FETCH_LOCK_PATH, manualDir, REPO_ROOT, sourceDir } from './paths.ts';
 import type { FilePlan } from './providers.ts';
 import {
   ambientcgUrl,
@@ -24,6 +26,7 @@ import {
   sourcePx,
 } from './providers.ts';
 import type { AssetEntry } from './schema.ts';
+import { assetName } from './schema.ts';
 import { loadManifest, manualSection, repoView } from './validate.ts';
 
 /** Bump when the planners change what they download, so every entry is fetched again. */
@@ -40,8 +43,35 @@ export type LockFile = {
 export type LockEntry = { readonly key: string; readonly files: readonly LockFile[] };
 export type Lock = Record<string, LockEntry>;
 
+/** Runs Blender generators (scripts/blender/run.sh); injectable for tests. */
+export type BlenderRunner = {
+  /** Blender's version line, or null when it isn't installed. */
+  readonly version: () => string | null;
+  readonly run: (script: string, out: string, args: readonly string[]) => void;
+};
+
+export function blenderRunner(repoRoot = REPO_ROOT): BlenderRunner {
+  const harness = join(repoRoot, 'scripts', 'blender', 'run.sh');
+  return {
+    version: () => {
+      const r = spawnSync(harness, ['--version'], { encoding: 'utf8' });
+      return r.status === 0 ? r.stdout.trim() : null;
+    },
+    run: (script, out, args) => {
+      const r = spawnSync(harness, [join(repoRoot, script), out, ...args], { encoding: 'utf8' });
+      if (r.status !== 0) {
+        throw new Error(`Blender ${script} exited ${r.status}:\n${r.stderr || r.stdout}`);
+      }
+    },
+  };
+}
+
 export type FetchContext = {
   readonly http: Http;
+  /** Generates `source: blender` entries; without it they count as missing unless on disk. */
+  readonly blender?: BlenderRunner;
+  /** Where `script` paths resolve (the repo root). */
+  readonly repoRoot?: string;
   /** The `assets-src/` root. */
   readonly srcRoot: string;
   /** Mutated in place: fetched entries get their new record. */
@@ -119,15 +149,54 @@ function checkManual(e: AssetEntry, ctx: FetchContext): FetchResult {
   };
 }
 
-/** Fetches one entry (or confirms it's already on disk). */
+/**
+ * A `source: blender` entry: runs its generator into `assets-src/<id>/<name>.glb`, keyed by the
+ * script's hash, its args and the Blender version, so an unchanged generator is a no-op.
+ */
+function generateBlender(e: AssetEntry, ctx: FetchContext): FetchResult {
+  const dir = sourceDir(ctx.srcRoot, e.id);
+  const name = `${assetName(e.id)}.glb`;
+  const previous = ctx.lock[e.id];
+  const version = ctx.blender?.version() ?? null;
+  if (ctx.blender === undefined || version === null) {
+    // Without Blender, a source generated earlier still builds.
+    if (previous !== undefined && filesIntact(dir, previous.files)) return { status: 'cached' };
+    const text = manualSection(ctx.manualSetup, 'M0.3') ?? '(MANUAL_SETUP has no M0.3)';
+    return {
+      status: 'missing',
+      files: [join(dir, name)],
+      help: `docs/MANUAL_SETUP.md M0.3:\n${text}`,
+    };
+  }
+  const script = e.script ?? '';
+  const args = e.args ?? [];
+  const scriptHash = sha256(readFileSync(join(ctx.repoRoot ?? REPO_ROOT, script)));
+  const request = JSON.stringify({ v: FETCH_VERSION, scriptHash, args, version });
+  const key = sha256(new TextEncoder().encode(request)).slice(0, 16);
+  if (!ctx.force && previous?.key === key && filesIntact(dir, previous.files)) {
+    return { status: 'cached' };
+  }
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const out = join(dir, name);
+  ctx.log?.(`  blender ${script} ${args.join(' ')}`);
+  ctx.blender.run(script, out, args);
+  const data = readFileSync(out);
+  const file = { path: name, url: `blender:${script}`, sha256: sha256(data), bytes: data.length };
+  ctx.lock[e.id] = { key, files: [file] };
+  return { status: 'fetched', files: 1, bytes: data.length };
+}
+
+/** Fetches one entry (or confirms it's already on disk); Blender entries are generated here. */
 export async function fetchEntry(e: AssetEntry, ctx: FetchContext): Promise<FetchResult> {
-  if (e.source === 'procedural' || e.source === 'blender' || e.source === 'elevenlabs') {
+  if (e.source === 'procedural' || e.source === 'elevenlabs') {
     return {
       status: 'skipped',
       reason: `${e.source}: generated by the build, nothing to download`,
     };
   }
   if (e.source === 'manual') return checkManual(e, ctx);
+  if (e.source === 'blender') return generateBlender(e, ctx);
 
   const dir = sourceDir(ctx.srcRoot, e.id);
   const key = requestKey(e);
@@ -222,6 +291,7 @@ async function main(): Promise<void> {
   const lock = readLock();
   const ctx: FetchContext = {
     http: createHttp({ log: console.log }),
+    blender: blenderRunner(),
     srcRoot: ASSETS_SRC,
     lock,
     manualSetup: repoView().manualSetup,

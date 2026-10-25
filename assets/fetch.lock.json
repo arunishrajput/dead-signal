@@ -21,6 +21,17 @@
       }
     ]
   },
+  "mdl/electric-pole-01": {
+    "key": "cae2e1a7137dabdf",
+    "files": [
+      {
+        "path": "electric-pole-01.glb",
+        "url": "blender:scripts/blender/electric-pole.py",
+        "sha256": "8b6dd1b5235bf813f444f36ece540ad5416c6b7d1d42e61ae1071d5546c35dc6",
+        "bytes": 30408
+      }
+    ]
+  },
   "mdl/oil-drum-01": {
     "key": "9aebd3a93821bd29",
     "files": [

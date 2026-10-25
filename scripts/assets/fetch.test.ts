@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { FetchContext, Lock } from './fetch.ts';
+import type { BlenderRunner, FetchContext, Lock } from './fetch.ts';
 import { fetchEntry, parseArgs, requestKey, selectEntries } from './fetch.ts';
 import type { Http } from './http.ts';
 import { createHttp } from './http.ts';
@@ -363,5 +363,91 @@ describe('cli helpers', () => {
   it('rejects unknown --only ids', () => {
     expect(selectEntries([texture], ['tex/forest-floor-01'])).toEqual([texture]);
     expect(() => selectEntries([texture], ['tex/nope-01'])).toThrow(/not in the manifest/);
+  });
+});
+
+describe('Blender sources', () => {
+  let root: string;
+  let repo: string;
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'ds-blender-src-'));
+    repo = mkdtempSync(join(tmpdir(), 'ds-blender-repo-'));
+    mkdirSync(join(repo, 'scripts', 'blender'), { recursive: true });
+    writeFileSync(join(repo, 'scripts', 'blender', 'pole.py'), 'v1');
+  });
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(repo, { recursive: true, force: true });
+  });
+
+  const pole = assetEntrySchema.parse({
+    id: 'mdl/pole-01',
+    type: 'model',
+    title: 'Pole',
+    source: 'blender',
+    script: 'scripts/blender/pole.py',
+    args: ['--height', '8'],
+    license: 'Own',
+    author: 'Dead Signal',
+    attribution: 'Dead Signal',
+    preset: 'prop',
+    category: 'props',
+    group: 'world-core',
+  });
+
+  function fakeBlender(version: string | null = 'Blender 5.2.3 LTS') {
+    const runs: { script: string; args: readonly string[] }[] = [];
+    const blender: BlenderRunner = {
+      version: () => version,
+      run: (script, out, args) => {
+        runs.push({ script, args });
+        writeFileSync(out, `glb from ${readFileSync(join(repo, script), 'utf8')}`);
+      },
+    };
+    return { blender, runs };
+  }
+
+  const ctx = (blender: BlenderRunner | undefined, lock: Lock): FetchContext => ({
+    http: fakeHttp({}, {}).http,
+    srcRoot: root,
+    repoRoot: repo,
+    lock,
+    manualSetup: '### M0.3: Install Blender\n1. brew install --cask blender\n',
+    ...(blender ? { blender } : {}),
+  });
+
+  it('generates once, then skips while script, args and Blender are unchanged', async () => {
+    const { blender, runs } = fakeBlender();
+    const lock: Lock = {};
+    expect(await fetchEntry(pole, ctx(blender, lock))).toEqual({
+      status: 'fetched',
+      files: 1,
+      bytes: 11,
+    });
+    expect(runs).toEqual([{ script: 'scripts/blender/pole.py', args: ['--height', '8'] }]);
+    expect(readFileSync(join(root, 'mdl/pole-01/pole-01.glb'), 'utf8')).toBe('glb from v1');
+    expect(await fetchEntry(pole, ctx(blender, lock))).toEqual({ status: 'cached' });
+    expect(runs).toHaveLength(1);
+  });
+
+  it('regenerates when the script or its args change', async () => {
+    const { blender, runs } = fakeBlender();
+    const lock: Lock = {};
+    await fetchEntry(pole, ctx(blender, lock));
+    writeFileSync(join(repo, 'scripts', 'blender', 'pole.py'), 'v2');
+    await fetchEntry(pole, ctx(blender, lock));
+    await fetchEntry({ ...pole, args: ['--height', '9'] }, ctx(blender, lock));
+    expect(runs).toHaveLength(3);
+  });
+
+  it('keeps an existing source without Blender and points at M0.3 otherwise', async () => {
+    const lock: Lock = {};
+    const missing = await fetchEntry(pole, ctx(fakeBlender(null).blender, lock));
+    expect(missing.status).toBe('missing');
+    expect(missing.status === 'missing' && missing.help).toMatch(
+      /M0\.3:\n### M0\.3: Install Blender/,
+    );
+    await fetchEntry(pole, ctx(fakeBlender().blender, lock));
+    expect(await fetchEntry(pole, ctx(undefined, lock))).toEqual({ status: 'cached' });
   });
 });
