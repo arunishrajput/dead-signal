@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 5 (Roads, vegetation & scatter)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P5.5 (grass)
-- **Next action:** P5.5: GPU grass in a ring around the camera (independent of chunks), density from the splat's grass weight, TSL wind plus player push, distance fade, radius per tier, reduced on WebGL; ≤ 1 ms GPU at High.
+- **Current task:** P5.7 (roadside props)
+- **Next action:** P5.7: electric poles with sagging catenary wires, fictional Devanagari/English signboards (procedural textures), crash barriers, an abandoned truck and car (low poly), placed by rules along the roads; screenshots of the highway junction.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-25, Phase 5 started
 
@@ -50,7 +50,9 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 - [x] **P5.4 Undergrowth and rocks.** Ferns, bushes, rocks (colliders on large ones), fallen logs, roots (Poly Haven CC0 scans, simplified to budget). **AC:** screenshots; budget.
   - Done: procedural ferns and bushes (`engine/procgen/plant.ts`, two new atlas cells; 112/80 tris LOD0), five Poly Haven scans simplified with meshopt `Permissive` to 900–2,500 tris (+35% LOD1; the boulder's UV seams stopped normal simplification at 54k of 124k), baked to float geometry at load; one shader-instanced prop renderer with ground alignment (Rodrigues tilt to the slope), LOD0/LOD1 and a dithered fade-out per kind and tier; pooled colliders generalised (upright, lying, ball). Shared instancing helpers extracted from the trees. In the forest at High: ~300 props drawn, +14 draw calls, +37k tris, no measurable GPU cost. Tests: plant budgets, LOD baking, prop bucketing, colliders (log along its yaw, boulder ball), E2E (a boulder stops the player) on both backends.
   - Fix after P5.4: CI went red on the P5.3 trunk spec (the player ended 5.3 m from a trunk picked 4 m away at the Low tier). The vegetation specs now pick a target with a clear, gentle 4 m lane (`__DS__.trees.near`, `__DS__.props.near`: solid things only) and assert the closest approach sampled every frame (never inside the collider, reached contact), not the end position, since a round boulder lets the capsule slide round it.
-- [ ] **P5.5 Grass.** GPU-instanced grass around the camera (a ring buffer independent of chunks), density from the splat, TSL wind plus player push, distance fade; reduced on WebGL. **AC:** grass radius per tier; ≤ 1 ms GPU at High (estimated by toggling).
+- [x] **P5.5 Grass.** GPU-instanced grass around the camera (a ring buffer independent of chunks), density from the splat, TSL wind plus player push, distance fade; reduced on WebGL. **AC:** grass radius per tier; ≤ 1 ms GPU at High (estimated by toggling).
+  - Done (ADR-0014 addendum): a camera-following ring field (toroidal RG32F height + grass weight on the 1 m terrain grid, refilled nearest-first), quadtree patches (8/16/32 m) drawing Bayer-ranked prefixes of a shared cell pattern, **baked** into plain geometry rather than instanced (instancing a 7- or 3-vertex blade cost the same: 2.0 ms vs 1.2 baked), Lambert lighting (0.45 vs 1.1 ms Standard), wind sway, player push, clumps and dry patches, cleared off roads/water/rock. Radius 20/35/55/80 m by tier, WebGL ×0.8 radius ×0.6 density. Measured toggling (M4 Pro, 1280×800, meadow): Low 0.28, Medium 0.31, High 0.45, Ultra 0.76 ms GPU; WebGL High 0.4 ms. `grass.spec` (meadow, radius per tier, road clear; runtime tier switching) on both backends; 517 unit tests; full E2E 48/48.
+  - Fixed on the way (pre-existing since P5.3/P5.4): switching the quality tier to or from Low during play in the open world crashed (`ShadowNode` with a null shadow map): the flashlight toggled `castShadow`, and three reused render objects of meshes hidden meanwhile. `FlashlightRig` now replaces the light instead (CONVENTIONS, shadows); the new spec fails without it.
 - [ ] **P5.7 Roadside props.** Electric poles with sagging catenary wires, fictional shop and road signboards (procedural Devanagari/English textures), crash barriers, an abandoned truck and car (low poly), placed by rules along roads. **AC:** screenshots of the highway junction.
 - [ ] **P5.8 Perf pass and close.** perf-route v2; fix the top hotspots. Close. **AC:** budgets met at all tiers; tag `phase-05-done`.
 
@@ -81,11 +83,12 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-- (none yet)
+- Grass is baked geometry in quadtree patches, not instancing or compute (ADR-0014 addendum, P5.5).
+- A light whose shadow turns on or off is replaced, never toggled (CONVENTIONS, shadows; P5.5).
 
 ## Known Issues / Tech Debt
 - Trees (P5.3): +4.1 ms GPU in a dense forest view on the M4 Pro at 1280×800, untested on Target-class hardware (M1, 1080p); bark still discards for its LOD dither (an exclusive bark LOD switch saves ~0.4 ms); only LOD0 casts moon shadows (P6 CSM revisits). P5.8/P18.
-- A first-ever WebGL load compiles shaders for ~6 s after the world is ready (warm: 1.5–2.5 s); WebGPU 2.4 s after shader changes, ~1 s warm.
+- A first-ever WebGL load compiles shaders for ~6–11 s after the world is ready (11 s after the P5.5 material changes; warm: ~2 s); WebGPU 2.4 s after shader changes, ~1 s warm. P5.8/P18.
 - three r186 builds a separate shader per `InstancedMesh` (`object.uuid` in the build key): use shader instancing (ADR-0014) for anything with many instanced buckets.
 - Road material: +0.7 ms GPU on WebGPU against +0.1 ms on WebGL for the same view (P5.1, 1280×800, the highway over ~40% of the screen). Look at it in the P5.8 perf pass (derivative normal mapping without tangents, the `If` branch, the edge `discard` on Apple's tile-based GPU: +0.26 ms on WebGL).
 - **Rapier 0.19.2 corrupts its state when colliders are removed during play** (P4.7): `physics.step` panics ("unreachable" or a stack overflow) a few steps after removals, about half the time under load. Terrain colliders are pooled and parked instead (ARCHITECTURE §12); level colliders are only removed on unmount. Anything that creates and destroys colliders during play (doors, props, creatures in P10–P14) must pool too until Rapier is upgraded; recheck with 0.19.3+ (pinned by @react-three/rapier 2.2.0).

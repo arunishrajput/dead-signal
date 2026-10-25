@@ -54,6 +54,7 @@ Consistency matters more than any single preference: each future session reads c
 - Instancing for repeats. Update instance matrices only when they change; set `instanceMatrix.needsUpdate` sparingly.
 - Every feature is tested with `?renderer=webgl` too. If an effect must degrade on WebGL, branch on `renderer.backend.isWebGPUBackend` in one place (the effect module) and document it.
 - Shadows: opt in per object (`castShadow` only where it matters). Large scatter instances usually don't cast shadows beyond the inner ring.
+- Never toggle a live light's `castShadow`: replace the light. three r186 keys render objects by light id + `castShadow`, so switching it off and back on reuses render objects built before, holding the shadow node it disposed in between; any mesh hidden meanwhile (pooled patches, far chunks) crashes the frame it shows again (`FlashlightRig`).
 
 ## 6. Performance hygiene
 - Measure before optimizing (`?debug` timings, `__DS__.perf()`, the perf E2E). Record significant results in `docs/PERF_LOG.md`.

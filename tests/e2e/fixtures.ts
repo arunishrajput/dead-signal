@@ -63,8 +63,8 @@ export type DebugHook = {
   };
   /** Empties the perf window (to measure after warm-up). */
   perfReset(): void;
-  /** The quality tier in use (app/useRenderSetup.ts). */
-  quality: { tier(): string };
+  /** The quality tier in use, and the setting (app/useRenderSetup.ts; a `?quality` flag wins). */
+  quality: { tier(): string; set(tier: string): void };
   /** Records every frame of a perf run (engine/debug/perf-recorder.ts). */
   perfRecord: {
     start(capacity?: number): void;
@@ -105,6 +105,15 @@ export type DebugHook = {
       kinds: number;
       colliders: number;
       pooledColliders: number;
+    };
+    /** `game/world/WorldGrass.tsx`. */
+    grass?: {
+      patches: number;
+      blades: number;
+      radiusM: number;
+      tierRadiusM: number;
+      density: number;
+      pending: number;
     };
     /** `game/world/WorldRoads.tsx`. */
     roads?: { shown: number; made: number; milestones: number; kerbs: number; textured: boolean };
@@ -149,6 +158,13 @@ export type DebugHook = {
     nearest(x: number, z: number): [number, number, number, number] | null;
     /** Every drawn tree within `radiusM`: [x, y, z, trunk radius] each. */
     near(x: number, z: number, radiusM: number): [number, number, number, number][];
+  };
+  /** Grass (`?level=world`). */
+  grass: {
+    /** The ring field's [height, grass weight] at integer metre (ix, iz). */
+    field(ix: number, iz: number): [number, number];
+    /** What the field's sampler computes at (ix, iz). */
+    sample(ix: number, iz: number): [number, number];
   };
   /** Undergrowth and props (`?level=world`). */
   props: {

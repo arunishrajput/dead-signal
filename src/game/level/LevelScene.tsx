@@ -9,6 +9,7 @@ import { createChunkHub } from '@game/world/chunk-hub';
 import type { GroundGate } from '@game/world/ground-gate';
 import type { SurfaceMap } from '@game/world/surface-map';
 import { WorldBounds } from '@game/world/WorldBounds';
+import { WorldGrass } from '@game/world/WorldGrass';
 import { WorldRoads } from '@game/world/WorldRoads';
 import { WorldTerrain } from '@game/world/WorldTerrain';
 import { WorldTrees } from '@game/world/WorldTrees';
@@ -69,12 +70,14 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   const [roadsReady, setRoadsReady] = useState(false);
   const [treesReady, setTreesReady] = useState(false);
   const [propsReady, setPropsReady] = useState(false);
+  const [grassReady, setGrassReady] = useState(false);
   const onPhysicsReady = useCallback(() => setPhysicsReady(true), []);
   const onWorldReady = useCallback(() => setWorldReady(true), []);
   const onRoadsReady = useCallback(() => setRoadsReady(true), []);
   const onTreesReady = useCallback(() => setTreesReady(true), []);
   const onPropsReady = useCallback(() => setPropsReady(true), []);
-  const layersReady = worldReady && roadsReady && treesReady && propsReady;
+  const onGrassReady = useCallback(() => setGrassReady(true), []);
+  const layersReady = worldReady && roadsReady && treesReady && propsReady && grassReady;
   useEffect(() => {
     if (physicsReady && (world === null || layersReady)) onReady();
   }, [physicsReady, layersReady, world, onReady]);
@@ -146,6 +149,16 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               pose={pose}
               surfaces={surfaces}
               onReady={onPropsReady}
+            />
+          )}
+          {world && (
+            <WorldGrass
+              world={world}
+              hub={hub}
+              uniforms={uniforms}
+              quality={quality}
+              pose={pose}
+              onReady={onGrassReady}
             />
           )}
           {world && (

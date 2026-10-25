@@ -12,7 +12,7 @@ import type { GameInput } from '@game/input/game-input';
 import type { SettingsStore } from '@game/stores/settings.store';
 import { useThree } from '@react-three/fiber';
 import type { ReactElement } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PerspectiveCamera, SpotLight } from 'three/webgpu';
 import { useStore } from 'zustand';
 import type { Flashlight } from './flashlight';
@@ -65,9 +65,15 @@ export function FlashlightRig(props: FlashlightRigProps): ReactElement {
   // Pinned to the player's camera, like Player: the torch stays with the player's eye.
   const [camera] = useState(useThree((s) => s.camera));
   const [tuning] = useState<Mutable<FlashlightTuning>>(() => structuredClone(FLASHLIGHT_TUNING));
-  const [light] = useState(() => {
+  const castShadow = useStore(quality, (s) => s.settings.shadows.localShadowLights > 0);
+  // A new light whenever the tier turns its shadow on or off, never `castShadow` toggled on one:
+  // three keys render objects by light id + castShadow, so toggling back would reuse ones built
+  // with the shadow node it disposed in between (a crash on meshes hidden meanwhile, e.g. pooled
+  // grass patches or far chunks). A new id rebuilds them all.
+  const light = useMemo(() => {
     const spot = new SpotLight(FLASHLIGHT_TUNING.color, 0);
     spot.decay = 2;
+    spot.castShadow = castShadow;
     spot.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
     spot.shadow.camera.near = SHADOW_NEAR_M;
     spot.shadow.bias = SHADOW_BIAS;
@@ -77,12 +83,7 @@ export function FlashlightRig(props: FlashlightRigProps): ReactElement {
       flashlightCookie(FLASHLIGHT_TUNING.spillScale, FLASHLIGHT_TUNING.spillLevel),
     );
     return spot;
-  });
-  const castShadow = useStore(quality, (s) => s.settings.shadows.localShadowLights > 0);
-
-  useEffect(() => {
-    light.castShadow = castShadow;
-  }, [light, castShadow]);
+  }, [castShadow]);
   useEffect(() => () => light.dispose(), [light]);
 
   useEffect(() => {
