@@ -64,3 +64,11 @@ export {
   generateTerrainChunk,
   terrainChunkJobs,
 } from './terrain-chunk';
+export type {
+  TreeCrownShape,
+  TreeFoliageLayout,
+  TreeMesh,
+  TreeModel,
+  TreeRecipe,
+} from './tree';
+export { buildTree } from './tree';

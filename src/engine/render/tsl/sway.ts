@@ -54,7 +54,7 @@ export function windSway(wind: WindUniforms, o: SwayOptions): Node<'vec3'> {
     const w = t.mul(f.hz * TAU).add(p);
     const amount = f.weight.mul(f.amplitudeM).mul(strength.add(0.1));
     offset = offset.add(
-      vec3(sin(w), sin(w.mul(1.37).add(1.1)).mul(0.6), sin(w.mul(0.83).add(2.3))).mul(amount),
+      vec3(sin(w), sin(w.mul(1.371).add(1.1)).mul(0.6), sin(w.mul(0.83).add(2.3))).mul(amount),
     );
   }
   return offset;

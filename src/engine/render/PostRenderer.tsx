@@ -3,7 +3,7 @@ import { exposeDebug } from '@engine/debug/ds';
 import type { DebugFolder } from '@engine/debug/panel';
 import { registerDebugFolder } from '@engine/debug/panel';
 import { useThree } from '@react-three/fiber';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { PostEffect } from './post/pipeline';
 import { createPostPipeline } from './post/pipeline';
 import type { QualityStore } from './quality';
@@ -15,13 +15,26 @@ type PostRendererProps = {
   readonly effects: readonly PostEffect[];
   readonly quality: QualityStore;
   readonly exposure: number;
+  /**
+   * Don't draw yet. While loading, anything drawn compiles its pipelines on the spot, blocking a
+   * frame for seconds on a cold shader cache; held until `Warmup` has compiled the scene
+   * asynchronously, nothing compiles that way.
+   */
+  readonly hold?: boolean;
 };
 
 /**
  * Owns the post pipeline and registers the `render` phase system that draws every frame through
  * it (ARCHITECTURE §6, §9.2). Rebuilds the effect graph when the quality tier changes.
  */
-export function PostRenderer({ effects, quality, exposure }: PostRendererProps): null {
+export function PostRenderer({
+  effects,
+  quality,
+  exposure,
+  hold = false,
+}: PostRendererProps): null {
+  const holding = useRef(hold);
+  holding.current = hold;
   const scheduler = useScheduler();
   const renderer = useRenderer();
   const scene = useThree((s) => s.scene);
@@ -38,7 +51,9 @@ export function PostRenderer({ effects, quality, exposure }: PostRendererProps):
       id: 'render.post',
       phase: 'render' as const,
       enabled: true,
-      update: () => post.render(),
+      update: () => {
+        if (!holding.current) post.render();
+      },
     };
     const unregister = scheduler.register(system);
     const unsubscribe = quality.subscribe((s) => post.setQuality(s.settings));

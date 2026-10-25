@@ -154,7 +154,12 @@ export function GameRoot(props: GameRootProps): ReactElement {
     setWorldReady(true);
     onLoadStep('world');
   }, [onLoadStep]);
-  const onCompiled = useCallback(() => onLoadStep('shaders'), [onLoadStep]);
+  // The scene isn't drawn until Warmup has compiled it asynchronously (PostRenderer `hold`).
+  const [compiled, setCompiled] = useState(false);
+  const onCompiled = useCallback(() => {
+    setCompiled(true);
+    onLoadStep('shaders');
+  }, [onLoadStep]);
   const onWarm = useCallback(() => onLoadStep('firstFrame'), [onLoadStep]);
   const onWarmupError = useCallback(
     (error: unknown) => onFatal(error, 'shader warm-up'),
@@ -190,7 +195,12 @@ export function GameRoot(props: GameRootProps): ReactElement {
     <Canvas gl={gl} dpr={dpr} camera={CAMERA} shadows="percentage" flat>
       <SchedulerContext value={scheduler}>
         <SchedulerDriver scheduler={scheduler} limiter={limiter} />
-        <PostRenderer effects={postEffects} quality={quality} exposure={POST_EXPOSURE} />
+        <PostRenderer
+          effects={postEffects}
+          quality={quality}
+          exposure={POST_EXPOSURE}
+          hold={!compiled}
+        />
         <DebugTools overlay={debug} />
         <AssetProvider>
           <LevelScene

@@ -36,6 +36,8 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 
 **Used so far (P3):** Poly Haven only: 14 PBR texture sets, 2 night HDRIs (reference, `dev` group) and 1 model (the pipeline sample), all CC0, every one listed in `assets/manifest.json` and `public/credits.json`. ambientCG's API refused connections throughout P3 (the fetcher supports it, tested against its documented v2 shape); Kenney, Quaternius and manual sources arrive with the content that needs them.
 
+**Procedural (P5):** the trees (deodar, chir pine, banj oak) are generated in code (`engine/procgen/tree.ts`; Poly Haven's scanned trees are 0.4–17 M triangles, ADR-0014), their foliage atlas is drawn on a canvas at load and their impostors are baked at load: no files. The bark uses `tex/bark-pine-01`. Road and vegetation noise comes from a texture baked at startup (`engine/render/tsl/noise-texture.ts`).
+
 **Not allowed:** NC (non-commercial), ND, "free for personal use", unknown licenses, ripped game or film assets, real brand logos or trademarks, likenesses of real people, AI-generated content that imitates real brands or people. CC-BY-SA only after asking the owner (its share-alike terms carry over to derivatives).
 
 ## 3. Manifest entry (shape; the zod schema in `scripts/assets/schema.ts`)

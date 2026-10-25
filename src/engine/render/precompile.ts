@@ -4,9 +4,11 @@ import { Group } from 'three/webgpu';
 /**
  * Shader pipelines for materials that nothing in view uses yet (a road kind across the valley, a
  * tree species elsewhere): left alone they compile on first sight, a hitch in the middle of play.
- * The caller gives one mesh per material with a zero-area triangle (no pixels) in a geometry that
- * carries the attributes the material reads (an `InstancedMesh` for instanced materials). The
- * group never culls them, so the loading screen's warm-up compile and first frames build their
+ * The caller gives one mesh per material with a zero-area triangle (no pixels) in a geometry with
+ * the real meshes' attribute layout (three keys shader builds by material and layout, so these
+ * warm the real meshes; except `InstancedMesh`, keyed per object, which can't be warmed by a
+ * stand-in: instance in the shader instead). The group never culls them, so the loading screen's
+ * asynchronous warm-up compile (`Warmup`; the scene isn't drawn before it) builds their
  * pipelines; once the group has been drawn `frames` times it leaves its parent, and `onDone`
  * runs after that frame (dispose the geometries there).
  */

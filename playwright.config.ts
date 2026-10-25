@@ -30,9 +30,15 @@ export default defineConfig<TestOptions>({
   },
   projects: [
     {
-      // CI-safe: WebGL2 through ANGLE (SwiftShader on GPU-less CI runners).
+      // WebGL2 through ANGLE. On CI: the default headless shell (SwiftShader, no GPU). Locally:
+      // new-headless Chromium, which draws on the Mac's GPU; the headless shell would draw with
+      // SwiftShader there too, and the open world's forest (P5.3) is too slow in software.
       name: 'webgl',
-      use: { ...devices['Desktop Chrome'], renderer: 'webgl' },
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(isCI ? {} : { channel: 'chromium' }),
+        renderer: 'webgl',
+      },
     },
     {
       // Local only. New-headless Chromium (channel 'chromium') exposes the Mac's Metal adapter;

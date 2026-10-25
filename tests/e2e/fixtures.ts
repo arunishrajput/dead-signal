@@ -88,6 +88,15 @@ export type DebugHook = {
     };
     viewer?: { focus: string | null; environment: string | null; orbit: boolean };
     streaming?: StreamingState;
+    /** `game/world/WorldTrees.tsx`. */
+    trees?: {
+      lod0: number;
+      lod1: number;
+      impostors: number;
+      chunks: number;
+      colliders: number;
+      pooledColliders: number;
+    };
     /** `game/world/WorldRoads.tsx`. */
     roads?: { shown: number; made: number; milestones: number; kerbs: number; textured: boolean };
     bounds?: {
@@ -124,6 +133,11 @@ export type DebugHook = {
     resetMax(): void;
     /** Pauses (false) or resumes streaming. */
     streaming(on: boolean): void;
+  };
+  /** The open world's trees (`?level=world`). */
+  trees: {
+    /** The tree nearest (x, z): [x, y, z, trunk radius], or null. */
+    nearest(x: number, z: number): [number, number, number, number] | null;
   };
   assets: { ids(): string[] };
   viewer: {
