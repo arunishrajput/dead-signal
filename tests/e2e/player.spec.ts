@@ -17,7 +17,7 @@ test('walks up the 0.18 m stairs and is stopped by the 0.4 m ones', async ({
   renderer,
   consoleErrors,
 }) => {
-  await openGame(page, renderer);
+  await openGame(page, renderer, 'level=greybox');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await page.evaluate(() => window.__DS__?.teleport('stairsLowBottom', { yawDeg: 0 }));
@@ -36,7 +36,7 @@ test('walks up the 0.18 m stairs and is stopped by the 0.4 m ones', async ({
 });
 
 test('crouches through the low tunnel and stands up after it', async ({ page, renderer }) => {
-  await openGame(page, renderer);
+  await openGame(page, renderer, 'level=greybox');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await page.evaluate(() => window.__DS__?.teleport('tunnelEntrance', { yawDeg: 0 }));
@@ -58,7 +58,7 @@ test('the camera moves smoothly at 30 FPS and bobs only without Reduce Motion', 
   page,
   renderer,
 }) => {
-  await openGame(page, renderer);
+  await openGame(page, renderer, 'level=greybox');
   await startGame(page);
   await simulateOnlyOnCI(page);
   // Walk the sprint lane (+x at yaw −90°), sampling the camera on every simulated frame.
@@ -118,7 +118,7 @@ test('the torch lights the dark room, focuses, and shakes back to full when low'
   renderer,
   consoleErrors,
 }) => {
-  await openGame(page, renderer);
+  await openGame(page, renderer, 'level=greybox');
   await startGame(page);
   await simulateOnlyOnCI(page);
   const torch = () => page.evaluate(() => window.__DS__?.state().flashlight);

@@ -1,0 +1,34 @@
+import { defineConfig } from '@playwright/test';
+import base from './playwright.config.ts';
+import type { TestOptions } from './tests/e2e/options.ts';
+
+/**
+ * The perf route (tests/e2e/perf-route.spec.ts, `pnpm test:perf`): one test at a time, so nothing
+ * else competes for the GPU, at the PRD's reference 1920×1080. Local only (Dev hardware). Both
+ * projects run new-headless Chromium (channel 'chromium'): the default headless shell draws WebGL
+ * with SwiftShader on macOS, not the GPU.
+ */
+const VIEWPORT = { width: 1920, height: 1080 };
+
+export default defineConfig<TestOptions>({
+  ...base,
+  testIgnore: [],
+  testMatch: 'perf-route.spec.ts',
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: 'list',
+  projects: base.projects?.map((project) => ({
+    ...project,
+    use: {
+      ...project.use,
+      channel: 'chromium',
+      viewport: VIEWPORT,
+      deviceScaleFactor: 1,
+      // Tracing records a screencast all along, which stalled about one frame in four runs by
+      // ~95 ms outside the page (P4.9: 3 of 11 runs with it, 0 of 4 without).
+      trace: 'off',
+      screenshot: 'off',
+    },
+  })),
+});

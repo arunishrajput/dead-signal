@@ -5,7 +5,7 @@ test('boots, renders on the requested backend, and logs no errors', async ({
   renderer,
   consoleErrors,
 }) => {
-  await openGame(page, renderer);
+  await openGame(page, renderer, 'level=greybox');
   await startGame(page);
   expect(await page.evaluate(() => window.__DS__?.ready)).toBe(true);
   await expect(page.locator('canvas')).toBeVisible();

@@ -16,7 +16,7 @@ test('the frame loop runs and reports sane numbers through __DS__.perf()', async
   renderer,
 }) => {
   test.slow(CI, 'software GL draws a frame every ~0.5 s');
-  await openGame(page, renderer);
+  await openGame(page, renderer, 'level=greybox');
   await startGame(page);
   const warmUpSamples = MIN_SAMPLES;
   await expect

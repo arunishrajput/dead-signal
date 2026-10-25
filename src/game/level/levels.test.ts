@@ -1,11 +1,15 @@
 import { GREYBOX } from '@content/levels/greybox';
+import { OPEN_WORLD } from '@content/levels/world';
 import { KALAGHAT } from '@content/world/layout';
 import { describe, expect, it } from 'vitest';
 import { resolveLevel } from './levels';
 
 describe('resolveLevel', () => {
-  it('defaults to the greybox without a flag', () => {
-    expect(resolveLevel(undefined)).toEqual({ level: GREYBOX, world: null, warning: null });
+  it('defaults to the open world without a flag', () => {
+    const { level, world, warning } = resolveLevel(undefined);
+    expect(level.id).toBe(OPEN_WORLD.id);
+    expect(world?.layout).toBe(KALAGHAT);
+    expect(warning).toBeNull();
   });
 
   it('accepts the short name and the full id', () => {
@@ -15,7 +19,7 @@ describe('resolveLevel', () => {
 
   it('falls back to the default with a warning for unknown levels', () => {
     const resolved = resolveLevel('moon-base');
-    expect(resolved.level).toBe(GREYBOX);
+    expect(resolved.level.id).toBe(OPEN_WORLD.id);
     expect(resolved.warning).toContain('moon-base');
   });
 

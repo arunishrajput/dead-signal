@@ -6,6 +6,8 @@ const isCI = !!process.env.CI;
 
 export default defineConfig<TestOptions>({
   testDir: 'tests/e2e',
+  // The perf route runs alone on an idle machine: `pnpm test:perf` (playwright.perf.config.ts).
+  testIgnore: 'perf-route.spec.ts',
   outputDir: 'test-results',
   fullyParallel: true,
   forbidOnly: isCI,

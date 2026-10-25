@@ -5,7 +5,7 @@ test('boot shows the content warning, then loads, plays, pauses and resumes', as
   renderer,
   consoleErrors,
 }) => {
-  await openGame(page, renderer);
+  await openGame(page, renderer, 'level=greybox');
   const boot = page.getByTestId('boot-screen');
   await expect(boot).toBeVisible();
   await expect(boot).toContainText('photosensitive epilepsy');
@@ -29,7 +29,7 @@ test('boot shows the content warning, then loads, plays, pauses and resumes', as
 
 for (const kind of ['render', 'system', 'async'] as const) {
   test(`a ${kind} crash shows the fatal screen with the log tail`, async ({ page, renderer }) => {
-    await openGame(page, renderer);
+    await openGame(page, renderer, 'level=greybox');
     await startGame(page);
     await page.evaluate((k) => window.__DS__?.crash(k), kind);
     const fatal = page.getByTestId('fatal-screen');

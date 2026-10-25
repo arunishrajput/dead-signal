@@ -260,4 +260,25 @@ describe('scheduler pause and profiling', () => {
     expect(s.phaseMs[4]).toBeCloseTo(2); // 'update'
     expect(s.systems()[0]?.ms).toBeCloseTo(2);
   });
+
+  it("keeps the latest frame's phase time unsmoothed, zero for phases a pause skips", () => {
+    let t = 0;
+    let cost = 3;
+    const s = createScheduler({ now: () => t });
+    s.register(
+      system('varying', 'update', () => {
+        t += cost;
+      }),
+    );
+    s.profile = true;
+    s.frame(STEP);
+    cost = 7;
+    s.frame(STEP);
+    expect(s.phaseLastMs[4]).toBe(7);
+    s.paused = true;
+    s.frame(STEP);
+    expect(s.phaseLastMs[4]).toBe(0);
+    s.profile = false;
+    expect([...s.phaseLastMs].every((ms) => ms === 0)).toBe(true);
+  });
 });

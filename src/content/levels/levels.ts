@@ -14,5 +14,5 @@ export const LEVELS: Readonly<Record<string, LevelDef>> = {
   [OPEN_WORLD.id]: OPEN_WORLD,
 };
 
-/** Until the open world exists (P4), the game starts in the greybox. */
-export const DEFAULT_LEVEL: LevelDef = GREYBOX;
+/** The game starts in the open world (since P4); `?level=greybox` keeps the test level. */
+export const DEFAULT_LEVEL: LevelDef = OPEN_WORLD;

@@ -222,6 +222,21 @@ export function WorldTerrain(props: WorldTerrainProps): null {
         stats: () => ({ streaming: streamer.stats(), pool: workers.stats() }),
         /** The main thread's terrain height (what the ground should be). */
         heightAt: (x: number, z: number) => world.terrain.height(x, z),
+        /** A road's compiled centerline as [x, z] points about `stepM` apart (perf route). */
+        road: (id: string, stepM = 4) => {
+          const road = world.terrain.roads[world.layout.roads.findIndex((r) => r.id === id)];
+          if (!road) return null;
+          const { line } = road;
+          const points: [number, number][] = [];
+          let next = 0;
+          for (let i = 0; i < line.count; i++) {
+            const s = line.s[i] ?? 0;
+            if (s < next && i < line.count - 1) continue;
+            points.push([line.x[i] ?? 0, line.z[i] ?? 0]);
+            next = s + stepM;
+          }
+          return points;
+        },
         chunk: (cx: number, cz: number) => ({
           state: streamer.stateOf(cx, cz),
           shown: streamer.shownOf(cx, cz),

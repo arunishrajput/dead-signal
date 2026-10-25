@@ -1,4 +1,5 @@
 import { log } from '@engine/core/log';
+import { PHASES } from '@engine/core/scheduler';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { activeBackend } from '@engine/render/renderer';
 import { useRenderer } from '@engine/render/useRenderer';
@@ -6,11 +7,14 @@ import { useEffect, useState } from 'react';
 import { exposeDebug, exposeDebugState, isDebugHookEnabled } from './ds';
 import { createFrameStats } from './frame-stats';
 import { createDebugOverlay, formatOverlay } from './overlay';
+import { createPerfRecorder } from './perf-recorder';
 
 /** The overlay text refreshes at this rate: readable, and cheap enough to leave on. */
 const OVERLAY_HZ = 4;
 /** Exponential smoothing of `__DS__.gpuMs()` (≈ the last 20 frames). */
 const GPU_SMOOTHING = 0.05;
+/** PRD §6.1: no frame over 50 ms during normal traversal. */
+const HITCH_MS = 50;
 
 const debugLog = log.logger('debug');
 
@@ -21,18 +25,24 @@ type DebugToolsProps = {
 
 /**
  * Debug tooling inside the Canvas (ARCHITECTURE §19). With the debug hook on (dev, test,
- * `?debug`) it feeds `__DS__.perf()`, `renderer()` and `state().sim`; with `overlay` it also turns on
- * scheduler profiling and lazy-loads stats-gl.
+ * `?debug`) it feeds `__DS__.perf()`, `perfRecord`, `renderer()` and `state().sim`; with `overlay` it
+ * also turns on scheduler profiling and lazy-loads stats-gl.
  */
 export function DebugTools({ overlay }: DebugToolsProps): null {
   const scheduler = useScheduler();
   const renderer = useRenderer();
   const [stats] = useState(createFrameStats);
+  const [recorder] = useState(() =>
+    createPerfRecorder({ phases: PHASES, renderPhase: 'render', hitchMs: HITCH_MS }),
+  );
 
   useEffect(() => {
     if (!isDebugHookEnabled()) return;
     let last = performance.now();
-    // Render phase, after the post pipeline: renderer.info then holds exactly this frame's counts.
+    let drawCalls = 0;
+    let triangles = 0;
+    // Render phase, after the post pipeline: renderer.info then holds exactly this frame's counts
+    // (three resets it at the start of every animation frame).
     const unregister = scheduler.register({
       id: 'debug.frameStats',
       phase: 'render',
@@ -42,13 +52,51 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
         const now = performance.now();
         stats.record(now - last);
         last = now;
-        stats.setRenderInfo(renderer.info.render.drawCalls, renderer.info.render.triangles);
+        drawCalls = renderer.info.render.drawCalls;
+        triangles = renderer.info.render.triangles;
+        stats.setRenderInfo(drawCalls, triangles);
       },
     });
+    // The perf recorder takes the previous frame first thing in the next one, when all its phases
+    // (render included) are timed. The first frame after `start` only sets the clock: the frame
+    // before it wasn't profiled.
+    let recordedAt = 0;
+    let first = true;
+    let profiledBefore = false;
+    const recordSystem = {
+      id: 'debug.perfRecord',
+      phase: 'input' as const,
+      order: -1000,
+      enabled: false,
+      update: () => {
+        const now = performance.now();
+        if (!first) {
+          recorder.record(now - recordedAt, scheduler.phaseLastMs, drawCalls, triangles);
+        }
+        first = false;
+        recordedAt = now;
+      },
+    };
     const removers = [
+      scheduler.register(recordSystem),
       exposeDebug('perf', () => stats.snapshot()),
       // Starts a fresh window, e.g. after load-time shader compiles.
       exposeDebug('perfReset', () => stats.reset()),
+      // Every frame of a perf run (the perf route), with the scheduler's phases timed meanwhile.
+      exposeDebug('perfRecord', {
+        start: (capacity?: number) => {
+          profiledBefore = scheduler.profile;
+          scheduler.profile = true;
+          recorder.start(capacity);
+          first = true;
+          recordSystem.enabled = true;
+        },
+        stop: (seriesPhases?: readonly string[]) => {
+          recordSystem.enabled = false;
+          scheduler.profile = profiledBefore;
+          return recorder.stop(seriesPhases);
+        },
+      }),
       exposeDebug('renderer', () => ({
         backend: activeBackend(renderer),
         pixelRatio: renderer.getPixelRatio(),
@@ -66,7 +114,7 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
       for (const remove of removers) remove();
       unregister();
     };
-  }, [scheduler, renderer, stats]);
+  }, [scheduler, renderer, stats, recorder]);
 
   useEffect(() => {
     if (!overlay) return;

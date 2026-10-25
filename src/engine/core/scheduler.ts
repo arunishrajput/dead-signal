@@ -88,6 +88,8 @@ export type Scheduler = {
   profile: boolean;
   /** Smoothed ms per phase, indexed like {@link PHASES}. Updated in place; zeros unless profiling. */
   readonly phaseMs: Float64Array;
+  /** The latest frame's ms per phase (unsmoothed, for the perf recorder); zeros unless profiling. */
+  readonly phaseLastMs: Float64Array;
   /** Simulation time dropped by the substep cap since creation (a stall indicator). */
   readonly droppedS: number;
   systems(): SystemInfo[];
@@ -134,6 +136,7 @@ export function createScheduler(options: SchedulerOptions = {}): Scheduler {
   const byId = new Map<string, Entry>();
   const staggerCounts = new Map<number, number>();
   const phaseMs = new Float64Array(PHASES.length);
+  const phaseLastMs = new Float64Array(PHASES.length);
   const deferred: (() => void)[] = [];
   let fixedAccumS = 0;
   let droppedS = 0;
@@ -255,8 +258,10 @@ export function createScheduler(options: SchedulerOptions = {}): Scheduler {
   };
 
   const timePhase = (index: number, start: number): void => {
+    const ms = now() - start;
     const prev = phaseMs[index] ?? 0;
-    phaseMs[index] = prev + (now() - start - prev) * PROFILE_SMOOTHING;
+    phaseMs[index] = prev + (ms - prev) * PROFILE_SMOOTHING;
+    phaseLastMs[index] = ms;
   };
 
   const FIXED = PHASES.indexOf('fixed');
@@ -272,7 +277,10 @@ export function createScheduler(options: SchedulerOptions = {}): Scheduler {
 
     for (let p = 0; p < PHASES.length; p++) {
       const phase = PHASES[p] as Phase;
-      if (ctx.paused && SIM_PHASES.has(phase)) continue;
+      if (ctx.paused && SIM_PHASES.has(phase)) {
+        phaseLastMs[p] = 0;
+        continue;
+      }
       const start = profile ? now() : 0;
       if (p === FIXED) {
         fixedAccumS += dt;
@@ -308,9 +316,13 @@ export function createScheduler(options: SchedulerOptions = {}): Scheduler {
     },
     set profile(on: boolean) {
       profile = on;
-      if (!on) phaseMs.fill(0);
+      if (!on) {
+        phaseMs.fill(0);
+        phaseLastMs.fill(0);
+      }
     },
     phaseMs,
+    phaseLastMs,
     get droppedS() {
       return droppedS;
     },

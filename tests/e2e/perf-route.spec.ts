@@ -1,0 +1,259 @@
+import { execSync } from 'node:child_process';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import type { PerfRecording } from './fixtures.ts';
+import { expect, expectPlayer, flowState, openGame, test } from './fixtures.ts';
+
+// The perf route v1 (BUILD_PLAN P4.9): records the start of play, then flies the player along the
+// highway from the junction, across the bazaar and up the ridge service road to the relay, at
+// ground level and looking ahead, recording every frame (frame time, scheduler phases, draw calls,
+// triangles) and long animation frames into `test-results/perf.json` against the PRD §6.1 budgets
+// at High. Run it alone on an idle machine: `pnpm test:perf` (playwright.perf.config.ts: one
+// worker, 1920×1080). Local only: CI renders on SwiftShader, where frame times mean nothing.
+
+/** PRD §6.1, High. Draw calls differ per backend. */
+const BUDGETS = {
+  p95FrameMs: 18,
+  hitchMs: 50,
+  systemsMs: 4,
+  streamingMs: 1.5,
+  streamingCapMs: 2,
+  drawCalls: { webgpu: 400, webgl: 300 },
+  triangles: 2_500_000,
+} as const;
+
+/** About three times the sprint speed (5.2 m/s): a margin over normal traversal for streaming. */
+const FLY_MPS = 15;
+/** The camera looks this far down the route, so turns are smooth. */
+const LOOK_AHEAD_M = 20;
+const ROADS = ['road:highway', 'road:ridge-service'] as const;
+/** Between the two roads: the chowk. */
+const BAZAAR: [number, number] = [0, 0];
+const SAMPLE_MS = 1000;
+/** How long the start recording runs after the player stands. */
+const START_MS = 3000;
+const OUT = 'test-results/perf.json';
+
+type RouteSample = { t: number; active: number; inFlight: number; held: boolean };
+/** Chrome's `long-animation-frame` entry (not in TypeScript's DOM lib yet). */
+type LoafEntry = PerformanceEntry & {
+  blockingDuration: number;
+  scripts: { invoker: string; sourceURL: string; sourceFunctionName: string; duration: number }[];
+};
+type LongFrame = {
+  atS: number;
+  durationMs: number;
+  blockingMs: number;
+  scripts: { invoker: string; source: string; durationMs: number }[];
+};
+
+test('perf route: the highway, the bazaar and the ridge at High', async ({ page, renderer }) => {
+  test.skip(!!process.env.CI, 'perf budgets are measured on Dev hardware (CI has no GPU)');
+  test.setTimeout(10 * 60_000);
+  await openGame(page, renderer, 'level=world&quality=high');
+  // The start, recorded on its own: the click on Click to begin and the first seconds of play,
+  // where first-time shader compiles would show (a fresh browser profile has no shader cache).
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const begin = page.getByRole('button', { name: /Click to begin/ });
+  await begin.waitFor({ timeout: 30_000 });
+  await page.evaluate(() => window.__DS__?.perfRecord.start());
+  await begin.click();
+  await expect.poll(() => flowState(page)).toBe('playing');
+  await expectPlayer(page, (p) => p.grounded && !p.held, 20_000);
+  await page.waitForTimeout(START_MS);
+  const start = await page.evaluate(() => window.__DS__?.perfRecord.stop());
+
+  const route = await page.evaluate(
+    ([roads, bazaar]) => {
+      const ds = window.__DS__;
+      if (!ds) return [];
+      const [first, second] = roads.map((id) => ds.terrain.road(id) ?? []);
+      return [...(first ?? []), bazaar, ...(second ?? [])];
+    },
+    [ROADS, BAZAAR] as const,
+  );
+  expect(route.length).toBeGreaterThan(100);
+
+  const info = await page.evaluate(async () => {
+    const ds = window.__DS__;
+    const canvas = document.querySelector('canvas');
+    let gpu = '';
+    const gl = canvas?.getContext('webgl2');
+    if (gl) {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      gpu = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+    } else {
+      const adapter = await navigator.gpu?.requestAdapter();
+      gpu = adapter ? `${adapter.info.vendor} ${adapter.info.architecture}` : '';
+    }
+    return { canvas: ds?.renderer(), quality: ds?.quality.tier(), gpu };
+  });
+
+  // Fly: every animation frame, place the player on the route at FLY_MPS, facing ahead.
+  const lengthM = await page.evaluate(
+    ([points, mps, lookAhead, hitchMs]) => {
+      const ds = window.__DS__;
+      if (!ds) return 0;
+      const s = [0];
+      for (let i = 1; i < points.length; i++) {
+        const [ax, az] = points[i - 1] ?? [0, 0];
+        const [bx, bz] = points[i] ?? [0, 0];
+        s.push((s[i - 1] ?? 0) + Math.hypot(bx - ax, bz - az));
+      }
+      const total = s[s.length - 1] ?? 0;
+      let segment = 0;
+      const at = (d: number): [number, number] => {
+        while (segment < points.length - 2 && (s[segment + 1] ?? 0) < d) segment++;
+        const [ax, az] = points[segment] ?? [0, 0];
+        const [bx, bz] = points[segment + 1] ?? [0, 0];
+        const span = (s[segment + 1] ?? 0) - (s[segment] ?? 0) || 1;
+        const t = Math.min(1, Math.max(0, (d - (s[segment] ?? 0)) / span));
+        return [ax + (bx - ax) * t, az + (bz - az) * t];
+      };
+      const flight = { done: false };
+      (window as unknown as { __flight: typeof flight }).__flight = flight;
+      const started = performance.now();
+      // Long animation frames (Chrome's LoAF entries) say where a hitch went: our scripts, or
+      // nothing attributable (GC, the browser).
+      const longFrames: LongFrame[] = [];
+      (window as unknown as { __longFrames: LongFrame[] }).__longFrames = longFrames;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as LoafEntry[]) {
+          if (entry.duration <= hitchMs) continue;
+          longFrames.push({
+            atS: (entry.startTime - started) / 1000,
+            durationMs: Math.round(entry.duration),
+            blockingMs: Math.round(entry.blockingDuration),
+            scripts: entry.scripts.map((script) => ({
+              invoker: script.invoker,
+              source: `${script.sourceURL.split('/').pop()}:${script.sourceFunctionName}`,
+              durationMs: Math.round(script.duration),
+            })),
+          });
+        }
+      }).observe({ type: 'long-animation-frame' });
+      ds.perfRecord.start();
+      const step = (): void => {
+        const d = ((performance.now() - started) / 1000) * mps;
+        if (d >= total) {
+          flight.done = true;
+          return;
+        }
+        // Look-ahead first: `at` only walks forward.
+        const keep = segment;
+        const [lx, lz] = at(Math.min(total, d + lookAhead));
+        segment = keep;
+        const [x, z] = at(d);
+        // Yaw 0 faces −z; positive turns left (toward −x).
+        const yawDeg = (Math.atan2(-(lx - x), -(lz - z)) * 180) / Math.PI;
+        ds.teleport([x, ds.terrain.heightAt(x, z) + 0.05, z], { yawDeg, pitchDeg: 0 });
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+      return total;
+    },
+    [route, FLY_MPS, LOOK_AHEAD_M, BUDGETS.hitchMs] as const,
+  );
+
+  // Meanwhile, once a second: how much of the world is up, what's in flight, and whether the
+  // player had to wait for a collider (streaming fell behind).
+  const samples: RouteSample[] = [];
+  const t0 = Date.now();
+  for (;;) {
+    const sample = await page.evaluate(() => {
+      const state = window.__DS__?.state();
+      return {
+        done: (window as unknown as { __flight?: { done: boolean } }).__flight?.done ?? true,
+        active: state?.streaming?.chunks.active ?? 0,
+        inFlight: state?.streaming?.inFlight ?? 0,
+        held: state?.player?.held ?? false,
+      };
+    });
+    samples.push({ t: (Date.now() - t0) / 1000, ...sample });
+    if (sample.done) break;
+    await page.waitForTimeout(SAMPLE_MS);
+  }
+  const run: PerfRecording | undefined = await page.evaluate(() =>
+    window.__DS__?.perfRecord.stop(['streaming']),
+  );
+  const longFrames = await page.evaluate(
+    () => (window as unknown as { __longFrames?: LongFrame[] }).__longFrames ?? [],
+  );
+  expect(run).toBeDefined();
+  if (!run) return;
+
+  const budgetDrawCalls = BUDGETS.drawCalls[renderer];
+  const results = {
+    renderer,
+    date: new Date().toISOString(),
+    commit: execSync('git rev-parse --short HEAD').toString().trim(),
+    ...info,
+    route: { roads: ROADS, lengthM: Math.round(lengthM), flyMps: FLY_MPS },
+    budgets: { ...BUDGETS, drawCalls: budgetDrawCalls },
+    start: start && {
+      frames: start.frames,
+      frameMs: start.frameMs,
+      hitches: start.hitches,
+      phases: start.phases,
+      series: start.series,
+    },
+    summary: {
+      frames: run.frames,
+      durationS: run.durationS,
+      truncated: run.truncated,
+      frameMs: run.frameMs,
+      hitches: run.hitches,
+      systemsMs: run.systemsMs,
+      phases: run.phases,
+      drawCalls: run.drawCalls,
+      triangles: run.triangles,
+      heldSamples: samples.filter((s) => s.held).length,
+      maxActiveChunks: Math.max(...samples.map((s) => s.active)),
+    },
+    longFrames,
+    samples,
+    series: run.series,
+  };
+  await writeResults(renderer, results);
+  test.info().annotations.push({
+    type: 'perf-route',
+    description: JSON.stringify({
+      startMax: start?.frameMs.max,
+      longFrames,
+      frames: run.frames,
+      p95: run.frameMs.p95,
+      max: run.frameMs.max,
+      hitches: run.hitches,
+      systemsP95: run.systemsMs.p95,
+      streamingP95: run.phases.streaming?.p95,
+      streamingMax: run.phases.streaming?.max,
+      drawCallsMax: run.drawCalls.max,
+      trianglesMax: run.triangles.max,
+    }),
+  });
+
+  expect(run.truncated).toBe(false);
+  expect(start?.hitches).toBe(0);
+  // `longFrames` (in perf.json and the annotation) says where a hitch went.
+  expect(run.hitches).toBe(0);
+  expect(run.frameMs.p95).toBeLessThanOrEqual(BUDGETS.p95FrameMs);
+  expect(run.systemsMs.p95).toBeLessThanOrEqual(BUDGETS.systemsMs);
+  expect(run.phases.streaming?.p95 ?? 0).toBeLessThanOrEqual(BUDGETS.streamingMs);
+  expect(run.phases.streaming?.max ?? 0).toBeLessThanOrEqual(BUDGETS.streamingCapMs);
+  expect(run.drawCalls.max).toBeLessThanOrEqual(budgetDrawCalls);
+  expect(run.triangles.max).toBeLessThanOrEqual(BUDGETS.triangles);
+  // Streaming kept ahead of a player three times faster than a sprint.
+  expect(samples.filter((s) => s.held)).toEqual([]);
+});
+
+/** `test-results/perf.json` holds one entry per renderer from the latest run. */
+async function writeResults(renderer: string, results: object): Promise<void> {
+  await mkdir('test-results', { recursive: true });
+  let all: Record<string, unknown> = {};
+  try {
+    all = JSON.parse(await readFile(OUT, 'utf8')) as Record<string, unknown>;
+  } catch {
+    // First renderer of this run.
+  }
+  all[renderer] = results;
+  await writeFile(OUT, `${JSON.stringify(all, null, 1)}\n`);
+}

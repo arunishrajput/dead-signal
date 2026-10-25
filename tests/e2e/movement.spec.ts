@@ -55,7 +55,7 @@ test('walks from the spawn to the gravel patch by turning and walking', async ({
   renderer,
   consoleErrors,
 }) => {
-  await openGame(page, renderer);
+  await openGame(page, renderer, 'level=greybox');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await walkTo(page, 'gravel');
@@ -70,7 +70,7 @@ test('sprints until exhausted, walks while breathing hard, and recovers', async 
   page,
   renderer,
 }) => {
-  await openGame(page, renderer);
+  await openGame(page, renderer, 'level=greybox');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await page.evaluate(() => {

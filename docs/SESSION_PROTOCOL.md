@@ -105,7 +105,7 @@ For each brief with `status` pending, in_progress or blocked, or each extra work
 
 ## 6. Close a phase
 1. Every task is `[x]` or `[-]` with a reason. The Exit demo works.
-2. Full verification: `pnpm check`, `pnpm test:e2e`, `pnpm build`, a runtime pass with Playwright MCP over the exit demo on both renderers (screenshots and console), and perf numbers for perf-relevant phases.
+2. Full verification: `pnpm check`, `pnpm test:e2e`, `pnpm build`, a runtime pass with Playwright MCP over the exit demo on both renderers (screenshots and console), and perf numbers for perf-relevant phases: from P4 on, `pnpm test:perf` (the perf route, Dev only, with nothing else running) at every close that touched rendering, streaming or per-frame systems.
 3. Update every doc listed under **Docs to update**, plus anything else whose contracts changed (ARCHITECTURE sections, CLAUDE.md commands, MANUAL_SETUP). Write ADRs for significant decisions.
 4. PROGRESS: Phase Overview row → `complete` + tag. Status → next phase `not_started`, with a Next action pointing to its first task. Clear Current Phase down to a summary line (the detail lives in the git history). Clear Decisions This Phase after moving durable ones into ADRs. Add a **Session Log** entry (what shipped, verification results, perf numbers, follow-ups, where the next session starts).
 5. Commit `chore(progress): complete phase N, <name>`, then `git tag -a phase-NN-done -m "Phase N: <name>"` (two-digit NN), then `git push --follow-tags`.

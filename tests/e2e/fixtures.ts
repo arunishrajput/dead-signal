@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 import { test as base, expect } from '@playwright/test';
+import type { PerfRecording } from '../../src/engine/debug/perf-recorder.ts';
 import type { RendererOption, TestOptions } from './options.ts';
 
-export type { RendererOption, TestOptions };
+export type { PerfRecording, RendererOption, TestOptions };
 
 type Fixtures = {
   /** Console errors and page errors collected during the test. */
@@ -62,6 +63,13 @@ export type DebugHook = {
   };
   /** Empties the perf window (to measure after warm-up). */
   perfReset(): void;
+  /** The quality tier in use (app/useRenderSetup.ts). */
+  quality: { tier(): string };
+  /** Records every frame of a perf run (engine/debug/perf-recorder.ts). */
+  perfRecord: {
+    start(capacity?: number): void;
+    stop(seriesPhases?: readonly string[]): PerfRecording;
+  };
   state(): {
     flow?: string;
     sim?: { frame: number; elapsedS: number; droppedS: number; paused: boolean };
@@ -109,6 +117,8 @@ export type DebugHook = {
   /** The open world's terrain (`?level=world`). */
   terrain: {
     heightAt(x: number, z: number): number;
+    /** A road's centerline as [x, z] points about `stepM` apart; null for an unknown id. */
+    road(id: string, stepM?: number): [number, number][] | null;
     resetMax(): void;
     /** Pauses (false) or resumes streaming. */
     streaming(on: boolean): void;
@@ -196,11 +206,18 @@ export async function openGame(
 export const flowState = (page: Page): Promise<string | undefined> =>
   page.evaluate(() => window.__DS__?.state().flow);
 
+/**
+ * On CI, how long the page may take to answer once play starts: SwiftShader draws the textured
+ * open world at one frame per ~1.7 s, and a `page.evaluate` can wait several frames for its turn
+ * (P4.7's CI run timed out at the default 5 s).
+ */
+const PLAYING_TIMEOUT_MS = process.env.CI ? 30_000 : 5_000;
+
 /** Boot screen → Continue → loading → Click to begin → playing. */
 export async function startGame(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: /Click to begin/ }).click({ timeout: 30_000 });
-  await expect.poll(() => flowState(page)).toBe('playing');
+  await expect.poll(() => flowState(page), { timeout: PLAYING_TIMEOUT_MS }).toBe('playing');
 }
 
 /**
