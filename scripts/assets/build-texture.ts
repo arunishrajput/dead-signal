@@ -118,6 +118,16 @@ export async function buildTexture(
     let src: Resized;
     if (map === 'albedo') {
       src = await resized(need('albedo'), preset.sizePx, join(tmpDir, 'albedo.png'), 'color');
+      if (e.flatten) {
+        await flattenAlbedo(
+          src.png,
+          src.width,
+          src.height,
+          e.flatten.sigma,
+          join(tmpDir, 'flat.png'),
+        );
+        src = { ...src, png: join(tmpDir, 'flat.png') };
+      }
     } else if (map === 'normal') {
       src = await resized(need('normal'), preset.normalSizePx, join(tmpDir, 'normal.png'), 'data');
     } else {
@@ -140,4 +150,109 @@ export async function buildTexture(
     outputs.push({ map, path, widthPx: src.width, heightPx: src.height, alpha: src.alpha });
   }
   return outputs;
+}
+
+/** Side of the small copy the low frequencies are estimated on (sigma is relative, so this is
+ * plenty for sigma ≥ ~0.03 and keeps the blur cheap). */
+const FLATTEN_GRID = 64;
+
+const srgbToLinear = (v: number): number => {
+  const c = v / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const linearToSrgb = (c: number): number => {
+  const v = c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
+  return Math.round(Math.min(1, Math.max(0, v)) * 255);
+};
+
+/**
+ * Frequency separation for tiling terrain albedos, in linear light: the image's low frequencies
+ * (a Gaussian of `sigma` × the width, wrapping around the edges so the result still tiles) are
+ * divided out and replaced by the mean colour. Estimated on a `FLATTEN_GRID`² copy and upsampled
+ * bilinearly (wrapping). Deterministic plain JS, so builds stay byte-identical.
+ */
+export async function flattenAlbedo(
+  input: string,
+  width: number,
+  height: number,
+  sigma: number,
+  out: string,
+): Promise<void> {
+  const raw = await sharp(input).removeAlpha().raw().toBuffer();
+  const lut = Float64Array.from({ length: 256 }, (_, v) => srgbToLinear(v));
+  const n = FLATTEN_GRID;
+  // Box-downsample to n × n (linear light) and take the mean.
+  const small = new Float64Array(n * n * 3);
+  const counts = new Float64Array(n * n);
+  const mean = [0, 0, 0];
+  for (let y = 0; y < height; y++) {
+    const sy = Math.min(n - 1, Math.floor((y * n) / height));
+    for (let x = 0; x < width; x++) {
+      const sx = Math.min(n - 1, Math.floor((x * n) / width));
+      const cell = sy * n + sx;
+      counts[cell] = (counts[cell] ?? 0) + 1;
+      for (let c = 0; c < 3; c++) {
+        const v = lut[raw[(y * width + x) * 3 + c] ?? 0] ?? 0;
+        small[cell * 3 + c] = (small[cell * 3 + c] ?? 0) + v;
+        mean[c] = (mean[c] ?? 0) + v;
+      }
+    }
+  }
+  for (let cell = 0; cell < n * n; cell++) {
+    for (let c = 0; c < 3; c++)
+      small[cell * 3 + c] = (small[cell * 3 + c] ?? 0) / (counts[cell] ?? 1);
+  }
+  for (let c = 0; c < 3; c++) mean[c] = (mean[c] ?? 0) / (width * height);
+
+  // Separable Gaussian with wrap-around.
+  const s = sigma * n;
+  const reach = Math.ceil(3 * s);
+  const kernel = Array.from({ length: 2 * reach + 1 }, (_, i) =>
+    Math.exp(-((i - reach) ** 2) / (2 * s * s)),
+  );
+  const norm = kernel.reduce((a, b) => a + b, 0);
+  const pass = (src: Float64Array, horizontal: boolean): Float64Array => {
+    const dst = new Float64Array(src.length);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        for (let c = 0; c < 3; c++) {
+          let sum = 0;
+          for (let k = -reach; k <= reach; k++) {
+            const xx = horizontal ? (((x + k) % n) + n) % n : x;
+            const yy = horizontal ? y : (((y + k) % n) + n) % n;
+            sum += (kernel[k + reach] ?? 0) * (src[(yy * n + xx) * 3 + c] ?? 0);
+          }
+          dst[(y * n + x) * 3 + c] = sum / norm;
+        }
+      }
+    }
+    return dst;
+  };
+  const low = pass(pass(small, true), false);
+
+  // Divide the (wrapped, bilinear) low-pass out and put the mean back.
+  const rgb = Buffer.alloc(width * height * 3);
+  const at = (x: number, y: number, c: number): number =>
+    low[((((y % n) + n) % n) * n + (((x % n) + n) % n)) * 3 + c] ?? 0;
+  for (let y = 0; y < height; y++) {
+    const fy = ((y + 0.5) * n) / height - 0.5;
+    const y0 = Math.floor(fy);
+    const ty = fy - y0;
+    for (let x = 0; x < width; x++) {
+      const fx = ((x + 0.5) * n) / width - 0.5;
+      const x0 = Math.floor(fx);
+      const tx = fx - x0;
+      for (let c = 0; c < 3; c++) {
+        const l =
+          (at(x0, y0, c) * (1 - tx) + at(x0 + 1, y0, c) * tx) * (1 - ty) +
+          (at(x0, y0 + 1, c) * (1 - tx) + at(x0 + 1, y0 + 1, c) * tx) * ty;
+        const i = (y * width + x) * 3 + c;
+        const v = lut[raw[i] ?? 0] ?? 0;
+        rgb[i] = linearToSrgb((v * (mean[c] ?? 0)) / Math.max(l, 1e-4));
+      }
+    }
+  }
+  await sharp(rgb, { raw: { width, height, channels: 3 } })
+    .png()
+    .toFile(out);
 }

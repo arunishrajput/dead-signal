@@ -75,7 +75,7 @@ export const ASSETS = {
   "tex/forest-floor-01": {
     "type": "texture",
     "group": "world-core",
-    "bytes": 1672641,
+    "bytes": 1672773,
     "gpuBytes": 4194303,
     "maps": {
       "albedo": "assets/textures/forest-floor-01/albedo.ktx2",
@@ -87,7 +87,7 @@ export const ASSETS = {
   "tex/grass-01": {
     "type": "texture",
     "group": "world-core",
-    "bytes": 1573538,
+    "bytes": 1572946,
     "gpuBytes": 4194303,
     "maps": {
       "albedo": "assets/textures/grass-01/albedo.ktx2",
@@ -99,7 +99,7 @@ export const ASSETS = {
   "tex/gravel-01": {
     "type": "texture",
     "group": "world-core",
-    "bytes": 1587878,
+    "bytes": 1587764,
     "gpuBytes": 4194303,
     "maps": {
       "albedo": "assets/textures/gravel-01/albedo.ktx2",
@@ -123,7 +123,7 @@ export const ASSETS = {
   "tex/mud-01": {
     "type": "texture",
     "group": "world-core",
-    "bytes": 1574883,
+    "bytes": 1575194,
     "gpuBytes": 4194303,
     "maps": {
       "albedo": "assets/textures/mud-01/albedo.ktx2",

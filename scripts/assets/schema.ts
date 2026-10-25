@@ -148,6 +148,12 @@ const textureEntry = z.object({
     .default([...TEXTURE_MAPS]),
   /** Real-world size of one tile in metres, for world-space UVs. */
   sizeM: z.number().positive().optional(),
+  /**
+   * Terrain layers: remove the albedo's colour variation larger than about `sigma` (a fraction of
+   * the tile), keeping its detail and mean colour, so a tiled layer shows no lattice (the
+   * terrain material adds large-scale variation itself). See `flattenAlbedo`.
+   */
+  flatten: z.object({ sigma: z.number().gt(0).max(0.5) }).optional(),
 });
 
 const modelEntry = z.object({

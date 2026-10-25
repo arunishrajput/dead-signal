@@ -34,6 +34,8 @@ export type StreamingState = {
   lods: number[];
   colliders: number;
   physicsColliders: number;
+  /** Heightfield colliders ever created (live + parked, ARCHITECTURE §12). */
+  pooledColliders: number;
   meshes: number;
   triangles: number;
   inFlight: number;

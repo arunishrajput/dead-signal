@@ -87,6 +87,24 @@ describe('terrain colliders', () => {
     expect(castDown(10, 10)).toBeNull();
   });
 
+  it('parks a dropped collider and reuses it for the next chunk (never removed in play)', () => {
+    const { physics, colliders, castDown } = setup();
+    const chunk = (cx: number, cz: number) =>
+      generateTerrainChunk(world.terrain, world.grid, { cx, cz, lod: 0, collider: true });
+    colliders.set(chunk(16, 16));
+    colliders.remove(16, 16);
+    colliders.set(chunk(18, 16));
+    physics.step();
+    expect(colliders.pooled).toBe(1);
+    expect(colliders.count).toBe(1);
+    expect(physics.colliders.len()).toBe(1);
+    // Chunk (18, 16) spans x 128–192: the reused collider has its heights, chunk (16, 16) none.
+    expect(castDown(150, 10)?.y).toBeCloseTo(world.terrain.height(150, 10), 1);
+    expect(castDown(10, 10)).toBeNull();
+    colliders.set(chunk(16, 16));
+    expect(colliders.pooled).toBe(2);
+  });
+
   it('registers a positional surface for footsteps', () => {
     const { physics, surfaces, colliders, castDown } = setup();
     colliders.set(

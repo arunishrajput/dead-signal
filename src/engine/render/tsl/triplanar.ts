@@ -114,3 +114,82 @@ export function triplanarNormalWorld(normalMap: Texture, o: TriplanarOptions): N
 export function triplanarNormal(normalMap: Texture, o: TriplanarOptions): Node<'vec3'> {
   return transformNormalToView(triplanarNormalWorld(normalMap, o));
 }
+
+type Picked = { readonly frame: Frame; readonly weight: Node<'float'> };
+
+/**
+ * Biplanar mapping (Quilez, "Biplanar Mapping", 2020): of the three projections, only the major
+ * and median axes are sampled (2 samples instead of 3). Weights are |n| minus the minor axis's
+ * |n|, so the projection being dropped has reached weight 0 as the axes swap: no seams.
+ */
+function biplanarFrames(o: TriplanarOptions): {
+  readonly n: Node<'vec3'>;
+  readonly picked: readonly [Picked, Picked];
+} {
+  const { n, f } = frames(o);
+  const [fx, fy, fz] = f;
+  const ax = abs(n);
+  // Axis indices as floats: 0 = x, 1 = y, 2 = z.
+  const major = select(
+    ax.x.greaterThanEqual(ax.y).and(ax.x.greaterThanEqual(ax.z)),
+    float(0),
+    select(ax.y.greaterThanEqual(ax.z), float(1), float(2)),
+  );
+  const minor = select(
+    ax.x.lessThan(ax.y).and(ax.x.lessThan(ax.z)),
+    float(0),
+    select(ax.y.lessThan(ax.z), float(1), float(2)),
+  );
+  // The median is the axis that is neither (indices sum to 3). Ties make major = minor; the
+  // weights below are then 0 and the result falls back to the surface normal / black.
+  const median = float(3).sub(major).sub(minor);
+  const at = (i: Node<'float'>): Node<'float'> =>
+    select(i.lessThan(0.5), ax.x, select(i.lessThan(1.5), ax.y, ax.z));
+  const vec = (i: Node<'float'>, pick: (frame: Frame) => Node<'vec3'>): Node<'vec3'> =>
+    select(i.lessThan(0.5), pick(fx), select(i.lessThan(1.5), pick(fy), pick(fz)));
+  const frameAt = (i: Node<'float'>): Frame => ({
+    right: vec(i, (fr) => fr.right),
+    up: vec(i, (fr) => fr.up),
+    normal: vec(i, (fr) => fr.normal),
+    weight: float(0),
+  });
+  const k = vec3(o.sharpness ?? 4);
+  const low = at(minor);
+  const w = pow(vec3(at(major).sub(low), at(median).sub(low), 0).max(0), k);
+  const total = w.x.add(w.y).max(1e-5);
+  return {
+    n,
+    picked: [
+      { frame: frameAt(major), weight: w.x.div(total) },
+      { frame: frameAt(median), weight: w.y.div(total) },
+    ],
+  };
+}
+
+/** The colour of `map` projected along the two most relevant axes and blended. */
+export function biplanarColor(map: Texture, o: TriplanarOptions): Node<'vec4'> {
+  const p = (o.position ?? positionWorld).div(o.scaleM);
+  const flip = o.flipV ?? true;
+  const [a, b] = biplanarFrames(o).picked;
+  return texture(map, projectedUv(p, a.frame, flip))
+    .mul(a.weight)
+    .add(texture(map, projectedUv(p, b.frame, flip)).mul(b.weight));
+}
+
+/** {@link triplanarNormalWorld} with two projections ({@link biplanarColor}'s). */
+export function biplanarNormalWorld(normalMap: Texture, o: TriplanarOptions): Node<'vec3'> {
+  const p = (o.position ?? positionWorld).div(o.scaleM);
+  const flip = o.flipV ?? true;
+  const { n, picked } = biplanarFrames(o);
+  let sum: Node<'vec3'> = vec3(0);
+  for (const { frame, weight } of picked) {
+    const t = texture(normalMap, projectedUv(p, frame, flip))
+      .xyz.mul(2)
+      .sub(1);
+    const bx = t.x.add(n.dot(frame.right));
+    const by = t.y.add(n.dot(frame.up));
+    const bz = t.z.mul(n.dot(frame.normal));
+    sum = sum.add(frame.right.mul(bx).add(frame.up.mul(by)).add(frame.normal.mul(bz)).mul(weight));
+  }
+  return sum.add(n.mul(1e-4)).normalize();
+}

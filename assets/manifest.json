@@ -13,7 +13,10 @@
       "preset": "pbr-1k",
       "group": "world-core",
       "sizeM": 3,
-      "notes": "Terrain splat layer: forest floor"
+      "notes": "Terrain splat layer: forest floor",
+      "flatten": {
+        "sigma": 0.08
+      }
     },
     {
       "id": "mdl/oil-drum-01",
@@ -41,7 +44,10 @@
       "preset": "pbr-1k",
       "group": "world-core",
       "sizeM": 2,
-      "notes": "Terrain splat layer: monsoon grass"
+      "notes": "Terrain splat layer: monsoon grass",
+      "flatten": {
+        "sigma": 0.08
+      }
     },
     {
       "id": "tex/mud-01",
@@ -55,7 +61,10 @@
       "preset": "pbr-1k",
       "group": "world-core",
       "sizeM": 2.35,
-      "notes": "Terrain splat layer: wet forest mud, river banks"
+      "notes": "Terrain splat layer: wet forest mud, river banks",
+      "flatten": {
+        "sigma": 0.08
+      }
     },
     {
       "id": "tex/gravel-01",
@@ -69,7 +78,10 @@
       "preset": "pbr-1k",
       "group": "world-core",
       "sizeM": 2.17,
-      "notes": "Terrain splat layer: gravel shoulders, paths, riverbed"
+      "notes": "Terrain splat layer: gravel shoulders, paths, riverbed",
+      "flatten": {
+        "sigma": 0.08
+      }
     },
     {
       "id": "tex/rock-01",

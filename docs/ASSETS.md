@@ -70,7 +70,7 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 | `title`, `author`, `attribution` | Credits ledger text (§7) |
 | `preset` | A key of the type's table in `scripts/assets/presets.ts` (§4) |
 | `group` | `boot` · `title` · `world-core` · `dev` (viewer only) · `poi-<name>` (ARCHITECTURE §18) |
-| type-specific | texture: `maps` (outputs; default `albedo`, `normal`, `orm`), `sizeM` (tile size in metres) · model: `category` (`trees`, `bushes`, `rocks`, `props`, `building-kit`, `buildings`, `creatures`: the output folder and its §5 budget) · audio: `loop` |
+| type-specific | texture: `maps` (outputs; default `albedo`, `normal`, `orm`), `sizeM` (tile size in metres), `flatten` (`{ sigma }`: terrain layers; the albedo's colour variation larger than ~sigma × the tile is divided out in linear light with a wrap-around Gaussian and replaced by the mean colour, so the tile doesn't read as a lattice; P4.7, `flattenAlbedo` in `build-texture.ts`) · model: `category` (`trees`, `bushes`, `rocks`, `props`, `building-kit`, `buildings`, `creatures`: the output folder and its §5 budget) · audio: `loop` |
 
 ## 4. Formats and processing presets
 | Type | Runtime format | Preset notes |

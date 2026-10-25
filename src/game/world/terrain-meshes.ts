@@ -3,8 +3,8 @@ import type { Material } from 'three/webgpu';
 import { Box3, BufferAttribute, BufferGeometry, Group, Mesh, Sphere, Vector3 } from 'three/webgpu';
 
 /**
- * The terrain's chunk meshes (ARCHITECTURE §10.2): one mesh per chunk under one group, all sharing
- * the terrain material, rebuilt in place when a chunk's LOD changes. Geometry comes straight from
+ * The terrain's chunk meshes (ARCHITECTURE §10.2): one mesh per chunk under one group, sharing the
+ * terrain materials (one per LOD, from `materialFor`), rebuilt in place when a chunk's LOD changes. Geometry comes straight from
  * worker data (no copies); bounds come from the data's height range, so nothing is recomputed.
  * Chunks are culled by three's frustum test on those bounds.
  */
@@ -13,6 +13,8 @@ export type TerrainMeshes = {
   /** Shows a chunk's data, replacing (and disposing) what it showed. */
   set(data: TerrainChunkData): void;
   remove(cx: number, cz: number): void;
+  /** Re-asks `materialFor` for every mesh (the quality tier changed). */
+  refreshMaterials(): void;
   readonly count: number;
   /** Triangles across all chunk meshes (before culling). */
   triangles(): number;
@@ -24,7 +26,10 @@ type Entry = { readonly mesh: Mesh; triangles: number };
 const _min = new Vector3();
 const _max = new Vector3();
 
-export function createTerrainMeshes(material: Material, chunksPerSide: number): TerrainMeshes {
+export function createTerrainMeshes(
+  materialFor: (lod: number) => Material,
+  chunksPerSide: number,
+): TerrainMeshes {
   const group = new Group();
   group.name = 'terrain';
   const entries = new Map<number, Entry>();
@@ -54,11 +59,12 @@ export function createTerrainMeshes(material: Material, chunksPerSide: number): 
       if (entry) {
         entry.mesh.geometry.dispose();
         entry.mesh.geometry = geometry;
+        entry.mesh.material = materialFor(data.lod);
         entry.mesh.userData.lod = data.lod;
         entry.triangles = triangles;
         return;
       }
-      const mesh = new Mesh(geometry, material);
+      const mesh = new Mesh(geometry, materialFor(data.lod));
       mesh.name = `terrain ${data.cx},${data.cz}`;
       mesh.position.set(data.originX, 0, data.originZ);
       mesh.matrixAutoUpdate = false;
@@ -76,6 +82,12 @@ export function createTerrainMeshes(material: Material, chunksPerSide: number): 
       group.remove(entry.mesh);
       entry.mesh.geometry.dispose();
       entries.delete(k);
+    },
+    refreshMaterials() {
+      for (const { mesh } of entries.values()) {
+        const lod: unknown = mesh.userData.lod;
+        mesh.material = materialFor(typeof lod === 'number' ? lod : 0);
+      }
     },
     get count() {
       return entries.size;

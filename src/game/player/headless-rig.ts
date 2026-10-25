@@ -44,6 +44,8 @@ export type HeadlessRig = {
   readonly settings: SettingsStore;
   readonly camera: PerspectiveCamera;
   readonly cameraState: CameraRigState;
+  /** Moves the player instantly, like `__DS__.teleport` (feet position). */
+  teleport(at: readonly [number, number, number], yawDeg?: number): void;
   /** Runs `seconds` of bare fixed steps (controller + physics); `each` after every step. */
   run(seconds: number, intent: Intent, each?: (sim: PlayerSim, step: number) => void): void;
   /**
@@ -148,6 +150,10 @@ export function createHeadlessRig(
     settings,
     camera,
     cameraState: rig.state,
+    teleport: (at, yawDeg) => {
+      placePlayer(sim, at, yawDeg ?? (sim.yawRad * 180) / Math.PI, 0, tuning.body.skinM);
+      body.teleport(sim.feet);
+    },
     run: (seconds, intent, each) => {
       const steps = Math.round(seconds / FIXED_DT);
       for (let i = 0; i < steps; i++) {

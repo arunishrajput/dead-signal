@@ -9,6 +9,8 @@ import { createDebugOverlay, formatOverlay } from './overlay';
 
 /** The overlay text refreshes at this rate: readable, and cheap enough to leave on. */
 const OVERLAY_HZ = 4;
+/** Exponential smoothing of `__DS__.gpuMs()` (≈ the last 20 frames). */
+const GPU_SMOOTHING = 0.05;
 
 const debugLog = log.logger('debug');
 
@@ -86,7 +88,10 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
         const graphs = new Stats({ trackGPU: true, horizontal: true });
         void graphs.init(renderer);
         view.mountStats(graphs.dom);
-        unregisterStats = scheduler.register({
+        // Smoothed GPU ms per frame (for perf scripts): `__DS__.gpuMs()`.
+        let gpuMs = 0;
+        const unexposeGpu = exposeDebug('gpuMs', () => gpuMs);
+        const unregisterGraphs = scheduler.register({
           id: 'debug.statsGl',
           phase: 'render',
           order: 1001,
@@ -95,8 +100,14 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
             // three fills info.render.timestamp (stats-gl's GPU graph) only when asked to resolve.
             void renderer.resolveTimestampsAsync('render');
             graphs.update();
+            const last = renderer.info.render.timestamp;
+            if (last > 0) gpuMs += (last - gpuMs) * GPU_SMOOTHING;
           },
         });
+        unregisterStats = () => {
+          unregisterGraphs();
+          unexposeGpu();
+        };
       },
       (error: unknown) => debugLog.warn('stats-gl failed to load', error),
     );

@@ -38,7 +38,7 @@ describe('createTerrainMeshes', () => {
   const material = new MeshBasicNodeMaterial();
 
   it('places one static mesh per chunk at its corner, bounded by its heights and skirt', () => {
-    const meshes = createTerrainMeshes(material, 32);
+    const meshes = createTerrainMeshes(() => material, 32);
     meshes.set(chunk(3, 5));
     expect(meshes.count).toBe(1);
     const [mesh] = meshes.group.children;
@@ -56,7 +56,8 @@ describe('createTerrainMeshes', () => {
   });
 
   it('replaces a chunk’s geometry in place, disposing the old one', () => {
-    const meshes = createTerrainMeshes(material, 32);
+    const far = new MeshBasicNodeMaterial();
+    const meshes = createTerrainMeshes((lod) => (lod === 0 ? material : far), 32);
     meshes.set(chunk(1, 1, 0));
     const mesh = meshes.group.children[0] as unknown as {
       geometry: { dispose(): void };
@@ -70,10 +71,11 @@ describe('createTerrainMeshes', () => {
     expect(dispose).toHaveBeenCalledOnce();
     expect(mesh.geometry).not.toBe(old);
     expect(mesh.userData.lod).toBe(2);
+    expect((mesh as unknown as { material: unknown }).material).toBe(far);
   });
 
   it('removes and disposes chunks, alone or all at once', () => {
-    const meshes = createTerrainMeshes(material, 32);
+    const meshes = createTerrainMeshes(() => material, 32);
     meshes.set(chunk(0, 0));
     meshes.set(chunk(0, 1));
     meshes.set(chunk(2, 0));

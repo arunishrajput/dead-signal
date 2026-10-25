@@ -1,4 +1,5 @@
 import type { LevelDef, Vec3Tuple } from '@content/schemas/level.schema';
+import { exposeDebug } from '@engine/debug/ds';
 import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import type { QualityStore } from '@engine/render/quality';
@@ -20,6 +21,14 @@ import { MaterialBalls } from './MaterialBalls';
 import { Moonlight } from './Moonlight';
 
 const ORIGIN: Vec3Tuple = [0, 0, 0];
+
+type Lighting = LevelDef['lighting'];
+/** `__DS__.lighting(patch)`: overrides parts of the level's lighting (null restores it). */
+type LightingPatch = {
+  readonly background?: Lighting['background'];
+  readonly ambient?: Partial<Lighting['ambient']>;
+  readonly moon?: Partial<Lighting['moon']>;
+} | null;
 
 type LevelSceneProps = {
   readonly level: LevelDef;
@@ -52,7 +61,18 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   useEffect(() => {
     if (physicsReady && (world === null || worldReady)) onReady();
   }, [physicsReady, worldReady, world, onReady]);
-  const { background, ambient, moon } = level.lighting;
+  // Debug and screenshots only, until time of day and lighting arrive (P6).
+  const [lightingPatch, setLightingPatch] = useState<LightingPatch>(null);
+  useEffect(() => exposeDebug('lighting', (patch: LightingPatch) => setLightingPatch(patch)), []);
+  const lighting = useMemo(
+    (): Lighting => ({
+      background: lightingPatch?.background ?? level.lighting.background,
+      ambient: { ...level.lighting.ambient, ...lightingPatch?.ambient },
+      moon: { ...level.lighting.moon, ...lightingPatch?.moon },
+    }),
+    [level.lighting, lightingPatch],
+  );
+  const { background, ambient, moon } = lighting;
   const shadowMapSize = useStore(quality, (s) => s.settings.shadows.sunMapSize);
   const backgroundArgs = useMemo(() => [background] as const, [background]);
   return (

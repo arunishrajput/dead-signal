@@ -10,14 +10,16 @@ import type { QualityStore } from '@engine/render/quality';
 import type { StreamingBudget, StreamingRadii } from '@engine/streaming/chunk-streamer';
 import { createChunkStreamer } from '@engine/streaming/chunk-streamer';
 import { createGridOverlay } from '@engine/streaming/grid-overlay';
+import { useTextureSet } from '@game/assets/useAsset';
 import type { PlayerPose } from '@game/player/pose';
 import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { GroundGate } from './ground-gate';
 import { resetGroundGate } from './ground-gate';
 import type { SurfaceMap } from './surface-map';
 import { createTerrainColliders } from './terrain-colliders';
+import type { TerrainMaterial, TerrainTextures } from './terrain-material';
 import { createTerrainMaterial } from './terrain-material';
 import { createTerrainMeshes } from './terrain-meshes';
 import { createTerrainSurface } from './terrain-surface';
@@ -35,27 +37,48 @@ type WorldTerrainProps = {
   readonly ground: GroundGate;
   /** `?debug`: the chunk-grid overlay. */
   readonly debug: boolean;
-  /** Called once every chunk within the ready radius of the spawn is built. Keep it stable. */
+  /**
+   * Called once every chunk within the ready radius of the spawn is built and the material has
+   * its textures (so its shader compiles behind the loading screen). Keep it stable.
+   */
   readonly onReady: () => void;
 };
 
 const terrainLog = log.logger('terrain');
 const OVERLAY_HZ = 5;
+/** Readiness stops waiting for the texture sets after this long (they failed): flat colours. */
+const TEXTURE_WAIT_MS = 20_000;
 
 /**
  * The open world's terrain (ARCHITECTURE §10.2): chunk workers, the chunk streamer run by the
  * `world.streaming` system around the player, and one mesh per chunk sharing the terrain
- * material (P4.5). Until the spawn area is ready it builds with the
- * loading budget (behind the loading screen); then with the play budget (1 build, 1.5 ms per
- * frame). The load distance follows the quality tier's view distance.
+ * splat material (P4.5, P4.7: textured once its five texture sets load). Until the spawn area is
+ * ready it builds with the loading budget (behind the loading screen); then with the play budget
+ * (1 build, 1.5 ms per frame). The load distance follows the quality tier's view distance.
  * Debug: `__DS__.state().streaming`, `__DS__.terrain` (`generate`, `stats`, `chunk`, `lodTint`,
- * `wireframe`), an overlay line, the Terrain panel folder and, with `?debug`, the chunk map.
+ * `wireframe`, `wetness`, `streaming`), an overlay line, the Terrain panel folder and, with
+ * `?debug`, the chunk map.
  */
 export function WorldTerrain(props: WorldTerrainProps): null {
   const { world, pose, quality, surfaces, ground, debug, onReady } = props;
   const scheduler = useScheduler();
   const scene = useThree((s) => s.scene);
   const { world: physics, rapier } = useRapier();
+  const [l0, l1, l2, l3, rock] = [
+    useTextureSet(TERRAIN_TUNING.material.layers[0].texture),
+    useTextureSet(TERRAIN_TUNING.material.layers[1].texture),
+    useTextureSet(TERRAIN_TUNING.material.layers[2].texture),
+    useTextureSet(TERRAIN_TUNING.material.layers[3].texture),
+    useTextureSet(TERRAIN_TUNING.material.rock.texture),
+  ];
+  // The loaded texture sets, and the live material: whichever arrives second applies them.
+  const textures = useRef<TerrainTextures | null>(null);
+  const material = useRef<TerrainMaterial | null>(null);
+  useEffect(() => {
+    textures.current = l0 && l1 && l2 && l3 && rock ? { layers: [l0, l1, l2, l3], rock } : null;
+    const live = material.current;
+    if (textures.current && live && !live.textured) live.setTextures(textures.current);
+  }, [l0, l1, l2, l3, rock]);
 
   useEffect(() => {
     const tuning = TERRAIN_TUNING.streaming;
@@ -83,7 +106,15 @@ export function WorldTerrain(props: WorldTerrainProps): null {
     };
 
     const terrainMaterial = createTerrainMaterial();
-    const meshes = createTerrainMeshes(terrainMaterial.material, side);
+    if (textures.current) terrainMaterial.setTextures(textures.current);
+    material.current = terrainMaterial;
+    // Normal maps on LOD-0 chunks only (their detail has faded out by the LOD-1 distance), and
+    // nowhere on Low.
+    const materialFor = (lod: number) =>
+      lod > 0 || quality.getState().settings.tier === 'low'
+        ? terrainMaterial.far
+        : terrainMaterial.near;
+    const meshes = createTerrainMeshes(materialFor, side);
     scene.add(meshes.group);
     const colliders = createTerrainColliders({
       world: physics,
@@ -118,6 +149,7 @@ export function WorldTerrain(props: WorldTerrainProps): null {
     const unsubscribeQuality = quality.subscribe((state, previous) => {
       const rings = state.settings.viewDistanceRings;
       if (rings !== previous.settings.viewDistanceRings) streamer.setRadii(radiiFor(rings));
+      if (state.settings.tier !== previous.settings.tier) meshes.refreshMaterials();
     });
 
     const focus = { x: pose.x, z: pose.z, viewX: 0, viewZ: -1, moveX: 0, moveZ: 0 };
@@ -125,6 +157,7 @@ export function WorldTerrain(props: WorldTerrainProps): null {
     let lastZ = pose.z;
     let ready = false;
     let paused = false;
+    const startedAt = performance.now();
     const removers = [
       scheduler.register({
         id: 'world.streaming',
@@ -145,7 +178,11 @@ export function WorldTerrain(props: WorldTerrainProps): null {
           focus.viewX = -Math.sin(pose.yawRad);
           focus.viewZ = -Math.cos(pose.yawRad);
           streamer.update(focus);
-          if (!ready && streamer.settled(tuning.readyRadiusM)) {
+          const textured =
+            terrainMaterial.textured || performance.now() - startedAt > TEXTURE_WAIT_MS;
+          if (!ready && textured && streamer.settled(tuning.readyRadiusM)) {
+            if (!terrainMaterial.textured)
+              terrainLog.warn('terrain textures missing: flat colours');
             ready = true;
             streamer.setBudget(playBudget);
             terrainLog.info(`spawn area ready (${streamer.stats().chunks.active} chunks)`);
@@ -158,6 +195,7 @@ export function WorldTerrain(props: WorldTerrainProps): null {
         meshes: meshes.count,
         triangles: meshes.triangles(),
         physicsColliders: colliders.count,
+        pooledColliders: colliders.pooled,
         pool: workers.stats(),
       })),
       exposeDebug('terrain', {
@@ -196,9 +234,12 @@ export function WorldTerrain(props: WorldTerrainProps): null {
         lodTint: (on: boolean) => {
           terrainMaterial.lodTint.value = on ? 1 : 0;
         },
-        wireframe: (on: boolean) => {
-          terrainMaterial.material.wireframe = on;
+        wireframe: (on: boolean) => terrainMaterial.setWireframe(on),
+        wetness: (value: number) => {
+          terrainMaterial.wetness.value = value;
         },
+        textured: () => terrainMaterial.textured,
+        textures: (on: boolean) => terrainMaterial.showTextures(on),
       }),
       registerDebugFolder('Terrain', {
         lodTint: {
@@ -210,9 +251,17 @@ export function WorldTerrain(props: WorldTerrainProps): null {
         },
         wireframe: {
           kind: 'toggle',
-          get: () => terrainMaterial.material.wireframe,
-          set: (on) => {
-            terrainMaterial.material.wireframe = on;
+          get: () => terrainMaterial.wireframe,
+          set: (on) => terrainMaterial.setWireframe(on),
+        },
+        wetness: {
+          kind: 'number',
+          min: 0,
+          max: 1,
+          step: 0.05,
+          get: () => terrainMaterial.wetness.value,
+          set: (value) => {
+            terrainMaterial.wetness.value = value;
           },
         },
       }),
@@ -243,6 +292,7 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       workers.dispose();
       scene.remove(meshes.group);
       meshes.dispose();
+      material.current = null;
       terrainMaterial.dispose();
       resetGroundGate(ground);
       colliders.dispose();

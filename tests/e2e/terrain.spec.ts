@@ -59,7 +59,7 @@ test('loads the spawn area, then walks the highway without falling through', asy
   const until = Date.now() + walkMs;
   while (Date.now() < until) {
     deepest = Math.max(deepest, await depthBelowGround(page));
-    maxColliders = Math.max(maxColliders, (await streaming(page))?.physicsColliders ?? 0);
+    maxColliders = Math.max(maxColliders, (await streaming(page))?.pooledColliders ?? 0);
     await page.waitForTimeout(250);
   }
   await page.evaluate(() => window.__DS__?.input.releaseAll());

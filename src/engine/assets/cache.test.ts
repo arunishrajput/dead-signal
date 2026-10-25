@@ -144,4 +144,18 @@ describe('ref-counted cache', () => {
     expect(loader.signals.get('b')?.aborted).toBe(true);
     expect(cache.keys()).toEqual([]);
   });
+
+  it('lets holders release refs that clear dropped, once each (owner disposed first)', async () => {
+    const { cache, loader } = setup();
+    const a = cache.acquire('a');
+    void cache.acquire('a');
+    loader.finish('a');
+    await a;
+    cache.clear();
+    expect(() => cache.release('a')).not.toThrow();
+    expect(() => cache.release('a')).not.toThrow();
+    // A third release was never acquired: still a bug.
+    expect(() => cache.release('a')).toThrow(/without a matching acquire/);
+    expect(() => cache.release('never')).toThrow(/without a matching acquire/);
+  });
 });

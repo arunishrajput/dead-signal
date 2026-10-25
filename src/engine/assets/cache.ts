@@ -45,7 +45,11 @@ export type RefCache<K, V> = {
   refs: (key: K) => number;
   keys: () => K[];
   stats: () => RefCacheStats;
-  /** Disposes everything now, refs or not (unmount, renderer loss). */
+  /**
+   * Disposes everything now, refs or not (unmount, renderer loss). Refs still held then may be
+   * released afterwards without error: on an unmount the owner disposes the cache before its
+   * children's cleanups run.
+   */
   clear: () => void;
 };
 
@@ -64,6 +68,8 @@ export function createRefCache<K, V>(options: RefCacheOptions<K, V>): RefCache<K
   const { load, dispose, graceMs } = options;
   const timers = options.timers ?? REAL_TIMERS;
   const entries = new Map<K, Entry<V>>();
+  /** Refs that `clear` dropped, still to be released by their holders (each without error). */
+  const forgiven = new Map<K, number>();
 
   function evict(key: K, entry: Entry<V>): void {
     if (entry.refs > 0 || entry.evicted) return;
@@ -133,6 +139,12 @@ export function createRefCache<K, V>(options: RefCacheOptions<K, V>): RefCache<K
     release: (key) => {
       const entry = entries.get(key);
       if (entry === undefined || entry.refs === 0) {
+        const owed = forgiven.get(key) ?? 0;
+        if (entry === undefined && owed > 0) {
+          if (owed === 1) forgiven.delete(key);
+          else forgiven.set(key, owed - 1);
+          return;
+        }
         throw new Error(`release(${String(key)}) without a matching acquire`);
       }
       entry.refs--;
@@ -159,6 +171,7 @@ export function createRefCache<K, V>(options: RefCacheOptions<K, V>): RefCache<K
     },
     clear: () => {
       for (const [key, entry] of [...entries]) {
+        if (entry.refs > 0) forgiven.set(key, (forgiven.get(key) ?? 0) + entry.refs);
         entry.refs = 0;
         evict(key, entry);
       }
