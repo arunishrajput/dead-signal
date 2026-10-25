@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { AUDIO_PRESETS, HDRI_PRESETS, MODEL_PRESETS, TEXTURE_PRESETS } from './presets.ts';
 
-export const ASSET_TYPES = ['texture', 'model', 'hdri', 'audio'] as const;
+export const ASSET_TYPES = ['texture', 'model', 'hdri', 'audio', 'font'] as const;
 export type AssetType = (typeof ASSET_TYPES)[number];
 
 export const SOURCES = [
@@ -19,6 +19,7 @@ export const SOURCES = [
   'procedural',
   'blender',
   'elevenlabs',
+  'fontsource',
 ] as const;
 export type AssetSource = (typeof SOURCES)[number];
 
@@ -60,6 +61,7 @@ const ID_PREFIXES: Readonly<Record<AssetType, readonly string[]>> = {
   model: ['mdl'],
   hdri: ['hdri'],
   audio: ['sfx', 'amb', 'vo', 'music'],
+  font: ['font'],
 };
 
 /** Which types each source can provide; `url` and `manual` can carry anything. */
@@ -73,6 +75,7 @@ const SOURCE_TYPES: Readonly<Record<AssetSource, readonly AssetType[]>> = {
   procedural: ['texture', 'model', 'audio'],
   blender: ['model'],
   elevenlabs: ['audio'],
+  fontsource: ['font'],
 };
 
 const THIRD_PARTY_LICENSES = LICENSES.filter((l) => l !== 'Own' && l !== 'ElevenLabs');
@@ -88,7 +91,12 @@ const SOURCE_LICENSES: Readonly<Record<AssetSource, readonly License[]>> = {
   procedural: ['Own'],
   blender: ['Own'],
   elevenlabs: ['ElevenLabs'],
+  fontsource: ['OFL-1.1', 'Apache-2.0'],
 };
+
+/** Script subsets a font can ship (Fontsource's names; each is its own woff2 and unicode range). */
+export const FONT_SUBSETS = ['latin', 'latin-ext', 'devanagari'] as const;
+export type FontSubset = (typeof FONT_SUBSETS)[number];
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ID = /^([a-z]+)\/([a-z0-9]+(?:-[a-z0-9]+)*-\d{2,})$/;
@@ -108,7 +116,7 @@ const base = {
   /** Human title for the credits ledger. */
   title: z.string().min(1),
   source: z.enum(SOURCES),
-  /** Provider asset ID (polyhaven, ambientcg) or the VO line key (elevenlabs). */
+  /** Provider asset ID (polyhaven, ambientcg), the VO line key (elevenlabs) or package (fontsource). */
   sourceId: z.string().min(1).optional(),
   /** Direct download URL (kenney, quaternius, url): a file or a zip. */
   url: z.url({ protocol: /^https$/ }).optional(),
@@ -181,8 +189,20 @@ const audioEntry = z.object({
   loop: z.boolean().default(false),
 });
 
+/** A web font (P5.7 signboards; P12 documents): one weight, a woff2 per script subset. */
+const fontEntry = z.object({
+  ...base,
+  type: z.literal('font'),
+  /** The CSS family the runtime registers it under. */
+  family: z.string().min(1),
+  /** The Fontsource package version, pinned. */
+  version: z.string().regex(/^\d+\.\d+\.\d+$/, 'version must be x.y.z'),
+  weight: z.number().int().min(100).max(900),
+  subsets: z.array(z.enum(FONT_SUBSETS)).min(1),
+});
+
 export const assetEntrySchema = z
-  .discriminatedUnion('type', [textureEntry, modelEntry, hdriEntry, audioEntry])
+  .discriminatedUnion('type', [textureEntry, modelEntry, hdriEntry, audioEntry, fontEntry])
   .superRefine((e, ctx) => {
     const issue = (message: string, path: string): void => {
       ctx.addIssue({ code: 'custom', message, path: [path] });
@@ -201,6 +221,7 @@ export const assetEntrySchema = z
       polyhaven: 'sourceId',
       ambientcg: 'sourceId',
       elevenlabs: 'sourceId',
+      fontsource: 'sourceId',
       kenney: 'url',
       quaternius: 'url',
       url: 'url',

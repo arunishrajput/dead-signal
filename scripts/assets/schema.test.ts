@@ -193,3 +193,38 @@ describe('the committed manifest', () => {
     expect(checkManifestRefs(manifest, repoView())).toEqual([]);
   });
 });
+
+describe('font entries', () => {
+  const font = {
+    id: 'font/mukta-bold-01',
+    type: 'font',
+    title: 'Mukta Bold',
+    source: 'fontsource',
+    sourceId: 'mukta',
+    sourceUrl: 'https://fonts.google.com/specimen/Mukta',
+    license: 'OFL-1.1',
+    author: 'Ek Type',
+    attribution: 'Mukta by Ek Type (OFL 1.1)',
+    family: 'Mukta',
+    version: '5.3.0',
+    weight: 700,
+    subsets: ['latin', 'devanagari'],
+    group: 'world-core',
+  };
+
+  it('accepts a Fontsource font with pinned version and subsets', () => {
+    expect(messages(font)).toEqual([]);
+  });
+
+  it('needs the package, an OFL or Apache license, a pinned version and a font id', () => {
+    expect(messages({ ...font, sourceId: undefined })).toEqual([
+      'sourceId: source fontsource needs sourceId',
+    ]);
+    expect(messages({ ...font, license: 'CC0' })[0]).toMatch(/^license: source fontsource allows/);
+    expect(messages({ ...font, version: 'latest' })).toEqual(['version: version must be x.y.z']);
+    expect(messages({ ...font, id: 'tex/mukta-bold-01' })).toEqual([
+      'id: a font id starts with font/',
+    ]);
+    expect(messages({ ...font, subsets: ['cyrillic'] })[0]).toMatch(/^subsets\.0:/);
+  });
+});

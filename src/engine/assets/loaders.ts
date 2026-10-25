@@ -18,6 +18,16 @@ export type LoadedModel = {
   readonly animations: readonly AnimationClip[];
 };
 
+/** A font registered with the document (canvas text can use `weight family`). */
+export type LoadedFont = {
+  readonly family: string;
+  readonly weight: number;
+  readonly faces: readonly FontFace[];
+};
+
+/** One face of a font to load: an absolute URL and its unicode-range. */
+export type FontFaceSource = { readonly url: string; readonly unicodeRange: string };
+
 export type AssetLoaders = {
   readonly texture: (url: string) => Promise<Texture>;
   /** An equirect environment, ready for PMREM (`scene.environment`). */
@@ -25,6 +35,12 @@ export type AssetLoaders = {
   readonly model: (url: string) => Promise<LoadedModel>;
   /** Raw bytes; the audio engine (P9) decodes them. */
   readonly audio: (url: string, signal: AbortSignal) => Promise<ArrayBuffer>;
+  /** Loads every face and adds it to `document.fonts`. */
+  readonly font: (
+    family: string,
+    weight: number,
+    faces: readonly FontFaceSource[],
+  ) => Promise<LoadedFont>;
   readonly dispose: () => void;
 };
 
@@ -86,8 +102,26 @@ export function createThreeLoaders(renderer: unknown, transcoderPath?: string): 
       if (!res.ok) throw new Error(`GET ${url}: HTTP ${res.status}`);
       return res.arrayBuffer();
     },
+    font: async (family, weight, faces) => {
+      const loaded = await Promise.all(
+        faces.map((f) =>
+          new FontFace(family, `url(${f.url})`, {
+            weight: String(weight),
+            unicodeRange: f.unicodeRange,
+          }).load(),
+        ),
+      );
+      for (const face of loaded) document.fonts.add(face);
+      return { family, weight, faces: loaded };
+    },
     dispose: () => ktx2.dispose(),
   };
+}
+
+/** Removes a loaded font's faces from the document. */
+export function disposeFont(font: LoadedFont): void {
+  if (typeof document === 'undefined') return;
+  for (const face of font.faces) document.fonts.delete(face);
 }
 
 function disposeMaterial(material: Material): void {

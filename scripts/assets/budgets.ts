@@ -74,7 +74,14 @@ export type BuildRecord =
       readonly widthPx: number;
       readonly heightPx: number;
     })
-  | (RecordBase & { readonly type: 'audio'; readonly url: string; readonly loop: boolean });
+  | (RecordBase & { readonly type: 'audio'; readonly url: string; readonly loop: boolean })
+  | (RecordBase & {
+      readonly type: 'font';
+      readonly family: string;
+      readonly weight: number;
+      /** One face per subset: its woff2 and the characters it covers. */
+      readonly faces: readonly { readonly url: string; readonly unicodeRange: string }[];
+    });
 
 export const recordBytes = (r: BuildRecord): number => r.files.reduce((n, f) => n + f.bytes, 0);
 

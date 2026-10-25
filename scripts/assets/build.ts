@@ -11,6 +11,7 @@
  */
 import { createHash } from 'node:crypto';
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -39,6 +40,7 @@ import {
   MODEL_PRESETS,
   TEXTURE_PRESETS,
 } from './presets.ts';
+import { fontRanges } from './providers.ts';
 import type { AssetEntry } from './schema.ts';
 import { AUDIO_EXTENSIONS, toolVersions } from './tools.ts';
 import { loadManifest } from './validate.ts';
@@ -47,7 +49,9 @@ import { loadManifest } from './validate.ts';
 const BUILD_VERSION = 1;
 
 const PUBLIC = join(REPO_ROOT, 'public');
-const OUTPUT_DIRS = ['textures', 'models', 'hdri', 'audio'].map((d) => join(PUBLIC, 'assets', d));
+const OUTPUT_DIRS = ['textures', 'models', 'hdri', 'audio', 'fonts'].map((d) =>
+  join(PUBLIC, 'assets', d),
+);
 const REGISTRY_PATH = join(REPO_ROOT, 'src', 'generated', 'assets.ts');
 const CREDITS_PATH = join(PUBLIC, 'credits.json');
 const CACHE_PATH = join(ASSETS_SRC, '.build-cache.json');
@@ -79,6 +83,8 @@ function preset(e: AssetEntry): unknown {
       return HDRI_PRESETS[e.preset];
     case 'audio':
       return { ...AUDIO_PRESETS[e.preset], format: AUDIO_FORMAT, loudnorm: LOUDNORM };
+    case 'font':
+      return { subsets: e.subsets };
   }
 }
 
@@ -173,6 +179,27 @@ async function buildEntry(e: AssetEntry, io: () => Promise<NodeIO>): Promise<Bui
           gpuBytes: 0,
           url: path,
           loop: e.loop,
+        };
+      }
+      case 'font': {
+        // Fontsource ships each subset as a woff2 already: copy them, with their ranges.
+        const ranges = fontRanges(readFileSync(join(src, 'font.css'), 'utf8'));
+        const paths = [path, ...rest];
+        const faces = e.subsets.map((subset, i) => {
+          const out = paths[i] ?? '';
+          const unicodeRange = ranges[subset];
+          if (unicodeRange === undefined) throw new Error(`${e.id}: no ${subset} face in font.css`);
+          copyFileSync(join(src, `${subset}.woff2`), join(PUBLIC, out));
+          return { url: out, unicodeRange };
+        });
+        return {
+          ...base,
+          type: 'font',
+          files: paths.map(outputFile),
+          gpuBytes: 0,
+          family: e.family,
+          weight: e.weight,
+          faces,
         };
       }
     }

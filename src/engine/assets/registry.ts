@@ -41,11 +41,20 @@ export type AudioAssetRecord = RecordBase & {
   readonly loop: boolean;
 };
 
+/** A web font weight: one woff2 face per script subset, each with the characters it covers. */
+export type FontAssetRecord = RecordBase & {
+  readonly type: 'font';
+  readonly family: string;
+  readonly weight: number;
+  readonly faces: readonly { readonly url: string; readonly unicodeRange: string }[];
+};
+
 export type AssetRecord =
   | TextureAssetRecord
   | ModelAssetRecord
   | HdriAssetRecord
-  | AudioAssetRecord;
+  | AudioAssetRecord
+  | FontAssetRecord;
 export type AssetTable = Readonly<Record<string, AssetRecord>>;
 
 export type AssetRegistry<Id extends string = string> = {

@@ -7,8 +7,8 @@ import type { Texture } from 'three/webgpu';
 import { RepeatWrapping } from 'three/webgpu';
 import type { RefCacheStats, Timers } from './cache';
 import { createRefCache } from './cache';
-import type { AssetLoaders, LoadedModel } from './loaders';
-import { disposeModel } from './loaders';
+import type { AssetLoaders, LoadedFont, LoadedModel } from './loaders';
+import { disposeFont, disposeModel } from './loaders';
 import type { AssetRegistry, TextureMapName } from './registry';
 
 export type LoadedTextureSet = {
@@ -21,7 +21,8 @@ export type LoadedAsset =
   | { readonly type: 'texture'; readonly set: LoadedTextureSet }
   | { readonly type: 'model'; readonly model: LoadedModel }
   | { readonly type: 'hdri'; readonly texture: Texture }
-  | { readonly type: 'audio'; readonly bytes: ArrayBuffer };
+  | { readonly type: 'audio'; readonly bytes: ArrayBuffer }
+  | { readonly type: 'font'; readonly font: LoadedFont };
 
 export type AssetSystemOptions<Id extends string> = {
   readonly registry: AssetRegistry<Id>;
@@ -49,6 +50,7 @@ export type AssetSystem<Id extends string> = {
   acquireTextureSet: (id: Id) => Promise<LoadedTextureSet>;
   acquireModel: (id: Id) => Promise<LoadedModel>;
   acquireHdri: (id: Id) => Promise<Texture>;
+  acquireFont: (id: Id) => Promise<LoadedFont>;
   release: (id: Id) => void;
   /** Loads every asset of a group; `onProgress` gets [0, 1] weighted by download size. */
   preloadGroup: (group: string, onProgress?: (progress: number) => void) => Promise<GroupHandle>;
@@ -74,6 +76,9 @@ function disposeAsset(asset: LoadedAsset): void {
       return;
     case 'audio':
       return; // plain bytes; garbage-collected
+    case 'font':
+      disposeFont(asset.font);
+      return;
   }
 }
 
@@ -109,6 +114,10 @@ export function createAssetSystem<Id extends string>(
         return { type: 'hdri', texture: await loaders.hdri(registry.url(record.url)) };
       case 'audio':
         return { type: 'audio', bytes: await loaders.audio(registry.url(record.url), signal) };
+      case 'font': {
+        const faces = record.faces.map((f) => ({ ...f, url: registry.url(f.url) }));
+        return { type: 'font', font: await loaders.font(record.family, record.weight, faces) };
+      }
     }
   }
 
@@ -135,6 +144,7 @@ export function createAssetSystem<Id extends string>(
     acquireTextureSet: async (id) => (await acquireAs(id, 'texture')).set,
     acquireModel: async (id) => (await acquireAs(id, 'model')).model,
     acquireHdri: async (id) => (await acquireAs(id, 'hdri')).texture,
+    acquireFont: async (id) => (await acquireAs(id, 'font')).font,
     release: (id) => cache.release(id),
     preloadGroup: async (group, onProgress) => {
       const ids = registry.group(group);
@@ -177,7 +187,7 @@ export function createAssetSystem<Id extends string>(
         .sort();
       const gpuBytes = loaded.reduce((n, id) => {
         const r = registry.get(id);
-        return n + (r.type === 'audio' ? 0 : r.gpuBytes);
+        return n + (r.type === 'audio' || r.type === 'font' ? 0 : r.gpuBytes);
       }, 0);
       return { ...cache.stats(), loaded, gpuBytes };
     },

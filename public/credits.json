@@ -2,6 +2,24 @@
   "generatedBy": "pnpm assets:build (ASSETS.md §7)",
   "assets": [
     {
+      "id": "font/kalam-bold-01",
+      "title": "Kalam Bold",
+      "author": "Indian Type Foundry",
+      "license": "OFL-1.1",
+      "source": "fontsource",
+      "url": "https://fonts.google.com/specimen/Kalam",
+      "attribution": "Kalam by Indian Type Foundry (SIL Open Font License 1.1), via Fontsource"
+    },
+    {
+      "id": "font/mukta-bold-01",
+      "title": "Mukta Bold",
+      "author": "Ek Type",
+      "license": "OFL-1.1",
+      "source": "fontsource",
+      "url": "https://fonts.google.com/specimen/Mukta",
+      "attribution": "Mukta by Ek Type (SIL Open Font License 1.1), via Fontsource"
+    },
+    {
       "id": "hdri/moonlit-road-01",
       "title": "Narrow Moonlit Road",
       "author": "Greg Zaal",

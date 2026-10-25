@@ -10,8 +10,10 @@ import type { Http } from './http.ts';
 import { createHttp } from './http.ts';
 import {
   ambientcgMember,
+  fontRanges,
   planAmbientcg,
   planDirect,
+  planFontsource,
   planPolyhaven,
   resolutionKey,
   safeRelative,
@@ -201,6 +203,59 @@ describe('provider planners', () => {
     for (const bad of ['../x', '/etc/passwd', 'a/../../x', 'C:\\x', '']) {
       expect(() => safeRelative(bad)).toThrow(/unsafe path/);
     }
+  });
+});
+
+describe('Fontsource', () => {
+  const font = assetEntrySchema.parse({
+    id: 'font/kalam-bold-01',
+    type: 'font',
+    title: 'Kalam Bold',
+    source: 'fontsource',
+    sourceId: 'kalam',
+    sourceUrl: 'https://fonts.google.com/specimen/Kalam',
+    license: 'OFL-1.1',
+    author: 'Indian Type Foundry',
+    attribution: 'Kalam by Indian Type Foundry (OFL 1.1)',
+    family: 'Kalam',
+    version: '5.3.0',
+    weight: 700,
+    subsets: ['latin', 'devanagari'],
+    group: 'world-core',
+  });
+
+  it('plans the weight css and a woff2 per subset at the pinned version', () => {
+    const root = 'https://cdn.jsdelivr.net/npm/@fontsource/kalam@5.3.0';
+    expect(planFontsource(font)).toEqual([
+      { path: 'font.css', url: `${root}/700.css` },
+      { path: 'latin.woff2', url: `${root}/files/kalam-latin-700-normal.woff2` },
+      { path: 'devanagari.woff2', url: `${root}/files/kalam-devanagari-700-normal.woff2` },
+    ]);
+  });
+
+  it('reads each subset\u2019s unicode range from the css', () => {
+    const css = [
+      '/* kalam-devanagari-700-normal */',
+      '@font-face {',
+      "  font-family: 'Kalam';",
+      "  src: url(./files/kalam-devanagari-700-normal.woff2) format('woff2');",
+      '  unicode-range: U+0900-097F,U+200C-200D;',
+      '}',
+      '',
+      '/* kalam-latin-ext-700-normal */',
+      '@font-face {',
+      '  unicode-range: U+0100-02BA;',
+      '}',
+      '/* kalam-latin-700-normal */',
+      '@font-face {',
+      '  unicode-range: U+0000-00FF,U+0131;',
+      '}',
+    ].join('\n');
+    expect(fontRanges(css)).toEqual({
+      devanagari: 'U+0900-097F,U+200C-200D',
+      'latin-ext': 'U+0100-02BA',
+      latin: 'U+0000-00FF,U+0131',
+    });
   });
 });
 

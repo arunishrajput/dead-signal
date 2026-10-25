@@ -44,6 +44,7 @@ export function sourcePx(e: AssetEntry): number {
     case 'hdri':
       return HDRI_PRESETS[e.preset].widthPx;
     case 'audio':
+    case 'font':
       return 0;
   }
 }
@@ -231,6 +232,35 @@ export function planDirect(e: AssetEntry): FilePlan[] {
   const pick = (m: string): string | undefined =>
     keep === undefined || keep.has(m) ? safeRelative(m) : undefined;
   return [{ path: '.', url, unzip: { pick } }];
+}
+
+// --- Fontsource (fonts from Google Fonts, OFL, as npm packages on jsDelivr) -------------------
+// <pkg>@<version>/<weight>.css lists one @font-face per subset; files/<pkg>-<subset>-<weight>-normal.woff2.
+
+export const FONTSOURCE_CDN = 'https://cdn.jsdelivr.net/npm/@fontsource';
+
+/** The weight's CSS (`font.css`, for the subsets' unicode ranges) and a woff2 per subset. */
+export function planFontsource(e: AssetEntry): FilePlan[] {
+  if (e.type !== 'font' || e.sourceId === undefined) throw new Error(`${e.id}: not a font`);
+  const root = `${FONTSOURCE_CDN}/${e.sourceId}@${e.version}`;
+  return [
+    { path: 'font.css', url: `${root}/${e.weight}.css` },
+    ...e.subsets.map((subset) => ({
+      path: `${subset}.woff2`,
+      url: `${root}/files/${e.sourceId}-${subset}-${e.weight}-normal.woff2`,
+    })),
+  ];
+}
+
+/** Each subset's `unicode-range` from a Fontsource weight CSS (keyed by the subset's comment). */
+export function fontRanges(css: string): Record<string, string> {
+  const ranges: Record<string, string> = {};
+  const block = /\/\*\s*[a-z0-9]+-([a-z-]+?)-\d{3}-normal\s*\*\/\s*@font-face\s*\{([^}]*)\}/g;
+  for (const m of css.matchAll(block)) {
+    const range = /unicode-range:\s*([^;]+);/.exec(m[2] ?? '')?.[1]?.trim();
+    if (m[1] !== undefined && range !== undefined) ranges[m[1]] = range;
+  }
+  return ranges;
 }
 
 /** Rejects absolute paths and `..` so a hostile zip or API answer can't write outside its folder. */

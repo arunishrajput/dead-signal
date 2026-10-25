@@ -21,6 +21,8 @@ export function outputPaths(e: AssetEntry, audioExt: string): string[] {
       return [`assets/hdri/${name}.ktx2`];
     case 'audio':
       return [`assets/audio/${e.id.split('/')[0]}/${name}.${audioExt}`];
+    case 'font':
+      return e.subsets.map((s) => `assets/fonts/${name}/${s}.woff2`);
   }
 }
 
@@ -41,6 +43,8 @@ function runtimeEntry(r: BuildRecord): Record<string, unknown> {
       return { ...base, gpuBytes: r.gpuBytes, url: r.url };
     case 'audio':
       return { ...base, url: r.url, loop: r.loop };
+    case 'font':
+      return { ...base, family: r.family, weight: r.weight, faces: r.faces };
   }
 }
 

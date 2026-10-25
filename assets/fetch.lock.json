@@ -1,4 +1,50 @@
 {
+  "font/kalam-bold-01": {
+    "key": "e644b366a5a85a91",
+    "files": [
+      {
+        "path": "devanagari.woff2",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/kalam@5.3.0/files/kalam-devanagari-700-normal.woff2",
+        "sha256": "7deb08192e5f12f885cab3826284b68fb44c44447aa7e6dbafa27160fe90aa5c",
+        "bytes": 108500
+      },
+      {
+        "path": "font.css",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/kalam@5.3.0/700.css",
+        "sha256": "0e38454240cec46ad1eb6ce0f61dc366ab3b72e593361b0be4c6c6f2da893469",
+        "bytes": 1281
+      },
+      {
+        "path": "latin.woff2",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/kalam@5.3.0/files/kalam-latin-700-normal.woff2",
+        "sha256": "252063af6ade8b9a744cde4ddad0fc21ea53b8ba711eed121a0c2e8610ea9c93",
+        "bytes": 22144
+      }
+    ]
+  },
+  "font/mukta-bold-01": {
+    "key": "71f7263b8cff0b5d",
+    "files": [
+      {
+        "path": "devanagari.woff2",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/mukta@5.3.0/files/mukta-devanagari-700-normal.woff2",
+        "sha256": "c043d23a6d8c45eff1b01268a60e3a130468fcfb7abcafcf4363d966c8a1f0b9",
+        "bytes": 105040
+      },
+      {
+        "path": "font.css",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/mukta@5.3.0/700.css",
+        "sha256": "ca0bf03153e0cbc2765d15ac90bc5ce384a9f94568e92791e7891eb553b8be6f",
+        "bytes": 1281
+      },
+      {
+        "path": "latin.woff2",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/mukta@5.3.0/files/mukta-latin-700-normal.woff2",
+        "sha256": "1907b5bc922c15f4eb0543ea00704cb366745b913656dd3264d5e6db03e1e276",
+        "bytes": 21604
+      }
+    ]
+  },
   "hdri/moonlit-road-01": {
     "key": "e3e454a359e646ba",
     "files": [

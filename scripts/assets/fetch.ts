@@ -21,6 +21,7 @@ import {
   ambientcgUrl,
   planAmbientcg,
   planDirect,
+  planFontsource,
   planPolyhaven,
   polyhavenFilesUrl,
   sourcePx,
@@ -124,6 +125,8 @@ async function planEntry(e: AssetEntry, http: Http): Promise<FilePlan[]> {
       return planPolyhaven(e, await http.getJson(polyhavenFilesUrl(e)));
     case 'ambientcg':
       return planAmbientcg(e, await http.getJson(ambientcgUrl(e)));
+    case 'fontsource':
+      return planFontsource(e);
     default:
       return planDirect(e);
   }

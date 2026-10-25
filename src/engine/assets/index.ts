@@ -2,7 +2,7 @@ export type { AssetStats, AssetSystem, GroupHandle, LoadedAsset, LoadedTextureSe
 export { createAssetSystem, groupProgress } from './assets';
 export type { RefCache, RefCacheStats, Timers } from './cache';
 export { createRefCache } from './cache';
-export type { AssetLoaders, LoadedModel } from './loaders';
+export type { AssetLoaders, FontFaceSource, LoadedFont, LoadedModel } from './loaders';
 export {
   createThreeLoaders,
   displayCopy,
@@ -15,6 +15,7 @@ export type {
   AssetRegistry,
   AssetTable,
   AudioAssetRecord,
+  FontAssetRecord,
   HdriAssetRecord,
   ModelAssetRecord,
   TextureAssetRecord,

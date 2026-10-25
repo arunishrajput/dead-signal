@@ -40,6 +40,17 @@ const TABLE = {
     gpuBytes: 80,
     url: 'assets/hdri/night-01.ktx2',
   },
+  'font/sign-01': {
+    type: 'font',
+    group: 'dev',
+    bytes: 200,
+    family: 'Sign',
+    weight: 700,
+    faces: [
+      { url: 'assets/fonts/sign-01/latin.woff2', unicodeRange: 'U+0000-00FF' },
+      { url: 'assets/fonts/sign-01/devanagari.woff2', unicodeRange: 'U+0900-097F' },
+    ],
+  },
 } as const satisfies Record<string, AssetRecord>;
 
 function fakeLoaders(opts: { failModel?: boolean } = {}) {
@@ -65,6 +76,10 @@ function fakeLoaders(opts: { failModel?: boolean } = {}) {
       return { scene, lods: [scene], animations: [] };
     },
     audio: async () => new ArrayBuffer(0),
+    font: async (family, weight, faces) => {
+      urls.push(...faces.map((f) => `${f.url} ${f.unicodeRange}`));
+      return { family, weight, faces: [] };
+    },
     dispose: vi.fn(),
   };
   return { loaders, textures, urls, geometry };
@@ -85,7 +100,7 @@ function setup(opts: { failModel?: boolean } = {}) {
 describe('asset registry', () => {
   it('lists ids and groups and resolves URLs against the base', () => {
     const registry = createAssetRegistry(TABLE, '/ds');
-    expect(registry.ids).toEqual(['hdri/night-01', 'mdl/drum-01', 'tex/floor-01']);
+    expect(registry.ids).toEqual(['font/sign-01', 'hdri/night-01', 'mdl/drum-01', 'tex/floor-01']);
     expect(registry.group('world-core')).toEqual(['mdl/drum-01', 'tex/floor-01']);
     expect(registry.groups()).toEqual(['dev', 'world-core']);
     expect(registry.url('assets/hdri/night-01.ktx2')).toBe('/ds/assets/hdri/night-01.ktx2');
@@ -113,6 +128,17 @@ describe('asset system', () => {
     expect(set.maps.albedo?.wrapS).toBe(RepeatWrapping);
     expect(set.maps.orm?.anisotropy).toBe(8);
     expect(set.sizeM).toBe(2);
+  });
+
+  it('loads a font as one face per subset, with its ranges, and no GPU memory', async () => {
+    const { system, urls } = setup();
+    const font = await system.acquireFont('font/sign-01');
+    expect(font).toMatchObject({ family: 'Sign', weight: 700 });
+    expect(urls).toEqual([
+      '/ds/assets/fonts/sign-01/latin.woff2 U+0000-00FF',
+      '/ds/assets/fonts/sign-01/devanagari.woff2 U+0900-097F',
+    ]);
+    expect(system.stats()).toMatchObject({ loaded: ['font/sign-01'], gpuBytes: 0 });
   });
 
   it('refuses to load an asset as the wrong type', async () => {

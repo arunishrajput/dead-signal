@@ -74,3 +74,5 @@ export type {
   TreeRecipe,
 } from './tree';
 export { buildTree } from './tree';
+export type { Extrusion, Point3, ProfilePoint, Tube } from './wire';
+export { extrudeAlong, sagPoints, tubeAlong } from './wire';

@@ -133,7 +133,7 @@ function stripKeep(
 }
 
 /** The point at arc length `s`, its tangent and the right-hand normal (y up). */
-function frameAt(road: TerrainRoadLine, s: number) {
+export function frameAt(road: TerrainRoadLine, s: number) {
   const { line, heights } = road;
   let i = 0;
   while (i < line.count - 2 && (line.s[i + 1] ?? 0) < s) i++;
@@ -160,7 +160,7 @@ function frameAt(road: TerrainRoadLine, s: number) {
 }
 
 /** Yaw (about +y) that turns an object's +z face towards direction (dx, dz). */
-const yawFacing = (dx: number, dz: number): number => Math.atan2(dx, dz);
+export const yawFacing = (dx: number, dz: number): number => Math.atan2(dx, dz);
 
 function placeMilestones(
   world: OpenWorld,

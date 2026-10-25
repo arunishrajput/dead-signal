@@ -324,6 +324,40 @@
       "group": "world-core",
       "maxTris": 2500,
       "notes": "Exposed roots on the forest floor (P5.4)"
+    },
+    {
+      "id": "font/mukta-bold-01",
+      "type": "font",
+      "title": "Mukta Bold",
+      "source": "fontsource",
+      "sourceId": "mukta",
+      "sourceUrl": "https://fonts.google.com/specimen/Mukta",
+      "license": "OFL-1.1",
+      "author": "Ek Type",
+      "attribution": "Mukta by Ek Type (SIL Open Font License 1.1), via Fontsource",
+      "family": "Mukta",
+      "version": "5.3.0",
+      "weight": 700,
+      "subsets": ["latin", "devanagari"],
+      "group": "world-core",
+      "notes": "Road signs (P5.7): Devanagari and English"
+    },
+    {
+      "id": "font/kalam-bold-01",
+      "type": "font",
+      "title": "Kalam Bold",
+      "source": "fontsource",
+      "sourceId": "kalam",
+      "sourceUrl": "https://fonts.google.com/specimen/Kalam",
+      "license": "OFL-1.1",
+      "author": "Indian Type Foundry",
+      "attribution": "Kalam by Indian Type Foundry (SIL Open Font License 1.1), via Fontsource",
+      "family": "Kalam",
+      "version": "5.3.0",
+      "weight": 700,
+      "subsets": ["latin", "devanagari"],
+      "group": "world-core",
+      "notes": "Hand-painted shop boards (P5.7)"
     }
   ]
 }
