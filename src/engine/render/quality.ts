@@ -28,6 +28,8 @@ export type QualitySettings = {
     readonly sunCascades: number;
     readonly sunMapSize: number;
     readonly localShadowLights: number;
+    /** Whether trees and scattered props cast sun shadows (their shadow draws are many). */
+    readonly vegetation: boolean;
   };
   /** Chunk rings of 64 m chunks. */
   readonly viewDistanceRings: number;
@@ -50,7 +52,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     renderScale: 0.67,
     maxPixelRatio: 1,
     budgets: { drawCalls: { webgpu: 150, webgl: 120 }, trianglesM: 0.8, textureMemoryMb: 256 },
-    shadows: { sunCascades: 1, sunMapSize: 1024, localShadowLights: 0 },
+    shadows: { sunCascades: 1, sunMapSize: 1024, localShadowLights: 0, vegetation: false },
     viewDistanceRings: 3,
     vegetation: { density: 0.4, grassRadiusM: 20 },
     volumetricFog: { steps: 0, resolution: 0 },
@@ -67,7 +69,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     renderScale: 0.8,
     maxPixelRatio: 1,
     budgets: { drawCalls: { webgpu: 250, webgl: 200 }, trianglesM: 1.5, textureMemoryMb: 512 },
-    shadows: { sunCascades: 2, sunMapSize: 2048, localShadowLights: 1 },
+    shadows: { sunCascades: 2, sunMapSize: 2048, localShadowLights: 1, vegetation: true },
     viewDistanceRings: 4,
     vegetation: { density: 0.6, grassRadiusM: 35 },
     volumetricFog: { steps: 16, resolution: 0.5 },
@@ -84,7 +86,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     renderScale: 1,
     maxPixelRatio: 1.5,
     budgets: { drawCalls: { webgpu: 400, webgl: 300 }, trianglesM: 2.5, textureMemoryMb: 768 },
-    shadows: { sunCascades: 3, sunMapSize: 2048, localShadowLights: 3 },
+    shadows: { sunCascades: 3, sunMapSize: 2048, localShadowLights: 3, vegetation: true },
     viewDistanceRings: 5,
     vegetation: { density: 0.85, grassRadiusM: 55 },
     volumetricFog: { steps: 32, resolution: 0.5 },
@@ -101,7 +103,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     renderScale: 1,
     maxPixelRatio: 2,
     budgets: { drawCalls: { webgpu: 600, webgl: 450 }, trianglesM: 4, textureMemoryMb: 1200 },
-    shadows: { sunCascades: 4, sunMapSize: 4096, localShadowLights: 5 },
+    shadows: { sunCascades: 4, sunMapSize: 4096, localShadowLights: 5, vegetation: true },
     viewDistanceRings: 6,
     vegetation: { density: 1, grassRadiusM: 80 },
     volumetricFog: { steps: 64, resolution: 1 },

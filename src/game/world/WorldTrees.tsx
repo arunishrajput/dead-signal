@@ -187,13 +187,18 @@ export function WorldTrees(props: WorldTreesProps): null {
       for (const g of bakeGeometries) g.dispose();
 
       const tierDensity = () => quality.getState().settings.vegetation.density;
-      const trees = createTreeRenderer(sets, distancesFor(settings.tier, tierDensity()));
+      const trees = createTreeRenderer(
+        sets,
+        distancesFor(settings.tier, tierDensity()),
+        settings.shadows.vegetation,
+      );
       scene.add(trees.group);
       cleanups.push(() => trees.dispose());
 
       const precompile = treePrecompile(
         built.map((b) => b.materials),
         sets,
+        settings.shadows.vegetation,
       );
       scene.add(precompile.group);
       cleanups.push(precompile.dispose);
@@ -257,6 +262,7 @@ export function WorldTrees(props: WorldTreesProps): null {
         lodUniforms.lod0M.value = next.lod0M;
         lodUniforms.lod1M.value = next.lod1M;
         trees.setDistances(next);
+        trees.setShadows(state.settings.shadows.vegetation);
       });
       cleanups.push(unsubscribeQuality);
 
@@ -397,6 +403,7 @@ export function WorldTrees(props: WorldTreesProps): null {
 function treePrecompile(
   materials: readonly TreeMaterials[],
   sets: readonly TreeSet[],
+  castShadows: boolean,
 ): { group: ReturnType<typeof createPrecompileGroup>; dispose(): void } {
   const geometries: BufferGeometry[] = [];
   const meshes: Mesh[] = [];
@@ -426,8 +433,8 @@ function treePrecompile(
   };
   for (const m of materials) {
     for (const lod of [0, 1] as const) {
-      add(treePartGeometry(empty), m.bark[lod], lod === 0);
-      add(treePartGeometry(empty), m.foliageDepth[lod], lod === 0, false);
+      add(treePartGeometry(empty), m.bark[lod], lod === 0 && castShadows);
+      add(treePartGeometry(empty), m.foliageDepth[lod], lod === 0 && castShadows, false);
       add(treePartGeometry(empty), m.foliage[lod], false);
     }
   }

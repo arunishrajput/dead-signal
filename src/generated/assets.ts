@@ -64,7 +64,7 @@ export const ASSETS = {
   "mdl/electric-pole-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 10356,
+    "bytes": 8576,
     "gpuBytes": 0,
     "url": "assets/models/props/electric-pole-01.glb",
     "lodTris": [
@@ -117,7 +117,7 @@ export const ASSETS = {
   "mdl/sedan-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 12188,
+    "bytes": 8636,
     "gpuBytes": 0,
     "url": "assets/models/props/sedan-01.glb",
     "lodTris": [
@@ -138,7 +138,7 @@ export const ASSETS = {
   "mdl/truck-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 22956,
+    "bytes": 15296,
     "gpuBytes": 0,
     "url": "assets/models/props/truck-01.glb",
     "lodTris": [

@@ -1,7 +1,7 @@
 import type { TreeSpecies } from '@content/tuning/trees';
 import type { TreeModel } from '@engine/procgen';
 import { SCATTER_STRIDE } from '@engine/procgen';
-import type { Camera, Material } from 'three/webgpu';
+import type { Camera, Material, Mesh } from 'three/webgpu';
 import {
   BufferAttribute,
   Frustum,
@@ -55,6 +55,8 @@ export type TreeRenderer = {
   /** A chunk's trees, or null to drop the chunk. */
   setChunk(key: number, x0: number, z0: number, size: number, trees: TreeChunk | null): void;
   setDistances(distances: TreeDistances): void;
+  /** Whether LOD0 casts sun shadows (the tier's `shadows.vegetation`). */
+  setShadows(on: boolean): void;
   /** Re-buckets for this camera (call once a frame, after the camera moved). */
   update(camera: Camera): void;
   stats(): { lod0: number; lod1: number; impostors: number; chunks: number };
@@ -95,12 +97,18 @@ export function impostorGeometry(): InstancedBufferGeometry {
   return g;
 }
 
-export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistances): TreeRenderer {
+export function createTreeRenderer(
+  sets: readonly TreeSet[],
+  initial: TreeDistances,
+  castShadows = true,
+): TreeRenderer {
   const group = new Group();
   group.name = 'trees';
   let distances = initial;
   const chunks = new Map<number, { x0: number; z0: number; size: number; trees: TreeChunk }>();
   const disposables: { dispose(): void }[] = [];
+  /** LOD0's shadow casters (bark, foliage prepass). */
+  const casters: Mesh[] = [];
 
   const perSet = sets.map((set) => ({
     set,
@@ -108,8 +116,8 @@ export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistan
       const lodBucket = (lod: 0 | 1, capacity: number): Bucket => {
         const foliage = treePartGeometry(lods[lod].foliage);
         // LOD0 casts shadows: the bark, and the foliage through its alpha-tested prepass.
-        const shadows = lod === 0;
-        return createBucket(
+        const shadows = lod === 0 && castShadows;
+        const bucket = createBucket(
           group,
           [
             [treePartGeometry(lods[lod].bark), set.bark[lod], { shadows }],
@@ -119,6 +127,8 @@ export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistan
           capacity,
           disposables,
         );
+        if (lod === 0) casters.push(...bucket.meshes.slice(0, 2));
+        return bucket;
       };
       return {
         lod0: lodBucket(0, 128),
@@ -188,6 +198,9 @@ export function createTreeRenderer(sets: readonly TreeSet[], initial: TreeDistan
       if (trees) chunks.set(key, { x0, z0, size, trees });
       else if (!chunks.delete(key)) return;
       impostorsDirty = true;
+    },
+    setShadows(on) {
+      for (const mesh of casters) mesh.castShadow = on;
     },
     setDistances(next) {
       distances = next;

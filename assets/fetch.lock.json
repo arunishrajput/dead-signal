@@ -103,13 +103,13 @@
     ]
   },
   "mdl/electric-pole-01": {
-    "key": "cae2e1a7137dabdf",
+    "key": "0922d67c919253a2",
     "files": [
       {
         "path": "electric-pole-01.glb",
         "url": "blender:scripts/blender/electric-pole.py",
-        "sha256": "8b6dd1b5235bf813f444f36ece540ad5416c6b7d1d42e61ae1071d5546c35dc6",
-        "bytes": 30408
+        "sha256": "f5058233c532443d73048294bd3615f0738206da6737ad98e2014204ab6efdef",
+        "bytes": 40996
       }
     ]
   },
@@ -254,13 +254,13 @@
     ]
   },
   "mdl/sedan-01": {
-    "key": "90cf067b3dfd9026",
+    "key": "a1f673991012d8c1",
     "files": [
       {
         "path": "sedan-01.glb",
         "url": "blender:scripts/blender/vehicle.py",
-        "sha256": "6e3ab47c7c9162ad2833980d3c35203102adec0be443958b77bede84f529cd56",
-        "bytes": 24912
+        "sha256": "e4f3217d9ec38679d4818ff1cbb6fc6fde2a76bf68bfb913698dd7b3aedbb8cf",
+        "bytes": 31008
       }
     ]
   },
@@ -300,13 +300,13 @@
     ]
   },
   "mdl/truck-01": {
-    "key": "a86bce1c93cc2460",
+    "key": "907a59f56ca0f3a8",
     "files": [
       {
         "path": "truck-01.glb",
         "url": "blender:scripts/blender/vehicle.py",
-        "sha256": "9d36cc73587de15fb586fab895a96214c759e7174f7de75334939ed1eec5c47c",
-        "bytes": 65120
+        "sha256": "f9975b8f9c84e71a5ba3c7bc5f86b9d04a11ac13212e2e534126bdc089c1ad24",
+        "bytes": 89180
       }
     ]
   },

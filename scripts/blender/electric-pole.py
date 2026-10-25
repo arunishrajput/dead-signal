@@ -75,6 +75,31 @@ def insulator(name, x, y, z, steel, porcelain):
     return parts
 
 
+def vertex_color_material(name, roughness, metallic=0.0):
+    """One material for many parts: its base colour comes from the `Col` colour attribute."""
+    m = material(name, (1.0, 1.0, 1.0), roughness, metallic)
+    tree = m.node_tree
+    attr = tree.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "Col"
+    tree.links.new(attr.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"])
+    return m
+
+
+def bake_colors(parts, shared, keep):
+    """Moves each part's material colour into a `Col` attribute and gives it `shared` instead, so
+    the joined vehicle is one draw (plus the parts whose materials are in `keep`, e.g. glass)."""
+    for obj in parts:
+        mat = obj.data.materials[0]
+        if mat.name in keep:
+            continue
+        rgb = mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value
+        attr = obj.data.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
+        for corner in attr.data:
+            corner.color = (rgb[0], rgb[1], rgb[2], 1.0)
+        obj.data.materials.clear()
+        obj.data.materials.append(shared)
+
+
 def main():
     args = parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -107,7 +132,8 @@ def main():
         parts += insulator(f"pin_{i}", x, 0.10, arm_z + 0.03, steel, porcelain)
     parts += insulator("pin_top", 0.0, 0.0, h, steel, porcelain)
 
-    # One mesh per material keeps the glb to three draw calls.
+    # One material for every part (colours in a vertex attribute): one draw per pole batch.
+    bake_colors(parts, vertex_color_material("pole_paint", 0.8), set())
     bpy.ops.object.select_all(action="DESELECT")
     for obj in parts:
         obj.select_set(True)

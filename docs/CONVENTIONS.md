@@ -54,6 +54,7 @@ Consistency matters more than any single preference: each future session reads c
 - Instancing for repeats. Update instance matrices only when they change; set `instanceMatrix.needsUpdate` sparingly.
 - Every feature is tested with `?renderer=webgl` too. If an effect must degrade on WebGL, branch on `renderer.backend.isWebGPUBackend` in one place (the effect module) and document it.
 - Shadows: opt in per object (`castShadow` only where it matters). Large scatter instances usually don't cast shadows beyond the inner ring.
+- Warm-up stand-ins must match the real meshes' pipeline key exactly: the attribute layout and formats, **the index (none, 16- or 32-bit)**, `castShadow` and `receiveShadow` (P5.8: un-indexed road stand-ins left three road kinds to compile in play, an 86 ms frame). `InstancedMesh` is keyed per object: warm it in place (`warmInPlace`). To find a late compile, wrap `WebGPUBackend.prototype.createRenderPipeline` in a dev page and log what's created after play starts.
 - Never toggle a live light's `castShadow`: replace the light. three r186 keys render objects by light id + `castShadow`, so switching it off and back on reuses render objects built before, holding the shadow node it disposed in between; any mesh hidden meanwhile (pooled patches, far chunks) crashes the frame it shows again (`FlashlightRig`).
 
 ## 6. Performance hygiene

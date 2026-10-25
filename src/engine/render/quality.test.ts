@@ -64,6 +64,13 @@ describe('quality presets', () => {
   it('match the PRD §6.1 headline numbers and grow monotonically', () => {
     expect(QUALITY_TIERS.map((t) => QUALITY_PRESETS[t].renderScale)).toEqual([0.67, 0.8, 1, 1]);
     expect(QUALITY_TIERS.map((t) => QUALITY_PRESETS[t].viewDistanceRings)).toEqual([3, 4, 5, 6]);
+    // PRD §6.1 shadow setup: Low has no vegetation shadows (P5.8).
+    expect(QUALITY_TIERS.map((t) => QUALITY_PRESETS[t].shadows.vegetation)).toEqual([
+      false,
+      true,
+      true,
+      true,
+    ]);
     for (const [i, tier] of QUALITY_TIERS.entries()) {
       expect(QUALITY_PRESETS[tier].tier).toBe(tier);
       const prev = QUALITY_TIERS[i - 1];

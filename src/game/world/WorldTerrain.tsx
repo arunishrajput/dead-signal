@@ -6,6 +6,7 @@ import { registerOverlayLine } from '@engine/debug/overlay';
 import { registerDebugFolder } from '@engine/debug/panel';
 import type { TerrainChunkData } from '@engine/procgen';
 import { chunksPerSide, SCATTER_STRIDE } from '@engine/procgen';
+import { createPrecompileGroup } from '@engine/render/precompile';
 import type { QualityStore } from '@engine/render/quality';
 import type { StreamingBudget, StreamingRadii } from '@engine/streaming/chunk-streamer';
 import { createChunkStreamer } from '@engine/streaming/chunk-streamer';
@@ -15,6 +16,8 @@ import type { PlayerPose } from '@game/player/pose';
 import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import { useEffect, useRef } from 'react';
+import type { Material } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, Mesh } from 'three/webgpu';
 import type { ChunkHub } from './chunk-hub';
 import type { GroundGate } from './ground-gate';
 import { resetGroundGate } from './ground-gate';
@@ -187,6 +190,7 @@ export function WorldTerrain(props: WorldTerrainProps): null {
     let lastX = pose.x;
     let lastZ = pose.z;
     let ready = false;
+    let warm: ReturnType<typeof terrainPrecompile> | null = null;
     let paused = false;
     const startedAt = performance.now();
     const removers = [
@@ -216,6 +220,10 @@ export function WorldTerrain(props: WorldTerrainProps): null {
               terrainLog.warn('terrain textures missing: flat colours');
             ready = true;
             streamer.setBudget(playBudget);
+            // The loading compile sees the spawn chunks at whatever LOD they've reached: warm
+            // both materials, so the first LOD-0 chunk after it doesn't compile in play.
+            warm = terrainPrecompile([terrainMaterial.near, terrainMaterial.far]);
+            scene.add(warm.group);
             terrainLog.info(`spawn area ready (${streamer.stats().chunks.active} chunks)`);
             onReady();
           }
@@ -338,6 +346,7 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       );
     }
     return () => {
+      warm?.dispose();
       for (const remove of removers) remove();
       unsubscribeQuality();
       streamer.dispose();
@@ -367,4 +376,36 @@ export function WorldTerrain(props: WorldTerrainProps): null {
   ]);
 
   return null;
+}
+
+/** Zero-area chunks with each terrain material and the chunks' attribute layout. */
+function terrainPrecompile(materials: readonly Material[]): {
+  group: ReturnType<typeof createPrecompileGroup>;
+  dispose(): void;
+} {
+  const geometries: BufferGeometry[] = [];
+  const meshes = materials.map((material) => {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
+    g.setAttribute('normal', new BufferAttribute(new Float32Array(9), 3));
+    g.setAttribute('ground', new BufferAttribute(new Uint8Array(12), 4, true));
+    g.setIndex(new BufferAttribute(new Uint16Array([0, 1, 2]), 1));
+    geometries.push(g);
+    const mesh = new Mesh(g, material);
+    mesh.receiveShadow = true;
+    return mesh;
+  });
+  const dispose = (): void => {
+    for (const g of geometries) g.dispose();
+  };
+  const group = createPrecompileGroup(meshes, { onDone: dispose });
+  return {
+    group,
+    dispose: () => {
+      if (group.parent) {
+        group.removeFromParent();
+        dispose();
+      }
+    },
+  };
 }

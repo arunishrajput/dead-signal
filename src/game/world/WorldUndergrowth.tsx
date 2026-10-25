@@ -229,10 +229,11 @@ export function WorldUndergrowth(props: WorldUndergrowthProps): null {
           };
         }
       }
-      const renderer = createPropRenderer(sets, initial);
+      const castShadows = quality.getState().settings.shadows.vegetation;
+      const renderer = createPropRenderer(sets, initial, castShadows);
       scene.add(renderer.group);
       cleanups.push(() => renderer.dispose());
-      const precompile = propPrecompile(sets);
+      const precompile = propPrecompile(sets, castShadows);
       scene.add(precompile.group);
       cleanups.push(precompile.dispose);
 
@@ -288,6 +289,7 @@ export function WorldUndergrowth(props: WorldUndergrowthProps): null {
             lods.lod1M.value = band.fadeOutM;
           }
           renderer.setDistances(distances);
+          renderer.setShadows(state.settings.shadows.vegetation);
         }),
       );
 
@@ -395,7 +397,10 @@ export function WorldUndergrowth(props: WorldUndergrowthProps): null {
 }
 
 /** Zero-area meshes with every prop material and its bucket's attribute layout. */
-function propPrecompile(sets: readonly PropSet[]): {
+function propPrecompile(
+  sets: readonly PropSet[],
+  castShadows: boolean,
+): {
   group: ReturnType<typeof createPrecompileGroup>;
   dispose(): void;
 } {
@@ -422,8 +427,9 @@ function propPrecompile(sets: readonly PropSet[]): {
           geometries.push(g);
           meshes.push(mesh);
         };
-        if (part.prepass) add(part.prepass, part.shadows, false);
-        add(part.material, part.prepass ? false : part.shadows, true);
+        // The cast flag as the buckets set it (it's in the shader build's key).
+        if (part.prepass) add(part.prepass, part.shadows && castShadows, false);
+        add(part.material, part.prepass ? false : part.shadows && castShadows, true);
         geometries.push(empty);
       }
     }

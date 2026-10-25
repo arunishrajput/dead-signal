@@ -121,6 +121,8 @@ export function createRoadMeshes(
         ] as const) {
           geometry.setAttribute(name, new BufferAttribute(new Float32Array(3 * size), size));
         }
+        // Indexed like the pieces (32-bit): three keys pipelines by the index too.
+        geometry.setIndex(new BufferAttribute(new Uint32Array([0, 1, 2]), 1));
         const mesh = new Mesh(geometry, materialFor(kind));
         mesh.receiveShadow = true;
         return mesh;

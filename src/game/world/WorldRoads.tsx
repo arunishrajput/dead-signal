@@ -6,7 +6,7 @@ import { COLLISION } from '@engine/physics/groups';
 import type { Collider } from '@engine/physics/rapier';
 import { removeColliders } from '@engine/physics/rapier';
 import { chunksPerSide } from '@engine/procgen';
-import { createPrecompileGroup } from '@engine/render/precompile';
+import { createPrecompileGroup, warmInPlace } from '@engine/render/precompile';
 import { useTextureSets } from '@game/assets/useAsset';
 import type { AssetId } from '@generated/assets';
 import { useThree } from '@react-three/fiber';
@@ -98,6 +98,8 @@ export function WorldRoads(props: WorldRoadsProps): null {
     };
     const precompile = createPrecompileGroup(precompileMeshes, { onDone: disposePrecompile });
     scene.add(meshes.group, furniture.group, precompile);
+    // The furniture is instanced (keyed per object): warm the real meshes, shadows included.
+    const restoreCulling = warmInPlace(furniture.group);
     applyTextures.current();
 
     // Milestones are solid; kerbs are low enough to step over (the controller's autostep).
@@ -151,6 +153,7 @@ export function WorldRoads(props: WorldRoadsProps): null {
     }, TEXTURE_WAIT_MS);
 
     return () => {
+      restoreCulling();
       clearTimeout(waitTimer);
       for (const remove of removers) remove();
       unsubscribe();

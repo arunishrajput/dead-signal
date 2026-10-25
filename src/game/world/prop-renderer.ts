@@ -1,5 +1,5 @@
 import { SCATTER_STRIDE } from '@engine/procgen';
-import type { BufferGeometry, Camera, Material } from 'three/webgpu';
+import type { BufferGeometry, Camera, Material, Mesh } from 'three/webgpu';
 import { Frustum, Group, Matrix4, Sphere } from 'three/webgpu';
 import type { Bucket, BucketPart } from './instance-buckets';
 import {
@@ -44,6 +44,8 @@ export type PropRenderer = {
   readonly group: Group;
   setChunk(key: number, x0: number, z0: number, size: number, instances: ScatterChunk | null): void;
   setDistances(distances: PropDistances): void;
+  /** Whether the parts that cast sun shadows do (the tier's `shadows.vegetation`). */
+  setShadows(on: boolean): void;
   /** Re-buckets for this camera (once a frame, after the camera moved). */
   update(camera: Camera): void;
   stats(): { readonly lod0: number; readonly lod1: number; readonly chunks: number };
@@ -64,7 +66,11 @@ const _sphere = new Sphere();
  * (the materials fade by distance themselves). Instances arrive sorted by rank, so a tier's
  * density draws a prefix. `instanceB.zw` carries the ground normal's x and z.
  */
-export function createPropRenderer(sets: readonly PropSet[], initial: PropDistances): PropRenderer {
+export function createPropRenderer(
+  sets: readonly PropSet[],
+  initial: PropDistances,
+  castShadows = true,
+): PropRenderer {
   const group = new Group();
   group.name = 'props';
   let distances = initial;
@@ -74,15 +80,30 @@ export function createPropRenderer(sets: readonly PropSet[], initial: PropDistan
   >();
   const disposables: { dispose(): void }[] = [];
 
+  /** The meshes that cast shadows when the tier allows. */
+  const casters: Mesh[] = [];
   const bucketOf = (parts: readonly PropPart[], capacity: number): Bucket => {
     const list: BucketPart[] = [];
+    const casting: boolean[] = [];
     for (const part of parts) {
       const geometry = instancedOver(part.geometry);
-      if (part.prepass)
-        list.push([geometry, part.prepass, { shadows: part.shadows, prepass: true }]);
-      list.push([geometry, part.material, { shadows: part.prepass ? false : part.shadows }]);
+      if (part.prepass) {
+        list.push([
+          geometry,
+          part.prepass,
+          { shadows: part.shadows && castShadows, prepass: true },
+        ]);
+        casting.push(part.shadows);
+      }
+      const shadows = part.prepass ? false : part.shadows;
+      list.push([geometry, part.material, { shadows: shadows && castShadows }]);
+      casting.push(shadows);
     }
-    return createBucket(group, list, capacity, disposables);
+    const bucket = createBucket(group, list, capacity, disposables);
+    bucket.meshes.forEach((mesh, i) => {
+      if (casting[i]) casters.push(mesh);
+    });
+    return bucket;
   };
   const perSet = sets.map((set) => ({
     set,
@@ -97,6 +118,9 @@ export function createPropRenderer(sets: readonly PropSet[], initial: PropDistan
     setChunk(key, x0, z0, size, instances) {
       if (instances) chunks.set(key, { x0, z0, size, instances });
       else chunks.delete(key);
+    },
+    setShadows(on) {
+      for (const mesh of casters) mesh.castShadow = on;
     },
     setDistances(next) {
       distances = next;

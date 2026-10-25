@@ -120,6 +120,31 @@ def painted_text(name, text, size, center, mat, facing_y):
     return obj
 
 
+def vertex_color_material(name, roughness, metallic=0.0):
+    """One material for many parts: its base colour comes from the `Col` colour attribute."""
+    m = material(name, (1.0, 1.0, 1.0), roughness, metallic)
+    tree = m.node_tree
+    attr = tree.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "Col"
+    tree.links.new(attr.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"])
+    return m
+
+
+def bake_colors(parts, shared, keep):
+    """Moves each part's material colour into a `Col` attribute and gives it `shared` instead, so
+    the joined vehicle is one draw (plus the parts whose materials are in `keep`, e.g. glass)."""
+    for obj in parts:
+        mat = obj.data.materials[0]
+        if mat.name in keep:
+            continue
+        rgb = mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value
+        attr = obj.data.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
+        for corner in attr.data:
+            corner.color = (rgb[0], rgb[1], rgb[2], 1.0)
+        obj.data.materials.clear()
+        obj.data.materials.append(shared)
+
+
 def truck():
     paint = material("truck_paint", (0.62, 0.44, 0.14), 0.7)
     band_blue = material("truck_blue", (0.10, 0.22, 0.45), 0.65)
@@ -202,6 +227,9 @@ def main():
     args = parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     parts = truck() if args.kind == "truck" else sedan()
+    # Painted parts share one material (their colours in a vertex attribute); glass stays apart.
+    shared = vertex_color_material(f"{args.kind}_paint_all", 0.7)
+    bake_colors(parts, shared, {f"{args.kind}_glass"})
 
     # Bake transforms, then join by material: one mesh (and one draw) per material.
     by_material = {}
