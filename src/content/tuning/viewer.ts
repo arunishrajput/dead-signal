@@ -5,6 +5,18 @@ export const VIEWER_TUNING = {
   /** Texture sets show on a standing panel this wide and tall, its bottom edge this high. */
   panelSizeM: 1.6,
   panelLiftM: 0.2,
+  /** The debug turntable camera: circles the focused exhibit, looking at its bounds' centre. */
+  orbit: {
+    fovDeg: 45,
+    /** Distance as a multiple of the exhibit's bounding radius, but at least `minRadiusM`. */
+    radiusScale: 2.6,
+    minRadiusM: 2,
+    /** Height above the centre as a share of the distance. */
+    heightScale: 0.3,
+    speedRadPerS: 0.4,
+  },
+  /** Night HDRIs as environment and background, at their recorded brightness. */
+  environmentIntensity: 1,
 } as const;
 
 /** The material-ball demo (`?level=materials`, P3.5b): one ball per TSL node, left to right. */

@@ -8,6 +8,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { Suspense, useMemo } from 'react';
 import { useStore } from 'zustand';
 import { AssetGallery } from './AssetGallery';
+import { AssetViewer } from './AssetViewer';
 import { Crates } from './Crates';
 import { LevelMeshes } from './LevelMeshes';
 import { LevelPhysics } from './LevelPhysics';
@@ -43,7 +44,12 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       <ambientLight color={ambient.color} intensity={ambient.intensity} />
       <Moonlight moon={moon} mapSize={shadowMapSize} />
       <LevelMeshes level={level} />
-      {level.showcase === 'assets' && <AssetGallery origin={level.markers.gallery ?? ORIGIN} />}
+      {level.showcase === 'assets' && (
+        <>
+          <AssetGallery origin={level.markers.gallery ?? ORIGIN} />
+          <AssetViewer origin={level.markers.gallery ?? ORIGIN} />
+        </>
+      )}
       {level.showcase === 'materials' && <MaterialBalls origin={level.markers.balls ?? ORIGIN} />}
       <Suspense fallback={null}>
         <Physics paused timeStep="vary">

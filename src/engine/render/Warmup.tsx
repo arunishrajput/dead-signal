@@ -1,6 +1,6 @@
 import { useScheduler } from '@engine/core/scheduler-react';
 import { useThree } from '@react-three/fiber';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRenderer } from './useRenderer';
 
 /**
@@ -22,7 +22,8 @@ export function Warmup({ start, onCompiled, onWarm, onError }: WarmupProps): nul
   const scheduler = useScheduler();
   const renderer = useRenderer();
   const scene = useThree((s) => s.scene);
-  const camera = useThree((s) => s.camera);
+  // The camera at mount: swapping the default camera later mustn't re-run the warm-up.
+  const [camera] = useState(useThree((s) => s.camera));
 
   useEffect(() => {
     if (!start) return;

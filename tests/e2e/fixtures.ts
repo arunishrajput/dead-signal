@@ -58,6 +58,7 @@ export type DebugHook = {
       intensityCd: number;
       coneDeg: number;
     };
+    viewer?: { focus: string | null; environment: string | null; orbit: boolean };
     assets?: {
       entries: number;
       loading: number;
@@ -78,6 +79,12 @@ export type DebugHook = {
   };
   flashlight: { setCharge(charge: number): void };
   assets: { ids(): string[] };
+  viewer: {
+    environments(): string[];
+    environment(id: string | null): void;
+    focus(id: string): void;
+    orbit(on: boolean): void;
+  };
   post: { draw(on: boolean): void };
   settings: {
     get(): { accessibility: { reduceMotion: boolean } };

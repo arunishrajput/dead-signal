@@ -62,7 +62,8 @@ const number = (
 export function FlashlightRig(props: FlashlightRigProps): ReactElement {
   const { sim, flashlight, input, settings, events, quality, player } = props;
   const scheduler = useScheduler();
-  const camera = useThree((s) => s.camera);
+  // Pinned to the player's camera, like Player: the torch stays with the player's eye.
+  const [camera] = useState(useThree((s) => s.camera));
   const [tuning] = useState<Mutable<FlashlightTuning>>(() => structuredClone(FLASHLIGHT_TUNING));
   const [light] = useState(() => {
     const spot = new SpotLight(FLASHLIGHT_TUNING.color, 0);

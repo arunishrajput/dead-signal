@@ -37,3 +37,43 @@ test('compiles and draws every material ball', async ({ page, renderer, consoleE
   await page.screenshot({ path: test.info().outputPath('materials.png') });
   expect(consoleErrors).toEqual([]);
 });
+
+// The viewer's controls (P3.8): a night HDRI as environment and background, and the debug
+// turntable camera, which must leave the player where it is.
+test('lights the yard with an HDRI and orbits an exhibit', async ({
+  page,
+  renderer,
+  consoleErrors,
+}) => {
+  await openGame(page, renderer, 'level=assets');
+  await startGame(page);
+  const hdri = await page.evaluate(() => window.__DS__?.viewer.environments()[0]);
+  expect(hdri).toMatch(/^hdri\//);
+  const feet = await page.evaluate(() => window.__DS__?.state().player?.feet);
+  await page.evaluate((id) => {
+    const viewer = window.__DS__?.viewer;
+    viewer?.environment(id ?? null);
+    viewer?.focus('mdl/oil-drum-01');
+    viewer?.orbit(true);
+  }, hdri);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.__DS__?.state().assets?.loaded.some((id) => id.startsWith('hdri/')),
+      ),
+    )
+    .toBe(true);
+  expect(await page.evaluate(() => window.__DS__?.state().viewer)).toEqual({
+    focus: 'mdl/oil-drum-01',
+    environment: hdri,
+    orbit: true,
+  });
+  await page.screenshot({ path: test.info().outputPath('viewer.png') });
+  await page.evaluate(() => window.__DS__?.viewer.orbit(false));
+  const after = await page.evaluate(() => window.__DS__?.state().player?.feet);
+  // The player stays put (within float noise; toEqual tells 0 from -0).
+  expect(Math.hypot(...(after ?? [9, 9, 9]).map((v, i) => v - (feet?.[i] ?? 0)))).toBeLessThan(
+    0.01,
+  );
+  expect(consoleErrors).toEqual([]);
+});

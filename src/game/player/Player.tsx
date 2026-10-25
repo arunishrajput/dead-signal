@@ -57,7 +57,9 @@ export function Player(props: PlayerProps): ReactElement {
   const { input, settings, level, surfaces, events, quality, stats, debug } = props;
   const scheduler = useScheduler();
   const { world, rapier } = useRapier();
-  const camera = useThree((s) => s.camera);
+  // The player's own camera: the default when the player mounts. Another camera made the default
+  // later (the asset viewer's orbit, cutscenes) must not respawn the player or move its rig.
+  const [camera] = useState(useThree((s) => s.camera));
   const [tuning] = useState(createLiveTuning);
   const [sim] = useState(() => createPlayerSim(tuning));
   const [flashlight] = useState(() => createFlashlight(FLASHLIGHT_TUNING));

@@ -8,7 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import type { AnimationClip, Material, Object3D, Texture } from 'three/webgpu';
-import { EquirectangularReflectionMapping, Mesh, WebGPURenderer } from 'three/webgpu';
+import { EquirectangularReflectionMapping, LinearFilter, Mesh, WebGPURenderer } from 'three/webgpu';
 
 export type LoadedModel = {
   /** Shared by every holder: place copies with {@link instantiateModel}. */
@@ -38,6 +38,19 @@ export function lodLevels(scene: Object3D): Object3D[] {
   return levels.length > 0 ? levels : [scene];
 }
 
+/**
+ * A bilinear-filtered copy of a loaded HDRI for `scene.background` (shares the image data; the
+ * caller disposes it). The loaded texture itself stays nearest-filtered for `scene.environment`;
+ * see the `hdri` loader.
+ */
+export function displayCopy(hdri: Texture): Texture {
+  const copy = hdri.clone();
+  copy.minFilter = LinearFilter;
+  copy.magFilter = LinearFilter;
+  copy.needsUpdate = true;
+  return copy;
+}
+
 /** A placeable copy: its own transforms, sharing geometry, materials and textures. */
 export function instantiateModel(model: LoadedModel): Object3D {
   return model.scene.clone(true);
@@ -58,6 +71,10 @@ export function createThreeLoaders(renderer: unknown, transcoderPath?: string): 
     hdri: async (url) => {
       const texture = await ktx2.loadAsync(url);
       texture.mapping = EquirectangularReflectionMapping;
+      // Filtering stays as KTX2Loader sets it for float formats (nearest). In three r186 a
+      // linear magFilter on this RGBA16F DataTexture breaks PMREM's equirect pass: environment
+      // lighting comes out red-only on both backends (P3.8). To show it as a background, use
+      // {@link displayCopy}.
       return texture;
     },
     model: async (url) => {

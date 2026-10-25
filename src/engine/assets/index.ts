@@ -3,7 +3,13 @@ export { createAssetSystem, groupProgress } from './assets';
 export type { RefCache, RefCacheStats, Timers } from './cache';
 export { createRefCache } from './cache';
 export type { AssetLoaders, LoadedModel } from './loaders';
-export { createThreeLoaders, disposeModel, instantiateModel, lodLevels } from './loaders';
+export {
+  createThreeLoaders,
+  displayCopy,
+  disposeModel,
+  instantiateModel,
+  lodLevels,
+} from './loaders';
 export type {
   AssetRecord,
   AssetRegistry,

@@ -9,6 +9,7 @@ import type { ReactElement } from 'react';
 import { useEffect, useMemo } from 'react';
 import type { Object3D } from 'three/webgpu';
 import { Mesh } from 'three/webgpu';
+import { exhibitName, exhibitPosition, galleryIds } from './gallery-layout';
 
 type GalleryProps = {
   /** Centre of the row, on the ground; exhibits face +z. */
@@ -18,20 +19,19 @@ type GalleryProps = {
 /** Every model and texture set in the registry, in id order, in a row (the asset viewer). */
 export function AssetGallery({ origin }: GalleryProps): ReactElement {
   const { registry } = useAssets();
-  const ids = registry.ids.filter((id) => {
-    const type = registry.get(id).type;
-    return type === 'model' || type === 'texture';
-  });
-  const { spacingM } = VIEWER_TUNING;
-  const start = origin[0] - ((ids.length - 1) * spacingM) / 2;
+  const ids = galleryIds(registry.ids, registry.get);
   return (
     <group>
       {ids.map((id, i) => {
-        const position: Vec3Tuple = [start + i * spacingM, origin[1], origin[2]];
-        return registry.get(id).type === 'model' ? (
-          <ModelExhibit key={id} id={id} position={position} />
-        ) : (
-          <TextureExhibit key={id} id={id} position={position} />
+        const position = exhibitPosition(i, ids.length, origin, VIEWER_TUNING.spacingM);
+        return (
+          <group key={id} name={exhibitName(id)}>
+            {registry.get(id).type === 'model' ? (
+              <ModelExhibit id={id} position={position} />
+            ) : (
+              <TextureExhibit id={id} position={position} />
+            )}
+          </group>
         );
       })}
     </group>
