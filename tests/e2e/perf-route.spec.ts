@@ -201,6 +201,7 @@ test('perf route: the highway, the bazaar and the ridge at High', async ({ page,
       durationS: run.durationS,
       truncated: run.truncated,
       frameMs: run.frameMs,
+      framePairMs: run.framePairMs,
       hitches: run.hitches,
       systemsMs: run.systemsMs,
       phases: run.phases,
@@ -221,6 +222,7 @@ test('perf route: the highway, the bazaar and the ridge at High', async ({ page,
       longFrames,
       frames: run.frames,
       p95: run.frameMs.p95,
+      pairP95: run.framePairMs.p95,
       max: run.frameMs.max,
       hitches: run.hitches,
       systemsP95: run.systemsMs.p95,
@@ -235,7 +237,8 @@ test('perf route: the highway, the bazaar and the ridge at High', async ({ page,
   expect(start?.hitches).toBe(0);
   // `longFrames` (in perf.json and the annotation) says where a hitch went.
   expect(run.hitches).toBe(0);
-  expect(run.frameMs.p95).toBeLessThanOrEqual(BUDGETS.p95FrameMs);
+  // On the paired frame times: raw ones jitter ±1.5 ms around the vsync interval (perf-recorder.ts).
+  expect(run.framePairMs.p95).toBeLessThanOrEqual(BUDGETS.p95FrameMs);
   expect(run.systemsMs.p95).toBeLessThanOrEqual(BUDGETS.systemsMs);
   expect(run.phases.streaming?.p95 ?? 0).toBeLessThanOrEqual(BUDGETS.streamingMs);
   expect(run.phases.streaming?.max ?? 0).toBeLessThanOrEqual(BUDGETS.streamingCapMs);

@@ -21,6 +21,13 @@ export type PerfRecording = {
   /** The run outlasted the capacity; later frames were dropped. */
   readonly truncated: boolean;
   readonly frameMs: Distribution;
+  /**
+   * The mean of each two consecutive frames. Frame timestamps jitter by a millisecond or two
+   * around a steady display rate, a late one followed by an early one (8 + 12 ms at 100 Hz), which
+   * this cancels; a missed vsync still shows (33 + 17 → 25 ms at 60 Hz). The frame-time budget
+   * applies to this one.
+   */
+  readonly framePairMs: Distribution;
   /** Frames longer than `hitchMs`. */
   readonly hitches: number;
   readonly hitchMs: number;
@@ -125,6 +132,8 @@ export function createPerfRecorder(options: {
         durationMs += ms;
         if (ms > hitchMs) hitches++;
       }
+      const pairs = new Float32Array(Math.max(0, count - 1));
+      for (let i = 1; i < count; i++) pairs[i - 1] = ((frame[i] ?? 0) + (frame[i - 1] ?? 0)) / 2;
       const phaseColumns = phases.map((_, p) => column(1 + p));
       const systems = new Float32Array(count);
       phaseColumns.forEach((values, p) => {
@@ -141,6 +150,7 @@ export function createPerfRecorder(options: {
         durationS: durationMs / 1000,
         truncated,
         frameMs: distribution(frame),
+        framePairMs: distribution(pairs),
         hitches,
         hitchMs,
         phases: Object.fromEntries(

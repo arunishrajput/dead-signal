@@ -45,6 +45,8 @@ test('lights the yard with an HDRI and orbits an exhibit', async ({
   renderer,
   consoleErrors,
 }) => {
+  // 59 s of the 60 s limit on CI in P4.7's run, over it in P4.9's.
+  test.slow(!!process.env.CI, 'software GL; the HDRI environment and the orbit draw slowly');
   await openGame(page, renderer, 'level=assets');
   await startGame(page);
   const hdri = await page.evaluate(() => window.__DS__?.viewer.environments()[0]);

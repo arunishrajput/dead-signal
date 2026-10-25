@@ -58,8 +58,10 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
       },
     });
     // The perf recorder takes the previous frame first thing in the next one, when all its phases
-    // (render included) are timed. The first frame after `start` only sets the clock: the frame
-    // before it wasn't profiled.
+    // (render included) are timed. Frame times come from the frames' begin times (the document
+    // timeline's time, requestAnimationFrame's timestamp), so work done earlier in the same frame
+    // doesn't shift them. The first frame after `start` only sets the clock: the frame before it
+    // wasn't profiled.
     let recordedAt = 0;
     let first = true;
     let profiledBefore = false;
@@ -69,7 +71,8 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
       order: -1000,
       enabled: false,
       update: () => {
-        const now = performance.now();
+        const begin = document.timeline.currentTime;
+        const now = typeof begin === 'number' ? begin : performance.now();
         if (!first) {
           recorder.record(now - recordedAt, scheduler.phaseLastMs, drawCalls, triangles);
         }

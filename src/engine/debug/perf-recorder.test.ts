@@ -47,6 +47,18 @@ describe('createPerfRecorder', () => {
     expect(r.recording).toBe(false);
   });
 
+  it('cancels timestamp jitter in the paired frame times, but not a missed vsync', () => {
+    const r = recorder();
+    r.start(100);
+    for (let i = 0; i < 20; i++) r.record(i % 2 ? 12 : 8, [0, 0, 0], 0, 0);
+    const jitter = r.stop();
+    expect(jitter.frameMs.max).toBe(12);
+    expect(jitter.framePairMs.max).toBe(10);
+    r.start(100);
+    for (let i = 0; i < 20; i++) r.record(i === 10 ? 33.4 : 16.7, [0, 0, 0], 0, 0);
+    expect(r.stop().framePairMs.max).toBeCloseTo(25.05, 4);
+  });
+
   it('drops frames past its capacity and says so', () => {
     const r = recorder();
     r.start(3);
