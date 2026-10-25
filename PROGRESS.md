@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 4 (Terrain & chunk streaming)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P4.1 (world definition)
-- **Next action:** P4.1: `content/world/layout.ts` + its zod schema and tests.
+- **Current task:** P4.2 (height function)
+- **Next action:** P4.2: `sampleHeight` in `engine/procgen`, the layout → terrain spec mapping in `game/world`, and `scripts/world/preview.ts`.
 - **Waiting on user:** Nothing.
 - **Last updated:** 2026-10-25, Phase 4 started
 
@@ -42,7 +42,8 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 **Delegation plan:** none; every task runs inline, in order. The suggested parallel pair (P4.2 height function, P4.3 worker infra) shares the terrain contract that P4.1–P4.2 define, so splitting it would cost more briefing than it saves.
 **Layering plan:** the generic terrain recipe (noise base, ridges, channels, pads, carved roads, splat masks) and chunk generation live in `engine/procgen` (worker-safe, no content imports); `content/world/layout.ts` holds the authored Kalaghat data; `game/world` maps the layout to the engine's terrain spec, which the main thread posts to the workers.
 
-- [ ] **P4.1 World definition.** `content/world/layout.ts`: bounds, chunk size, seed, POI anchors (GDD §6.1 coordinates, flatten radii and heights), road control points, river path, biome rules, exclusion zones. Zod-validated. **AC:** schema tests; layout matches the GDD map.
+- [x] **P4.1 World definition.** `content/world/layout.ts`: bounds, chunk size, seed, POI anchors (GDD §6.1 coordinates, flatten radii and heights), road control points, river path, biome rules, exclusion zones. Zod-validated. **AC:** schema tests; layout matches the GDD map.
+  - Done: `WorldLayoutSchema` (`content/schemas/world.schema.ts`) + `KALAGHAT` (`content/world/layout.ts`): 15 POIs at the GDD coordinates with pads, 6 roads, the Syahi Gad (bed heights falling downstream), 2 ridges, 7 biome zones with ground mixes, exclusions, spawn at the dhaba. 15 tests in `game/world/layout.test.ts` (content may not import vitest). They caught the Kaal Ghat pad ending 4 m short of the bank; the river point moved east.
 - [ ] **P4.2 Height function.** A pure `sampleHeight` (bowl + fbm hills + ridges + river valley + POI flattening + road carving with smooth shoulders); `scripts/world/preview.ts` renders a heightmap and layout PNG for visual review (Claude inspects it). **AC:** determinism tests; the preview PNG is committed to `docs/images/` and shows the valley, river, ridge and POI pads.
 - [ ] **P4.3 Worker generation.** `workers/chunkgen.worker.ts` + `engine/streaming/worker-pool.ts` (size = clamp(hwConcurrency − 1, 1, 4)): positions, normals and splat weights for LOD 0/1/2, transferable buffers, a typed message protocol, cancellation. **AC:** tests run generation in Node (the same code path); worker round-trip in the browser.
 - [ ] **P4.4 Streaming manager.** The chunk lifecycle (§10.2), rings per tier, hysteresis, priority queue, per-frame budget, cancellation; a debug overlay with the chunk grid colored by state. **AC:** unit tests with a fake clock (load/unload ordering, budget adherence, cancellation); no chunk thrash when walking along a boundary.
