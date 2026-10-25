@@ -5,6 +5,7 @@ import {
   playerState,
   simulateOnlyOnCI,
   startGame,
+  tapRapidly,
   test,
 } from './fixtures.ts';
 
@@ -133,12 +134,12 @@ test('the torch lights the dark room, focuses, and shakes back to full when low'
   await expect.poll(async () => (await torch())?.coneDeg ?? 0).toBeLessThan(13);
   await page.evaluate(() => window.__DS__?.input.release('focusBeam'));
 
-  // A dying cell: mash the button. The light ends up on at full beam either way.
+  // A dying cell: mash the button. A shake is 3 presses within 1 s of sim time; whichever press
+  // completes it (the first press of the test may count), the light ends up on at full beam and
+  // later presses inside the window are ignored. The taps run inside the page, a few frames
+  // apart, so a slow software renderer can't stretch them past the window.
   await page.evaluate(() => window.__DS__?.flashlight.setCharge(0.05));
-  for (let i = 0; i < 5; i++) {
-    await page.evaluate(() => window.__DS__?.input.press('flashlight'));
-    await page.waitForTimeout(100);
-  }
+  await tapRapidly(page, 'flashlight', 3);
   const shaken = await torch();
   expect(shaken?.on).toBe(true);
   expect(shaken?.boostS).toBeGreaterThan(0);

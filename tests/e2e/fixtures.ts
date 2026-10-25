@@ -180,6 +180,29 @@ export async function simulateOnlyOnCI(page: Page): Promise<void> {
   test.info().annotations.push({ type: 'ci', description: 'drawing off (software GL)' });
 }
 
+/**
+ * Taps an action `times` times, `framesApart` animation frames apart, inside the page: no
+ * Playwright round trip between taps, so a slow (software-GL) page can't stretch a rapid sequence
+ * past a sim-time window. Injected taps last two input polls; 3 frames apart keeps them distinct.
+ */
+export async function tapRapidly(
+  page: Page,
+  action: string,
+  times: number,
+  framesApart = 3,
+): Promise<void> {
+  await page.evaluate(
+    async ([a, n, gap]) => {
+      const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
+      for (let i = 0; i < n; i++) {
+        window.__DS__?.input.press(a);
+        for (let f = 0; f < gap; f++) await frame();
+      }
+    },
+    [action, times, framesApart] as const,
+  );
+}
+
 export const playerState = (page: Page): Promise<PlayerState | undefined> =>
   page.evaluate(() => window.__DS__?.state().player);
 

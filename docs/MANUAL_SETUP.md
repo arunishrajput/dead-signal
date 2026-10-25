@@ -32,7 +32,7 @@ Why: Homebrew no longer ships KTX-Software (checked 2026-10-24), and the officia
 - **Claude verifies:** `toktx --version` and `ktx --version` run.
 
 ### M0.3: (Optional, recommended) Install Blender for scripted 3D asset generation ✅
-_Done 2026-10-24: Blender 5.2.3 LTS at `/Applications/Blender.app`._
+_Done 2026-10-24: Blender 5.2.3 LTS at `/Applications/Blender.app`._ Used since P3.7: `pnpm assets:fetch` runs the generators in `scripts/blender/` through `scripts/blender/run.sh` (`scripts/blender/run.sh --version` shows which Blender it finds).
 Blender lets Claude *generate* 3D models (buildings, props) from code without you touching Blender.
 1. In Terminal: `brew install --cask blender` (a large download, about 1 GB).
 2. Open Blender once from Applications, then close it. This clears the macOS security prompt.

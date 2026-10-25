@@ -47,6 +47,11 @@ test('physics steps at a fixed 60 Hz with the loop throttled to 24 FPS', async (
 test('the greybox level loads its colliders and surfaces', async ({ page, renderer }) => {
   await openGame(page, renderer);
   await startGame(page);
+  // Ray casts need a physics step after the colliders exist (Rapier updates its query pipeline
+  // when it steps); under load the first one can land just after `playing`.
+  await expect
+    .poll(() => page.evaluate(() => window.__DS__?.level.castDown(-8.5, -8.5)?.y))
+    .toBeDefined();
   const level = await page.evaluate(() => ({
     id: window.__DS__?.level.id,
     colliders: window.__DS__?.state().physics?.colliders ?? 0,

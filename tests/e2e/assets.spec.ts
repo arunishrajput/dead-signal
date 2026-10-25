@@ -57,10 +57,12 @@ test('lights the yard with an HDRI and orbits an exhibit', async ({
     viewer?.orbit(true);
   }, hdri);
   await expect
-    .poll(() =>
-      page.evaluate(() =>
-        window.__DS__?.state().assets?.loaded.some((id) => id.startsWith('hdri/')),
-      ),
+    .poll(
+      () =>
+        page.evaluate(() =>
+          window.__DS__?.state().assets?.loaded.some((id) => id.startsWith('hdri/')),
+        ),
+      { timeout: 30_000 },
     )
     .toBe(true);
   expect(await page.evaluate(() => window.__DS__?.state().viewer)).toEqual({
