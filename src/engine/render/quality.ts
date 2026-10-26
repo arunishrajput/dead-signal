@@ -40,6 +40,11 @@ export type QualitySettings = {
     /** Whether trees and scattered props cast sun shadows (their shadow draws are many). */
     readonly vegetation: boolean;
   };
+  /**
+   * Local lamps lit at once (the light manager's pool, P6.6: every pool light is shaded in every
+   * lit pixel, lit or not). Their shadowed share is `shadows.localShadowLights` less the torch's.
+   */
+  readonly localLights: number;
   /** Chunk rings of 64 m chunks. */
   readonly viewDistanceRings: number;
   readonly vegetation: { readonly density: number; readonly grassRadiusM: number };
@@ -70,6 +75,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
       localShadowLights: 0,
       vegetation: false,
     },
+    localLights: 2,
     viewDistanceRings: 3,
     vegetation: { density: 0.4, grassRadiusM: 20 },
     volumetricFog: { steps: 0, resolution: 0 },
@@ -95,6 +101,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
       localShadowLights: 1,
       vegetation: true,
     },
+    localLights: 4,
     viewDistanceRings: 4,
     vegetation: { density: 0.6, grassRadiusM: 35 },
     volumetricFog: { steps: 16, resolution: 0.5 },
@@ -120,6 +127,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
       localShadowLights: 3,
       vegetation: true,
     },
+    localLights: 6,
     viewDistanceRings: 5,
     vegetation: { density: 0.85, grassRadiusM: 55 },
     volumetricFog: { steps: 32, resolution: 0.5 },
@@ -145,6 +153,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
       localShadowLights: 5,
       vegetation: true,
     },
+    localLights: 8,
     viewDistanceRings: 6,
     vegetation: { density: 1, grassRadiusM: 80 },
     volumetricFog: { steps: 64, resolution: 1 },

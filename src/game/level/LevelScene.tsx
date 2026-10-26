@@ -1,7 +1,9 @@
 import type { LevelDef, Vec3Tuple } from '@content/schemas/level.schema';
+import { LIGHTS_TUNING } from '@content/tuning/lights';
 import { exposeDebug } from '@engine/debug/ds';
 import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
+import { createLightManager } from '@engine/render/light-manager';
 import type { QualityStore } from '@engine/render/quality';
 import { createAmbientVolumes } from '@game/atmosphere/ambient-volumes';
 import type { GameTime } from '@game/atmosphere/time';
@@ -13,6 +15,7 @@ import type { GroundGate } from '@game/world/ground-gate';
 import type { SurfaceMap } from '@game/world/surface-map';
 import { WorldBounds } from '@game/world/WorldBounds';
 import { WorldGrass } from '@game/world/WorldGrass';
+import { WorldLights } from '@game/world/WorldLights';
 import { WorldRoads } from '@game/world/WorldRoads';
 import { WorldRoadside } from '@game/world/WorldRoadside';
 import { WorldTerrain } from '@game/world/WorldTerrain';
@@ -98,6 +101,8 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   const [uniforms] = useState(createWorldUniforms);
   // Interiors register ambient overrides here (buildings, P10).
   const [ambientVolumes] = useState(createAmbientVolumes);
+  // Lamps (streetlights, later interiors) share the local light pool (P6.6).
+  const [lights] = useState(() => createLightManager(null, { selectHz: LIGHTS_TUNING.selectHz }));
   // Debug and screenshots only, until time of day and lighting arrive (P6).
   const [lightingPatch, setLightingPatch] = useState<LightingPatch>(null);
   useEffect(() => exposeDebug('lighting', (patch: LightingPatch) => setLightingPatch(patch)), []);
@@ -155,6 +160,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
             />
           )}
           {world && <WorldWind uniforms={uniforms} pose={pose} />}
+          {world && <WorldLights manager={lights} quality={quality} />}
           {world && (
             <WorldTrees
               world={world}

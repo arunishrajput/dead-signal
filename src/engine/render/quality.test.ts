@@ -85,6 +85,16 @@ describe('quality presets', () => {
   });
 });
 
+describe('local lights', () => {
+  it('grow with the tier and always leave the torch its shadow', () => {
+    expect(QUALITY_TIERS.map((t) => QUALITY_PRESETS[t].localLights)).toEqual([2, 4, 6, 8]);
+    for (const tier of QUALITY_TIERS) {
+      const p = QUALITY_PRESETS[tier];
+      expect(Math.max(0, p.shadows.localShadowLights - 1)).toBeLessThanOrEqual(p.localLights);
+    }
+  });
+});
+
 describe('sun shadow cascades', () => {
   it('split each tier’s reach into its cascade count, vegetation in the nearest ones', () => {
     expect(QUALITY_TIERS.map((t) => QUALITY_PRESETS[t].shadows.sunCascades)).toEqual([1, 2, 3, 4]);
