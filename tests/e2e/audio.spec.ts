@@ -201,3 +201,48 @@ test('an emitter behind a wall is muffled, and clear through a doorway', async (
   expect(spatial?.listener[0]).toBeCloseTo(24, 0);
   expect(consoleErrors).toEqual([]);
 });
+
+/** A bus's mean RMS (dBFS) over a second of reads (the first read primes its meter). */
+const busLevel = (page: Page, bus: string): Promise<number> =>
+  page.evaluate(async (b) => {
+    const ds = window.__DS__;
+    if (!ds) throw new Error('no __DS__');
+    ds.audio.meter(b);
+    let sum = 0;
+    for (let i = 0; i < 10; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      sum += Math.max(-120, ds.audio.meter(b).rmsDb);
+    }
+    return sum / 10;
+  }, bus);
+
+test('the rain bed follows the weather’s intensity', async ({ page, renderer, consoleErrors }) => {
+  test.skip(renderer === 'webgpu', 'audio does not depend on the renderer');
+  await openGame(page, renderer, 'level=greybox&weather=clear');
+  await startGame(page);
+  await simulateOnlyOnCI(page);
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__DS__?.state().procedural))?.loaded)
+    .toBe(true);
+  const levels: Record<string, number> = { clear: await busLevel(page, 'ambience') };
+  const intensity: Record<string, number> = { drizzle: 0.25, rain: 0.7, storm: 1 };
+  for (const [id, rain] of Object.entries(intensity)) {
+    await page.evaluate((w) => window.__DS__?.weather.override(w, 0), id);
+    await expect
+      .poll(async () => (await page.evaluate(() => window.__DS__?.state().procedural))?.rain)
+      .toBeCloseTo(rain, 1);
+    // The worklet eases toward it (0.6 s time constant).
+    await page.waitForTimeout(2000);
+    levels[id] = await busLevel(page, 'ambience');
+  }
+  test.info().annotations.push({
+    type: 'ambience dBFS',
+    description: Object.entries(levels)
+      .map(([k, v]) => `${k} ${v.toFixed(1)}`)
+      .join(', '),
+  });
+  expect(levels.drizzle).toBeGreaterThan((levels.clear ?? 0) + 2);
+  expect(levels.rain).toBeGreaterThan((levels.drizzle ?? 0) + 3);
+  expect(levels.storm).toBeGreaterThan((levels.rain ?? 0) + 3);
+  expect(consoleErrors).toEqual([]);
+});

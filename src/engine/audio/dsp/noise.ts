@@ -92,3 +92,21 @@ export function fillNoise(out: Float32Array, color: NoiseColor, seed: number): v
   const s = createNoiseState(seed);
   for (let i = 0; i < out.length; i++) out[i] = nextNoise(s, color);
 }
+
+/** Crackle: sparse pops of decaying noise (radio static, a creature's interference). */
+export type CrackleState = { readonly rng: AudioRng; level: number; decay: number };
+
+export function createCrackleState(seed: number, sampleRate: number, popS = 0.0025): CrackleState {
+  return { rng: createAudioRng(seed), level: 0, decay: Math.exp(-1 / (popS * sampleRate)) };
+}
+
+/** One sample of crackle at `perSecond` pops (each a burst of noise decaying over ~2.5 ms). */
+export function nextCrackle(c: CrackleState, perSecond: number, sampleRate: number): number {
+  if (perSecond > 0 && nextUnit(c.rng) < perSecond / sampleRate) {
+    const u = nextUnit(c.rng);
+    c.level = 0.25 + 0.75 * u * u;
+  } else {
+    c.level *= c.decay;
+  }
+  return c.level < 1e-4 ? 0 : c.level * nextWhite(c.rng);
+}

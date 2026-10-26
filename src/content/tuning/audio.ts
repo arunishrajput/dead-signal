@@ -62,6 +62,53 @@ export const AUDIO_TUNING = {
     /** Animals, the town's sounds across the valley. */
     far: { model: 'inverse', refM: 8, maxM: 400, rolloff: 0.9 },
   } satisfies Record<string, DistanceSettings>,
+  /** Weather beds (P9.3), procedural, on the ambience bus. */
+  weather: {
+    rain: {
+      /** The rain worklet's output into the bus: a storm ≈ −26 dBFS RMS, a drizzle ≈ −39. */
+      gain: 0.3,
+      /** Leaves and ground by default (0 leaves … 1 tin); zones change it (P9.4). */
+      hardness: 0.15,
+      /** The intensity eases toward the weather's with this time constant, s. */
+      smoothingS: 0.6,
+    },
+    wind: {
+      /** Wind strength (base + gusts, `Wind.at`) that counts as full. */
+      fullStrength: 1.3,
+      /** A breath of air even when calm (0–1 of full). */
+      floor: 0.06,
+      /** The body: pink noise through a band that rises with strength, Hz. */
+      bodyLowHz: 180,
+      bodyHighHz: 650,
+      bodyQ: 0.8,
+      bodyGain: 0.55,
+      /** Leaves and needles hissing in gusts: a highpass, its level rising with strength². */
+      rustleHz: 2600,
+      rustleGain: 0.12,
+      smoothingS: 0.35,
+    },
+    /** How often the beds follow the weather and wind, Hz. */
+    tickHz: 20,
+  },
+  /** Fear (P9.3, GDD §7.8): the heartbeat and the radio's static, on the sfx bus. */
+  fear: {
+    heartbeat: {
+      /** Audible from 100 BPM (GDD §7.8), full by `fullBpm`. */
+      fromBpm: 100,
+      fullBpm: 170,
+      /** Peaks near −8 dBFS at full fear: felt more than heard, under the limiter. */
+      gain: 0.5,
+    },
+    static: {
+      gain: 0.22,
+      /** Pops per second at full static. */
+      crackle: 45,
+      /** The radio's band (ARCHITECTURE §16: 300–3400 Hz). */
+      lowHz: 300,
+      highHz: 3400,
+      smoothingS: 0.08,
+    },
+  },
   /** Debug test tone (`__DS__.audio.tone`, the Audio panel). */
   debugTone: { hz: 440, gain: 0.25 },
   /** Debug test emitter: looped pink noise (`__DS__.spatial.testEmitter`). */

@@ -14,6 +14,8 @@
  *   (`voice-pool.ts`): a stolen or stopped voice fades out over a few milliseconds.
  */
 import { log } from '@engine/core/log';
+import type { Level, Meter } from './meter';
+import { createMeter } from './meter';
 import type { PooledVoice } from './voice-pool';
 import { createVoicePool } from './voice-pool';
 
@@ -114,7 +116,7 @@ export type AudioEngine<B extends string> = {
   readonly voiceCount: number;
   readonly stats: AudioEngineStats;
   /** Debug: RMS and peak (dBFS, −Infinity when silent) of a bus or the output, sampled now. */
-  meter(target: B | 'output'): { readonly rmsDb: number; readonly peakDb: number };
+  meter(target: B | 'output'): Level;
   /** Stops everything, removes listeners and closes the context. */
   dispose(): void;
 };
@@ -136,10 +138,6 @@ export function rampParam(param: AudioParam, to: number, nowS: number, durationS
   param.cancelScheduledValues(nowS);
   param.setValueAtTime(param.value, nowS);
   param.linearRampToValueAtTime(to, nowS + durationS);
-}
-
-function toDb(x: number): number {
-  return x > 0 ? 20 * Math.log10(x) : Number.NEGATIVE_INFINITY;
 }
 
 /** Creates the context and graph. Throws when Web Audio is unavailable (the game runs silent). */
@@ -260,10 +258,7 @@ export function createAudioEngine<B extends string>(
   host.document.addEventListener('visibilitychange', onVisibility);
   context.addEventListener('statechange', onStateChange);
 
-  const meters = new Map<
-    B | 'output',
-    { analyser: AnalyserNode; data: Float32Array<ArrayBuffer> }
-  >();
+  const meters = new Map<B | 'output', Meter>();
 
   const engine: AudioEngine<B> = {
     context,
@@ -347,20 +342,10 @@ export function createAudioEngine<B extends string>(
     meter: (target) => {
       let meter = meters.get(target);
       if (!meter) {
-        const analyser = context.createAnalyser();
-        analyser.fftSize = 2048;
-        (target === 'output' ? fade : buses[target]).connect(analyser);
-        meter = { analyser, data: new Float32Array(analyser.fftSize) };
+        meter = createMeter(context, target === 'output' ? fade : buses[target]);
         meters.set(target, meter);
       }
-      meter.analyser.getFloatTimeDomainData(meter.data);
-      let sum = 0;
-      let peak = 0;
-      for (const x of meter.data) {
-        sum += x * x;
-        peak = Math.max(peak, Math.abs(x));
-      }
-      return { rmsDb: toDb(Math.sqrt(sum / meter.data.length)), peakDb: toDb(peak) };
+      return meter.read();
     },
     dispose: () => {
       if (disposed) return;

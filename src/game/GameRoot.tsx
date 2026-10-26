@@ -35,6 +35,7 @@ import { Player } from './player/Player';
 import { createPlayerPose } from './player/pose';
 import { createGamePost, POST_EXPOSURE, registerPostTuning } from './render/post';
 import { registerBenchmark, registerDynamicResolution } from './render/resolution';
+import type { ScreenFx } from './render/screen-fx';
 import { registerScreenFx } from './render/screen-fx';
 import type { Flow } from './stores/flow';
 import { isSimulating } from './stores/flow';
@@ -199,13 +200,18 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const [post] = useState(createGamePost);
   useEffect(() => registerPostTuning(post), [post]);
   // The fear- and radio-reactive screen (P8.2): a placeholder fear until P14's Dhadkan.
-  useEffect(
-    () =>
-      registerScreenFx(scheduler, post, {
-        gentle: () => settings.getState().accessibility.photosensitivity,
-      }).dispose,
-    [scheduler, post, settings],
-  );
+  // Shared with the audio (the heartbeat and radio static follow it, P9.3).
+  const [screenFx, setScreenFx] = useState<ScreenFx | null>(null);
+  useEffect(() => {
+    const registered = registerScreenFx(scheduler, post, {
+      gentle: () => settings.getState().accessibility.photosensitivity,
+    });
+    setScreenFx(registered.fx);
+    return () => {
+      registered.dispose();
+      setScreenFx(null);
+    };
+  }, [scheduler, post, settings]);
   const postEffects = post.effects;
   // Motion blur is the player's choice (Ultra only), and never with Reduce Motion.
   const motionBlur = useStore(settings, (s) => s.motionBlur && !s.accessibility.reduceMotion);
@@ -343,7 +349,9 @@ export function GameRoot(props: GameRootProps): ReactElement {
               ground={ground}
               debug={debug}
             />
-            {audio && <AudioScene audio={audio} />}
+            {audio && screenFx && (
+              <AudioScene audio={audio} weather={weather} screenFx={screenFx} />
+            )}
           </LevelScene>
           <Warmup
             start={worldReady}

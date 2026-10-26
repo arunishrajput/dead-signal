@@ -1,0 +1,26 @@
+import type { Shelters } from '@engine/render/shelters';
+import type { Wind } from '@engine/render/wind';
+import type { AmbientVolumes } from '@game/atmosphere/ambient-volumes';
+import { createContext, useContext } from 'react';
+
+/**
+ * What a level shares with the systems rendered inside it (P9.3): the player, audio, later
+ * creatures. Provided by `LevelScene` around its `<Physics>` children.
+ */
+export type LevelEnv = {
+  /** The open world's wind (ticked by `WorldWind`); null in test levels, which have none. */
+  readonly wind: Wind | null;
+  /** Roofed spaces (no rain; muffled rain sound). */
+  readonly shelters: Shelters;
+  /** Interiors' ambient overrides. */
+  readonly ambientVolumes: AmbientVolumes;
+};
+
+export const LevelEnvContext = createContext<LevelEnv | null>(null);
+
+/** The level's environment; throws outside `LevelScene`. */
+export function useLevelEnv(): LevelEnv {
+  const env = useContext(LevelEnvContext);
+  if (!env) throw new Error('useLevelEnv outside LevelScene');
+  return env;
+}

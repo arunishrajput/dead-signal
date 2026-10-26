@@ -45,6 +45,8 @@ import { AtmosphericWalk } from './AtmosphericWalk';
 import { Crates } from './Crates';
 import { LevelMeshes } from './LevelMeshes';
 import { LevelPhysics } from './LevelPhysics';
+import type { LevelEnv } from './level-env';
+import { LevelEnvContext } from './level-env';
 import { MaterialBalls } from './MaterialBalls';
 import { Moonlight } from './Moonlight';
 
@@ -136,6 +138,10 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       for (const remove of removers) remove();
     };
   }, [level, shelters]);
+  const env = useMemo(
+    (): LevelEnv => ({ wind: world ? uniforms.wind : null, shelters, ambientVolumes }),
+    [world, uniforms, shelters, ambientVolumes],
+  );
   // The volume's medium follows the weather, thinning under a shelter (P7.3/P7.4).
   const scheduler = useScheduler();
   // Pinned at mount (ARCHITECTURE §18 default-camera rule).
@@ -314,7 +320,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
             ambient={rainAmbient}
           />
           <Crates level={level} />
-          {children}
+          <LevelEnvContext value={env}>{children}</LevelEnvContext>
           {debug && <ColliderDebug />}
         </Physics>
       </Suspense>

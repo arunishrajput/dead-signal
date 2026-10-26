@@ -57,6 +57,8 @@ export type ScreenFx = {
   readonly values: {
     readonly fear: number;
     readonly bpm: number;
+    /** Where the heart is in its beat, 0–1 (0: the lub; the audio's heartbeat follows it). */
+    readonly phase: number;
     readonly pulse: number;
     readonly static: number;
     readonly other: number;
@@ -81,8 +83,7 @@ export function registerScreenFx(
   const v = POST_TUNING.vignette;
   const { lens, grade, vignette } = post;
   const target = { fear: 0, static: 0, other: 0 };
-  const values = { fear: 0, bpm: t.bpm.rest as number, pulse: 0, static: 0, other: 0 };
-  let phase = 0;
+  const values = { fear: 0, bpm: t.bpm.rest as number, phase: 0, pulse: 0, static: 0, other: 0 };
 
   const fx: ScreenFx = {
     setFear: (x) => {
@@ -105,8 +106,8 @@ export function registerScreenFx(
       update: (_ctx, dt) => {
         values.fear = approach(values.fear, target.fear, t.smoothingS, dt);
         values.bpm = fearBpm(values.fear, t);
-        phase = (phase + (dt * values.bpm) / 60) % 1;
-        values.pulse = heartbeatPulse(phase, t);
+        values.phase = (values.phase + (dt * values.bpm) / 60) % 1;
+        values.pulse = heartbeatPulse(values.phase, t);
         values.other = approach(values.other, target.other, t.other.smoothingS, dt);
         values.static = approach(
           values.static,

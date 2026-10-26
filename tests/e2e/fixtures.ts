@@ -262,6 +262,15 @@ export type DebugHook = {
       sampleRateHz: number;
       tone: boolean;
     };
+    /** `game/audio/AudioScene.tsx` (P9.3): the procedural layers. */
+    procedural?: {
+      loaded: boolean;
+      rain: number;
+      wind: number;
+      heart: number;
+      static: number;
+      drone: boolean;
+    };
     /** `game/audio/AudioScene.tsx` (P9.2). */
     spatial?: {
       emitters: number;

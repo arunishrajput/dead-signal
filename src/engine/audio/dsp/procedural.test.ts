@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest';
+import { createDroneState, harmonicLevel, processDrone } from './drone';
+import { createHeartbeatState, processHeartbeat, triggerBeat } from './heartbeat';
+import { createCrackleState, nextCrackle } from './noise';
+import { createRainState, processRain } from './rain';
+
+const SR = 48_000;
+const BLOCK = 128;
+
+const rms = (x: Float32Array): number => {
+  let s = 0;
+  for (const v of x) s += v * v;
+  return Math.sqrt(s / x.length);
+};
+const finite = (x: Float32Array): boolean => x.every((v) => Number.isFinite(v));
+const peakOf = (x: Float32Array): number => {
+  let p = 0;
+  for (const v of x) p = Math.max(p, Math.abs(v));
+  return p;
+};
+
+/** Runs a stereo block processor for `seconds` and returns the left channel. */
+function render(
+  seconds: number,
+  block: (l: Float32Array, r: Float32Array) => void,
+): { readonly left: Float32Array; readonly right: Float32Array } {
+  const frames = Math.round((seconds * SR) / BLOCK) * BLOCK;
+  const left = new Float32Array(frames);
+  const right = new Float32Array(frames);
+  const l = new Float32Array(BLOCK);
+  const r = new Float32Array(BLOCK);
+  for (let i = 0; i < frames; i += BLOCK) {
+    block(l, r);
+    left.set(l, i);
+    right.set(r, i);
+  }
+  return { left, right };
+}
+
+describe('processRain', () => {
+  const level = (intensity: number, hardness = 0) => {
+    const s = createRainState(5, SR);
+    return rms(render(1, (l, r) => processRain(s, l, r, BLOCK, intensity, hardness)).left);
+  };
+
+  it('is silent when dry', () => {
+    expect(level(0)).toBe(0);
+  });
+
+  it('gets louder with the intensity, a drizzle well under a storm', () => {
+    const drizzle = level(0.2);
+    const rain = level(0.6);
+    const storm = level(1);
+    expect(drizzle).toBeGreaterThan(0);
+    expect(rain).toBeGreaterThan(drizzle * 1.8);
+    expect(storm).toBeGreaterThan(rain * 1.2);
+    expect(storm).toBeLessThan(1);
+  });
+
+  it('drops at once when the rain fades in from nothing (no stale wait from a tiny rate)', () => {
+    const s = createRainState(5, SR);
+    const out = new Float32Array(BLOCK);
+    // A long dry spell, then a few blocks at a vanishing intensity.
+    for (let i = 0; i < 100; i++) processRain(s, out, out, BLOCK, 0, 0);
+    for (let i = 0; i < 10; i++) processRain(s, out, out, BLOCK, 1e-4, 0);
+    const steady = createRainState(5, SR);
+    const a = render(1, (l, r) => processRain(s, l, r, BLOCK, 1, 0)).left;
+    const b = render(1, (l, r) => processRain(steady, l, r, BLOCK, 1, 0)).left;
+    expect(rms(a)).toBeGreaterThan(rms(b) * 0.8);
+  });
+
+  it('is stereo (decorrelated channels) and finite', () => {
+    const s = createRainState(9, SR);
+    const { left, right } = render(0.5, (l, r) => processRain(s, l, r, BLOCK, 0.8, 0.5));
+    expect(finite(left) && finite(right)).toBe(true);
+    let dot = 0;
+    for (let i = 0; i < left.length; i++) dot += (left[i] ?? 0) * (right[i] ?? 0);
+    const corr = dot / left.length / (rms(left) * rms(right));
+    // Uniform constant-power pans correlate at 2/π ≈ 0.64; the bed's channels not at all.
+    expect(Math.abs(corr)).toBeLessThan(0.8);
+  });
+
+  it('rings longer on tin than on leaves (drops decay slower)', () => {
+    // A sparse rain (the bed far under the floor): how long drops stay above the floor.
+    const sustain = (hardness: number) => {
+      const s = createRainState(3, SR);
+      const { left } = render(1, (l, r) => processRain(s, l, r, BLOCK, 0.05, hardness));
+      const floor = 0.002;
+      return left.filter((v) => Math.abs(v) > floor).length;
+    };
+    expect(sustain(1)).toBeGreaterThan(sustain(0) * 1.5);
+  });
+});
+
+describe('processHeartbeat', () => {
+  it('is silent until a beat, thumps, and dies away', () => {
+    const s = createHeartbeatState(1, SR);
+    const out = new Float32Array(BLOCK);
+    processHeartbeat(s, out, BLOCK);
+    expect(rms(out)).toBe(0);
+    triggerBeat(s, 'lub', 1);
+    const beat = new Float32Array(SR);
+    for (let i = 0; i < SR; i += BLOCK) {
+      processHeartbeat(s, out, BLOCK);
+      beat.set(out.subarray(0, Math.min(BLOCK, SR - i)), i);
+    }
+    const first = rms(beat.subarray(0, SR / 10));
+    const late = rms(beat.subarray(SR / 2));
+    expect(first).toBeGreaterThan(0.1);
+    expect(late).toBeLessThan(first / 100);
+    // Starts at zero: no click on the beat's first sample.
+    expect(Math.abs(beat[0] ?? 1)).toBeLessThan(0.02);
+  });
+
+  it('makes a dub quieter than a lub', () => {
+    const peak = (kind: 'lub' | 'dub') => {
+      const s = createHeartbeatState(1, SR);
+      triggerBeat(s, kind, 1);
+      const out = new Float32Array(SR / 4);
+      processHeartbeat(s, out, out.length);
+      return peakOf(out);
+    };
+    expect(peak('dub')).toBeLessThan(peak('lub'));
+  });
+});
+
+describe('processDrone', () => {
+  it('sounds after the first pluck and stays bounded', () => {
+    const s = createDroneState(2, SR);
+    const { left, right } = render(5, (l, r) => processDrone(s, l, r, BLOCK, 110, 0, 0.6));
+    expect(finite(left) && finite(right)).toBe(true);
+    expect(rms(left)).toBeGreaterThan(0.01);
+    expect(peakOf(left)).toBeLessThan(1);
+  });
+
+  it('sweeps its brightness up the harmonics after a pluck (jawari)', () => {
+    expect(harmonicLevel(9, 2.2, 1)).toBeGreaterThan(harmonicLevel(9, 0.05, 1));
+    expect(harmonicLevel(3, 0.1, 1)).toBeGreaterThan(harmonicLevel(3, 2.2, 1));
+  });
+
+  it('detunes: a soured drone differs from the in-tune one', () => {
+    const a = createDroneState(4, SR);
+    const b = createDroneState(4, SR);
+    const tuned = render(4, (l, r) => processDrone(a, l, r, BLOCK, 110, 0, 0.5)).left;
+    const sour = render(4, (l, r) => processDrone(b, l, r, BLOCK, 110, 1, 0.5)).left;
+    let diff = 0;
+    for (let i = 0; i < tuned.length; i++) diff += Math.abs((tuned[i] ?? 0) - (sour[i] ?? 0));
+    expect(diff / tuned.length).toBeGreaterThan(rms(tuned) * 0.2);
+  });
+});
+
+describe('nextCrackle', () => {
+  it('pops at about the asked rate and is silent at zero', () => {
+    const c = createCrackleState(1, SR);
+    let pops = 0;
+    let prev = 0;
+    for (let i = 0; i < SR * 4; i++) {
+      const level = c.level;
+      nextCrackle(c, 20, SR);
+      if (c.level > level + 0.2 && prev === 0) pops++;
+      prev = c.level > 0.05 ? 1 : 0;
+    }
+    expect(pops).toBeGreaterThan(40);
+    expect(pops).toBeLessThan(120);
+    const quiet = createCrackleState(1, SR);
+    let sum = 0;
+    for (let i = 0; i < SR; i++) sum += Math.abs(nextCrackle(quiet, 0, SR));
+    expect(sum).toBe(0);
+  });
+});
