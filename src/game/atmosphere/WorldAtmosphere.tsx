@@ -25,9 +25,12 @@ import { createAtmosphere } from './atmosphere';
 import type { KeyLight } from './key-light';
 import { createKeyLight } from './key-light';
 import type { GameTime } from './time';
+import type { Weather } from './weather';
 
 type WorldAtmosphereProps = {
   readonly time: GameTime;
+  /** Cloud cover, and how much of the sun or moon gets through it. */
+  readonly weather: Weather;
   /** The open world's shared uniforms (the clouds drift with the wind). */
   readonly uniforms: WorldUniforms;
   /** Cascades, shadow map size and reach of the key light. */
@@ -40,6 +43,7 @@ type WorldAtmosphereProps = {
 
 const _pole = new Vector3();
 const _rotation = new Matrix4();
+const _key = new Vector3();
 
 type Preetham = Parameters<typeof preethamCoefficients>[3];
 
@@ -69,13 +73,14 @@ function applySky(s: AtmosphereState, sky: SkyUniforms, coeffs: Preetham, minute
  * The open world's time-of-day look (P6.2–P6.5): the sky, the key light (sun or moon, cascaded
  * shadows), the hemisphere fill, the sky as every material's environment (dimmed with the fill
  * inside ambient volumes), the fog colour and (P6.5) exposure, all from one atmosphere state
- * recomputed every frame from the clock.
+ * recomputed every frame from the clock; the weather (P7.1) sets the cloud cover and dims the key
+ * light under it.
  * Its system runs in `lateUpdate`, so scrubbing the time while paused still updates the view.
- * Debug: `__DS__.state().atmosphere`, `__DS__.sky.{cover(v), environment(v), visible(on), redraw(on)}`,
+ * Debug: `__DS__.state().atmosphere`, `__DS__.sky.{environment(v), visible(on), redraw(on)}`,
  * `__DS__.ambient.{add(volume), count()}`, the Sky panel folder.
  */
 export function WorldAtmosphere(props: WorldAtmosphereProps): null {
-  const { time, uniforms, quality, ambient, exposure } = props;
+  const { time, weather, uniforms, quality, ambient, exposure } = props;
   const scheduler = useScheduler();
   const scene = useThree((s) => s.scene);
   // Pinned at mount (ARCHITECTURE §18 default-camera rule): the cascades follow the player's eye.
@@ -98,7 +103,7 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
     const sky = createSkyUniforms();
     const tuning = ATMOSPHERE_TUNING;
     sky.mieDirectionalG.value = tuning.preetham.mieDirectionalG;
-    sky.cloudCover.value = tuning.clouds.cover;
+    sky.cloudCover.value = weather.values.cloudCover;
     const options = {
       moonRadiusDeg: tuning.moon.radiusDeg,
       starDensity: tuning.stars.density,
@@ -135,7 +140,11 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
           const minutes = time.clock.minutes;
           atmosphere.update(minutes);
           applySky(state, sky, coeffs, minutes);
-          keyLight.current?.update(state.keyDirection, state.keyLight);
+          sky.cloudCover.value = weather.values.cloudCover;
+          // What gets through the clouds; a thick deck is dark underneath too.
+          sky.cloudLight.value.multiplyScalar(weather.values.light);
+          _key.copy(state.keyLight).multiplyScalar(weather.values.light);
+          keyLight.current?.update(state.keyDirection, _key);
           hemisphere.color.setRGB(state.hemiSky.x, state.hemiSky.y, state.hemiSky.z);
           hemisphere.groundColor.setRGB(state.hemiGround.x, state.hemiGround.y, state.hemiGround.z);
           // Indoors (an ambient volume round the camera), the sky's fill and reflection dim.
@@ -191,9 +200,6 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
         count: () => ambient.count,
       }),
       exposeDebug('sky', {
-        cover: (v: number) => {
-          sky.cloudCover.value = v;
-        },
         visible: (on: boolean) => {
           mesh.visible = on;
         },
@@ -216,16 +222,6 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
             environment = v;
           },
         },
-        cloudCover: {
-          kind: 'number',
-          min: 0,
-          max: 1,
-          step: 0.05,
-          get: () => sky.cloudCover.value,
-          set: (v) => {
-            sky.cloudCover.value = v;
-          },
-        },
       }),
     ];
     return () => {
@@ -239,6 +235,6 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
       (mesh.material as { dispose(): void }).dispose();
       view.dispose();
     };
-  }, [scheduler, scene, camera, renderer, atmosphere, time, uniforms, ambient, exposure]);
+  }, [scheduler, scene, camera, renderer, atmosphere, time, weather, uniforms, ambient, exposure]);
   return null;
 }

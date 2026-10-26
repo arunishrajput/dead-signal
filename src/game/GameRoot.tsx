@@ -21,6 +21,7 @@ import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
 import { AssetProvider } from './assets/AssetProvider';
 import { createGameTime, registerGameTime } from './atmosphere/time';
+import { createWeather, parseWeatherId, registerWeather } from './atmosphere/weather';
 import { createGameEvents } from './events';
 import { useGameInput } from './input/useGameInput';
 import { LevelScene } from './level/LevelScene';
@@ -48,6 +49,7 @@ const CAMERA = { position: [0, 1.62, 6], fov: 75, near: 0.05, far: 500 } as cons
 const FRAME_LIMITS = ['off', '60', '30', '24', '15'] as const;
 
 const levelLog = log.logger('level');
+const weatherLog = log.logger('weather');
 
 /** Every callback must be stable: R3F creates the renderer once per mount. */
 export type GameRootProps = {
@@ -65,6 +67,8 @@ export type GameRootProps = {
   readonly seed: number | undefined;
   /** `?time=`: the clock's start time of day, `HH:MM`. */
   readonly time: string | undefined;
+  /** `?weather=`: a weather state to hold (the schedule suspended). */
+  readonly weather: string | undefined;
   /** `?debug`: profiling and overlays. */
   readonly debug: boolean;
   readonly onCanvas: (canvas: HTMLCanvasElement) => void;
@@ -92,6 +96,19 @@ export function GameRoot(props: GameRootProps): ReactElement {
   useEffect(() => () => events.clear(), [events]);
   const [time] = useState(() => createGameTime({ events, startHhmm }));
   useEffect(() => registerGameTime(scheduler, time), [scheduler, time]);
+  const weatherFlag = props.weather;
+  const [weather] = useState(() =>
+    createWeather({ events, time, pinned: parseWeatherId(weatherFlag) ?? undefined }),
+  );
+  useEffect(() => {
+    if (weatherFlag !== undefined && parseWeatherId(weatherFlag) === null) {
+      weatherLog.warn(`?weather=${weatherFlag} ignored: not a weather state`);
+    }
+  }, [weatherFlag]);
+  useEffect(
+    () => registerWeather(scheduler, weather, events, time),
+    [scheduler, weather, events, time],
+  );
   const [surfaces] = useState(createSurfaceMap);
   const [ground] = useState(createGroundGate);
 
@@ -217,6 +234,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             world={resolved.world}
             quality={quality}
             time={time}
+            weather={weather}
             exposure={exposureScale}
             surfaces={surfaces}
             pose={pose}

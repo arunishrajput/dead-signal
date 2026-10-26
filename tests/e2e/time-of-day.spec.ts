@@ -31,7 +31,7 @@ test('lights the valley through the day and the nights', async ({
   test.skip(CI, 'pixels of the whole valley: minutes a frame in software GL; run it locally');
   // Seven views, a few frames each, after loading the world (cold: ~20 s).
   test.setTimeout(120_000);
-  await openGame(page, renderer, 'level=world&spawn=relay-station&time=12:00');
+  await openGame(page, renderer, 'level=world&spawn=relay-station&time=12:00&weather=clear');
   await startGame(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, 30_000);
 

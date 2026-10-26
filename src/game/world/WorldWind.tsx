@@ -1,21 +1,25 @@
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { registerDebugFolder } from '@engine/debug/panel';
+import type { Weather } from '@game/atmosphere/weather';
 import type { PlayerPose } from '@game/player/pose';
 import { useEffect } from 'react';
 import type { WorldUniforms } from './world-uniforms';
 
 type WorldWindProps = {
   readonly uniforms: WorldUniforms;
+  /** Sets the base strength (calm in a fog bank, a gale in the storm). */
+  readonly weather: Weather;
   /** Where `__DS__.state().wind` reports the local strength. */
   readonly pose: PlayerPose;
 };
 
 /**
- * Ticks the open world's wind (`world.wind`, update phase: it stops while the game is paused).
- * Debug: `__DS__.state().wind`, `__DS__.wind.{set, at}`, the Wind panel folder.
+ * Ticks the open world's wind (`world.wind`, update phase: it stops while the game is paused) at
+ * the weather's strength. Debug: `__DS__.state().wind`, `__DS__.wind.{set, at}` (the strength
+ * follows the weather; `set` changes the gusts and direction), the Wind panel folder.
  */
-export function WorldWind({ uniforms, pose }: WorldWindProps): null {
+export function WorldWind({ uniforms, weather, pose }: WorldWindProps): null {
   const scheduler = useScheduler();
   useEffect(() => {
     const { wind } = uniforms;
@@ -24,7 +28,10 @@ export function WorldWind({ uniforms, pose }: WorldWindProps): null {
         id: 'world.wind',
         phase: 'update',
         enabled: true,
-        update: (_ctx, dt) => wind.update(dt),
+        update: (_ctx, dt) => {
+          wind.setStrength(weather.values.wind);
+          wind.update(dt);
+        },
       }),
       exposeDebugState('wind', () => {
         const d = wind.uniforms.direction.value;
@@ -41,14 +48,6 @@ export function WorldWind({ uniforms, pose }: WorldWindProps): null {
         at: (x: number, z: number) => wind.at(x, z),
       }),
       registerDebugFolder('Wind', {
-        strength: {
-          kind: 'number',
-          min: 0,
-          max: 2,
-          step: 0.05,
-          get: () => wind.settings.strength,
-          set: (strength) => wind.set({ strength }),
-        },
         gust: {
           kind: 'number',
           min: 0,
@@ -70,6 +69,6 @@ export function WorldWind({ uniforms, pose }: WorldWindProps): null {
     return () => {
       for (const remove of removers) remove();
     };
-  }, [uniforms, pose, scheduler]);
+  }, [uniforms, weather, pose, scheduler]);
   return null;
 }

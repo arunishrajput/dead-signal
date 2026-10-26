@@ -43,12 +43,14 @@ export type WindUniforms = {
 export type Wind = {
   readonly uniforms: WindUniforms;
   readonly settings: WindSettings;
-  /** Changes settings (debug, weather in P7); takes effect on the next update. */
+  /** Changes settings (debug); takes effect on the next update. */
   set(
     patch: Partial<Omit<WindSettings, 'gust' | 'wander'>> & {
       readonly gust?: Partial<WindSettings['gust']>;
     },
   ): void;
+  /** Sets the base strength alone, without allocating (the weather sets it every frame). */
+  setStrength(strength: number): void;
   /** Advances wind time by `dtS` (the scheduler's update phase). */
   update(dtS: number): void;
   /** The wind's strength at (x, z) now, gusts included (≥ 0). Same as the shader. */
@@ -73,7 +75,8 @@ function smoothstepCpu(e0: number, e1: number, x: number): number {
 }
 
 export function createWind(initial: WindSettings): Wind {
-  let settings: WindSettings = initial;
+  // Our own copy: `setStrength` writes into it.
+  let settings: { -readonly [K in keyof WindSettings]: WindSettings[K] } = { ...initial };
   let timeS = 0;
   const direction = new Vector2();
   const offset = new Vector2();
@@ -118,6 +121,10 @@ export function createWind(initial: WindSettings): Wind {
       uniforms.gustAmount.value = settings.gust.amount;
       uniforms.gustScaleM.value = settings.gust.scaleM;
       aim();
+    },
+    setStrength(strength) {
+      settings.strength = strength;
+      uniforms.strength.value = strength;
     },
     update(dtS) {
       timeS += dtS;

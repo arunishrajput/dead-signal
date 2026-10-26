@@ -8,6 +8,7 @@ import type { QualityStore } from '@engine/render/quality';
 import { createAmbientVolumes } from '@game/atmosphere/ambient-volumes';
 import type { GameTime } from '@game/atmosphere/time';
 import { WorldAtmosphere } from '@game/atmosphere/WorldAtmosphere';
+import type { Weather } from '@game/atmosphere/weather';
 import type { GameEventBus } from '@game/events';
 import type { PlayerPose } from '@game/player/pose';
 import { createChunkHub } from '@game/world/chunk-hub';
@@ -54,6 +55,8 @@ type LevelSceneProps = {
   readonly quality: QualityStore;
   /** The game clock (an open world's sky and light follow it). */
   readonly time: GameTime;
+  /** The weather (an open world's sky, light, wetness and wind follow it). */
+  readonly weather: Weather;
   /** Where an open world writes its exposure per time band (the post pipeline reads it). */
   readonly exposure: { value: number };
   readonly surfaces: SurfaceMap;
@@ -76,7 +79,8 @@ type LevelSceneProps = {
  * the scheduler) with the level's colliders and crates; an open world's streamed terrain (§10.2).
  */
 export function LevelScene(props: LevelSceneProps): ReactElement {
-  const { level, world, quality, time, exposure, surfaces, pose, ground, events, debug } = props;
+  const { level, world, quality, time, weather, exposure, surfaces, pose, ground, events } = props;
+  const { debug } = props;
   const { onReady, children } = props;
   const [physicsReady, setPhysicsReady] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
@@ -107,7 +111,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   }, [physicsReady, layersReady, world, onReady]);
   // An open world's layers share its chunk announcements and material uniforms.
   const [hub] = useState(createChunkHub);
-  const [uniforms] = useState(createWorldUniforms);
+  const [uniforms] = useState(() => createWorldUniforms(weather.uniforms));
   // Interiors register ambient overrides here (buildings, P10).
   const [ambientVolumes] = useState(createAmbientVolumes);
   // Lamps (streetlights, later interiors) share the local light pool (P6.6).
@@ -132,6 +136,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       {world ? (
         <WorldAtmosphere
           time={time}
+          weather={weather}
           uniforms={uniforms}
           quality={quality}
           ambient={ambientVolumes}
@@ -168,7 +173,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               onReady={onWorldReady}
             />
           )}
-          {world && <WorldWind uniforms={uniforms} pose={pose} />}
+          {world && <WorldWind uniforms={uniforms} weather={weather} pose={pose} />}
           {world && <WorldLights manager={lights} quality={quality} />}
           {world && (
             <WorldTrees

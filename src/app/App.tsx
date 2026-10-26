@@ -142,6 +142,7 @@ export function App({ flags, settings, flow, stats, fatal }: AppProps): ReactEle
           spawn={flags.spawn}
           seed={flags.seed}
           time={flags.time}
+          weather={flags.weather}
           debug={flags.debug}
           onCanvas={onCanvas}
           onLoadStep={markLoaded}

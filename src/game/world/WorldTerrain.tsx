@@ -64,8 +64,8 @@ const TEXTURE_WAIT_MS = 20_000;
  * ready it builds with the loading budget (behind the loading screen); then with the play budget
  * (1 build, 1.5 ms per frame). The load distance follows the quality tier's view distance.
  * Debug: `__DS__.state().streaming`, `__DS__.terrain` (`generate`, `stats`, `chunk`, `lodTint`,
- * `wireframe`, `wetness`, `streaming`), an overlay line, the Terrain panel folder and, with
- * `?debug`, the chunk map.
+ * `wireframe`, `streaming`), an overlay line, the Terrain panel folder and, with `?debug`, the
+ * chunk map. Its wetness is the weather's (`__DS__.weather.wetness(v)` pins it).
  */
 export function WorldTerrain(props: WorldTerrainProps): null {
   const { world, pose, quality, surfaces, ground, hub, uniforms, debug, onReady } = props;
@@ -295,9 +295,6 @@ export function WorldTerrain(props: WorldTerrainProps): null {
           terrainMaterial.lodTint.value = on ? 1 : 0;
         },
         wireframe: (on: boolean) => terrainMaterial.setWireframe(on),
-        wetness: (value: number) => {
-          terrainMaterial.wetness.value = value;
-        },
         textured: () => terrainMaterial.textured,
         textures: (on: boolean) => terrainMaterial.showTextures(on),
       }),
@@ -313,16 +310,6 @@ export function WorldTerrain(props: WorldTerrainProps): null {
           kind: 'toggle',
           get: () => terrainMaterial.wireframe,
           set: (on) => terrainMaterial.setWireframe(on),
-        },
-        wetness: {
-          kind: 'number',
-          min: 0,
-          max: 1,
-          step: 0.05,
-          get: () => terrainMaterial.wetness.value,
-          set: (value) => {
-            terrainMaterial.wetness.value = value;
-          },
         },
       }),
       registerOverlayLine('streaming', () => {

@@ -20,7 +20,7 @@ test('lights the world by the sun and the moon, with steady cascaded shadows', a
   test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
   // CI run 40269037235 ran out of 180 s at the jump to night (loading takes half of it there).
   if (CI) test.setTimeout(300_000);
-  await openGame(page, renderer, 'level=world&time=12:00');
+  await openGame(page, renderer, 'level=world&time=12:00&weather=clear');
   await startGame(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, 15_000);
   await page.evaluate(() => window.__DS__?.time.scale(0));

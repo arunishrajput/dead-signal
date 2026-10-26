@@ -65,4 +65,14 @@ describe('wind', () => {
     wind.set({ strength: 1 });
     expect(wind.at(12, 34)).toBeCloseTo(at * 2, 6);
   });
+
+  it('sets its strength alone (the weather) without touching the settings it was made from', () => {
+    const wind = createWind(CALM_DIRECTION);
+    const at = wind.at(5, 6);
+    wind.setStrength(1.5);
+    expect(wind.at(5, 6)).toBeCloseTo(at * 3, 6);
+    expect(wind.settings.strength).toBe(1.5);
+    expect(wind.uniforms.strength.value).toBe(1.5);
+    expect(CALM_DIRECTION.strength).toBe(0.5);
+  });
 });

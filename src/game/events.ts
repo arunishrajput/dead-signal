@@ -1,3 +1,4 @@
+import type { WeatherId } from '@content/schemas/weather.schema';
 import type { SurfaceId } from '@content/world/surfaces';
 import type { EventBus } from '@engine/core/events';
 import { createEventBus } from '@engine/core/events';
@@ -56,6 +57,16 @@ export type GameEvents = {
    * listeners that follow time smoothly (sky, environment) snap instead.
    */
   'time:set': { readonly minutes: number; readonly day: number; readonly night: number };
+  /**
+   * The weather began to change (P7.1): toward `to` over `blendS` real seconds (0: at once).
+   * `cause`: the night's schedule, the Director (or `?weather=`), a load, or a clock jump.
+   */
+  'weather:changed': {
+    readonly from: WeatherId;
+    readonly to: WeatherId;
+    readonly blendS: number;
+    readonly cause: 'schedule' | 'director' | 'load' | 'jump';
+  };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

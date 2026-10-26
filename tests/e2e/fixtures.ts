@@ -153,6 +153,15 @@ export type DebugHook = {
       holding: string | null;
       locked: boolean;
     };
+    /** `game/atmosphere/weather.ts`. */
+    weather?: {
+      target: string;
+      progress: number;
+      overridden: boolean;
+      scheduled: string;
+      wetness: number;
+      values: Record<string, number>;
+    };
     /** `game/atmosphere/WorldAtmosphere.tsx` (open world). */
     atmosphere?: {
       sunElevationDeg: number;
@@ -197,8 +206,16 @@ export type DebugHook = {
     scale(gameSecondsPerSecond: number): void;
     release(id: string): void;
   };
+  /** Holds a weather state (blending over `blendS`, default 0: at once). */
+  setWeather(id: string, blendS?: number): void;
+  weather: {
+    override(id: string, blendS?: number): void;
+    release(blendS?: number): void;
+    /** Pins the surfaces' wetness (null: follow the weather). */
+    wetness(value: number | null): void;
+  };
   /** The open world's sky. */
-  sky: { cover(v: number): void; visible(on: boolean): void; redraw(on: boolean): void };
+  sky: { visible(on: boolean): void; redraw(on: boolean): void };
   /** The open world's terrain (`?level=world`). */
   terrain: {
     heightAt(x: number, z: number): number;

@@ -212,9 +212,8 @@ export const ATMOSPHERE_TUNING = {
   environment: 0.6,
   /** The smooth sky's texture (azimuth × elevation): ~0.7° a texel, clouds are soft anyway. */
   skyView: { width: 512, height: 256 },
+  /** The cloud layer; its cover comes from the weather (`content/tuning/weather.ts`). */
   clouds: {
-    /** Default cover until weather (P7): 0 clear … 1 overcast. */
-    cover: 0.45,
     scaleM: 900,
     /** Drift on the cloud plane, m/s at 1 km (downwind). */
     driftMps: 6,
