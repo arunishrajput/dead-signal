@@ -12,6 +12,7 @@ import type { Object3D } from 'three/webgpu';
 import { Group, SpotLight } from 'three/webgpu';
 import type { FlickerProfile } from './flicker';
 import { flickerAt } from './flicker';
+import { RENDER_LAYERS } from './layers';
 
 export type LocalLightDef = {
   readonly position: readonly [number, number, number];
@@ -60,6 +61,11 @@ export type LightPoolSettings = {
   readonly slotFadeS: number;
   /** Shadow map size of the shadowed slots. */
   readonly shadowMapSize: number;
+  /**
+   * Whether lamp shadows include the vegetation layer (`RENDER_LAYERS`): shader-instanced
+   * vegetation is drawn whole into every shadow map that sees it (~30 draws a lamp in a forest).
+   */
+  readonly vegetationShadows?: boolean;
 };
 
 /** One candidate for a slot (pure selection input). */
@@ -187,11 +193,12 @@ export function createLightManager(
         light.shadow.normalBias = 0.03;
         // Idle shadowed slots don't render their map, but each renders it once to begin with:
         // in three r186 a shadow map first rendered after materials have bound it leaves them
-        // a destroyed texture (WebGPU validation errors every frame). Lamps shadow vegetation
-        // too (layers.ts).
+        // a destroyed texture (WebGPU validation errors every frame).
         light.shadow.autoUpdate = false;
         light.shadow.needsUpdate = true;
-        light.shadow.camera.layers.enableAll();
+        // Layer 0 alone would inherit the player camera's layers (three r186's shadow pass).
+        if (p.vegetationShadows) light.shadow.camera.layers.enableAll();
+        else light.shadow.camera.layers.enable(RENDER_LAYERS.none);
       }
       group.add(light);
       group.add(light.target);

@@ -24,6 +24,8 @@ export function lightPool(settings: QualitySettings): LightPoolSettings {
     fadeM: LIGHTS_TUNING.fadeM,
     slotFadeS: LIGHTS_TUNING.slotFadeS,
     shadowMapSize: LIGHTS_TUNING.shadowMapSize,
+    // Lamps stand along roads, trees off them: only Ultra has the draw calls to spare.
+    vegetationShadows: settings.tier === 'ultra',
   };
 }
 
