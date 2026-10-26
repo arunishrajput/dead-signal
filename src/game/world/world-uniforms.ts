@@ -19,6 +19,17 @@ export type WorldUniforms = {
   readonly fog: FogUniforms;
 };
 
+/** What a wet material reads (P7.5): the wetness, the rain (ripples) and the game's time. */
+export type WetInputs = {
+  readonly wetness: UniformNode<'float', number>;
+  readonly rain: UniformNode<'float', number>;
+  readonly time: UniformNode<'float', number>;
+};
+
+export function wetInputs(u: WorldUniforms): WetInputs {
+  return { wetness: u.wetness, rain: u.weather.rain, time: u.wind.uniforms.time };
+}
+
 export function createWorldUniforms(weather: Weather): WorldUniforms {
   const v = weather.values;
   return {

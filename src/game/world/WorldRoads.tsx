@@ -21,6 +21,7 @@ import { planRoads } from './roads';
 import type { SurfaceMap } from './surface-map';
 import type { OpenWorld } from './world-level';
 import type { WorldUniforms } from './world-uniforms';
+import { wetInputs } from './world-uniforms';
 
 type WorldRoadsProps = {
   readonly world: OpenWorld;
@@ -81,7 +82,7 @@ export function WorldRoads(props: WorldRoadsProps): null {
     const byKind = new Map<RoadKind, RoadMaterial>();
     for (const { kind } of plan.ribbons) {
       const look = ROAD_TUNING.looks[kind];
-      if (look) byKind.set(kind, createRoadMaterial(look, ROAD_TUNING.ribbon, uniforms.wetness));
+      if (look) byKind.set(kind, createRoadMaterial(look, ROAD_TUNING.ribbon, wetInputs(uniforms)));
     }
     materials.current = byKind;
     ready.current = false;

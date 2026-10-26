@@ -1,9 +1,11 @@
 import type { TreeSpecies } from '@content/tuning/trees';
+import { WETNESS_TUNING } from '@content/tuning/wetness';
 import type { LoadedTextureSet } from '@engine/assets';
 import { noiseTex } from '@engine/render/tsl/noise-texture';
 import { perturbNormal } from '@engine/render/tsl/normal-frame';
 import { windSway } from '@engine/render/tsl/sway';
 import { rgb } from '@engine/render/tsl/weathering';
+import { wetMaterial } from '@engine/render/tsl/wetness';
 import type { WindUniforms } from '@engine/render/wind';
 import {
   attribute,
@@ -129,7 +131,10 @@ export function createTreeMaterials(
   alphaCutoff: number,
   wind: WindUniforms,
   lods: LodUniforms,
+  /** The weather's wetness (P7.5): wet bark darkens and shines; leaves darken. */
+  wetness: Node<'float'>,
 ): TreeMaterials {
+  const wet = WETNESS_TUNING.materials;
   const bands: readonly ['lod0', 'lod1'] = ['lod0', 'lod1'];
   const sway = attribute('sway', 'float');
   const bark = bands.map((band) => {
@@ -164,6 +169,7 @@ export function createTreeMaterials(
     // The card's rounded normal, turned with the tree, on both faces (no back-face flip).
     m.normalNode = placeNormal().view;
     m.maskNode = foliageMask(band);
+    wetMaterial(m, { wetness, ...wet.foliage });
     return m;
   }) as unknown as readonly [MeshStandardNodeMaterial, MeshStandardNodeMaterial];
 
@@ -192,7 +198,7 @@ export function createTreeMaterials(
       m.colorNode = vec4(s.color, 1);
       m.roughnessNode = s.roughness;
       m.normalNode = s.normal;
-      m.needsUpdate = true;
+      wetMaterial(m, { wetness, ...wet.bark });
     }
     // The bake has no instancing: plain bark colour (no moss: its normal needs the instance).
     const albedo = set?.maps.albedo;
@@ -255,6 +261,7 @@ export function createImpostorMaterial(
   atlas: ImpostorAtlas,
   wind: WindUniforms,
   lods: LodUniforms,
+  wetness: Node<'float'>,
 ): MeshStandardNodeMaterial {
   const t = perInstance();
   const toCamera = vec3(cameraPosition.x.sub(t.root.x), float(0), cameraPosition.z.sub(t.root.z));
@@ -298,6 +305,7 @@ export function createImpostorMaterial(
   material.colorNode = vec4(albedo.rgb, 1);
   material.roughnessNode = float(1);
   material.normalNode = cameraViewMatrix.mul(vec4(normalWorldNode, 0)).xyz.normalize();
+  wetMaterial(material, { wetness, ...WETNESS_TUNING.materials.foliage });
   material.maskNode = albedo.a.greaterThan(0.5).and(lodMask('impostor', lods, t.distance));
   return material;
 }

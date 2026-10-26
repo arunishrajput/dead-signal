@@ -15,7 +15,6 @@
 import {
   abs,
   cameraPosition,
-  dot,
   exp,
   Fn,
   float,
@@ -28,12 +27,12 @@ import {
   mix,
   positionWorld,
   select,
-  sin,
   uniform,
   vec2,
 } from 'three/tsl';
 import type { Node, UniformNode } from 'three/webgpu';
 import { Vector2, Vector3 } from 'three/webgpu';
+import { hash12, hash12Cpu } from './hash';
 
 export type FogUniforms = {
   /** Linear RGB of the fog (lit by the sky; set from the time of day). */
@@ -88,29 +87,17 @@ export function createFogUniforms(s: FogSettings): FogUniforms {
 const FLAT = 1e-3;
 /** Exponents are clamped here: a point far below the floor isn't infinitely dense. */
 const MAX_EXPONENT = 20;
-/** The value noise's hash (the classic sine hash: fine at the few hundred cells it sees). */
-const HASH = [127.1, 311.7] as const;
-const HASH_SCALE = 43758.5453;
-
-const hashNode = (cell: Node<'vec2'>): Node<'float'> =>
-  fract(sin(dot(cell, vec2(HASH[0], HASH[1]))).mul(HASH_SCALE));
-
 /** TSL: smooth value noise in [0, 1], one cell a unit. */
 const valueNoiseNode = Fn(([p]: [Node<'vec2'>]) => {
   const i = floor(p).toVar();
   const f = fract(p);
   const w = f.mul(f).mul(f.mul(-2).add(3));
-  const a = hashNode(i);
-  const b = hashNode(i.add(vec2(1, 0)));
-  const c = hashNode(i.add(vec2(0, 1)));
-  const d = hashNode(i.add(vec2(1, 1)));
+  const a = hash12(i);
+  const b = hash12(i.add(vec2(1, 0)));
+  const c = hash12(i.add(vec2(0, 1)));
+  const d = hash12(i.add(vec2(1, 1)));
   return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
 });
-
-const hashCpu = (x: number, y: number): number => {
-  const v = Math.sin(x * HASH[0] + y * HASH[1]) * HASH_SCALE;
-  return v - Math.floor(v);
-};
 
 /** CPU twin of the breakup noise at world (x, z) (already shifted by the drift), 0–1. */
 export function fogBreakupNoise(x: number, z: number, scaleM: number): number {
@@ -122,8 +109,8 @@ export function fogBreakupNoise(x: number, z: number, scaleM: number): number {
   const fz = pz - iz;
   const wx = fx * fx * (3 - 2 * fx);
   const wz = fz * fz * (3 - 2 * fz);
-  const top = hashCpu(ix, iz) + (hashCpu(ix + 1, iz) - hashCpu(ix, iz)) * wx;
-  const bottom = hashCpu(ix, iz + 1) + (hashCpu(ix + 1, iz + 1) - hashCpu(ix, iz + 1)) * wx;
+  const top = hash12Cpu(ix, iz) + (hash12Cpu(ix + 1, iz) - hash12Cpu(ix, iz)) * wx;
+  const bottom = hash12Cpu(ix, iz + 1) + (hash12Cpu(ix + 1, iz + 1) - hash12Cpu(ix, iz + 1)) * wx;
   return top + (bottom - top) * wz;
 }
 

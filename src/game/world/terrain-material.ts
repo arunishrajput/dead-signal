@@ -1,9 +1,11 @@
 import { TERRAIN_TUNING } from '@content/tuning/terrain';
+import { WETNESS_TUNING } from '@content/tuning/wetness';
 import { LOOKS } from '@content/world/looks';
 import type { LoadedTextureSet } from '@engine/assets';
 import type { SplatLayer } from '@engine/render/tsl/splat';
 import { splatNodes } from '@engine/render/tsl/splat';
-import { wetSurface } from '@engine/render/tsl/wetness';
+import { coverageMask } from '@engine/render/tsl/weathering';
+import { rainRippleNormal, wetSurface } from '@engine/render/tsl/wetness';
 import {
   attribute,
   color,
@@ -11,10 +13,13 @@ import {
   max,
   mix,
   mx_noise_float,
+  normalView,
   normalWorld,
+  normalWorldGeometry,
   positionWorld,
   select,
   smoothstep,
+  transformNormalToView,
   uniform,
   vec3,
   vec4,
@@ -22,6 +27,7 @@ import {
 } from 'three/tsl';
 import type { Node, UniformNode } from 'three/webgpu';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
+import type { WetInputs } from './world-uniforms';
 
 /** The terrain's texture sets: the four ground channels (`GROUND_MATERIALS` order), and rock. */
 export type TerrainTextures = {
@@ -41,7 +47,8 @@ export type TerrainTextures = {
  * splat (`engine/render/tsl/splat.ts`) once the texture sets have loaded. Rock covers steep
  * slopes (noise-broken, so its edges aren't contour lines) and, partly, the high rim. The
  * `wetness` uniform (0–1, shared with the roads; the weather's in P7) darkens the soil and adds a
- * water film.
+ * water film; past half wet, puddles gather on flat ground away from rock, rippled by the rain
+ * (P7.5).
  * Debug: `lodTint` (0–1) colours each chunk by its LOD (`mesh.userData.lod`).
  */
 export type TerrainMaterial = {
@@ -67,9 +74,8 @@ const DEFAULT_TILE_M = 2;
 
 type Graph = { color: Node<'vec4'>; roughness: Node<'float'>; normal: Node<'vec3'> | null };
 
-export function createTerrainMaterial(
-  wetness: UniformNode<'float', number> = uniform(0),
-): TerrainMaterial {
+export function createTerrainMaterial(wet: WetInputs): TerrainMaterial {
+  const { wetness } = wet;
   const tuning = TERRAIN_TUNING.material;
   const weights = attribute('ground', 'vec4');
   const slope = float(1).sub(normalWorld.y);
@@ -103,16 +109,44 @@ export function createTerrainMaterial(
   for (const material of [near, far]) material.metalness = 0;
   let textured = false;
 
+  // Rain rings in the puddles (P7.5).
+  const ripples = transformNormalToView(
+    rainRippleNormal(positionWorld.xz, {
+      ...WETNESS_TUNING.ripples,
+      rain: wet.rain,
+      time: wet.time,
+    }),
+  );
+
   /** Wetness, then the LOD tint, on top of a surface. */
   const finish = (
     surface: { color: Node<'vec3'>; roughness: Node<'float'> },
     normal: Node<'vec3'> | null,
   ): Graph => {
-    const wet = wetSurface(
+    const soaked = wetSurface(
       { color: surface.color, roughness: surface.roughness, metalness: float(0) },
       { wetness, porosity: tuning.porosity },
     );
-    return { color: vec4(mix(wet.color, lodColor, lodTint), 1), roughness: wet.roughness, normal };
+    // Puddles: low-frequency patches on flat ground, not on rock, filling as it gets wetter.
+    const p = WETNESS_TUNING.terrainPuddles;
+    const patches = vertexStage(
+      coverageMask(
+        mx_noise_float(positionWorld.mul(vec3(1 / p.scaleM, 0, 1 / p.scaleM)))
+          .mul(0.5)
+          .add(0.5),
+        p.cover,
+        p.softness,
+      ),
+    );
+    const puddle = patches
+      .mul(smoothstep(p.flat[0], p.flat[1], normalWorldGeometry.y))
+      .mul(smoothstep(p.from, p.to, wetness))
+      .mul(float(1).sub(rockAmount))
+      .toVar();
+    const color = mix(soaked.color, soaked.color.mul(0.55), puddle);
+    const roughness = mix(soaked.roughness, float(0.04), puddle);
+    const water = mix(normal ?? normalView, ripples, puddle).normalize();
+    return { color: vec4(mix(color, lodColor, lodTint), 1), roughness, normal: water };
   };
   const show = (material: MeshStandardNodeMaterial, graph: Graph): void => {
     material.colorNode = graph.color;

@@ -1,7 +1,9 @@
 import type { StreetlightTuning } from '@content/tuning/streetlights';
+import { WETNESS_TUNING } from '@content/tuning/wetness';
 import type { FogUniforms } from '@engine/render/tsl/fog';
 import { fogFactorNode } from '@engine/render/tsl/fog';
 import { rgb } from '@engine/render/tsl/weathering';
+import { wetMaterial } from '@engine/render/tsl/wetness';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   attribute,
@@ -79,6 +81,8 @@ export function createStreetlightMeshes(
   lamps: readonly StreetlightPlace[],
   tuning: StreetlightTuning,
   fog?: FogUniforms,
+  /** The weather's wetness (P7.5): the fixtures get wet. */
+  wetness?: Node<'float'>,
 ): StreetlightMeshes {
   const group = new Group();
   group.name = 'streetlights';
@@ -150,6 +154,7 @@ export function createStreetlightMeshes(
   fixtureMaterial.colorNode = vec4(attribute('color', 'vec3'), 1);
   fixtureMaterial.roughnessNode = float(0.6);
   fixtureMaterial.metalnessNode = float(0.3);
+  if (wetness) wetMaterial(fixtureMaterial, { wetness, ...WETNESS_TUNING.materials.metal });
   const fixtureMesh = new Mesh(fixture, fixtureMaterial);
   fixtureMesh.name = 'streetlight fixtures';
   // Thin arms: their moon shadows would be invisible, and the merged mesh spans the map, so it

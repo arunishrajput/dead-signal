@@ -123,6 +123,7 @@ export function WorldUndergrowth(props: WorldUndergrowthProps): null {
         TREE_TUNING.atlas.alphaCutoff,
         uniforms.wind.uniforms,
         lods,
+        uniforms.wetness,
       );
       materials.push(...mats.color, ...mats.depth);
       const parts = ([0, 1] as const).map((lod) => {
@@ -160,7 +161,7 @@ export function WorldUndergrowth(props: WorldUndergrowthProps): null {
         return bakeLod(level).map((baked) => {
           geometries.push(baked.geometry);
           if (lod === 0 && baked.geometry.boundingBox) box.union(baked.geometry.boundingBox);
-          const material = createModelMaterial(baked.material, kind, band, lods);
+          const material = createModelMaterial(baked.material, kind, band, lods, uniforms.wetness);
           materials.push(material);
           const part: PropPart = {
             geometry: baked.geometry,

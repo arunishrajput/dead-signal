@@ -115,7 +115,13 @@ export function WorldGrass(props: WorldGrassProps): null {
     let { field, texture } = makeField(ring.radiusM);
     cleanups.push(() => texture.dispose());
 
-    const grass = createGrassMaterial(texture, field.size, uniforms.wind.uniforms, GRASS_TUNING);
+    const grass = createGrassMaterial(
+      texture,
+      field.size,
+      uniforms.wind.uniforms,
+      GRASS_TUNING,
+      uniforms.wetness,
+    );
     cleanups.push(() => grass.dispose());
     grass.radiusM.value = ring.radiusM;
     grass.density.value = ring.density;

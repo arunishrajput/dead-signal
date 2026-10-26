@@ -1,8 +1,9 @@
 import type { RoadLook, RoadTuning } from '@content/tuning/roads';
+import { WETNESS_TUNING } from '@content/tuning/wetness';
 import type { LoadedTextureSet } from '@engine/assets';
 import { cellHash, noiseTex } from '@engine/render/tsl/noise-texture';
 import { coverageMask, rgb } from '@engine/render/tsl/weathering';
-import { wetSurface } from '@engine/render/tsl/wetness';
+import { rainRippleNormal, wetSurface } from '@engine/render/tsl/wetness';
 import {
   abs,
   attribute,
@@ -24,14 +25,16 @@ import {
   smoothstep,
   step,
   texture,
+  transformNormalToView,
   uv,
   vec2,
   vec3,
   vec4,
   vertexStage,
 } from 'three/tsl';
-import type { Node, UniformNode } from 'three/webgpu';
+import type { Node } from 'three/webgpu';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
+import type { WetInputs } from './world-uniforms';
 
 /**
  * A road kind's material (TSL, ARCHITECTURE §9.1, P5.1). The ribbon carries `uv` = (metres across,
@@ -69,8 +72,17 @@ type Surface = {
 export function createRoadMaterial(
   look: RoadLook,
   ribbon: RoadTuning['ribbon'],
-  wetness: UniformNode<'float', number>,
+  wet: WetInputs,
 ): RoadMaterial {
+  const { wetness } = wet;
+  // Rain rings in the puddles (P7.5), world-placed.
+  const ripples = transformNormalToView(
+    rainRippleNormal(positionWorld.xz, {
+      ...WETNESS_TUNING.ripples,
+      rain: wet.rain,
+      time: wet.time,
+    }),
+  );
   const material = new MeshStandardNodeMaterial();
   material.name = 'road';
   material.metalness = 0;
@@ -220,7 +232,7 @@ export function createRoadMaterial(
     return {
       color: mix(wet.color, wet.color.mul(0.6), puddle),
       roughness: mix(wet.roughness, float(0.04), puddle),
-      normal: base.normal ? mix(base.normal, normalView, puddle).normalize() : null,
+      normal: mix(base.normal ?? normalView, ripples, puddle).normalize(),
     };
   };
 

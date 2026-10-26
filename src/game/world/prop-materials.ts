@@ -1,7 +1,9 @@
 import type { ModelKind, PlantKind } from '@content/tuning/undergrowth';
+import { WETNESS_TUNING } from '@content/tuning/wetness';
 import { perturbNormal } from '@engine/render/tsl/normal-frame';
 import { windSway } from '@engine/render/tsl/sway';
 import { rgb } from '@engine/render/tsl/weathering';
+import { wetMaterial } from '@engine/render/tsl/wetness';
 import type { WindUniforms } from '@engine/render/wind';
 import {
   attribute,
@@ -49,6 +51,8 @@ export function createPlantMaterials(
   alphaCutoff: number,
   wind: WindUniforms,
   lods: LodUniforms,
+  /** The weather's wetness (P7.5). */
+  wetness: Node<'float'>,
 ): PlantMaterials {
   const up = groundUp(kind.align);
   const t = perInstance();
@@ -82,6 +86,7 @@ export function createPlantMaterials(
     m.roughnessNode = float(1);
     m.normalNode = placeNormal(up).view;
     m.maskNode = mask(band);
+    wetMaterial(m, { wetness, ...WETNESS_TUNING.materials.plant });
     return m;
   }) as unknown as readonly [MeshStandardNodeMaterial, MeshStandardNodeMaterial];
   const depth = bands.map((band) => {
@@ -108,6 +113,7 @@ export function createModelMaterial(
   kind: ModelKind,
   band: 'lod0' | 'lod1',
   lods: LodUniforms,
+  wetness: Node<'float'>,
 ): MeshStandardNodeMaterial {
   const up = groundUp(kind.align);
   const m = new MeshStandardNodeMaterial();
@@ -136,5 +142,7 @@ export function createModelMaterial(
     mask = mask.and(texture(source.map, uv()).a.greaterThan(source.alphaTest));
   }
   m.maskNode = mask;
+  // Scans are rock, wood and rusted metal: rock's porosity is the middle of them.
+  wetMaterial(m, { wetness, ...WETNESS_TUNING.materials.rock });
   return m;
 }

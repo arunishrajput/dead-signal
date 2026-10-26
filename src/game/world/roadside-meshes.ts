@@ -1,11 +1,13 @@
 import type { MilestoneTuning } from '@content/tuning/roads';
 import type { RoadsideTuning } from '@content/tuning/roadside';
+import { WETNESS_TUNING } from '@content/tuning/wetness';
 import type { LoadedModel } from '@engine/assets';
 import { instantiateModel } from '@engine/assets';
 import type { ProfilePoint } from '@engine/procgen';
 import { extrudeAlong, sagPoints, tubeAlong } from '@engine/procgen';
 import { noiseTex } from '@engine/render/tsl/noise-texture';
 import { rgb } from '@engine/render/tsl/weathering';
+import { standardNodeMaterial, wetMaterial } from '@engine/render/tsl/wetness';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   attribute,
@@ -21,7 +23,7 @@ import {
   uv,
   vec4,
 } from 'three/tsl';
-import type { Material, Object3D } from 'three/webgpu';
+import type { Material, Node, Object3D } from 'three/webgpu';
 import {
   Box3,
   BoxGeometry,
@@ -32,6 +34,7 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
+  MeshStandardMaterial,
   MeshStandardNodeMaterial,
   PlaneGeometry,
   Quaternion,
@@ -63,6 +66,8 @@ export type RoadsideMeshOptions = {
   readonly pole: LoadedModel | null;
   readonly vehicles: ReadonlyMap<string, LoadedModel>;
   readonly atlas: SignAtlas;
+  /** The weather's wetness (P7.5): everything out here gets wet. */
+  readonly wetness: Node<'float'>;
 };
 
 const _m = new Matrix4();
@@ -92,12 +97,31 @@ export function createRoadsideMeshes(o: RoadsideMeshOptions): RoadsideMeshes {
   const group = new Group();
   group.name = 'roadside';
   const disposables: { dispose(): void }[] = [];
+  const wet = WETNESS_TUNING.materials;
+  // glTF materials are shared through the asset cache: wet copies, one per source material.
+  const wetCopies = new Map<Material, Material>();
+  const wetCopy = (source: Material, kind: { readonly porosity: number }): Material => {
+    if (!(source instanceof MeshStandardMaterial)) return source;
+    let copy = wetCopies.get(source);
+    if (!copy) {
+      const m = standardNodeMaterial(source);
+      wetMaterial(m, { wetness: o.wetness, ...kind });
+      wetCopies.set(source, m);
+      disposables.push(m);
+      copy = m;
+    }
+    return copy;
+  };
 
-  // Poles.
+  // Poles (creosoted wood and steel fittings).
   if (o.pole?.lods[0] && plan.poles.length > 0) {
     for (const part of bakeLod(o.pole.lods[0])) {
       disposables.push(part.geometry);
-      const mesh = new InstancedMesh(part.geometry, part.material, plan.poles.length);
+      const mesh = new InstancedMesh(
+        part.geometry,
+        wetCopy(part.material, wet.wood),
+        plan.poles.length,
+      );
       plan.poles.forEach((pole, i) => {
         _q.setFromAxisAngle(_up, pole.yaw);
         _p.set(pole.x, pole.y, pole.z);
@@ -133,6 +157,7 @@ export function createRoadsideMeshes(o: RoadsideMeshOptions): RoadsideMeshes {
     material.colorNode = vec4(rgb(w.color), 1);
     material.roughnessNode = float(0.55);
     material.metalnessNode = float(0.4);
+    wetMaterial(material, { wetness: o.wetness, ...wet.metal });
     disposables.push(material);
     const mesh = new Mesh(geometry, material);
     mesh.name = 'wires';
@@ -175,6 +200,7 @@ export function createRoadsideMeshes(o: RoadsideMeshOptions): RoadsideMeshes {
     );
     disposables.push(railGeometry);
     const steel = barrierMaterial(b);
+    wetMaterial(steel, { wetness: o.wetness, ...wet.metal });
     disposables.push(steel);
     const rail = new Mesh(railGeometry, steel);
     rail.name = 'barrier rails';
@@ -260,6 +286,7 @@ export function createRoadsideMeshes(o: RoadsideMeshOptions): RoadsideMeshes {
       material.colorNode = texture(atlas.texture, uv());
       material.roughnessNode = float(0.72);
       material.metalnessNode = float(0.15);
+      wetMaterial(material, { wetness: o.wetness, ...wet.paint });
       disposables.push(material);
       const mesh = new Mesh(geometry, material);
       mesh.name = 'signs';
@@ -283,6 +310,9 @@ export function createRoadsideMeshes(o: RoadsideMeshOptions): RoadsideMeshes {
       if (child instanceof Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
+        child.material = Array.isArray(child.material)
+          ? child.material.map((m: Material) => wetCopy(m, wet.paint))
+          : wetCopy(child.material, wet.paint);
       }
     });
     object.name = v.def.id;
@@ -320,7 +350,7 @@ export function placeOnGround(
 }
 
 /** Galvanised steel gone dull, rusting in patches and along the lower edges. */
-function barrierMaterial(b: RoadsideTuning['barriers']): Material {
+function barrierMaterial(b: RoadsideTuning['barriers']): MeshStandardNodeMaterial {
   const m = new MeshStandardNodeMaterial();
   m.name = 'barrier';
   m.side = DoubleSide;

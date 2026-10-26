@@ -21,10 +21,13 @@ import type { BoardFace } from './sign-atlas';
 import { createSignAtlas } from './sign-atlas';
 import type { SurfaceMap } from './surface-map';
 import type { OpenWorld } from './world-level';
+import type { WorldUniforms } from './world-uniforms';
 
 type WorldRoadsideProps = {
   readonly world: OpenWorld;
   readonly surfaces: SurfaceMap;
+  /** The weather's wetness (P7.5). */
+  readonly uniforms: WorldUniforms;
   /** Called once the models and fonts have loaded (or the wait ran out) and the meshes exist. */
   readonly onReady: () => void;
 };
@@ -51,7 +54,7 @@ const _v = new Vector3();
  * only on unmount. Debug: `__DS__.state().roadside`, `__DS__.roadside`.
  */
 export function WorldRoadside(props: WorldRoadsideProps): null {
-  const { world, surfaces, onReady } = props;
+  const { world, surfaces, uniforms, onReady } = props;
   const assets = useAssets();
   const scene = useThree((s) => s.scene);
   const { world: physics, rapier } = useRapier();
@@ -131,6 +134,7 @@ export function WorldRoadside(props: WorldRoadsideProps): null {
         pole: model(ROADSIDE_TUNING.poles.asset),
         vehicles,
         atlas,
+        wetness: uniforms.wetness,
       });
       scene.add(meshes.group);
       cleanups.push(warmInPlace(meshes.group), () => meshes.dispose());
@@ -288,7 +292,7 @@ export function WorldRoadside(props: WorldRoadsideProps): null {
       cancelled = true;
       for (const cleanup of cleanups.reverse()) cleanup();
     };
-  }, [world, surfaces, onReady, assets, scene, physics, rapier]);
+  }, [world, surfaces, uniforms, onReady, assets, scene, physics, rapier]);
 
   return null;
 }

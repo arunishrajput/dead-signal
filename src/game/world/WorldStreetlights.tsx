@@ -60,7 +60,12 @@ export function WorldStreetlights(props: WorldStreetlightsProps): null {
     const roads = planRoads(world);
     const roadside = planRoadside(world, roads.milestones, KALAGHAT_ROADSIDE, ROADSIDE_TUNING);
     const lamps = planStreetlights(world, roadside.poles, STREETLIGHT_TUNING);
-    const meshes = createStreetlightMeshes(lamps, STREETLIGHT_TUNING, uniforms.fog);
+    const meshes = createStreetlightMeshes(
+      lamps,
+      STREETLIGHT_TUNING,
+      uniforms.fog,
+      uniforms.wetness,
+    );
     scene.add(meshes.group);
     const t = STREETLIGHT_TUNING.light;
     const color = lampColor(STREETLIGHT_TUNING);

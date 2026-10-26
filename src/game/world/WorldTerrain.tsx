@@ -30,6 +30,7 @@ import { createTerrainSurface } from './terrain-surface';
 import { createTerrainWorkers } from './terrain-workers';
 import type { OpenWorld } from './world-level';
 import type { WorldUniforms } from './world-uniforms';
+import { wetInputs } from './world-uniforms';
 
 type WorldTerrainProps = {
   readonly world: OpenWorld;
@@ -119,7 +120,7 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       maxInFlight,
     };
 
-    const terrainMaterial = createTerrainMaterial(uniforms.wetness);
+    const terrainMaterial = createTerrainMaterial(wetInputs(uniforms));
     if (textures.current) terrainMaterial.setTextures(textures.current);
     material.current = terrainMaterial;
     // Normal maps on LOD-0 chunks only (their detail has faded out by the LOD-1 distance), and

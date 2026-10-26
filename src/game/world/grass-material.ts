@@ -1,8 +1,10 @@
 import type { GrassTuning } from '@content/tuning/grass';
 import { TERRAIN_TUNING } from '@content/tuning/terrain';
+import { WETNESS_TUNING } from '@content/tuning/wetness';
 import { noiseTex } from '@engine/render/tsl/noise-texture';
 import { windSway } from '@engine/render/tsl/sway';
 import { rgb } from '@engine/render/tsl/weathering';
+import { wetMaterial } from '@engine/render/tsl/wetness';
 import type { WindUniforms } from '@engine/render/wind';
 import {
   attribute,
@@ -63,6 +65,8 @@ export function createGrassMaterial(
   fieldSize: number,
   wind: WindUniforms,
   tuning: GrassTuning,
+  /** The weather's wetness (P7.5): wet grass darkens (Lambert: no shine). */
+  wetness: Node<'float'>,
 ): GrassMaterial {
   const radiusM = uniform(60);
   const density = uniform(1);
@@ -189,6 +193,7 @@ export function createGrassMaterial(
   const tip = mix(rgb(c.tip), rgb(c.dry), dry.mul(0.85));
   const shade = mix(rgb(c.root), tip, t.pow(0.7)).mul(fract(rand.mul(5.17)).mul(0.35).add(0.8));
   material.colorNode = vec4(vertexStage(shade), 1);
+  wetMaterial(material, { wetness, ...WETNESS_TUNING.materials.grass });
   // The ground's normal turned a little towards the viewer (both faces light alike).
   const toCamera = cameraPosition.sub(world).normalize();
   const face = facing.mul(select(facing.dot(toCamera).lessThan(0), float(-1), float(1)));

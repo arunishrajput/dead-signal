@@ -112,6 +112,7 @@ export function WorldTrees(props: WorldTreesProps): null {
         TREE_TUNING.atlas.alphaCutoff,
         uniforms.wind.uniforms,
         lodUniforms,
+        uniforms.wetness,
       );
       cleanups.push(() => materials.dispose());
       return { id, species, models, materials };
@@ -172,6 +173,7 @@ export function WorldTrees(props: WorldTreesProps): null {
           atlas,
           uniforms.wind.uniforms,
           lodUniforms,
+          uniforms.wetness,
         );
         cleanups.push(() => impostor.dispose());
         return {
