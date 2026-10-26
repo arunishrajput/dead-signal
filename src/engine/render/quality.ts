@@ -59,6 +59,14 @@ export type QualitySettings = {
   };
 };
 
+/**
+ * Shadow maps one lit material may sample (sun cascades + local shadow lights): every one is a
+ * texture in the fragment stage, and WebGPU's default `maxSampledTexturesPerShaderStage` (and
+ * WebGL2's usual 16 texture units) is 16; the near terrain samples 10 others (splat layers, the
+ * environment). P6.8: Ultra's 4 cascades + 5 local shadows came to 19, and its pipelines failed.
+ */
+export const MAX_SHADOW_MAPS = 6;
+
 /** PRD §6.1, one column per tier. Change the PRD and this table together. */
 export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
   low: {
@@ -150,7 +158,8 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
       sunDistanceM: 140,
       sunSplits: [0.08, 0.38, 0.62, 1],
       vegetationCascades: 2,
-      localShadowLights: 5,
+      // Not the PRD's first 5: see MAX_SHADOW_MAPS.
+      localShadowLights: 2,
       vegetation: true,
     },
     localLights: 8,

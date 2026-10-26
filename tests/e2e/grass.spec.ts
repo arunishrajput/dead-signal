@@ -38,7 +38,7 @@ test('grows grass in the meadow out to the tier’s radius, and none on the road
   renderer,
   consoleErrors,
 }) => {
-  test.slow(CI, 'software GL; the world compiles and streams slowly');
+  test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
   await intoMeadow(page, renderer);
 
   const state = await grass(page);
@@ -96,7 +96,8 @@ test('follows the quality tier at runtime: the ring resizes and nothing breaks',
     await expect
       .poll(async () => (await grass(page))?.tierRadiusM, { timeout: 30_000 })
       .toBe(RADIUS_M[tier]);
-    await expect.poll(async () => (await grass(page))?.pending, { timeout: 10_000 }).toBe(0);
+    // The ring refills after the recompile, which runs long with other workers compiling too.
+    await expect.poll(async () => (await grass(page))?.pending, { timeout: 30_000 }).toBe(0);
     test.info().annotations.push({ type: tier, description: `${Date.now() - started} ms` });
     // A few frames at the new tier, with meshes hidden at the last one shown again.
     await page.waitForTimeout(800);

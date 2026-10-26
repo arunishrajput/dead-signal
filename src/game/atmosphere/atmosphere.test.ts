@@ -2,7 +2,8 @@ import { ATMOSPHERE_KEYS } from '@content/tuning/atmosphere';
 import { CALENDAR } from '@content/world/calendar';
 import { parseHhmm } from '@engine/core/clock';
 import { describe, expect, it } from 'vitest';
-import { createAtmosphere, moonPhaseAt, nightTime } from './atmosphere';
+import { createAtmosphere, moonPhaseAt } from './atmosphere';
+import { nightTime } from './time';
 
 const t = (night: number, hhmm: string): number => nightTime(night, parseHhmm(hhmm));
 const sum = (v: { x: number; y: number; z: number }): number => v.x + v.y + v.z;

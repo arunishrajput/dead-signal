@@ -49,6 +49,17 @@ export type StreetlightTuning = {
     /** Lamps by the junction and the bazaar matter more than the road between (slot priority). */
     readonly priority: number;
   };
+  /**
+   * When they burn, minutes after midnight: on at dusk, each lamp up to `staggerMin` game minutes
+   * after `onMin` (photocells differ) warming up over `warmS` real seconds; off at dawn.
+   */
+  readonly schedule: {
+    readonly onMin: number;
+    readonly offMin: number;
+    readonly staggerMin: number;
+    readonly warmS: number;
+    readonly offFadeS: number;
+  };
   readonly flicker: {
     readonly failing: {
       readonly cycleS: number;
@@ -79,6 +90,7 @@ export const STREETLIGHT_TUNING: StreetlightTuning = {
     penumbra: 0.55,
     priority: 1,
   },
+  schedule: { onMin: 18 * 60 + 50, offMin: 5 * 60 + 20, staggerMin: 8, warmS: 6, offFadeS: 1.5 },
   flicker: {
     failing: { cycleS: 24, offS: 4, strikeS: 2, warmS: 7 },
     buzz: { depth: 0.07, hz: 14 },

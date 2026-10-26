@@ -191,6 +191,8 @@ export type DebugHook = {
   setTime(hhmm: string): void;
   time: {
     set(target: { day?: number; hhmm?: string }): void;
+    /** Night `n`'s evening (or the morning after) at `hhmm`. */
+    night(n: number, hhmm?: string): void;
     /** Game seconds per real second (0 stops the clock). */
     scale(gameSecondsPerSecond: number): void;
     release(id: string): void;
@@ -328,9 +330,10 @@ const PLAYING_TIMEOUT_MS = process.env.CI ? 30_000 : 5_000;
  * How long loading may take before Click to begin, and then the click itself. On CI the software
  * renderer compiles and draws the open world slowly: loading took ~22 s on the runner in P6, and
  * the page then draws a frame every few seconds, so the click (which waits for the page to take
- * the input) gets its own budget instead of what a shared 30 s left of it.
+ * the input) gets its own budget instead of what a shared 30 s left of it. Locally, a first load
+ * after shader changes compiles cold for 15–30 s, longer with workers in parallel.
  */
-const LOAD_TIMEOUT_MS = process.env.CI ? 120_000 : 30_000;
+const LOAD_TIMEOUT_MS = process.env.CI ? 120_000 : 60_000;
 const CLICK_TIMEOUT_MS = process.env.CI ? 60_000 : 10_000;
 
 /** Boot screen → Continue → loading → Click to begin → playing. */

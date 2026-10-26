@@ -169,3 +169,16 @@ export function createStreetlightController(
     },
   };
 }
+
+/**
+ * Whether a lamp burns at a time of day (minutes after midnight): from its own switch-on (the
+ * schedule's `onMin` plus its stagger, by its seed) until the schedule's `offMin`. Pure.
+ */
+export function burnsAt(
+  minuteOfDay: number,
+  seed: number,
+  schedule: StreetlightTuning['schedule'],
+): boolean {
+  const on = schedule.onMin + hash01(seed, 0x11) * schedule.staggerMin;
+  return minuteOfDay >= on || minuteOfDay < schedule.offMin;
+}

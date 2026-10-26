@@ -124,7 +124,7 @@ test('grows the forest round the player and stops them at a trunk', async ({
   renderer,
   consoleErrors,
 }) => {
-  test.slow(CI, 'software GL; the world compiles and streams slowly');
+  test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
   await intoForest(page, renderer);
   const loaded = await trees(page);
   expect(loaded?.chunks).toBeGreaterThan(20);
@@ -152,7 +152,7 @@ test('lays undergrowth and props round the player and stops them at a boulder', 
   renderer,
   consoleErrors,
 }) => {
-  test.slow(CI, 'software GL; the world compiles and streams slowly');
+  test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
   await intoForest(page, renderer);
   const loaded = await props(page);
   expect(loaded?.kinds).toBe(7);

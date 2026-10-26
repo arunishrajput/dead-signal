@@ -21,7 +21,7 @@ test('furnishes the roads and stops the player at the junction’s truck', async
   renderer,
   consoleErrors,
 }) => {
-  test.slow(CI, 'software GL; the world compiles and streams slowly');
+  test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
   await openGame(page, renderer, 'level=world');
   await startGame(page);
   await simulateOnlyOnCI(page);

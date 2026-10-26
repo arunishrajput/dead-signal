@@ -7,17 +7,23 @@ import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import type { FlickerProfile } from '@engine/render/flicker';
 import type { LightManager, LocalLight } from '@engine/render/light-manager';
 import { warmInPlace } from '@engine/render/precompile';
+import type { GameTime } from '@game/atmosphere/time';
+import type { GameEventBus } from '@game/events';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import { planRoads } from './roads';
 import { planRoadside } from './roadside';
 import { createStreetlightMeshes, lampColor } from './streetlight-meshes';
 import type { DieTowardOptions, StreetlightState } from './streetlights';
-import { createStreetlightController, planStreetlights } from './streetlights';
+import { burnsAt, createStreetlightController, planStreetlights } from './streetlights';
 import type { OpenWorld } from './world-level';
 
 type WorldStreetlightsProps = {
   readonly world: OpenWorld;
+  /** The clock: lamps burn from dusk to dawn (`STREETLIGHT_TUNING.schedule`). */
+  readonly time: GameTime;
+  /** Time jumps (load, debug) switch lamps at once instead of warming them up. */
+  readonly events: GameEventBus;
   /** Where the lamps' lights are registered. */
   readonly lights: LightManager;
   readonly onReady: () => void;
@@ -39,7 +45,8 @@ function flickerFor(state: StreetlightState): FlickerProfile {
  * and buzzing ones flicker by their profile. The Director's controls: `dieToward` and `revive`.
  * Debug: `__DS__.state().streetlights`, `__DS__.streetlights.{dieToward(x?, z?), revive(), list()}`.
  */
-export function WorldStreetlights({ world, lights, onReady }: WorldStreetlightsProps): null {
+export function WorldStreetlights(props: WorldStreetlightsProps): null {
+  const { world, time, events, lights, onReady } = props;
   const scheduler = useScheduler();
   const scene = useThree((s) => s.scene);
   // Pinned at mount (ARCHITECTURE §18): the halos face the player's eye.
@@ -72,10 +79,25 @@ export function WorldStreetlights({ world, lights, onReady }: WorldStreetlightsP
         flicker: flickerFor(lamp.state),
         seed: lamp.seed,
       });
-      if (lamp.state === 'dead') handle.setOn(false);
+      handle.setOn(false);
       return handle;
     });
     const controller = createStreetlightController(lamps, handles);
+    // Dusk to dawn: each lamp warms up at its own switch-on and goes out at dawn; dead lamps and
+    // those the Director put out stay dark until revived (the Director's `revive` relights them).
+    const schedule = STREETLIGHT_TUNING.schedule;
+    const burning = lamps.map(() => false);
+    let snap = true;
+    const switchLamps = (): void => {
+      const m = time.clock.minuteOfDay;
+      lamps.forEach((lamp, i) => {
+        const burns = lamp.state !== 'dead' && burnsAt(m, lamp.seed, schedule);
+        if (burns === burning[i] && !snap) return;
+        burning[i] = burns;
+        handles[i]?.setOn(burns, snap ? 0 : burns ? schedule.warmS : schedule.offFadeS);
+      });
+      snap = false;
+    };
     const removers = [
       scheduler.register({
         id: 'world.streetlights',
@@ -84,10 +106,14 @@ export function WorldStreetlights({ world, lights, onReady }: WorldStreetlightsP
         order: 45,
         enabled: true,
         update: (ctx, dt) => {
+          switchLamps();
           if (!ctx.paused) controller.update(dt);
           for (let i = 0; i < handles.length; i++) meshes.setLevel(i, handles[i]?.level ?? 0);
           meshes.face(camera);
         },
+      }),
+      events.on('time:set', () => {
+        snap = true;
       }),
       exposeDebugState('streetlights', () => ({
         lamps: lamps.length,
@@ -99,6 +125,7 @@ export function WorldStreetlights({ world, lights, onReady }: WorldStreetlightsP
         dieToward: (x?: number, z?: number, options?: DieTowardOptions) =>
           controller.dieToward(x ?? camera.position.x, z ?? camera.position.z, options),
         revive: () => controller.revive(),
+        burning: () => burning.filter(Boolean).length,
         list: () => lamps.map((l, i) => [l.state, ...l.head, handles[i]?.level ?? 0]),
       }),
     ];
@@ -113,6 +140,6 @@ export function WorldStreetlights({ world, lights, onReady }: WorldStreetlightsP
       scene.remove(meshes.group);
       meshes.dispose();
     };
-  }, [world, lights, scene, camera, scheduler, onReady]);
+  }, [world, time, events, lights, scene, camera, scheduler, onReady]);
   return null;
 }

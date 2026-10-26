@@ -4,6 +4,7 @@ import {
   createQualityStore,
   detectQualityTier,
   effectivePixelRatio,
+  MAX_SHADOW_MAPS,
   QUALITY_PRESETS,
   QUALITY_TIERS,
   resolveQualityTier,
@@ -81,6 +82,15 @@ describe('quality presets', () => {
       expect(b.budgets.drawCalls.webgl).toBeGreaterThan(a.budgets.drawCalls.webgl);
       expect(b.budgets.drawCalls.webgpu).toBeGreaterThan(b.budgets.drawCalls.webgl);
       expect(b.vegetation.grassRadiusM).toBeGreaterThan(a.vegetation.grassRadiusM);
+    }
+  });
+});
+
+describe('shadow maps', () => {
+  it('stay within what one material may sample on every tier', () => {
+    for (const tier of QUALITY_TIERS) {
+      const s = QUALITY_PRESETS[tier].shadows;
+      expect(s.sunCascades + s.localShadowLights, tier).toBeLessThanOrEqual(MAX_SHADOW_MAPS);
     }
   });
 });

@@ -7,6 +7,7 @@ import { planRoads } from './roads';
 import { planRoadside } from './roadside';
 import {
   arcLengthAt,
+  burnsAt,
   createStreetlightController,
   planStreetlights,
   stateOf,
@@ -119,5 +120,25 @@ describe('streetlight controller', () => {
     lamps.forEach((l, i) => {
       expect(handles[i]?.on).toBe(l.state !== 'dead');
     });
+  });
+});
+
+describe('streetlight schedule', () => {
+  const sch = STREETLIGHT_TUNING.schedule;
+  it('burns from a staggered dusk to dawn', () => {
+    const ons = lamps.map((l) => {
+      let m = sch.onMin - 1;
+      while (!burnsAt(m, l.seed, sch)) m += 0.25;
+      return m;
+    });
+    expect(Math.min(...ons)).toBeGreaterThanOrEqual(sch.onMin);
+    expect(Math.max(...ons)).toBeLessThanOrEqual(sch.onMin + sch.staggerMin);
+    expect(Math.max(...ons) - Math.min(...ons)).toBeGreaterThan(sch.staggerMin / 3);
+    for (const l of lamps) {
+      expect(burnsAt(0, l.seed, sch)).toBe(true);
+      expect(burnsAt(sch.offMin - 1, l.seed, sch)).toBe(true);
+      expect(burnsAt(sch.offMin, l.seed, sch)).toBe(false);
+      expect(burnsAt(12 * 60, l.seed, sch)).toBe(false);
+    }
   });
 });

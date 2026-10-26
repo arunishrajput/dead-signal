@@ -17,7 +17,7 @@ test('lights the world by the sun and the moon, with steady cascaded shadows', a
   renderer,
   consoleErrors,
 }) => {
-  test.slow(CI, 'software GL; the world compiles and streams slowly');
+  test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
   await openGame(page, renderer, 'level=world&time=12:00');
   await startGame(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, 15_000);

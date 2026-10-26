@@ -213,7 +213,13 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
           )}
           {world && <WorldRoadside world={world} surfaces={surfaces} onReady={onRoadsideReady} />}
           {world && (
-            <WorldStreetlights world={world} lights={lights} onReady={onStreetlightsReady} />
+            <WorldStreetlights
+              world={world}
+              time={time}
+              events={events}
+              lights={lights}
+              onReady={onStreetlightsReady}
+            />
           )}
           {world && (
             <WorldBounds

@@ -43,6 +43,12 @@ export function nightOf(minutes: number): number {
   return Math.floor((minutes - TIME_TUNING.duskMin) / MINUTES_PER_DAY);
 }
 
+/** Minutes since day 0 for night `night` at a time of day (its evening, or the morning after). */
+export function nightTime(night: number, minuteOfDayValue: number): number {
+  const day = minuteOfDayValue >= TIME_TUNING.duskMin ? night : night + 1;
+  return day * MINUTES_PER_DAY + minuteOfDayValue;
+}
+
 export function isNightAt(minutes: number): boolean {
   const m = minuteOfDay(minutes);
   return m >= TIME_TUNING.duskMin || m < TIME_TUNING.dawnMin;
@@ -130,6 +136,9 @@ export function registerGameTime(scheduler: Scheduler, time: GameTime): () => vo
     }),
     exposeDebug('setTime', (hhmm: string) => time.setTimeOfDay(parseHhmm(hhmm))),
     exposeDebug('time', {
+      /** The night's evening (or the morning after, before dusk) at `hhmm`. */
+      night: (n: number, hhmm?: string) =>
+        time.set(nightTime(n, hhmm === undefined ? clock.minuteOfDay : parseHhmm(hhmm))),
       set: (target: { readonly day?: number; readonly hhmm?: string }) =>
         time.set(
           (target.day ?? clock.day) * MINUTES_PER_DAY +
@@ -170,6 +179,15 @@ export function registerGameTime(scheduler: Scheduler, time: GameTime): () => vo
         set: (v) => {
           clock.timeScale = Number(v);
         },
+      },
+      // Which night (its moon phase): keeps the time of day.
+      night: {
+        kind: 'number',
+        min: 0,
+        max: 5,
+        step: 1,
+        get: () => time.night,
+        set: (n) => time.set(nightTime(n, clock.minuteOfDay)),
       },
       releaseHold: { kind: 'button', run: () => clock.release(BROADCAST_HOLD) },
     }),

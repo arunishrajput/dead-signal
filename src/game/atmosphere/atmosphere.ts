@@ -2,7 +2,7 @@ import type { AtmosphereKey, Tint } from '@content/tuning/atmosphere';
 import { ATMOSPHERE_KEYS, ATMOSPHERE_TUNING } from '@content/tuning/atmosphere';
 import { TIME_TUNING } from '@content/tuning/time';
 import { CALENDAR } from '@content/world/calendar';
-import { MINUTES_PER_DAY, minuteOfDay } from '@engine/core/clock';
+import { minuteOfDay } from '@engine/core/clock';
 import {
   elevationDeg,
   moonDirection,
@@ -200,10 +200,4 @@ export function createAtmosphere(): Atmosphere {
         .addScaledVector(state.moonLight, clouds.moonLit);
     },
   };
-}
-
-/** Minutes since day 0 for `night` at time of day `minuteOfDay` (debug, tests). */
-export function nightTime(night: number, minuteOfDayValue: number): number {
-  const day = minuteOfDayValue >= TIME_TUNING.duskMin ? night : night + 1;
-  return day * MINUTES_PER_DAY + minuteOfDayValue;
 }
