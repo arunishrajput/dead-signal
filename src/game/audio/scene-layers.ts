@@ -1,5 +1,7 @@
 import { AMBIENCE } from '@content/audio/ambience';
+import { MUSIC } from '@content/audio/music';
 import { REVERB } from '@content/audio/reverb';
+import type { MusicState, StingerId } from '@content/schemas/music.schema';
 import type { ReverbSpaceId } from '@content/schemas/reverb.schema';
 import type { AudioBusId } from '@content/tuning/audio';
 import { AUDIO_TUNING } from '@content/tuning/audio';
@@ -23,6 +25,8 @@ import { createFearAudio } from './fear-audio';
 import type { Footsteps } from './footsteps';
 import { createFootsteps } from './footsteps';
 import type { GameAudio } from './game-audio';
+import type { Music } from './music';
+import { createMusic } from './music';
 import type { GameRadio } from './radio';
 import { createGameRadio } from './radio';
 import type { ReverbZones } from './reverb-zones';
@@ -46,6 +50,7 @@ const SEEDS = {
   footsteps: 505,
   reverb: 606,
   radio: 707,
+  music: 808,
 } as const;
 
 export type SceneLayerDeps = {
@@ -68,15 +73,15 @@ export type SceneLayerDeps = {
 /**
  * The scene's layers: footsteps (P9.5), the reverb by zone (P9.6, `audio.reverb`) and the voice
  * system with its subtitles (P9.7, `audio.subtitles`) at once, with the sound bank and the synth
- * worker; then the radio (`audio.radio`) and,
+ * worker; then the radio (`audio.radio`), the music (P9.8, `audio.music`) and,
  * once the worklets load, the weather beds (`audio.weather`), the body under fear (`audio.fear`)
  * and the ambience (`audio.ambience`, P9.3–P9.4). Returns the stopper. Without AudioWorklet these
  * layers are skipped (a warning) and the rest of the audio still plays.
  * Debug: `__DS__.procedural.{drone(on, { saHz?, detune? }), meter('rain' | 'wind')}`,
  * `__DS__.ambience.fire(id)`, `__DS__.reverb.pin(space | null)`,
  * `__DS__.voice.{play(lineId, { radio?, position? }), stop(handle)}`,
- * `__DS__.radio.{on(b), signal(v), detune(kHz)}`,
- * `__DS__.state().{procedural, ambience, footsteps, reverb, voice, radio}`.
+ * `__DS__.radio.{on(b), signal(v), detune(kHz)}`, `__DS__.music.{pin(state | null), stinger(id),
+ * scare(scareId)}`, `__DS__.state().{procedural, ambience, footsteps, reverb, voice, radio, music}`.
  */
 export function startSceneLayers(deps: SceneLayerDeps): () => void {
   const { audio, scheduler, listener } = deps;
@@ -88,6 +93,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
   let ambience: Ambience | null = null;
   let drone: ProceduralSource | null = null;
   let radio: GameRadio | null = null;
+  let music: Music | null = null;
   let radioNoise: ProceduralSource | null = null;
   const removers: (() => void)[] = [];
   // Recorded sounds and the synth worker don't need the worklets: footsteps start at once.
@@ -179,6 +185,14 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
         seed: SEEDS.weather,
       });
       const f = createFearAudio({ engine, fx: deps.screenFx, seed: SEEDS.fear });
+      const m = createMusic({
+        engine,
+        synth,
+        fx: deps.screenFx,
+        events: deps.events,
+        seed: SEEDS.music,
+      });
+      music = m;
       const a = createAmbience({
         engine,
         spatial: deps.spatial,
@@ -211,6 +225,14 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
           order: 52,
           enabled: true,
           update: () => f.update(),
+        }),
+        scheduler.register({
+          id: 'audio.music',
+          phase: 'update',
+          order: 56,
+          tickHz: MUSIC.tickHz,
+          enabled: true,
+          update: () => m.update(),
         }),
         scheduler.register({
           id: 'audio.ambience',
@@ -251,6 +273,21 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
       signal: (v: number) => radio?.chain.setSignal(v),
       detune: (khz: number) => radio?.chain.setDetune(khz),
     }),
+    exposeDebug('music', {
+      pin: (state: MusicState | null) => music?.pin(state),
+      stinger: (id: StingerId) => music?.stinger(id) ?? false,
+      scare: (scareId: string) => deps.events.emit('scare:triggered', { scareId }),
+    }),
+    exposeDebugState('music', () =>
+      music
+        ? {
+            state: music.state,
+            pinned: music.pinned,
+            stingers: music.stingers,
+            ducks: { music: engine.duckLevel('music'), ambience: engine.duckLevel('ambience') },
+          }
+        : null,
+    ),
     exposeDebugState('voice', () => ({ active: voice.active })),
     exposeDebugState('radio', () =>
       radio
@@ -293,6 +330,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     cancelled = true;
     for (const remove of removers) remove();
     ambience?.dispose();
+    music?.dispose();
     footsteps.dispose();
     voice.dispose();
     radio?.dispose();

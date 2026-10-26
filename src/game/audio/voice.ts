@@ -31,6 +31,8 @@ type Playing = {
   release: (() => void) | null;
   /** The sound has ended (its last cue may still be showing). */
   ended: boolean;
+  /** Counted among the lines speaking (the music and ambience duck under them). */
+  speaking: boolean;
 };
 
 /** The cues showing `t` s into a line (pure). */
@@ -63,7 +65,8 @@ export type VoiceSystem = {
  * The voice and subtitles API (P9.7): lines from `content/audio/voice-lines.ts`, recordings from
  * the sound bank (preloaded), played clean into the voice bus, from a spatial emitter
  * (`position`), or through the player's radio (`radio`: the radio holds itself on while the line
- * plays). Subtitles: each line's cues, timed on the audio clock, published to the subtitles store
+ * plays). While any line speaks, the music and ambience buses duck (P9.8). Subtitles: each line's
+ * cues, timed on the audio clock, published to the subtitles store
  * only when what shows changes (speaker names and texts from the strings table; radio lines carry
  * the [radio] tag).
  */
@@ -83,8 +86,20 @@ export function createVoiceSystem(deps: {
   let nextHandle = 1;
   let published = '';
   let disposed = false;
+  let speaking = 0;
+  const d = AUDIO_TUNING.voice.duck;
+  /** Music and ambience step back while anyone speaks (P9.8). */
+  const duck = (on: boolean): void => {
+    engine.setDuck('music', on ? d.music : 1, on ? d.attackS : d.releaseS);
+    engine.setDuck('ambience', on ? d.ambience : 1, on ? d.attackS : d.releaseS);
+  };
 
   const finish = (p: Playing): void => {
+    if (p.speaking) {
+      p.speaking = false;
+      speaking -= 1;
+      if (speaking === 0) duck(false);
+    }
     p.ended = true;
     p.release?.();
     p.release = null;
@@ -115,7 +130,13 @@ export function createVoiceSystem(deps: {
       output,
       onEnded: () => finish(p),
     });
-    if (!p.voice) finish(p);
+    if (!p.voice) {
+      finish(p);
+      return;
+    }
+    p.speaking = true;
+    speaking += 1;
+    if (speaking === 1) duck(true);
   };
 
   return {
@@ -134,6 +155,7 @@ export function createVoiceSystem(deps: {
         emitter: null,
         release: null,
         ended: false,
+        speaking: false,
       };
       playing.push(p);
       const buffer = bank.get(def.asset);

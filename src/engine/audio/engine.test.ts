@@ -172,6 +172,19 @@ describe('createAudioEngine buses and voices', () => {
     expect(call).toEqual(['setTargetAtTime', 0.25, 1, 0.02]);
   });
 
+  it('ducks a bus apart from its volume, easing, and releases it', () => {
+    const { ctx, engine } = setup();
+    ctx.currentTime = 2;
+    engine.setDuck('music', 0.3, 0.1);
+    expect(engine.ducks).toEqual({ music: 0.3, sfx: 1 });
+    const fader = engine.buses.music as unknown as FakeGain;
+    const duck = fader.connections[0] as FakeGain;
+    expect(duck.gain.last('setTargetAtTime')).toEqual(['setTargetAtTime', 0.3, 2, 0.1]);
+    expect(duck.connections[0]).toBe(engine.master);
+    engine.setDuck('music', 1, 0.5);
+    expect(duck.gain.last('setTargetAtTime')?.[1]).toBe(1);
+  });
+
   it('plays a buffer through a gain into its bus', () => {
     const { ctx, engine } = setup();
     ctx.currentTime = 3;

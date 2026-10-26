@@ -271,6 +271,14 @@ export type DebugHook = {
       static: number;
       drone: boolean;
     };
+    /** `game/audio/scene-layers.ts` (P9.8); null until the worklets load. */
+    music?: {
+      state: string;
+      pinned: string | null;
+      stingers: number;
+      /** The music and ambience duck gains now (1: not ducked). */
+      ducks: { music: number; ambience: number };
+    } | null;
     /** `game/audio/scene-layers.ts` (P9.7). */
     voice?: { active: { lineId: string; radio: boolean }[] };
     radio?: {
@@ -406,6 +414,12 @@ export type DebugHook = {
     stop(handle: number): void;
   };
   radio: { on(on: boolean): void; signal(v: number): void; detune(khz: number): void };
+  /** P9.8: the music's state, stingers and a test scare (emits `scare:triggered`). */
+  music: {
+    pin(state: string | null): void;
+    stinger(id: string): boolean;
+    scare(scareId: string): void;
+  };
   /** P9.4: fires an ambience one-shot now (false while it has no render yet). */
   ambience: { fire(id: string): boolean };
   /** P9.2: a looped pink-noise test emitter; the sfx bus's mean level in a band (dB). */

@@ -95,6 +95,11 @@ export type GameEvents = {
     readonly radiusM?: number;
     readonly intervalS?: number;
   };
+  /**
+   * A scare happened (P9.8; the Horror Director's scares from P14, the slice's reveal now): the
+   * music answers with its stinger (`content/audio/music.ts`).
+   */
+  'scare:triggered': { readonly scareId: string };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

@@ -32,11 +32,12 @@ describe('createReverb', () => {
   it('sends a bus post-fader into the reverb and returns each space into the master', () => {
     const { engine, reverb } = setup();
     const sfx = engine.buses.sfx as unknown as FakeGain;
-    const send = sfx.connections.find((c) => c !== engine.master) as FakeGain | undefined;
+    // The fader feeds its duck (first) and the send.
+    const send = sfx.connections[1] as FakeGain | undefined;
     expect(send?.gain.value).toBe(0.8);
     expect(send?.connections).toContain(reverb.input);
     const ambience = engine.buses.ambience as unknown as FakeGain;
-    expect(ambience.connections).toEqual([engine.master]);
+    expect(ambience.connections.length).toBe(1);
   });
 
   it('starts in the initial space and crossfades the inputs on select', () => {

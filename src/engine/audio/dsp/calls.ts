@@ -4,6 +4,7 @@
  * a peak of `PEAK`. Pure: the same rng state renders the same sound.
  */
 import type { ImpulseSpec } from './impulse';
+import { renderMusicBox, renderStingerHit, renderStingerRise } from './music';
 import type { AudioRng } from './noise';
 import { createAudioRng, createNoiseState, nextBrown, nextUnit, nextWhite } from './noise';
 
@@ -316,7 +317,17 @@ export function renderSquelch(rng: AudioRng, sr: number): Float32Array {
   return normalize(out);
 }
 
-export type CallKind = 'owl' | 'jackals' | 'dog' | 'creak' | 'thunder' | 'splash' | 'squelch';
+export type CallKind =
+  | 'owl'
+  | 'jackals'
+  | 'dog'
+  | 'creak'
+  | 'thunder'
+  | 'splash'
+  | 'squelch'
+  | 'lullaby'
+  | 'stinger-rise'
+  | 'stinger-hit';
 
 /** A render request (the synth worker's message). */
 export type CallRequest = {
@@ -359,5 +370,11 @@ export function renderCall(r: Omit<CallRequest, 'id'> & { readonly id?: number }
       return renderSplash(rng, r.sampleRate);
     case 'squelch':
       return renderSquelch(rng, r.sampleRate);
+    case 'lullaby':
+      return renderMusicBox(rng, r.sampleRate);
+    case 'stinger-rise':
+      return renderStingerRise(rng, r.sampleRate);
+    case 'stinger-hit':
+      return renderStingerHit(rng, r.sampleRate);
   }
 }

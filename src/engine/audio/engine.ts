@@ -3,7 +3,7 @@
  * budget. Game-agnostic: the game names the buses and passes the tuning.
  *
  * ```
- * bus gains ─ master volume ─ compressor ─ limiter ─ fade ─ destination
+ * bus faders ─ bus ducks ─ master volume ─ compressor ─ limiter ─ fade ─ destination
  * ```
  * - **Lifecycle:** browsers start a context suspended until a user gesture. The engine resumes it
  *   on the first gesture (and again after Safari interrupts it) whenever it should be running:
@@ -110,6 +110,15 @@ export type AudioEngine<B extends string> = {
   readonly unlocked: boolean;
   /** `master` or a bus, linear gain 0–1, eased. */
   setVolume(target: B | 'master', gain: number): void;
+  /**
+   * Ducks a bus under something more important (music under a voice line): its level × `gain`
+   * (1 releases it), easing with `timeConstantS`. Apart from the volume setting.
+   */
+  setDuck(bus: B, gain: number, timeConstantS: number): void;
+  /** Each bus's duck target (1: not ducked). */
+  readonly ducks: Readonly<Record<B, number>>;
+  /** A bus's duck gain right now (on its way to the target). */
+  duckLevel(bus: B): number;
   /** The game's pause (and menus): fades out and suspends, or resumes and fades in. */
   setPaused(paused: boolean): void;
   /** Plays a buffer once (or looped) through a pooled voice; null when the pool refused it. */
@@ -165,11 +174,17 @@ export function createAudioEngine<B extends string>(
   limiter.connect(fade);
   fade.connect(context.destination);
 
+  // Per bus: its fader (the volume setting), then its duck, into the master.
   const buses = {} as Record<B, GainNode>; // filled just below, one gain per bus id
+  const duckNodes = {} as Record<B, GainNode>;
+  const ducks = {} as Record<B, number>;
   for (const id of options.buses) {
     const gain = context.createGain();
-    gain.connect(masterVolume);
+    const duck = context.createGain();
+    gain.connect(duck).connect(masterVolume);
     buses[id] = gain;
+    duckNodes[id] = duck;
+    ducks[id] = 1;
   }
 
   const pool = createVoicePool<VoiceImpl>(options.maxVoices);
@@ -280,6 +295,12 @@ export function createAudioEngine<B extends string>(
       const node = target === 'master' ? masterVolume : buses[target];
       node.gain.setTargetAtTime(clamp01(gain), context.currentTime, volumeSmoothingS);
     },
+    setDuck: (bus, gain, timeConstantS) => {
+      ducks[bus] = clamp01(gain);
+      duckNodes[bus].gain.setTargetAtTime(ducks[bus], context.currentTime, timeConstantS);
+    },
+    ducks,
+    duckLevel: (bus) => duckNodes[bus].gain.value,
     setPaused: (value) => {
       if (paused === value) return;
       paused = value;

@@ -27,6 +27,8 @@ const DEG = 180 / Math.PI;
  * but outside every view and shadow frustum.
  */
 const PARKED_Y = -2000;
+/** The reveal's scare, for the music's stinger (`content/audio/music.ts`). */
+export const SLICE_SCARE = 'scare:slice-figure';
 
 /** The stages whose start the walk has reached and not yet fired, in order (pure). */
 export function stagesDue(
@@ -148,6 +150,8 @@ export function registerAtmosphericWalk(
       bearingDeg: bearingOf(point.dirX, point.dirZ) + r.strike.bearingOffsetDeg,
       distanceM: r.strike.distanceM,
     });
+    // The music answers the sight (P9.8: a stinger).
+    events.emit('scare:triggered', { scareId: SLICE_SCARE });
     revealS = 0;
   };
 

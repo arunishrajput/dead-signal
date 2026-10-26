@@ -125,6 +125,8 @@ export const AUDIO_TUNING = {
     radioTailS: 0.6,
     /** Subtitles are re-checked this often (they change only on cue edges), Hz. */
     subtitleHz: 20,
+    /** While a line speaks, music and ambience duck (× level), quickly in and slowly back. */
+    duck: { music: 0.35, ambience: 0.6, attackS: 0.08, releaseS: 0.5 },
   },
   /** Debug test tone (`__DS__.audio.tone`, the Audio panel). */
   debugTone: { hz: 440, gain: 0.25 },
