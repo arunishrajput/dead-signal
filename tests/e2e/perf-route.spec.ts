@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import type { PerfRecording } from './fixtures.ts';
-import { expect, expectPlayer, flowState, openGame, test } from './fixtures.ts';
+import { expect, expectPlayer, flowState, LOAD_TIMEOUT_MS, openGame, test } from './fixtures.ts';
 
 // The perf route v2 (BUILD_PLAN P4.9, P5.8): records the start of play, then flies the player
 // along the highway from the junction, across the bazaar and up the ridge service road to the
@@ -81,7 +81,9 @@ for (const tier of TIERS) {
     // where first-time shader compiles would show (a fresh browser profile has no shader cache).
     await page.getByRole('button', { name: 'Continue' }).click();
     const begin = page.getByRole('button', { name: /Click to begin/ });
-    await begin.waitFor({ timeout: 30_000 });
+    // Not part of the recording: a first load after shader changes compiles cold (P6.8: Ultra on
+    // WebGL took over 30 s).
+    await begin.waitFor({ timeout: LOAD_TIMEOUT_MS });
     await page.evaluate(() => window.__DS__?.perfRecord.start());
     await begin.click();
     await expect.poll(() => flowState(page)).toBe('playing');

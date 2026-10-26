@@ -333,7 +333,7 @@ const PLAYING_TIMEOUT_MS = process.env.CI ? 30_000 : 5_000;
  * the input) gets its own budget instead of what a shared 30 s left of it. Locally, a first load
  * after shader changes compiles cold for 15–30 s, longer with workers in parallel.
  */
-const LOAD_TIMEOUT_MS = process.env.CI ? 120_000 : 60_000;
+export const LOAD_TIMEOUT_MS = process.env.CI ? 120_000 : 60_000;
 const CLICK_TIMEOUT_MS = process.env.CI ? 60_000 : 10_000;
 
 /** Boot screen → Continue → loading → Click to begin → playing. */

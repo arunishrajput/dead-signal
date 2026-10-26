@@ -44,11 +44,19 @@ test('lights the valley through the day and the nights', async ({
       },
       [night, hhmm] as const,
     );
-    // The atmosphere follows the clock in lateUpdate; give the view a few frames.
+    // The atmosphere follows the clock in lateUpdate (no easing): a few drawn frames settle the
+    // view. CI's software renderer draws one every few seconds.
     await expect
-      .poll(async () => (await page.evaluate(() => window.__DS__?.state().time?.hhmm)) === hhmm)
+      .poll(async () => (await page.evaluate(() => window.__DS__?.state().time?.hhmm)) === hhmm, {
+        timeout: CI ? 60_000 : 5_000,
+      })
       .toBe(true);
-    await page.waitForTimeout(CI ? 6_000 : 600);
+    await page.evaluate(
+      async (n) => {
+        for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r));
+      },
+      CI ? 3 : 30,
+    );
   };
 
   const brightness: Record<string, number> = {};
