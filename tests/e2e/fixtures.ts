@@ -262,6 +262,13 @@ export type DebugHook = {
       sampleRateHz: number;
       tone: boolean;
     };
+    /** `game/audio/AudioScene.tsx` (P9.2). */
+    spatial?: {
+      emitters: number;
+      rays: number;
+      listener: [number, number, number];
+      test: { occlusion: number; cutoffHz: number; audibility: number; distanceM: number } | null;
+    };
   };
   flashlight: { setCharge(charge: number): void };
   /** Sets the time of day on the current game day. */
@@ -346,6 +353,11 @@ export type DebugHook = {
     engine: { context: AudioContext; output: AudioNode; buses: Record<string, GainNode> };
     tone(on: boolean): void;
     meter(target: string): { rmsDb: number; peakDb: number };
+  };
+  /** P9.2: a looped pink-noise test emitter; the sfx bus's mean level in a band (dB). */
+  spatial: {
+    testEmitter(at: [number, number, number] | null): void;
+    spectrum(fromHz: number, toHz: number): number;
   };
   particles: { visible(on: boolean): void };
   settings: {

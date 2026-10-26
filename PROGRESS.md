@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 9 (Audio engine)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P9.2
-- **Next action:** P9.2, spatial audio: the listener on the camera, emitters (HRTF panners, distance models), budgeted occlusion rays → lowpass; an emitter behind the greybox's dark-room wall must measure muffled. Events waiting for sound: `lightning:thundered`, `player:footstep`, `weather:changed`, and the slice's reveal (P8.6).
+- **Current task:** P9.3
+- **Next action:** P9.3, procedural worklets: noise (rain, wind, static), a drone synth, a heartbeat synth (AudioWorklet modules via Vite `?worker&url`, DSP in pure tested modules); bind rain to `weather.values.rain`, wind to `wind.at(player)`, the heartbeat to the screen's fear BPM. AC: rain audio follows the weather intensity.
 - **Waiting on user:** Optional, nothing waits on it: **M8.1** (open the slice in real Safari and in Firefox and report: `docs/MANUAL_SETUP.md`). (Also optional: M0.5.)
 - **Last updated:** 2026-10-27, Phase 9 started
 
@@ -43,7 +43,7 @@ Order: P9.9 is split, and its format decision (P9.9a) moves ahead of the footste
 Delegation: none planned. P9.3 and P9.4 (suggested in parallel) both build on the engine contracts from P9.1–P9.2 and share the game's audio wiring, so they run inline, in order.
 
 - [x] **P9.1 AudioEngine core.** `engine/audio/engine.ts` (one context; bus gains → master → glue compressor → limiter → fade; unlock on any gesture, runs only while playing + visible + focused; fades 80 ms to silence before suspending and resumes silent then fades in), `voice-pool.ts` (32 voices, priority → audibility → age stealing with a 25 ms fade), `game/audio/game-audio.ts` (volume settings, flow binding, `__DS__.audio`). 30 unit tests (incl. a Web Audio test double); `audio.spec` taps the output: silent at both suspends and both resumes.
-- [ ] **P9.2 Spatial audio.** Listener on the camera; emitter API and system; HRTF panners; distance models; budgeted occlusion rays → lowpass. **AC:** an emitter behind a wall sounds muffled (verified via node params plus a listening note).
+- [x] **P9.2 Spatial audio.** `engine/audio/spatial.ts`: listener from the camera's world matrix (eased params; Firefox's setPosition fallback), HRTF emitters (`input → lowpass → gain → panner → bus`, distance presets), positions sent only on change, occlusion: 3 rays per emitter (source ± 0.6 m) within 9 rays a frame round-robin, Rapier against `WORLD_STATIC` (`AudioScene`), → 20 kHz…700 Hz lowpass and 1…0.45 gain; audibility ranks emitter voices. Measured in the greybox dark room: 4–8 kHz vs 200–400 Hz is −63 dB behind the wall, −24 dB through the doorway (cutoff 700 Hz vs 20 kHz). Listening note: none possible here; the spectrum stands in (owner check at the close).
 - [ ] **P9.3 Procedural worklets.** Noise (rain, wind, static), drone synth, heartbeat synth; parameters bound to weather, wind and fear. **AC:** rain audio follows the weather intensity.
 - [ ] **P9.4 Ambience system.** Zone volumes (forest, bazaar, river, interior); layered beds by time and weather; spatialized random one-shots (owls, dogs, jackals, creaks, distant thunder from P7 events). **AC:** a walk through zones crossfades smoothly.
 - [ ] **P9.9a Audio format decision** (split from P9.9, moved ahead of the footsteps). Decide the container from a cross-browser `decodeAudioData` test (Chrome, Safari, Firefox); record it in ASSETS.md and ADR-0004. **AC:** the decision recorded with the test's results.

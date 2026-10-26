@@ -81,6 +81,42 @@ export class FakeCompressor extends FakeNode {
   }
 }
 
+export class FakeBiquad extends FakeNode {
+  type = 'lowpass';
+  readonly frequency = new FakeParam(350);
+  readonly Q = new FakeParam(1);
+  readonly gain = new FakeParam(0);
+  constructor() {
+    super('biquad');
+  }
+}
+
+export class FakePanner extends FakeNode {
+  panningModel = 'equalpower';
+  distanceModel = 'inverse';
+  refDistance = 1;
+  maxDistance = 10000;
+  rolloffFactor = 1;
+  readonly positionX = new FakeParam(0);
+  readonly positionY = new FakeParam(0);
+  readonly positionZ = new FakeParam(0);
+  constructor() {
+    super('panner');
+  }
+}
+
+export class FakeListener {
+  readonly positionX = new FakeParam(0);
+  readonly positionY = new FakeParam(0);
+  readonly positionZ = new FakeParam(0);
+  readonly forwardX = new FakeParam(0);
+  readonly forwardY = new FakeParam(0);
+  readonly forwardZ = new FakeParam(-1);
+  readonly upX = new FakeParam(0);
+  readonly upY = new FakeParam(1);
+  readonly upZ = new FakeParam(0);
+}
+
 export class FakeBufferSource extends FakeNode {
   buffer: unknown = null;
   loop = false;
@@ -120,8 +156,11 @@ export class FakeAudioContext extends EventTarget {
   currentTime = 0;
   state: AudioContextState = 'suspended';
   readonly destination = new FakeNode('destination');
+  readonly listener = new FakeListener();
   readonly sources: FakeBufferSource[] = [];
   readonly gains: FakeGain[] = [];
+  readonly panners: FakePanner[] = [];
+  readonly filters: FakeBiquad[] = [];
   /** Calls to resume/suspend/close, in order. */
   readonly lifecycle: string[] = [];
   /** When false, `resume()` stays pending (no user gesture yet). */
@@ -131,6 +170,16 @@ export class FakeAudioContext extends EventTarget {
   createGain(): FakeGain {
     const node = new FakeGain();
     this.gains.push(node);
+    return node;
+  }
+  createBiquadFilter(): FakeBiquad {
+    const node = new FakeBiquad();
+    this.filters.push(node);
+    return node;
+  }
+  createPanner(): FakePanner {
+    const node = new FakePanner();
+    this.panners.push(node);
     return node;
   }
   createDynamicsCompressor(): FakeCompressor {
