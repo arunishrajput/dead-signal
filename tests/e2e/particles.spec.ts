@@ -69,7 +69,9 @@ test('brings fireflies out on clear nights only, and mist over the river', async
   consoleErrors,
 }) => {
   test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
-  await openGame(page, renderer, 'level=world&spawn=iron-bridge&time=21:30&weather=clear');
+  // The default spawn (the dhaba): CI's software GL draws the river valley far too slowly, and
+  // these are the system's numbers, wherever the player stands.
+  await openGame(page, renderer, 'level=world&time=21:30&weather=clear');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, 15_000);
