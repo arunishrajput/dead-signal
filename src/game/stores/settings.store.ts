@@ -77,6 +77,8 @@ const BindingsSchema = z
 export const SettingsSchema = z.object({
   renderer: z.enum(['auto', 'webgpu', 'webgl']).catch('auto'),
   quality: z.enum(['auto', ...QUALITY_TIERS]).catch('auto'),
+  /** Camera motion blur (P8.1b): Ultra only, off by default, and never with Reduce Motion. */
+  motionBlur: flag(false),
   fovDeg: bounded(SETTINGS_TUNING.fovDeg),
   mouseSensitivity: bounded(SETTINGS_TUNING.mouseSensitivity),
   invertY: flag(false),

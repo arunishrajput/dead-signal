@@ -172,6 +172,9 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const [post] = useState(createGamePost);
   useEffect(() => registerPostTuning(post), [post]);
   const postEffects = post.effects;
+  // Motion blur is the player's choice (Ultra only), and never with Reduce Motion.
+  const motionBlur = useStore(settings, (s) => s.motionBlur && !s.accessibility.reduceMotion);
+  const postToggles = useMemo(() => ({ motionBlur }), [motionBlur]);
   const { volumetrics } = post;
   // The open world's exposure per time band (WorldAtmosphere writes it; 1 elsewhere).
   const [exposureScale] = useState(() => ({ value: 1 }));
@@ -240,6 +243,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
           exposure={POST_EXPOSURE}
           exposureScale={exposureScale}
           hold={!compiled}
+          toggles={postToggles}
         />
         <DebugTools overlay={debug} />
         <AssetProvider>

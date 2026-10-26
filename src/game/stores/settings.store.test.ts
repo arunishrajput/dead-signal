@@ -21,6 +21,7 @@ describe('settings store', () => {
     const settings = defaultSettings();
     expect(settings.fovDeg).toBe(SETTINGS_TUNING.fovDeg.default);
     expect(settings.renderer).toBe('auto');
+    expect(settings.motionBlur).toBe(false);
     expect(settings.subtitles).toEqual({ enabled: true, size: 'medium', background: true });
     const store = createSettingsStore(memoryStorage());
     expect(store.getState().fovDeg).toBe(75);

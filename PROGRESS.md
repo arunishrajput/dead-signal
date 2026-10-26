@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 8 (Post-processing & vertical slice)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P8.1b
-- **Next action:** P8.1b: a TSL 3D LUT grade (GDD §13 palette), chromatic aberration (High+), subtle lens distortion, grain and vignette retuned, optional motion blur (Ultra, a setting); costs with `pnpm perf:post`.
+- **Current task:** P8.2
+- **Next action:** P8.2: a placeholder `fear` value (debug slider) driving the vignette, desaturation and a heartbeat chromatic pulse; a VHS/static distortion for radio events and Other Kalaghat in the lens pass (every tier).
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-26, Phase 8 started
 
@@ -41,7 +41,7 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 Phase 8: Post-processing & vertical slice (milestone M3, "Atmospheric Walk"). P8.1 is split in two (a: the MRT and the two effects that need it; b: the display-space effects and the per-effect timings) so each commit stays reviewable. Delegation: none planned; every task touches the shared post pipeline or composes existing systems. The optional read-only `web-performance-auditor` review in P8.7 is decided there.
 
 - [x] **P8.1a AO and selective bloom.** SSAO (three's `SSAONode`, normals rebuilt from depth; High ½ res 12 samples, Ultra full res 16) and bloom from the scene pass with an exposure-aware soft knee (Medium+); no MRT (rain sprites would corrupt it) and no prepass (draw calls). GTAO tried first: weak, speckled at our scale (ADR-0017). Scene-pass draws counted apart from post quads (`postDrawCalls`). `pnpm perf:post` (uncapped frames, 1920×1080): AO +0.34 ms High / +1.4–1.5 Ultra, bloom +0.2–0.3, both backends; timer queries over-count chains of passes on Apple GPUs. Screenshots per tier on WebGPU and High on WebGL, no console errors.
-- [ ] **P8.1b Grade, lens and motion.** A TSL 3D LUT grade (GDD §13 palette), chromatic aberration (High+), subtle lens distortion, grain and vignette retuned, optional motion blur (Ultra, a setting); GPU ms per effect logged. **AC:** screenshots per tier; GPU ms per effect logged.
+- [x] **P8.1b Grade, lens and motion.** Grade: a 32³ LUT baked from `GradeParams` (desaturated greens and slate, ambers spared, cool shadows, a gentle S-curve), `Lut3DNode`, every tier. Lens: barrel distortion on every tier, chromatic aberration on High+, one pass (P8.2's distortions will share it). Camera motion blur from depth reprojection, Ultra, off unless the new `motionBlur` setting (never with Reduce Motion; `PostRenderer` `toggles`). Grain and vignette kept. `pnpm perf:post --enable motionBlur` (1920×1080): grade ~0, lens +0.05–0.2 ms, motion blur +0.04–0.08 ms still; screenshots on/off, a whip pan blurred on Ultra; no console errors.
 - [ ] **P8.2 Fear-reactive and VHS effects.** Uniforms driven by a placeholder `fear` value: vignette tighten, desaturation, chromatic pulse with the heartbeat; a "static/VHS" distortion for radio events and Other Kalaghat (stub look). **AC:** the debug slider shows a smooth progression.
 - [ ] **P8.3 Anti-aliasing.** Evaluate FXAA/SMAA/TRAA nodes per tier; pick defaults; handle grass and foliage shimmer. **AC:** a screenshot comparison; the choice is recorded.
 - [ ] **P8.4 Auto quality and DRS.** A first-run 5 s benchmark picks the tier; dynamic resolution scaling holds the frame budget (hysteresis); a settings override. **AC:** unit tests for the DRS controller; it behaves well under a throttled CPU/GPU.
@@ -75,6 +75,7 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
+- ADR-0017 (P8.1b): the grade as a LUT baked from parameters; the lens pass shared by every resampling effect; camera-only motion blur from depth, Ultra, a setting.
 - ADR-0017 (P8.1a): SSAO not GTAO; normals from depth, no MRT; bloom from the scene pass with the bright pass at the displayed exposure; draw-call budgets count the scene pass, post quads apart; post costs from uncapped frames, not timer queries.
 
 ## Known Issues / Tech Debt

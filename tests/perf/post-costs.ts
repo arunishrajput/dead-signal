@@ -1,6 +1,7 @@
 /**
  * What each post effect costs (P8.1): `pnpm perf:post [--renderer webgpu|webgl]
- * [--quality high] [--weather rain] [--url http://localhost:5173] [--rounds 2]`.
+ * [--quality high] [--weather rain] [--url http://localhost:5173] [--rounds 2] [--enable motionBlur]`
+ * (`--enable` turns on effects that are off by default, so they're costed too).
  *
  * GPU timer queries can't say: WebGPU on Apple samples each pass's start before the pass it reads
  * has finished, so a chain of small post passes sums to several times the frame (50 ms of "GPU"
@@ -22,6 +23,7 @@ const { values } = parseArgs({
     weather: { type: 'string', default: 'rain' },
     url: { type: 'string', default: 'http://localhost:5173' },
     rounds: { type: 'string', default: '2' },
+    enable: { type: 'string', default: '' },
     width: { type: 'string', default: '1920' },
     height: { type: 'string', default: '1080' },
   },
@@ -54,9 +56,11 @@ try {
   await page.waitForFunction(() => window.__DS__?.state().flow === 'playing', null, {
     timeout: 30_000,
   });
-  await page.evaluate(async () => {
+  const enable = (values.enable ?? '').split(',').filter(Boolean);
+  await page.evaluate(async (enable) => {
     const ds = window.__DS__;
     if (!ds) throw new Error('no __DS__');
+    for (const id of enable) ds.post.toggle(id, true);
     ds.time.night(3, '22:30');
     ds.time.scale(0);
     ds.lightning.suppress(true);
@@ -64,7 +68,7 @@ try {
     ds.input.press('flashlight');
     // Streaming and first-use compiles settle.
     await new Promise((r) => setTimeout(r, 6000));
-  });
+  }, enable);
 
   const effects = await page.evaluate(() => window.__DS__?.post.active() ?? []);
   /** Mean frame time (ms) with `off` effects disabled and every other one on. */

@@ -31,6 +31,30 @@ export const POST_TUNING = {
     knee: 0.4,
     resolution: 0.5,
   },
+  /**
+   * The colour grade (P8.1b, `engine/render/post/grade.ts`, every tier), in display space: GDD §13's
+   * desaturated monsoon greens and slate, the sodium and torch ambers spared, cool shadows, a
+   * gentle S-curve that keeps black black.
+   */
+  grade: {
+    saturation: 0.78,
+    warmKeep: 0.85,
+    shadowTint: [0.95, 1, 1.05],
+    highlightTint: [1.03, 1, 0.95],
+    contrast: 1.06,
+    pivot: 0.4,
+  },
+  /** Lens (P8.1b, `engine/render/post/lens.ts`): barrel distortion; chromatic split on High+. */
+  lens: {
+    distortion: 0.035,
+    chromaticPx: 1.6,
+  },
+  /** Camera motion blur (P8.1b, `engine/render/post/motion-blur.ts`): Ultra, a player setting. */
+  motionBlur: {
+    shutter: 0.5,
+    samples: 8,
+    maxLength: 0.04,
+  },
   vignette: {
     strength: 0.55,
     /** Radii in screen heights from the centre: untouched inside, full darkening at the outer. */

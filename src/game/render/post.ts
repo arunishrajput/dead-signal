@@ -9,7 +9,13 @@ import type { AoEffect } from '@engine/render/post/ao';
 import { createAoEffect } from '@engine/render/post/ao';
 import type { BloomEffect } from '@engine/render/post/bloom';
 import { createBloomEffect } from '@engine/render/post/bloom';
+import type { GradeEffect, GradeParams } from '@engine/render/post/grade';
+import { createGradeEffect } from '@engine/render/post/grade';
 import { createGrainEffect } from '@engine/render/post/grain';
+import type { LensEffect } from '@engine/render/post/lens';
+import { createLensEffect } from '@engine/render/post/lens';
+import type { MotionBlurEffect } from '@engine/render/post/motion-blur';
+import { createMotionBlurEffect } from '@engine/render/post/motion-blur';
 import type { PostEffect } from '@engine/render/post/pipeline';
 import { createVignetteEffect } from '@engine/render/post/vignette';
 import type { VolumetricSource, Volumetrics } from '@engine/render/post/volumetric';
@@ -26,6 +32,9 @@ export type GamePost = {
   readonly volumetrics: Volumetrics;
   readonly ao: AoEffect;
   readonly bloom: BloomEffect;
+  readonly grade: GradeEffect;
+  readonly lens: LensEffect;
+  readonly motionBlur: MotionBlurEffect;
 };
 
 /** How the torch shows in the volume: its beam (not its spill), brighter. */
@@ -43,17 +52,26 @@ export function createGamePost(): GamePost {
   // The AO fades behind the same haze the volume reads (the weather's fog density).
   const ao = createAoEffect(POST_TUNING.ao, volumetrics.medium.haze);
   const bloom = createBloomEffect(POST_TUNING.bloom);
+  const grade = createGradeEffect(POST_TUNING.grade);
+  const lens = createLensEffect(POST_TUNING.lens);
+  const motionBlur = createMotionBlurEffect(POST_TUNING.motionBlur);
   return {
     effects: [
+      motionBlur,
       ao,
       volumetrics.effect,
       bloom,
+      grade,
+      lens,
       createGrainEffect(POST_TUNING.grain),
       createVignetteEffect(POST_TUNING.vignette),
     ],
     volumetrics,
     ao,
     bloom,
+    grade,
+    lens,
+    motionBlur,
   };
 }
 
@@ -90,7 +108,23 @@ export function registerPostTuning(post: GamePost): () => void {
   const params: Readonly<Record<string, Uniforms>> = {
     ao: post.ao.params,
     bloom: post.bloom.params,
+    lens: post.lens.params,
+    motionBlur: post.motionBlur.params,
   };
+  const grade = (patch: Partial<GradeParams>): void =>
+    post.grade.setParams({ ...post.grade.params, ...patch });
+  const gradeNumber = (
+    key: 'saturation' | 'warmKeep' | 'contrast' | 'pivot',
+    min: number,
+    max: number,
+  ): DebugFolder[string] => ({
+    kind: 'number',
+    min,
+    max,
+    step: 0.01,
+    get: () => post.grade.params[key],
+    set: (v) => grade({ [key]: v }),
+  });
   const removers = [
     registerDebugFolder(
       'AO',
@@ -111,6 +145,31 @@ export function registerPostTuning(post: GamePost): () => void {
         knee: [0.01, 2, 0.01],
       }),
     ),
+    registerDebugFolder('Grade', {
+      intensity: {
+        kind: 'number',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        get: () => post.grade.intensity.value,
+        set: (v) => {
+          post.grade.intensity.value = v;
+        },
+      },
+      saturation: gradeNumber('saturation', 0, 1.5),
+      warmKeep: gradeNumber('warmKeep', 0, 1),
+      contrast: gradeNumber('contrast', 0.5, 2),
+      pivot: gradeNumber('pivot', 0.1, 0.9),
+    }),
+    registerDebugFolder(
+      'Lens',
+      uniformFolder(post.lens.params, { distortion: [0, 0.2, 0.005], chromaticPx: [0, 8, 0.1] }),
+    ),
+    registerDebugFolder(
+      'Motion blur',
+      uniformFolder(post.motionBlur.params, { shutter: [0, 1, 0.05] }),
+    ),
+    exposeDebug('grade', { get: () => post.grade.params, set: grade }),
     exposeDebug('postParams', {
       get: () =>
         Object.fromEntries(

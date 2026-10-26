@@ -4,7 +4,7 @@ import type { DebugFolder } from '@engine/debug/panel';
 import { registerDebugFolder } from '@engine/debug/panel';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
-import type { PostEffect } from './post/pipeline';
+import type { PostEffect, PostPipeline } from './post/pipeline';
 import { createPostPipeline } from './post/pipeline';
 import type { QualityStore } from './quality';
 import { activeBackend } from './renderer';
@@ -26,6 +26,11 @@ type PostRendererProps = {
    * asynchronously, nothing compiles that way.
    */
   readonly hold?: boolean;
+  /**
+   * Effects switched on or off by the player's settings (e.g. motion blur), applied over each
+   * effect's default whenever they change. The debug toggles still override until the next change.
+   */
+  readonly toggles?: Readonly<Record<string, boolean>>;
 };
 
 /**
@@ -38,9 +43,13 @@ export function PostRenderer({
   exposure,
   exposureScale,
   hold = false,
+  toggles,
 }: PostRendererProps): null {
   const holding = useRef(hold);
   holding.current = hold;
+  const latestToggles = useRef(toggles);
+  latestToggles.current = toggles;
+  const pipeline = useRef<PostPipeline | null>(null);
   const scheduler = useScheduler();
   const renderer = useRenderer();
   const scene = useThree((s) => s.scene);
@@ -53,6 +62,8 @@ export function PostRenderer({
       backend: activeBackend(renderer),
       exposure,
     });
+    for (const [id, on] of Object.entries(latestToggles.current ?? {})) post.setEnabled(id, on);
+    pipeline.current = post;
     const system = {
       id: 'render.post',
       phase: 'render' as const,
@@ -103,8 +114,12 @@ export function PostRenderer({
       unexpose();
       unsubscribe();
       unregister();
+      pipeline.current = null;
       post.dispose();
     };
   }, [scheduler, renderer, scene, camera, effects, quality, exposure, exposureScale]);
+  useEffect(() => {
+    for (const [id, on] of Object.entries(toggles ?? {})) pipeline.current?.setEnabled(id, on);
+  }, [toggles]);
   return null;
 }
