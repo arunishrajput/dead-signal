@@ -31,6 +31,12 @@ const BUDGETS = {
   triangles: { low: 800_000, medium: 1_500_000, high: 2_500_000, ultra: 4_000_000 },
 } as const;
 
+/**
+ * `PERF_WEATHER=storm` (any weather state) flies the route in that weather at 22:00 instead of
+ * the schedule's dusk (P7.8: rain, lightning, fog and the particles at their heaviest).
+ */
+const WEATHER = process.env.PERF_WEATHER;
+
 const TIERS = (process.env.PERF_TIERS ?? 'high')
   .split(',')
   .map((t) => t.trim())
@@ -70,13 +76,14 @@ type LongFrame = {
 };
 
 for (const tier of TIERS) {
-  test(`perf route: the highway, the bazaar and the ridge at ${tier}`, async ({
+  test(`perf route: the highway, the bazaar and the ridge at ${tier}${WEATHER ? ` in ${WEATHER}` : ''}`, async ({
     page,
     renderer,
   }) => {
     test.skip(!!process.env.CI, 'perf budgets are measured on Dev hardware (CI has no GPU)');
     test.setTimeout(10 * 60_000);
-    await openGame(page, renderer, `level=world&quality=${tier}`);
+    const weather = WEATHER ? `&weather=${WEATHER}&time=22:00` : '';
+    await openGame(page, renderer, `level=world&quality=${tier}${weather}`);
     // The start, recorded on its own: the click on Click to begin and the first seconds of play,
     // where first-time shader compiles would show (a fresh browser profile has no shader cache).
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -260,6 +267,7 @@ for (const tier of TIERS) {
       commit: execSync('git rev-parse --short HEAD').toString().trim(),
       ...info,
       tier,
+      weather: WEATHER ?? 'schedule',
       route: {
         roads: ROADS,
         lengthM: Math.round(lengthM),
@@ -293,7 +301,7 @@ for (const tier of TIERS) {
       samples,
       series: run.series,
     };
-    await writeResults(`${renderer}:${tier}`, results);
+    await writeResults(`${renderer}:${tier}${WEATHER ? `:${WEATHER}` : ''}`, results);
     test.info().annotations.push({
       type: 'perf-route',
       description: JSON.stringify({

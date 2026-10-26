@@ -13,10 +13,9 @@ permissions:
   contents: read
 
 jobs:
-  ci:
+  check:
     runs-on: ubuntu-latest
-    # The E2E step draws the open world in software (SwiftShader): ~18 min by P6.2.
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -34,15 +33,37 @@ jobs:
 
       - run: pnpm build
 
+  e2e:
+    runs-on: ubuntu-latest
+    # The E2E draws the open world in software (SwiftShader): ~31 min in one job by P7.7, so it
+    # runs in two shards side by side.
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
       # The webgl E2E project only needs the headless shell.
       - run: pnpm exec playwright install --with-deps --only-shell chromium
 
-      - run: pnpm test:e2e --project=webgl
+      # Builds its own `--mode test` bundle (playwright.config.ts webServer).
+      - run: pnpm test:e2e --project=webgl --shard=${{ matrix.shard }}/2
 
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
