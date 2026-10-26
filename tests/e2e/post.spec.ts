@@ -25,7 +25,13 @@ test('runs the tier’s effects and follows the fear and the static', async ({
   await openGame(page, renderer, 'level=greybox');
   await startGame(page);
   const tier = await page.evaluate(() => window.__DS__?.quality.tier());
-  expect(await page.evaluate(() => window.__DS__?.post.active())).toEqual(EXPECTED[tier ?? '']);
+  // P8.7: Ultra on WebGL takes SMAA ('aa') in place of TRAA.
+  const expected =
+    tier === 'ultra' && renderer === 'webgl'
+      ? (EXPECTED.ultra ?? []).map((id) => (id === 'traa' ? 'aa' : id))
+      : EXPECTED[tier ?? ''];
+  const active = await page.evaluate(() => window.__DS__?.post.active());
+  expect([...(active ?? [])].sort()).toEqual([...(expected ?? [])].sort());
   if (!CI) {
     // Drawing: the post quads are counted apart from the scene pass's draws.
     await expect

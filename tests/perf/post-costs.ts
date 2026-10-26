@@ -1,7 +1,9 @@
 /**
  * What each post effect costs (P8.1): `pnpm perf:post [--renderer webgpu|webgl]
- * [--quality high] [--weather rain] [--url http://localhost:5173] [--rounds 2] [--enable motionBlur]`
- * (`--enable` turns on effects that are off by default, so they're costed too).
+ * [--quality high] [--weather rain] [--url http://localhost:5173] [--rounds 2] [--enable motionBlur]
+ * [--at x,z,yawDeg,pitchDeg] [--time 22:30] [--features rain,particles]`
+ * (`--enable` turns on effects that are off by default, so they're costed too; `--at` and `--time`
+ * move the view, Night 3; `--features` also costs the rain and the ambient particles, P8.7).
  *
  * GPU timer queries can't say: WebGPU on Apple samples each pass's start before the pass it reads
  * has finished, so a chain of small post passes sums to several times the frame (50 ms of "GPU"
@@ -24,6 +26,9 @@ const { values } = parseArgs({
     url: { type: 'string', default: 'http://localhost:5173' },
     rounds: { type: 'string', default: '2' },
     enable: { type: 'string', default: '' },
+    at: { type: 'string', default: '-784,-689,75,2' },
+    time: { type: 'string', default: '22:30' },
+    features: { type: 'string', default: '' },
     width: { type: 'string', default: '1920' },
     height: { type: 'string', default: '1080' },
   },
@@ -57,27 +62,38 @@ try {
     timeout: 30_000,
   });
   const enable = (values.enable ?? '').split(',').filter(Boolean);
-  await page.evaluate(async (enable) => {
-    const ds = window.__DS__;
-    if (!ds) throw new Error('no __DS__');
-    for (const id of enable) ds.post.toggle(id, true);
-    ds.time.night(3, '22:30');
-    ds.time.scale(0);
-    ds.lightning.suppress(true);
-    ds.teleport([-784, ds.terrain.heightAt(-784, -689), -689], { yawDeg: 75, pitchDeg: 2 });
-    ds.input.press('flashlight');
-    // Streaming and first-use compiles settle.
-    await new Promise((r) => setTimeout(r, 6000));
-  }, enable);
+  const [x = 0, z = 0, yawDeg = 0, pitchDeg = 0] = (values.at ?? '').split(',').map(Number);
+  await page.evaluate(
+    async ({ enable, x, z, yawDeg, pitchDeg, hhmm }) => {
+      const ds = window.__DS__;
+      if (!ds) throw new Error('no __DS__');
+      for (const id of enable) ds.post.toggle(id, true);
+      ds.time.night(3, hhmm);
+      ds.time.scale(0);
+      ds.lightning.suppress(true);
+      ds.teleport([x, ds.terrain.heightAt(x, z), z], { yawDeg, pitchDeg });
+      ds.input.press('flashlight');
+      // Streaming and first-use compiles settle.
+      await new Promise((r) => setTimeout(r, 6000));
+    },
+    { enable, x, z, yawDeg, pitchDeg, hhmm: values.time ?? '22:30' },
+  );
 
-  const effects = await page.evaluate(() => window.__DS__?.post.active() ?? []);
-  /** Mean frame time (ms) with `off` effects disabled and every other one on. */
+  const features = (values.features ?? '')
+    .split(',')
+    .filter((f) => f === 'rain' || f === 'particles');
+  const effects = [...(await page.evaluate(() => window.__DS__?.post.active() ?? [])), ...features];
+  /** Mean frame time (ms) with `off` effects (and features) disabled and every other one on. */
   const measure = (off: readonly string[]): Promise<number> =>
     page.evaluate(
       async ({ off, all, settle, window: ms }) => {
         const ds = window.__DS__;
         if (!ds) throw new Error('no __DS__');
-        for (const id of all) ds.post.toggle(id, !off.includes(id));
+        for (const id of all) {
+          if (id === 'rain') ds.rain.visible(!off.includes(id));
+          else if (id === 'particles') ds.particles.visible(!off.includes(id));
+          else ds.post.toggle(id, !off.includes(id));
+        }
         await new Promise((r) => setTimeout(r, settle));
         ds.perfReset();
         await new Promise((r) => setTimeout(r, ms));

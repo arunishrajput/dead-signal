@@ -17,9 +17,16 @@ import {
   Mesh,
   MeshStandardNodeMaterial,
   SphereGeometry,
+  Vector3,
 } from 'three/webgpu';
 
 const DEG = 180 / Math.PI;
+/**
+ * Where the figure waits, far below the ground: visible to the renderer (so the warm-up compiles
+ * its shaders through the scene pass; P8.7 measured an 80–144 ms hitch when it first appeared),
+ * but outside every view and shadow frustum.
+ */
+const PARKED_Y = -2000;
 
 /** The stages whose start the walk has reached and not yet fired, in order (pure). */
 export function stagesDue(
@@ -42,7 +49,7 @@ export function bearingOf(dirX: number, dirZ: number): number {
 }
 
 /** The figure: a dark silhouette, a capsule and a head (a hardcoded test apparition, P8.6). */
-function createFigure(): { readonly root: Group; dispose(): void } {
+function createFigure(): { readonly root: Group; cull(): void; dispose(): void } {
   const f = ATMOSPHERIC_WALK.figure;
   const material = new MeshStandardNodeMaterial({ color: f.color, roughness: 1 });
   const bodyHeight = f.heightM * 0.78;
@@ -59,11 +66,18 @@ function createFigure(): { readonly root: Group; dispose(): void } {
   for (const mesh of [torso, skull]) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    // Drawn (parked out of sight) through the loading frames, so its shadow passes compile too;
+    // culled again once play starts.
+    mesh.frustumCulled = false;
   }
   root.add(torso, skull);
-  root.visible = false;
+  root.position.y = PARKED_Y;
   return {
     root,
+    cull: () => {
+      torso.frustumCulled = true;
+      skull.frustumCulled = true;
+    },
     dispose: () => {
       body.dispose();
       head.dispose();
@@ -113,11 +127,13 @@ export function registerAtmosphericWalk(
   weather.override(w.start.weather, 0);
 
   let strikeInS = -1;
+  let shown = false;
+  const standAt = new Vector3();
   const doReveal = (r: NonNullable<WalkStage['reveal']>): void => {
     pointOnPolyline(road, furthestM + r.aheadM, point);
     const x = point.x;
     const z = point.z;
-    figure.root.position.set(x, heightAt(x, z), z);
+    standAt.set(x, heightAt(x, z), z);
     // Facing back up the road, toward the player.
     figure.root.rotation.y = Math.atan2(-point.dirX, -point.dirZ);
     events.emit('director:lights-out', { x, z, radiusM: 30, intervalS: 0.15 });
@@ -126,7 +142,8 @@ export function registerAtmosphericWalk(
   };
 
   const strike = (r: NonNullable<WalkStage['reveal']>): void => {
-    figure.root.visible = true;
+    figure.root.position.copy(standAt);
+    shown = true;
     lightning.strike({
       bearingDeg: bearingOf(point.dirX, point.dirZ) + r.strike.bearingOffsetDeg,
       distanceM: r.strike.distanceM,
@@ -146,6 +163,8 @@ export function registerAtmosphericWalk(
       tickHz: 10,
       enabled: true,
       update: () => {
+        // Play has started (update runs only then): the loading frames have compiled it.
+        figure.cull();
         nearestOnPolyline(road, eye.x, eye.z, hit);
         if (hit.distanceM > w.maxOffRoadM) return;
         alongM = hit.s;
@@ -172,7 +191,8 @@ export function registerAtmosphericWalk(
         revealS += dt;
         const passed = revealS > reveal.minS && lightning.flash < 0.05;
         if (passed || revealS > reveal.maxS) {
-          figure.root.visible = false;
+          figure.root.position.y = PARKED_Y;
+          shown = false;
           revealS = -1;
         }
       },
@@ -181,7 +201,7 @@ export function registerAtmosphericWalk(
       alongM: Math.round(alongM),
       furthestM: Math.round(furthestM),
       stage: fired,
-      figure: figure.root.visible,
+      figure: shown,
     })),
     exposeDebug('slice', {
       /** A spot `m` along the highway, on the ground, facing along it: [x, y, z, yawDeg]. */

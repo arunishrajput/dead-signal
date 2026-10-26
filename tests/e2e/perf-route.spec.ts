@@ -37,6 +37,13 @@ const BUDGETS = {
  */
 const WEATHER = process.env.PERF_WEATHER;
 
+/**
+ * `PERF_LEVEL=slice` flies the route in the vertical slice (P8.7, `?level=slice`): from 18:30 in a
+ * drizzle, the walk's stages fire as the flight passes them (rain, the storm, the reveal's strike
+ * and lamps dying), then on across the bazaar and up the ridge in the storm.
+ */
+const LEVEL = process.env.PERF_LEVEL === 'slice' ? 'slice' : 'world';
+
 const TIERS = (process.env.PERF_TIERS ?? 'high')
   .split(',')
   .map((t) => t.trim())
@@ -61,6 +68,8 @@ const SAMPLE_MS = 1000;
 /** How long the start recording runs after the player stands. */
 const START_MS = 3000;
 const OUT = 'test-results/perf.json';
+/** Frames the flight may record: uncapped (P8.7) runs at 150–250 fps for ~4 minutes. */
+const CAPACITY = process.env.PERF_UNCAPPED ? 120_000 : 36_000;
 
 type RouteSample = { t: number; active: number; inFlight: number; held: boolean };
 /** Chrome's `long-animation-frame` entry (not in TypeScript's DOM lib yet). */
@@ -76,14 +85,14 @@ type LongFrame = {
 };
 
 for (const tier of TIERS) {
-  test(`perf route: the highway, the bazaar and the ridge at ${tier}${WEATHER ? ` in ${WEATHER}` : ''}`, async ({
+  test(`perf route: the highway, the bazaar and the ridge at ${tier}${WEATHER ? ` in ${WEATHER}` : ''}${LEVEL === 'slice' ? ' (the slice)' : ''}`, async ({
     page,
     renderer,
   }) => {
     test.skip(!!process.env.CI, 'perf budgets are measured on Dev hardware (CI has no GPU)');
     test.setTimeout(10 * 60_000);
     const weather = WEATHER ? `&weather=${WEATHER}&time=22:00` : '';
-    await openGame(page, renderer, `level=world&quality=${tier}${weather}`);
+    await openGame(page, renderer, `level=${LEVEL}&quality=${tier}${weather}`);
     // The start, recorded on its own: the click on Click to begin and the first seconds of play,
     // where first-time shader compiles would show (a fresh browser profile has no shader cache).
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -127,7 +136,7 @@ for (const tier of TIERS) {
     // Fly: every animation frame, place the player on the route at FLY_MPS, facing ahead; at each
     // stop, stand and turn a full circle over SPIN_S.
     const lengthM = await page.evaluate(
-      ([points, mps, lookAhead, hitchMs, stops, spinS]) => {
+      ([points, mps, lookAhead, hitchMs, stops, spinS, capacity]) => {
         const ds = window.__DS__;
         if (!ds) return 0;
         const s = [0];
@@ -183,7 +192,7 @@ for (const tier of TIERS) {
             });
           }
         }).observe({ type: 'long-animation-frame' });
-        ds.perfRecord.start();
+        ds.perfRecord.start(capacity);
         /** Time spent standing at stops, taken off the flight's clock. */
         let stoodS = 0;
         let next = 0;
@@ -229,7 +238,7 @@ for (const tier of TIERS) {
         requestAnimationFrame(step);
         return total;
       },
-      [route, FLY_MPS, LOOK_AHEAD_M, BUDGETS.hitchMs, STOPS, SPIN_S] as const,
+      [route, FLY_MPS, LOOK_AHEAD_M, BUDGETS.hitchMs, STOPS, SPIN_S, CAPACITY] as const,
     );
 
     // Meanwhile, once a second: how much of the world is up, what's in flight, and whether the

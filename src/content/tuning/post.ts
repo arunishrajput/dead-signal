@@ -134,6 +134,10 @@ export const POST_TUNING = {
     /** The torch: its beam, not its spill (× 1/spillScale of the light's cone). */
     torch: { intensity: 0.5 },
     /** The lamps: wide and dim, a little more so their cones read in the rain. */
-    lamps: { intensity: 2 },
+    lamps: {
+      intensity: 2,
+      /** Half the torch's samples: their cones are wide and soft (P8.7: 2.25 → see PERF_LOG). */
+      samples: 0.5,
+    },
   },
 } as const;

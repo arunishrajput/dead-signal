@@ -45,6 +45,8 @@ export type PostEffect = {
   readonly order: number;
   /** Tiers that run it (PRD §6.1 post row). */
   readonly tiers: readonly QualityTier[];
+  /** Narrows `tiers` by backend or setting (P8.7: TRAA on WebGPU only). Default: always. */
+  readonly runsOn?: (quality: QualitySettings, backend: Backend) => boolean;
   /** Debug toggle; change it through {@link PostPipeline.setEnabled} so the graph rebuilds. */
   enabled: boolean;
   /**
@@ -131,7 +133,12 @@ export function createPostPipeline(
 
   const rebuild = (): void => {
     for (const e of active) e.dispose?.();
-    active = effects.filter((e) => e.enabled && e.tiers.includes(quality.tier));
+    active = effects.filter(
+      (e) =>
+        e.enabled &&
+        e.tiers.includes(quality.tier) &&
+        (e.runsOn?.(quality, options.backend) ?? true),
+    );
     let outputs: Record<string, Node> | null = null;
     for (const e of active) {
       const extra = e.sceneOutputs?.(quality);
@@ -205,12 +212,26 @@ export function createPostPipeline(
     setExposure: (value) => {
       exposure.value = value;
     },
-    compile: () => {
+    compile: async () => {
       // At its drawing size first: a target first sized by the frame after compiling would be
       // reallocated under the compile's commands (WebGPU: a destroyed depth texture in a submit).
       const size = renderer.getDrawingBufferSize(new Vector2());
       scenePass.setSize(size.width, size.height);
-      return scenePass.compileAsync(renderer);
+      // three's compile skips what the camera can't see; everything loaded should be ready when
+      // it first comes into view (P8.7: the slice's figure hitched 80–144 ms when it did). Nothing
+      // draws while the scene is held for the warm-up, so lifting the culling costs nothing.
+      const culled: Object3D[] = [];
+      scene.traverse((object) => {
+        if (object.frustumCulled) {
+          object.frustumCulled = false;
+          culled.push(object);
+        }
+      });
+      try {
+        await scenePass.compileAsync(renderer);
+      } finally {
+        for (const object of culled) object.frustumCulled = true;
+      }
     },
     dispose: () => {
       pipeline.dispose();

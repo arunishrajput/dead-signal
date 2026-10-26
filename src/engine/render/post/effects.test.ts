@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { QUALITY_PRESETS, QUALITY_TIERS } from '../quality';
-import { createAntiAliasingEffect } from './aa';
+import { createAntiAliasingEffect, spatialAntiAliasing } from './aa';
 import { createAoEffect } from './ao';
 import { createBloomEffect, softKneeShare } from './bloom';
 import { createTraaEffect } from './traa';
@@ -26,11 +26,23 @@ describe('post effect tiers', () => {
   });
 
   it('anti-alias each tier its own way: none, FXAA, SMAA, then TRAA asking for velocity', () => {
-    expect(createAntiAliasingEffect().tiers).toEqual(['medium', 'high']);
+    const aa = createAntiAliasingEffect();
     const traa = createTraaEffect();
     expect(traa.tiers).toEqual(['ultra']);
     expect(Object.keys(traa.sceneOutputs?.(QUALITY_PRESETS.ultra) ?? {})).toEqual(['velocity']);
-    expect(QUALITY_PRESETS.low.post.antiAliasing).toBe('none');
+    const runs = (tier: keyof typeof QUALITY_PRESETS, backend: 'webgpu' | 'webgl') =>
+      [aa, traa]
+        .filter((e) => e.tiers.includes(tier))
+        .filter((e) => e.runsOn?.(QUALITY_PRESETS[tier], backend) ?? true)
+        .map((e) => e.id);
+    expect(runs('low', 'webgpu')).toEqual([]);
+    expect(runs('medium', 'webgl')).toEqual(['aa']);
+    expect(runs('high', 'webgpu')).toEqual(['aa']);
+    expect(runs('ultra', 'webgpu')).toEqual(['traa']);
+    // P8.7: TRAA's copies cost 3× on WebGL; SMAA stands in there.
+    expect(runs('ultra', 'webgl')).toEqual(['aa']);
+    expect(spatialAntiAliasing('traa', 'webgl')).toBe('smaa');
+    expect(spatialAntiAliasing('traa', 'webgpu')).toBeNull();
   });
 
   it('give Ultra the higher-quality AO', () => {

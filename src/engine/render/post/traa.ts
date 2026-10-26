@@ -4,7 +4,7 @@ import type { Node } from 'three/webgpu';
 import { QUALITY_PRESETS, QUALITY_TIERS } from '../quality';
 import type { PostEffect } from './pipeline';
 
-/** Tiers whose anti-aliasing is temporal (PRD §6.1: Ultra). */
+/** Tiers whose anti-aliasing is temporal (PRD §6.1: Ultra; on WebGPU only, P8.7). */
 const TRAA_TIERS = QUALITY_TIERS.filter((t) => QUALITY_PRESETS[t].post.antiAliasing === 'traa');
 
 /**
@@ -22,6 +22,9 @@ export function createTraaEffect(): PostEffect {
     stage: 'hdr',
     order: 90,
     tiers: TRAA_TIERS,
+    // P8.7: on WebGL its history and depth copies are blits, 3× the cost (2.2 ms at 1080p):
+    // Ultra takes SMAA there instead (`aa.ts`).
+    runsOn: (_quality, backend) => backend === 'webgpu',
     enabled: true,
     sceneOutputs: () => ({ velocity }),
     build(input, ctx) {

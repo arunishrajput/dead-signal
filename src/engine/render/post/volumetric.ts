@@ -30,6 +30,7 @@ import {
   min,
   mix,
   pow,
+  round,
   rtt,
   saturate,
   screenCoordinate,
@@ -80,6 +81,11 @@ export type VolumetricSource = {
   readonly coneScale?: number;
   /** × the light's own intensity. */
   readonly intensity?: number;
+  /**
+   * The share of the tier's samples it gets (P8.7, default 1): a lamp's wide, soft cone needs fewer
+   * than the torch's sharp beam at the eye.
+   */
+  readonly samples?: number;
 };
 
 /** The packed lights as shader inputs, for anything else they light (rain, P7.4). */
@@ -109,7 +115,12 @@ export type Volumetrics = {
   readonly packed: number;
 };
 
-type Entry = { readonly object: Object3D; readonly coneScale: number; readonly intensity: number };
+type Entry = {
+  readonly object: Object3D;
+  readonly coneScale: number;
+  readonly intensity: number;
+  readonly samples: number;
+};
 
 const _pos = new Vector3();
 const _target = new Vector3();
@@ -126,6 +137,8 @@ export function createVolumetrics(settings: VolumetricSettings): Volumetrics {
   const lightPos = uniformArray(posRange, 'vec4');
   const lightDir = uniformArray(dirCos, 'vec4');
   const lightColor = uniformArray(colorCos, 'vec4');
+  const shares = Array.from({ length: n }, () => 1);
+  const lightShare = uniformArray(shares, 'float');
   const entries: Entry[] = [];
   let packed = 0;
 
@@ -146,6 +159,7 @@ export function createVolumetrics(settings: VolumetricSettings): Volumetrics {
       light.color.b * k,
       Math.cos(angle * (1 - light.penumbra)),
     );
+    shares[packed] = entry.samples;
     packed++;
   };
   const count = uniform(0, 'int');
@@ -236,6 +250,9 @@ export function createVolumetrics(settings: VolumetricSettings): Volumetrics {
           const pr = (lightPos.element(i) as unknown as Node<'vec4'>).toVar();
           const dc = (lightDir.element(i) as unknown as Node<'vec4'>).toVar();
           const cc = (lightColor.element(i) as unknown as Node<'vec4'>).toVar();
+          // This light's samples (P8.7: lamps take a share of the torch's), at least 2.
+          const share = lightShare.element(i) as unknown as Node<'float'>;
+          const n = max(round(float(samples).mul(share)), 2).toVar();
           const range = pr.w;
           // The ray's stretch inside the light's range sphere, before the first surface.
           const oc = eye.sub(pr.xyz).toVar();
@@ -257,8 +274,8 @@ export function createVolumetrics(settings: VolumetricSettings): Volumetrics {
               const a0 = atan(t0.sub(s0).div(hh)).toVar();
               const a1 = atan(t1.sub(s0).div(hh)).toVar();
               const light = float(0).toVar();
-              Loop(samples, ({ i }) => {
-                const angle = mix(a0, a1, float(i).add(jitter).div(samples));
+              Loop({ start: int(0), end: int(n), type: 'int', condition: '<' }, ({ i }) => {
+                const angle = mix(a0, a1, float(i).add(jitter).div(n));
                 const t = clamp(s0.add(hh.mul(tan(angle))), t0, t1);
                 const p = eye.add(rd.mul(t));
                 const toLight = pr.xyz.sub(p);
@@ -266,7 +283,7 @@ export function createVolumetrics(settings: VolumetricSettings): Volumetrics {
                 const fade = pow(saturate(float(1).sub(pow(d2.div(range.mul(range)), 2))), 2);
                 light.addAssign(pointTerms(p, t, rd, pr, dc, cc).mul(fade));
               });
-              sum.addAssign(cc.xyz.mul(light.mul(a1.sub(a0).div(hh.mul(samples)))));
+              sum.addAssign(cc.xyz.mul(light.mul(a1.sub(a0).div(hh.mul(n)))));
             });
           });
         });
@@ -309,6 +326,7 @@ export function createVolumetrics(settings: VolumetricSettings): Volumetrics {
         object,
         coneScale: source?.coneScale ?? 1,
         intensity: source?.intensity ?? 1,
+        samples: source?.samples ?? 1,
       };
       entries.push(entry);
       return () => {

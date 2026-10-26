@@ -105,7 +105,8 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     localLights: 2,
     viewDistanceRings: 3,
     vegetation: { density: 0.4, grassRadiusM: 20 },
-    volumetricFog: { steps: 0, resolution: 0 },
+    // P8.7: 64 steps at full resolution cost 7.8 ms at 1080p; TRAA accumulates the jitter.
+    volumetricFog: { steps: 32, resolution: 0.75 },
     rain: { drops: 2500, splashes: 96 },
     particles: { fireflies: 60, dust: 600, drips: 64, mistLayers: 1 },
     post: {
@@ -133,7 +134,8 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     localLights: 4,
     viewDistanceRings: 4,
     vegetation: { density: 0.6, grassRadiusM: 35 },
-    volumetricFog: { steps: 16, resolution: 0.5 },
+    // P8.7: 64 steps at full resolution cost 7.8 ms at 1080p; TRAA accumulates the jitter.
+    volumetricFog: { steps: 32, resolution: 0.75 },
     rain: { drops: 5000, splashes: 160 },
     particles: { fireflies: 100, dust: 1200, drips: 96, mistLayers: 1 },
     post: {
@@ -161,7 +163,8 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     localLights: 6,
     viewDistanceRings: 5,
     vegetation: { density: 0.85, grassRadiusM: 55 },
-    volumetricFog: { steps: 32, resolution: 0.5 },
+    // P8.7: 64 steps at full resolution cost 7.8 ms at 1080p; TRAA accumulates the jitter.
+    volumetricFog: { steps: 32, resolution: 0.75 },
     rain: { drops: 8000, splashes: 256 },
     particles: { fireflies: 160, dust: 2000, drips: 128, mistLayers: 2 },
     post: {
@@ -190,7 +193,8 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     localLights: 8,
     viewDistanceRings: 6,
     vegetation: { density: 1, grassRadiusM: 80 },
-    volumetricFog: { steps: 64, resolution: 1 },
+    // P8.7: 64 steps at full resolution cost 7.8 ms at 1080p; TRAA accumulates the jitter.
+    volumetricFog: { steps: 32, resolution: 0.75 },
     rain: { drops: 12000, splashes: 320 },
     particles: { fireflies: 240, dust: 3000, drips: 192, mistLayers: 2 },
     post: {

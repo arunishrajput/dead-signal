@@ -48,7 +48,10 @@ export const TORCH_VOLUME: VolumetricSource = {
 };
 
 /** How the lamps (the light pool) show in the volume. */
-export const LAMP_VOLUME: VolumetricSource = { intensity: POST_TUNING.volumetric.lamps.intensity };
+export const LAMP_VOLUME: VolumetricSource = {
+  intensity: POST_TUNING.volumetric.lamps.intensity,
+  samples: POST_TUNING.volumetric.lamps.samples,
+};
 
 /** The game's post effect stack (ARCHITECTURE §9.2). */
 export function createGamePost(): GamePost {

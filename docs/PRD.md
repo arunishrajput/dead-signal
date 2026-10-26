@@ -99,8 +99,8 @@ Reference hardware: **"Target"** = Apple M1/M2 (8-core GPU) or GTX 1660 / RTX 20
 | Vegetation density / grass radius | 0.4 / 20 m | 0.6 / 35 m | 0.85 / 55 m | 1.0 / 80 m |
 | Rain drops at full rain / splash pool (P7.4) | 2,500 / 96 | 5,000 / 160 | 8,000 / 256 | 12,000 / 320 |
 | Ambient particles (P7.7): fireflies / dust motes / eave drip spots / river mist layers | 60 / 600 / 64 / 1 | 100 / 1,200 / 96 / 1 | 160 / 2,000 / 128 / 2 | 240 / 3,000 / 192 / 2 |
-| Volumetric fog (light shafts, P7.3) | height fog + 3 samples a light inline, full res (no render target) | 16 steps, ½ res | 32 steps, ½ res | 64 steps, full res |
-| Post effects (P8.1b: the grade LUT and a slight lens distortion on every tier) | tonemap, grade, lens, grain, vignette | + bloom, FXAA | + SSAO (½ res, 12 samples; P8.1: not GTAO, ADR-0017), chromatic, SMAA/TRAA | + motion blur (opt), higher-quality AO (full res, 16 samples) |
+| Volumetric fog (light shafts, P7.3) | height fog + 3 samples a light inline, full res (no render target) | 16 steps, ½ res | 32 steps, ½ res | 32 steps, ¾ res (P8.7: was 64 at full res, 7.8 ms at 1080p; TRAA accumulates the jitter) |
+| Post effects (P8.1b: the grade LUT and a slight lens distortion on every tier) | tonemap, grade, lens, grain, vignette | + bloom, FXAA | + SSAO (½ res, 12 samples; P8.1: not GTAO, ADR-0017), chromatic, SMAA | + TRAA (WebGPU; SMAA on WebGL, P8.7), motion blur (opt), higher-quality AO (full res, 16 samples) |
 
 **CPU frame budget (High, Target):** JS systems ≤ 4.0 ms total (AI ≤ 1.0, audio ≤ 0.5, streaming main-thread work ≤ 1.5 with a hard cap of 2.0, physics ≤ 1.0) and render submission ≤ 3 ms.
 **Hitches:** no frame over 50 ms during normal traversal (streaming, first-time shader compiles), verified by the perf E2E route. Shaders are pre-compiled behind the loading screen.

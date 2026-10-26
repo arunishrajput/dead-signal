@@ -28,6 +28,11 @@ export default defineConfig<TestOptions>({
       // Tracing records a screencast all along, which stalled about one frame in four runs by
       // ~95 ms outside the page (P4.9: 3 of 11 runs with it, 0 of 4 without).
       trace: 'off',
+      // `PERF_UNCAPPED=1` (P8.7): frames as fast as the GPU allows, so the times show the real
+      // cost and headroom (under vsync every frame reads the refresh interval).
+      ...(process.env.PERF_UNCAPPED
+        ? { launchOptions: { args: ['--disable-gpu-vsync', '--disable-frame-rate-limit'] } }
+        : {}),
       screenshot: 'off',
     },
   })),
