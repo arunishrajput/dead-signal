@@ -144,6 +144,7 @@ export function App({ flags, settings, flow, stats, fatal }: AppProps): ReactEle
           time={flags.time}
           weather={flags.weather}
           debug={flags.debug}
+          qualityPinned={flags.quality !== undefined}
           onCanvas={onCanvas}
           onLoadStep={markLoaded}
           onDeviceLost={onDeviceLost}

@@ -79,6 +79,13 @@ export const SettingsSchema = z.object({
   quality: z.enum(['auto', ...QUALITY_TIERS]).catch('auto'),
   /** Camera motion blur (P8.1b): Ultra only, off by default, and never with Reduce Motion. */
   motionBlur: flag(false),
+  /**
+   * The first-run benchmark's tier (P8.4): what `auto` resolves to once it has run (null: not
+   * yet; the hardware guess meanwhile). Clearing it runs the benchmark again.
+   */
+  benchmarkTier: z.enum(QUALITY_TIERS).nullable().catch(null),
+  /** Dynamic resolution (P8.4): trims the render scale to hold 60 fps. */
+  dynamicResolution: flag(true),
   fovDeg: bounded(SETTINGS_TUNING.fovDeg),
   mouseSensitivity: bounded(SETTINGS_TUNING.mouseSensitivity),
   invertY: flag(false),

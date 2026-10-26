@@ -28,7 +28,10 @@ export type RenderSetup =
       readonly kind: 'ready';
       readonly backend: Backend;
       readonly quality: QualityStore;
-      /** The hardware guess, kept to re-resolve the tier when the setting changes. */
+      /**
+       * The hardware guess, kept to re-resolve the tier when the setting changes (the benchmark's
+       * tier, once it has run, wins over it; P8.4).
+       */
       readonly detectedTier: QualityTier;
     };
 
@@ -43,7 +46,7 @@ export function useRenderSetup(flags: Flags, settings: SettingsStore): RenderSet
     let cancelled = false;
     void detectCapabilities().then((caps) => {
       if (cancelled) return;
-      const { renderer, quality } = settings.getState();
+      const { renderer, quality, benchmarkTier } = settings.getState();
       const choice = selectBackend({ flag: flags.renderer, setting: renderer, caps });
       if (!choice.ok) {
         setSetup({ kind: 'unsupported', missing: choice.missing });
@@ -53,10 +56,11 @@ export function useRenderSetup(flags: Flags, settings: SettingsStore): RenderSet
         renderLog.warn(`${choice.source} renderer unavailable; using ${choice.backend}`);
       }
       const detectedTier = detectQualityTier(caps);
+      // The first-run benchmark's verdict, once it has run (P8.4), else the hardware guess.
       const tier = resolveQualityTier({
         flag: flags.quality,
         setting: quality,
-        detected: detectedTier,
+        detected: benchmarkTier ?? detectedTier,
       });
       renderLog.info(`backend ${choice.backend} (${choice.source}), quality ${tier}`);
       setSetup({
@@ -75,9 +79,11 @@ export function useRenderSetup(flags: Flags, settings: SettingsStore): RenderSet
   const detectedTier = setup.kind === 'ready' ? setup.detectedTier : null;
   useEffect(() => {
     if (!quality || !detectedTier) return;
-    const resolve = (setting: QualityTier | 'auto'): QualityTier =>
-      resolveQualityTier({ flag: flags.quality, setting, detected: detectedTier });
-    const unsubscribe = settings.subscribe((s) => quality.getState().setTier(resolve(s.quality)));
+    const resolve = (setting: QualityTier | 'auto', benchmark: QualityTier | null): QualityTier =>
+      resolveQualityTier({ flag: flags.quality, setting, detected: benchmark ?? detectedTier });
+    const unsubscribe = settings.subscribe((s) =>
+      quality.getState().setTier(resolve(s.quality, s.benchmarkTier)),
+    );
     const set = (tier: QualityTier | 'auto'): void => settings.getState().update({ quality: tier });
     const unexpose = exposeDebug('quality', { tier: () => quality.getState().settings.tier, set });
     const unregisterFolder = registerDebugFolder('Quality', {

@@ -32,6 +32,7 @@ import type { LoadStep } from './loading';
 import { Player } from './player/Player';
 import { createPlayerPose } from './player/pose';
 import { createGamePost, POST_EXPOSURE, registerPostTuning } from './render/post';
+import { registerBenchmark, registerDynamicResolution } from './render/resolution';
 import { registerScreenFx } from './render/screen-fx';
 import type { Flow } from './stores/flow';
 import { isSimulating } from './stores/flow';
@@ -74,6 +75,8 @@ export type GameRootProps = {
   readonly weather: string | undefined;
   /** `?debug`: profiling and overlays. */
   readonly debug: boolean;
+  /** `?quality=` pins the tier: no first-run benchmark, no dynamic resolution (P8.4). */
+  readonly qualityPinned: boolean;
   readonly onCanvas: (canvas: HTMLCanvasElement) => void;
   readonly onLoadStep: (step: LoadStep) => void;
   readonly onDeviceLost: (loss: DeviceLoss) => void;
@@ -168,7 +171,26 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // The Canvas `dpr` prop is the one source of the pixel ratio: R3F re-applies it on every Canvas
   // render and on display changes, so setting the renderer's ratio directly would be overwritten.
   const qualitySettings = useStore(quality, (s) => s.settings);
-  const dpr = effectivePixelRatio(useDevicePixelRatio(), qualitySettings);
+  // Dynamic resolution (P8.4) trims the scale on top of the tier's own.
+  const [drsScale, setDrsScale] = useState(1);
+  const dpr = effectivePixelRatio(useDevicePixelRatio(), qualitySettings) * drsScale;
+  // The adaptive parts (P8.4) stay out of test builds and pinned tiers, so specs and perf runs
+  // see the tier they asked for; `__DS__.drs.enable(true)` forces dynamic resolution on.
+  const adaptive = !props.qualityPinned && import.meta.env.MODE !== 'test';
+  useEffect(
+    () =>
+      registerDynamicResolution(scheduler, quality, {
+        active: () => {
+          const s = settings.getState();
+          const benchmarked = s.quality !== 'auto' || s.benchmarkTier !== null;
+          return (
+            adaptive && s.dynamicResolution && benchmarked && flow.getState().state === 'playing'
+          );
+        },
+        onScale: setDrsScale,
+      }),
+    [scheduler, quality, settings, flow, adaptive],
+  );
 
   const [post] = useState(createGamePost);
   useEffect(() => registerPostTuning(post), [post]);
@@ -218,7 +240,31 @@ export function GameRoot(props: GameRootProps): ReactElement {
     setCompiled(true);
     onLoadStep('shaders');
   }, [onLoadStep]);
-  const onWarm = useCallback(() => onLoadStep('firstFrame'), [onLoadStep]);
+  const [warm, setWarm] = useState(false);
+  const onWarm = useCallback(() => {
+    setWarm(true);
+    onLoadStep('firstFrame');
+  }, [onLoadStep]);
+  // The first-run benchmark (P8.4): once warm, if `auto` hasn't been settled yet.
+  useEffect(() => {
+    if (!warm || !adaptive) return;
+    const s = settings.getState();
+    if (s.quality !== 'auto' || s.benchmarkTier !== null) return;
+    return registerBenchmark(scheduler, quality, (tier) =>
+      settings.getState().update({ benchmarkTier: tier }),
+    );
+  }, [warm, adaptive, settings, scheduler, quality]);
+  // Debug: run it again (at the tier now in use), whatever the setting.
+  useEffect(
+    () =>
+      exposeDebug('benchmark', {
+        run: () =>
+          registerBenchmark(scheduler, quality, (tier) =>
+            settings.getState().update({ benchmarkTier: tier }),
+          ),
+      }),
+    [scheduler, quality, settings],
+  );
   const onWarmupError = useCallback(
     (error: unknown) => onFatal(error, 'shader warm-up'),
     [onFatal],
