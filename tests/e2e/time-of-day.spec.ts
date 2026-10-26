@@ -6,6 +6,9 @@ import { expect, expectPlayer, openGame, startGame, test } from './fixtures.ts';
 // relay ridge at six times on Night 3 (the gibbous moon) and at midnight on Night 4 (the new
 // moon), attached to the report for each renderer. Brightness follows the sun and the moon:
 // noon is brightest, the evening dims through dusk, and the new-moon midnight is the darkest.
+// Local only, like the perf route: CI's software renderer takes minutes over a frame of the whole
+// valley (run 40275334101 got one view in six minutes). The lighting spec covers the clock, the
+// sun and the moon there.
 
 const CI = !!process.env.CI;
 const TIMES = ['06:00', '12:00', '18:30', '20:00', '00:00', '03:00'] as const;
@@ -25,9 +28,9 @@ test('lights the valley through the day and the nights', async ({
   renderer,
   consoleErrors,
 }) => {
-  test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
-  // Seven views, a few frames each, after loading the world.
-  test.setTimeout(CI ? 360_000 : 120_000);
+  test.skip(CI, 'pixels of the whole valley: minutes a frame in software GL; run it locally');
+  // Seven views, a few frames each, after loading the world (cold: ~20 s).
+  test.setTimeout(120_000);
   await openGame(page, renderer, 'level=world&spawn=relay-station&time=12:00');
   await startGame(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, 30_000);
@@ -44,19 +47,13 @@ test('lights the valley through the day and the nights', async ({
       },
       [night, hhmm] as const,
     );
-    // The atmosphere follows the clock in lateUpdate (no easing): a few drawn frames settle the
-    // view. CI's software renderer draws one every few seconds.
+    // The atmosphere follows the clock in lateUpdate (no easing): a few drawn frames settle the view.
     await expect
-      .poll(async () => (await page.evaluate(() => window.__DS__?.state().time?.hhmm)) === hhmm, {
-        timeout: CI ? 60_000 : 5_000,
-      })
+      .poll(async () => (await page.evaluate(() => window.__DS__?.state().time?.hhmm)) === hhmm)
       .toBe(true);
-    await page.evaluate(
-      async (n) => {
-        for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r));
-      },
-      CI ? 3 : 30,
-    );
+    await page.evaluate(async (n) => {
+      for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r));
+    }, 30);
   };
 
   const brightness: Record<string, number> = {};
