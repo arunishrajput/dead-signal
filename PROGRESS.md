@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 8 (Post-processing & vertical slice)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** —
-- **Next action:** Start Phase 8 (Post-processing & vertical slice) with P8.1, the final post pipeline: GTAO (High+), selective bloom on emissive (sodium lamps, fireflies, the torch's glass, lightning-lit wet roads), a TSL 3D LUT grade, chromatic aberration, subtle lens distortion, grain, vignette, motion blur on Ultra; tier gating and a debug toggle per effect; screenshots per tier and GPU ms per effect. Watch WebGL Medium's draw calls (196/200 on the perf route).
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P8.1a
+- **Next action:** P8.1a: the scene pass's MRT (normal, emissive for bloom), GTAO (High+) and selective bloom (Medium+), tier-gated with debug toggles; then P8.1b (LUT grade, chromatic aberration, lens distortion, motion blur on Ultra, GPU ms per effect). Watch WebGL Medium's draw calls (196/200 on the perf route).
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
-- **Last updated:** 2026-10-26, Phase 7 complete (tag `phase-07-done`)
+- **Last updated:** 2026-10-26, Phase 8 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -22,7 +22,7 @@
 | 5 | Roads, vegetation & scatter | complete | `phase-05-done` |
 | 6 | Time of day & lighting | complete | `phase-06-done` |
 | 7 | Weather & atmosphere | complete | `phase-07-done` |
-| 8 | Post-processing & vertical slice | not_started | — |
+| 8 | Post-processing & vertical slice | in_progress | — |
 | 9 | Audio engine | not_started | — |
 | 10 | Buildings & interiors | not_started | — |
 | 11 | Interaction & inventory | not_started | — |
@@ -38,7 +38,17 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 7 complete (tag `phase-07-done`); its tasks and their notes are in the git history (`git log phase-06-done..phase-07-done`). Phase 8 starts next session.
+Phase 8: Post-processing & vertical slice (milestone M3, "Atmospheric Walk"). P8.1 is split in two (a: the MRT and the two effects that need it; b: the display-space effects and the per-effect timings) so each commit stays reviewable. Delegation: none planned; every task touches the shared post pipeline or composes existing systems. The optional read-only `web-performance-auditor` review in P8.7 is decided there.
+
+- [ ] **P8.1a MRT, GTAO and selective bloom.** The scene pass writes normals (GTAO) and emissive (bloom) as needed; GTAO (High+, higher quality on Ultra), bloom on emissive only (sodium lamps, fireflies, the torch's glass, lightning-lit wet roads) on Medium+; tier gating; a debug toggle per effect. **AC:** screenshots per tier; GPU ms per effect.
+- [ ] **P8.1b Grade, lens and motion.** A TSL 3D LUT grade (GDD §13 palette), chromatic aberration (High+), subtle lens distortion, grain and vignette retuned, optional motion blur (Ultra, a setting); GPU ms per effect logged. **AC:** screenshots per tier; GPU ms per effect logged.
+- [ ] **P8.2 Fear-reactive and VHS effects.** Uniforms driven by a placeholder `fear` value: vignette tighten, desaturation, chromatic pulse with the heartbeat; a "static/VHS" distortion for radio events and Other Kalaghat (stub look). **AC:** the debug slider shows a smooth progression.
+- [ ] **P8.3 Anti-aliasing.** Evaluate FXAA/SMAA/TRAA nodes per tier; pick defaults; handle grass and foliage shimmer. **AC:** a screenshot comparison; the choice is recorded.
+- [ ] **P8.4 Auto quality and DRS.** A first-run 5 s benchmark picks the tier; dynamic resolution scaling holds the frame budget (hysteresis); a settings override. **AC:** unit tests for the DRS controller; it behaves well under a throttled CPU/GPU.
+- [ ] **P8.5 Shader warm-up.** `compileAsync` all materials (and post variants) behind the loading screen; a hitch detector in `?debug` (frames > 50 ms are logged with context). **AC:** zero hitches > 50 ms on the perf route after the load.
+- [ ] **P8.6 Vertical slice "Atmospheric Walk".** Spawn at the highway junction at 18:30 in drizzle; walk to the bazaar edge as night falls, rain builds, streetlights flicker, and a lightning flash reveals a distant figure (a hardcoded test apparition). Compose the existing systems; no new subsystems. **AC:** video-like screenshot sequence; the owner can play it at `?level=slice`.
+- [ ] **P8.7 Perf pass #1.** Create `docs/PERF_LOG.md`; measure all tiers on the slice; fix the top 3 hotspots (incl. the river valley's GPU time, P7.7); check WebGL parity. **AC:** PRD budgets met (Dev High p95 ≤ 12 ms target headroom).
+- [ ] **P8.8 Browser milestone check and close.** Quick checks on Safari and Firefox (owner-assisted if needed: MANUAL_SETUP); record the results. Close. **AC:** tag `phase-08-done`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
