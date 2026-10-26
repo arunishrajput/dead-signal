@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 7 (Weather & atmosphere)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** —
-- **Next action:** Start Phase 7 (Weather & atmosphere) with P7.1, the weather state machine: states (clear, overcast, drizzle, rain, storm, fog-bank), blended transitions, a uniforms bus (wetness, rain, fog, wind; the sky's `cloudCover` and the atmosphere table want it too), schedule plus Director overrides, SaveSlice, `?weather=`; unit tests for the blending.
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P7.1
+- **Next action:** P7.1, the weather state machine: states (clear, overcast, drizzle, rain, storm, fog-bank), blended transitions, a uniforms bus (wetness, rain, fog, wind; the sky's `cloudCover` and the atmosphere table want it too), schedule plus Director overrides, SaveSlice, `?weather=`; unit tests for the blending.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
-- **Last updated:** 2026-10-26, Phase 6 complete (tag `phase-06-done`)
+- **Last updated:** 2026-10-26, Phase 7 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -21,7 +21,7 @@
 | 4 | Terrain & chunk streaming | complete | `phase-04-done` |
 | 5 | Roads, vegetation & scatter | complete | `phase-05-done` |
 | 6 | Time of day & lighting | complete | `phase-06-done` |
-| 7 | Weather & atmosphere | not_started | — |
+| 7 | Weather & atmosphere | in_progress | — |
 | 8 | Post-processing & vertical slice | not_started | — |
 | 9 | Audio engine | not_started | — |
 | 10 | Buildings & interiors | not_started | — |
@@ -38,7 +38,17 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 6 complete (tag `phase-06-done`); its tasks and their notes are in the git history (`git log phase-05-done..phase-06-done`). Phase 7 starts next session.
+**Phase 7: Weather & atmosphere.** Goal: the monsoon: a weather state machine, height and distance fog, volumetric light shafts for the torch and streetlights, GPU rain with splashes, wet surfaces and puddles, lightning with delayed thunder, and ambient particles. Read first: GDD §6.3, §12–13; ARCHITECTURE §9.2, §9.4; PRD §6.1.
+Delegation: none planned; every task runs inline, as in P5–P6. (BUILD_PLAN suggests P7.3 and P7.4 as parallel workers; their files are disjoint, but both hook into the same atmosphere/post wiring, so they run one after the other.)
+
+- [ ] **P7.1 Weather state machine.** States (clear, overcast, drizzle, rain, storm, fog-bank), blended transitions, a uniforms bus (wetness, rain intensity, fog density, wind), schedule plus Director overrides, SaveSlice, `?weather=`. **AC:** unit tests for the transition blending.
+- [ ] **P7.2 Fog.** TSL height + distance fog tied to time and weather, applied consistently to terrain, vegetation, buildings and sky. **AC:** screenshots of a fog bank rolling over the river valley.
+- [ ] **P7.3 Volumetric lighting.** A raymarched or froxel volumetric pass for the flashlight and spot/point lights at half resolution (tiered steps); Low tier uses a cheap cone mesh. Both renderers (simplified on WebGL if needed). **AC:** a visible torch beam in fog; GPU cost within budget per tier.
+- [ ] **P7.4 Rain.** GPU particles in a camera-following volume (compute on WebGPU, instanced fallback on WebGL), streaks with motion stretch, ground splashes, indoor and roof occlusion (height/volume test), intensity from weather. **AC:** no rain indoors (test in the greybox room); budget.
+- [ ] **P7.5 Wetness and puddles.** A global wetness uniform drives roughness, darkening and specular on materials; a puddle mask with rain ripple normals; reflections via the env map (SSR on Ultra only if affordable). **AC:** screenshots of wet road reflections under a streetlight.
+- [ ] **P7.6 Lightning.** Sky flash, light burst with shadows, a delayed `thunder` event by distance (sound comes in P9), a Director API; photosensitivity mode softens flashes. **AC:** a flash sequence works; the photosensitivity setting visibly reduces it.
+- [ ] **P7.7 Ambient particles.** Fireflies (clear monsoon nights), indoor dust motes, low mist sheets over the river (cards), drips from eaves (simple). **AC:** screenshots.
+- [ ] **P7.8 Perf tuning and close.** A screenshot matrix (clear night, storm, fog × both renderers); perf route. Close. **AC:** budgets met; tag `phase-07-done`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
@@ -65,7 +75,7 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-- (none yet; Phase 6's are in ADR-0015 and ARCHITECTURE §9.3–§10.1)
+- (none yet)
 
 ## Known Issues / Tech Debt
 - CI (since P6): the runner draws software GL about 2× slower than at P5's close; the job takes ~20–25 min of its 40. Open-world specs are `test.slow` everywhere, anything read from streaming or drawn frames on CI must be a poll, and specs that need pixels of the open world run locally only (`time-of-day.spec`, like the perf route: a frame of the whole valley takes minutes in software). Watch the run time as specs are added.
