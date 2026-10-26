@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { QUALITY_PRESETS, QUALITY_TIERS } from '../quality';
+import { createAoEffect } from './ao';
+import { createBloomEffect, softKneeShare } from './bloom';
+
+const AO = {
+  radiusM: 1,
+  intensity: 2,
+  bias: 0.05,
+  strength: 1,
+  fadeStartM: 25,
+  fadeEndM: 45,
+  blurSharpness: 2,
+};
+const BLOOM = { strength: 1, radius: 0.5, threshold: 0.8, knee: 0.4, resolution: 0.5 };
+
+describe('post effect tiers', () => {
+  it('follow the presets: AO on High and Ultra, bloom from Medium (PRD §6.1)', () => {
+    expect(createAoEffect(AO).tiers).toEqual(['high', 'ultra']);
+    expect(createBloomEffect(BLOOM).tiers).toEqual(['medium', 'high', 'ultra']);
+    for (const tier of QUALITY_TIERS) {
+      expect(createAoEffect(AO).tiers.includes(tier)).toBe(QUALITY_PRESETS[tier].post.ao !== null);
+    }
+  });
+
+  it('give Ultra the higher-quality AO', () => {
+    const high = QUALITY_PRESETS.high.post.ao;
+    const ultra = QUALITY_PRESETS.ultra.post.ao;
+    expect(ultra?.resolution).toBeGreaterThan(high?.resolution ?? 1);
+    expect(ultra?.samples).toBeGreaterThan(high?.samples ?? 99);
+  });
+
+  it('expose their parameters as uniforms, so tuning never rebuilds', () => {
+    const bloom = createBloomEffect(BLOOM);
+    bloom.params.threshold.value = 2;
+    expect(bloom.params.threshold.value).toBe(2);
+    expect(createAoEffect(AO).params.strength.value).toBe(1);
+  });
+});
+
+describe('softKneeShare', () => {
+  it('passes nothing below the knee and almost everything far above the threshold', () => {
+    expect(softKneeShare(0.3, 0.8, 0.4)).toBe(0);
+    expect(softKneeShare(0.4, 0.8, 0.4)).toBe(0);
+    expect(softKneeShare(10, 0.8, 0.4)).toBeCloseTo(0.92, 2);
+  });
+
+  it('eases in through the knee without a step at the threshold', () => {
+    const below = softKneeShare(0.79, 0.8, 0.4);
+    const at = softKneeShare(0.8, 0.8, 0.4);
+    const above = softKneeShare(0.81, 0.8, 0.4);
+    expect(below).toBeGreaterThan(0);
+    expect(at - below).toBeLessThan(0.02);
+    expect(above - at).toBeLessThan(0.02);
+    let last = 0;
+    for (let l = 0.4; l < 3; l += 0.05) {
+      const share = softKneeShare(l, 0.8, 0.4) * l;
+      expect(share).toBeGreaterThanOrEqual(last);
+      last = share;
+    }
+  });
+});

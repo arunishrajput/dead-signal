@@ -11,16 +11,20 @@ export type PerfSnapshot = {
   /** 95th percentile frame time in ms (PRD §6.1 budget: ≤ 18 ms). */
   readonly p95Ms: number;
   readonly maxMs: number;
-  /** Draw calls and triangles of the most recent frame (scene pass + post quads). */
+  /**
+   * Draw calls and triangles of the most recent frame's scene pass (shadow maps included; PRD §6.1
+   * budgets these), and the full-screen post passes drawn after it (P8.1).
+   */
   readonly drawCalls: number;
   readonly triangles: number;
+  readonly postDrawCalls: number;
   /** Frames in the window. */
   readonly samples: number;
 };
 
 export type FrameStats = {
   record(frameMs: number): void;
-  setRenderInfo(drawCalls: number, triangles: number): void;
+  setRenderInfo(drawCalls: number, triangles: number, postDrawCalls?: number): void;
   snapshot(): PerfSnapshot;
   reset(): void;
 };
@@ -34,6 +38,7 @@ export function createFrameStats(capacity: number = FRAME_STATS_WINDOW): FrameSt
   let count = 0;
   let drawCalls = 0;
   let triangles = 0;
+  let postDrawCalls = 0;
 
   return {
     record(frameMs) {
@@ -41,13 +46,23 @@ export function createFrameStats(capacity: number = FRAME_STATS_WINDOW): FrameSt
       next = (next + 1) % capacity;
       if (count < capacity) count++;
     },
-    setRenderInfo(calls, tris) {
+    setRenderInfo(calls, tris, post = 0) {
       drawCalls = calls;
       triangles = tris;
+      postDrawCalls = post;
     },
     snapshot() {
       if (count === 0) {
-        return { fps: 0, frameMs: 0, p95Ms: 0, maxMs: 0, drawCalls, triangles, samples: 0 };
+        return {
+          fps: 0,
+          frameMs: 0,
+          p95Ms: 0,
+          maxMs: 0,
+          drawCalls,
+          triangles,
+          postDrawCalls,
+          samples: 0,
+        };
       }
       const sorted = Array.from(ring.subarray(0, count)).sort((a, b) => a - b);
       const total = sorted.reduce((sum, ms) => sum + ms, 0);
@@ -61,6 +76,7 @@ export function createFrameStats(capacity: number = FRAME_STATS_WINDOW): FrameSt
         maxMs: sorted[count - 1] ?? 0,
         drawCalls,
         triangles,
+        postDrawCalls,
         samples: count,
       };
     },

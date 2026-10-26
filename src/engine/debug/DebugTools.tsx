@@ -1,6 +1,7 @@
 import { log } from '@engine/core/log';
 import { PHASES } from '@engine/core/scheduler';
 import { useScheduler } from '@engine/core/scheduler-react';
+import { renderCounts } from '@engine/render/render-counts';
 import { activeBackend } from '@engine/render/renderer';
 import { useRenderer } from '@engine/render/useRenderer';
 import { useThree } from '@react-three/fiber';
@@ -44,7 +45,8 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
     let drawCalls = 0;
     let triangles = 0;
     // Render phase, after the post pipeline: renderer.info then holds exactly this frame's counts
-    // (three resets it at the start of every animation frame).
+    // (three resets it at the start of every animation frame); the scene pass's share is counted
+    // apart (P8.1), the rest are post quads.
     const unregister = scheduler.register({
       id: 'debug.frameStats',
       phase: 'render',
@@ -54,9 +56,10 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
         const now = performance.now();
         stats.record(now - last);
         last = now;
-        drawCalls = renderer.info.render.drawCalls;
-        triangles = renderer.info.render.triangles;
-        stats.setRenderInfo(drawCalls, triangles);
+        const info = renderer.info.render;
+        drawCalls = renderCounts.counted ? renderCounts.sceneDrawCalls : info.drawCalls;
+        triangles = renderCounts.counted ? renderCounts.sceneTriangles : info.triangles;
+        stats.setRenderInfo(drawCalls, triangles, info.drawCalls - drawCalls);
       },
     });
     // The perf recorder takes the previous frame first thing in the next one, when all its phases

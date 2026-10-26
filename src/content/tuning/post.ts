@@ -6,6 +6,31 @@ export const POST_TUNING = {
     /** Peak noise amplitude in display units: visible, never sandy. */
     intensity: 0.06,
   },
+  /**
+   * Screen-space AO (P8.1, `engine/render/post/ao.ts`), High and Ultra; resolution and samples per
+   * tier are `QualitySettings.post.ao` (PRD §6.1).
+   */
+  ao: {
+    radiusM: 1.2,
+    intensity: 3,
+    bias: 0.05,
+    strength: 1,
+    /** Gone by the time the haze and the dark would hide it anyway. */
+    fadeStartM: 25,
+    fadeEndM: 45,
+    blurSharpness: 2,
+  },
+  /**
+   * Bloom (P8.1, `engine/render/post/bloom.ts`), Medium and up: lamps' glass, fireflies, a flash on
+   * the wet road. The threshold is a luminance as displayed (after exposure).
+   */
+  bloom: {
+    strength: 0.9,
+    radius: 0.5,
+    threshold: 0.8,
+    knee: 0.4,
+    resolution: 0.5,
+  },
   vignette: {
     strength: 0.55,
     /** Radii in screen heights from the centre: untouched inside, full darkening at the outer. */

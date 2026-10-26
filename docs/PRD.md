@@ -90,7 +90,7 @@ Reference hardware: **"Target"** = Apple M1/M2 (8-core GPU) or GTX 1660 / RTX 20
 | FPS target (p95 frame time) | 60 (≤18 ms) | 60 (≤18 ms) | **60 (≤18 ms)** on Target | 60 on Dev |
 | Internal render scale | 0.67 | 0.8 | 1.0 | 1.0 (+TRAA) |
 | Max device pixel ratio (before scaling; added P1.6 so 2× panels don't render 4× the reference pixels) | 1 | 1 | 1.5 | 2 |
-| Draw calls / frame (WebGPU · WebGL2) | ≤150 · ≤120 | ≤250 · ≤200 | ≤400 · ≤300 | ≤600 · ≤450 |
+| Draw calls / frame (WebGPU · WebGL2; the scene pass with its shadow maps, P8.1: full-screen post passes are counted apart) | ≤150 · ≤120 | ≤250 · ≤200 | ≤400 · ≤300 | ≤600 · ≤450 |
 | Visible triangles | ≤0.8 M | ≤1.5 M | ≤2.5 M | ≤4 M |
 | GPU texture memory | ≤256 MB | ≤512 MB | ≤768 MB | ≤1.2 GB |
 | Shadow setup (sun/moon cascades reach 40 / 60 / 90 / 140 m, P6.3) | sun 1 cascade 1024², 0 local, no vegetation shadows (P5.8: trees and props are a third of Low's draw calls) | 2×2048², 1 local | 3×2048², 3 local | 4×4096², 2 local (P6.8: at most 6 shadow maps a material, the 16-texture limit) |
@@ -100,7 +100,7 @@ Reference hardware: **"Target"** = Apple M1/M2 (8-core GPU) or GTX 1660 / RTX 20
 | Rain drops at full rain / splash pool (P7.4) | 2,500 / 96 | 5,000 / 160 | 8,000 / 256 | 12,000 / 320 |
 | Ambient particles (P7.7): fireflies / dust motes / eave drip spots / river mist layers | 60 / 600 / 64 / 1 | 100 / 1,200 / 96 / 1 | 160 / 2,000 / 128 / 2 | 240 / 3,000 / 192 / 2 |
 | Volumetric fog (light shafts, P7.3) | height fog + 3 samples a light inline, full res (no render target) | 16 steps, ½ res | 32 steps, ½ res | 64 steps, full res |
-| Post effects | tonemap, grain, vignette | + bloom, FXAA | + GTAO, chromatic, SMAA/TRAA | + motion blur (opt), higher-quality AO |
+| Post effects | tonemap, grain, vignette | + bloom, FXAA | + SSAO (½ res, 12 samples; P8.1: not GTAO, ADR-0017), chromatic, SMAA/TRAA | + motion blur (opt), higher-quality AO (full res, 16 samples) |
 
 **CPU frame budget (High, Target):** JS systems ≤ 4.0 ms total (AI ≤ 1.0, audio ≤ 0.5, streaming main-thread work ≤ 1.5 with a hard cap of 2.0, physics ≤ 1.0) and render submission ≤ 3 ms.
 **Hitches:** no frame over 50 ms during normal traversal (streaming, first-time shader compiles), verified by the perf E2E route. Shaders are pre-compiled behind the loading screen.

@@ -1,0 +1,33 @@
+# ADR-0017: The final post stack: SSAO from depth, bloom from the scene pass, post draws counted apart
+- **Status:** Accepted (extended through Phase 8)
+- **Date:** 2026-10-26 · **Phase:** P8
+- **Refines:** ARCHITECTURE §9.2 (post pipeline), §9.5 (quality tiers), §19 (debug and perf counts), PRD §6.1 (post effects per tier, draw-call budgets)
+
+## Context
+Phase 8 completes the post stack (BUILD_PLAN P8.1–P8.5). What shaped the design:
+- **One scene pass.** WebGL Medium already draws 196 of its 200 calls on the perf route (P7.8). A depth or normal prepass would draw the scene twice.
+- **Transparent sprites write every attachment.** Rain streaks, splashes, fireflies, motes and mist are blended into the colour, but three writes MRT attachments other than `output` with no blending, so an MRT normal would hold the last sprite's.
+- **GPU timer queries can't time a chain of small passes on Apple GPUs.** WebGPU sums each pass's begin-to-end timestamps, and Metal samples a pass's start before the pass it reads has finished: P8.1 read 50 ms of "GPU" at a steady 100 fps. WebGL times one query at a time, so nested passes are lumped.
+- **Exposure is fixed per time band** (P6.5) and changes by an order of magnitude from dusk to midnight.
+
+## Decision
+- **AO is three's `SSAONode`, not `GTAONode`** (the PRD's first pick). Both were tried on the greybox and at the dhaba's truck. r186's GTAO gave weak contact shading and speckled grazing ground at our scale (later upstream fixes reject samples in the centre texel). `SSAONode` (a rotated Vogel disk, one depth tap a sample) is cleaner, has a direct `intensity`, and denoises itself with a depth-aware separable blur. High runs it at half resolution with 12 samples; Ultra at full resolution with 16 (the PRD's "higher-quality AO").
+- **Normals for the AO are rebuilt from depth inline** (`getNormalFromDepth`), not written to an MRT: no transparent sprite can corrupt them, and the scene pass keeps one attachment.
+- **AO multiplies the composited colour** after the scene pass. That darkens direct light too (torch-lit creases), not only the ambient term. Feeding AO into the materials (`builtinAOContext`) needs it before the scene pass, so a prepass. It fades out with view distance (25–45 m) and behind the haze's exp² density, because the fog is baked into the scene colour.
+- **Bloom is three's `BloomNode` on the scene pass's own colour**, not on the hdr chain: only what the scene emits or reflects glows (sodium glass, fireflies, a flash on the wet road), the volumetric shafts don't, and the chain isn't evaluated twice. The bright pass is ours: a soft knee (Karis 2013) on luminance **at the displayed exposure**, so a lamp glows alike at dusk and at midnight, read with four taps a texel so a one-pixel firefly doesn't flicker in the half-resolution target. Not an emissive MRT: a flash on a wet road isn't emissive, and blended sprites would overwrite it.
+- **Draw calls are counted per source.** The pipeline wraps its scene pass's `updateBefore` and records that pass's draws and triangles (shadow maps render inside it). PRD §6.1's budgets apply to those. The full-screen post passes are reported apart (`postDrawCalls`, the overlay's `+N post`): each is one quad, and bloom alone is 12.
+- **Post costs are measured uncapped**, not with timer queries: `pnpm perf:post` opens the game in new-headless Chromium with vsync and the frame-rate limit off, holds one view, and times frames with every effect on and then with each one off.
+
+## Consequences
+- ✅ No extra scene pass and no MRT: the draw-call budgets hold on every tier, and nothing recompiles on a tier switch beyond what already did.
+- ✅ Measured at 1920×1080 on the M4 Pro (rain at the dhaba junction, 22:30): AO +0.34 ms on High and +1.4–1.5 ms on Ultra, bloom +0.2–0.3 ms on every tier and both backends, grain and vignette within noise.
+- ⚠️ AO is subtle outdoors at night: most of what it would darken is already dark. Retune it when interiors arrive (P10), where corners and furniture are close.
+- ⚠️ AO darkens torch-lit creases a little, which a real headlamp wouldn't. Keep its `strength` moderate.
+- ⚠️ The bloom's bright pass reads the scene before the volumetric shafts, so a lamp's halo in thick fog comes from the volumetric light, not from bloom.
+
+## Alternatives considered
+- **GTAO with an MRT normal:** the normals would hold rain streaks; the speckle remained with depth normals.
+- **A depth-normal prepass, AO into the materials:** physically right (AO on the ambient term only), but the scene would be drawn twice: past every WebGL budget from Medium up.
+- **Bloom from an emissive MRT:** misses specular highlights (lightning on wet roads) and breaks under blended sprites.
+- **Bloom on the hdr chain's output:** the bright pass would re-evaluate the AO and the volumetric composite, and the shafts would bloom.
+- **Per-effect GPU time from timestamp queries:** unreliable on Apple GPUs for chains of small passes (see Context).

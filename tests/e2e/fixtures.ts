@@ -57,8 +57,10 @@ export type DebugHook = {
     frameMs: number;
     p95Ms: number;
     maxMs: number;
+    /** The scene pass's (shadow maps included); the full-screen post passes are apart (P8.1). */
     drawCalls: number;
     triangles: number;
+    postDrawCalls: number;
     samples: number;
   };
   /** Empties the perf window (to measure after warm-up). */

@@ -31,7 +31,7 @@ import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
 import { Player } from './player/Player';
 import { createPlayerPose } from './player/pose';
-import { createGamePost, POST_EXPOSURE } from './render/post';
+import { createGamePost, POST_EXPOSURE, registerPostTuning } from './render/post';
 import type { Flow } from './stores/flow';
 import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
@@ -170,6 +170,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const dpr = effectivePixelRatio(useDevicePixelRatio(), qualitySettings);
 
   const [post] = useState(createGamePost);
+  useEffect(() => registerPostTuning(post), [post]);
   const postEffects = post.effects;
   const { volumetrics } = post;
   // The open world's exposure per time band (WorldAtmosphere writes it; 1 elsewhere).

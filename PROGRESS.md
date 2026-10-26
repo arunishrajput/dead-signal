@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 8 (Post-processing & vertical slice)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P8.1a
-- **Next action:** P8.1a: the scene pass's MRT (normal, emissive for bloom), GTAO (High+) and selective bloom (Medium+), tier-gated with debug toggles; then P8.1b (LUT grade, chromatic aberration, lens distortion, motion blur on Ultra, GPU ms per effect). Watch WebGL Medium's draw calls (196/200 on the perf route).
+- **Current task:** P8.1b
+- **Next action:** P8.1b: a TSL 3D LUT grade (GDD §13 palette), chromatic aberration (High+), subtle lens distortion, grain and vignette retuned, optional motion blur (Ultra, a setting); costs with `pnpm perf:post`.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-26, Phase 8 started
 
@@ -40,7 +40,7 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 
 Phase 8: Post-processing & vertical slice (milestone M3, "Atmospheric Walk"). P8.1 is split in two (a: the MRT and the two effects that need it; b: the display-space effects and the per-effect timings) so each commit stays reviewable. Delegation: none planned; every task touches the shared post pipeline or composes existing systems. The optional read-only `web-performance-auditor` review in P8.7 is decided there.
 
-- [ ] **P8.1a MRT, GTAO and selective bloom.** The scene pass writes normals (GTAO) and emissive (bloom) as needed; GTAO (High+, higher quality on Ultra), bloom on emissive only (sodium lamps, fireflies, the torch's glass, lightning-lit wet roads) on Medium+; tier gating; a debug toggle per effect. **AC:** screenshots per tier; GPU ms per effect.
+- [x] **P8.1a AO and selective bloom.** SSAO (three's `SSAONode`, normals rebuilt from depth; High ½ res 12 samples, Ultra full res 16) and bloom from the scene pass with an exposure-aware soft knee (Medium+); no MRT (rain sprites would corrupt it) and no prepass (draw calls). GTAO tried first: weak, speckled at our scale (ADR-0017). Scene-pass draws counted apart from post quads (`postDrawCalls`). `pnpm perf:post` (uncapped frames, 1920×1080): AO +0.34 ms High / +1.4–1.5 Ultra, bloom +0.2–0.3, both backends; timer queries over-count chains of passes on Apple GPUs. Screenshots per tier on WebGPU and High on WebGL, no console errors.
 - [ ] **P8.1b Grade, lens and motion.** A TSL 3D LUT grade (GDD §13 palette), chromatic aberration (High+), subtle lens distortion, grain and vignette retuned, optional motion blur (Ultra, a setting); GPU ms per effect logged. **AC:** screenshots per tier; GPU ms per effect logged.
 - [ ] **P8.2 Fear-reactive and VHS effects.** Uniforms driven by a placeholder `fear` value: vignette tighten, desaturation, chromatic pulse with the heartbeat; a "static/VHS" distortion for radio events and Other Kalaghat (stub look). **AC:** the debug slider shows a smooth progression.
 - [ ] **P8.3 Anti-aliasing.** Evaluate FXAA/SMAA/TRAA nodes per tier; pick defaults; handle grass and foliage shimmer. **AC:** a screenshot comparison; the choice is recorded.
@@ -75,7 +75,7 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-- (none yet; Phase 7's are in ADR-0016 and ARCHITECTURE §8, §9.1–§9.4)
+- ADR-0017 (P8.1a): SSAO not GTAO; normals from depth, no MRT; bloom from the scene pass with the bright pass at the displayed exposure; draw-call budgets count the scene pass, post quads apart; post costs from uncapped frames, not timer queries.
 
 ## Known Issues / Tech Debt
 - CI (since P6): the runner draws software GL about 2× slower than at P5's close; by P7.7 the e2e took 31 min of the job's 40, so since P7.8 CI is a check job plus two e2e shards (`--shard=n/2`, each ≤ 40 min). Open-world specs are `test.slow` everywhere, anything read from streaming or drawn frames on CI must be a poll, and specs that need pixels of the open world run locally only (`time-of-day.spec`, like the perf route: a frame of the whole valley takes minutes in software). Watch the run time as specs are added.
@@ -84,6 +84,8 @@ _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
 - **Shadow-map budget** (P6.8): at most 6 shadow maps a material (16 fragment textures; the near terrain uses 10), so Ultra has 4 cascades + the torch + 1 lamp, not the PRD's first 5 local shadows. More needs terrain texture arrays (P18) or, on WebGPU only, a higher `maxSampledTexturesPerShaderStage`.
 - **A tier switch recompiles every lit material** (a new key light and lamp pool each time): ~1–7 s on WebGL. P12's settings menu should say so ("Applying…").
 - Environment (P6.4): box-filtered sky-view mips, not a GGX convolution, and no ground in it. P7.5's wet surfaces reflect only it and the lights' highlights (no SSR, ADR-0016); revisit with GTAO's normal MRT in P8 if the wet look needs more.
+- **Ultra's volumetric light at 1080p** (P8.1 `pnpm perf:post`): +7.7 ms at the dhaba junction in rain (64 steps full res, the torch and up to 8 lamps); frame 14.3 ms uncapped on the M4 Pro. P8.7.
+- **AO is subtle outdoors at night** (P8.1): retune `POST_TUNING.ao` when interiors arrive (P10).
 - **GPU in the river valley** (P7.7 observation): `gpuMs` read ~15 ms at 1280×800 (`?debug`, High, WebGPU) on the bank by the iron bridge in a fog bank, with particles on or off (5.5 ms at the junction). Not on the perf route (it doesn't go there). Profile it in P8.7.
 - Lightning has no visible bolt (the sky and the world flash); the moon's glint on wet roads stays sharp under full cloud. P8.6's slice may want a bolt (ADR-0016).
 - Local `pnpm test:e2e` runs 4 workers (P7.7): more contend for the one GPU and push cold WebGL world loads past the 60 s load budget.

@@ -66,7 +66,7 @@ export function registerOverlayLine(key: string, line: () => string): () => void
 /** The overlay's text: frame summary, per-phase ms, the slowest systems and the log tail. */
 export function formatOverlay(scheduler: Scheduler, perf: PerfSnapshot, logLines = 5): string {
   const lines = [
-    `fps ${perf.fps.toFixed(0)}  frame ${perf.frameMs.toFixed(1)} ms  p95 ${perf.p95Ms.toFixed(1)}  max ${perf.maxMs.toFixed(1)}  calls ${perf.drawCalls}  tris ${(perf.triangles / 1000).toFixed(1)}k`,
+    `fps ${perf.fps.toFixed(0)}  frame ${perf.frameMs.toFixed(1)} ms  p95 ${perf.p95Ms.toFixed(1)}  max ${perf.maxMs.toFixed(1)}  calls ${perf.drawCalls} +${perf.postDrawCalls} post  tris ${(perf.triangles / 1000).toFixed(1)}k`,
     `substeps ${scheduler.ctx.substeps}  dropped ${scheduler.droppedS.toFixed(2)} s${scheduler.paused ? '  PAUSED' : ''}`,
   ];
   let cpu = 0;

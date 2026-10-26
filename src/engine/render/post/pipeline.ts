@@ -1,8 +1,17 @@
 import { pass, renderOutput, toneMapping, uniform } from 'three/tsl';
-import type { Camera, Node, Object3D, PassNode, Renderer } from 'three/webgpu';
+import type {
+  Camera,
+  Node,
+  NodeFrame,
+  Object3D,
+  PassNode,
+  Renderer,
+  UniformNode,
+} from 'three/webgpu';
 import { AgXToneMapping, NoToneMapping, RenderPipeline, SRGBColorSpace } from 'three/webgpu';
 import type { Backend } from '../backend';
 import type { QualitySettings, QualityTier } from '../quality';
+import { renderCounts } from '../render-counts';
 
 /**
  * Where an effect sits relative to tone mapping (ARCHITECTURE §9.2):
@@ -18,6 +27,8 @@ export type PostContext = {
   /** The scene pass (its depth, for effects that rebuild positions) and the camera it draws. */
   readonly scene?: PassNode;
   readonly camera?: Camera;
+  /** The AgX exposure (a linear multiplier), for effects that judge brightness as displayed. */
+  readonly exposure?: UniformNode<'float', number>;
 };
 
 /** One post effect. `build` runs only when the pipeline rebuilds, never per frame. */
@@ -34,6 +45,10 @@ export type PostEffect = {
   build(input: Node<'vec4'>, ctx: PostContext): Node<'vec4'>;
   /** Called every frame before the pipeline draws, while the effect is active (CPU-side packing). */
   beforeRender?(): void;
+  /**
+   * Frees what the last `build` made (render targets, temp nodes). The pipeline calls it before
+   * every rebuild and on dispose, so it must tolerate being called with nothing built.
+   */
   dispose?(): void;
 };
 
@@ -73,13 +88,32 @@ export function createPostPipeline(
   pipeline.outputColorTransform = false;
   // No MSAA on the scene target: anti-aliasing is a per-tier post effect (PRD §6.1).
   const scenePass = pass(scene, camera, { samples: 0 });
+  // Count the scene pass's own draws (shadow maps render inside it): the rest are post quads.
+  const info = renderer.info.render;
+  const drawScene = scenePass.updateBefore.bind(scenePass);
+  scenePass.updateBefore = (frame: NodeFrame) => {
+    const calls = info.drawCalls;
+    const triangles = info.triangles;
+    const result = drawScene(frame);
+    renderCounts.sceneDrawCalls = info.drawCalls - calls;
+    renderCounts.sceneTriangles = info.triangles - triangles;
+    renderCounts.counted = true;
+    return result;
+  };
   const exposure = uniform(options.exposure);
   const effects = [...options.effects];
   let quality = options.quality;
   let active: PostEffect[] = [];
 
   const rebuild = (): void => {
-    const ctx: PostContext = { backend: options.backend, quality, scene: scenePass, camera };
+    for (const e of active) e.dispose?.();
+    const ctx: PostContext = {
+      backend: options.backend,
+      quality,
+      scene: scenePass,
+      camera,
+      exposure,
+    };
     active = effects.filter((e) => e.enabled && e.tiers.includes(quality.tier));
     let color: Node<'vec4'> = scenePass;
     for (const e of active.filter((x) => x.stage === 'hdr').sort(byOrder)) {

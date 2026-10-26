@@ -67,7 +67,11 @@ export type QualitySettings = {
   };
   readonly post: {
     readonly bloom: boolean;
-    readonly gtao: boolean;
+    /**
+     * Screen-space AO (P8.1): its render targets' resolution scale and samples a pixel, or `null`
+     * for none.
+     */
+    readonly ao: { readonly resolution: number; readonly samples: number } | null;
     readonly chromaticAberration: boolean;
     readonly motionBlur: boolean;
     readonly antiAliasing: AntiAliasing;
@@ -106,7 +110,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     particles: { fireflies: 60, dust: 600, drips: 64, mistLayers: 1 },
     post: {
       bloom: false,
-      gtao: false,
+      ao: null,
       chromaticAberration: false,
       motionBlur: false,
       antiAliasing: 'none',
@@ -134,7 +138,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     particles: { fireflies: 100, dust: 1200, drips: 96, mistLayers: 1 },
     post: {
       bloom: true,
-      gtao: false,
+      ao: null,
       chromaticAberration: false,
       motionBlur: false,
       antiAliasing: 'fxaa',
@@ -162,7 +166,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     particles: { fireflies: 160, dust: 2000, drips: 128, mistLayers: 2 },
     post: {
       bloom: true,
-      gtao: true,
+      ao: { resolution: 0.5, samples: 12 },
       chromaticAberration: true,
       motionBlur: false,
       antiAliasing: 'smaa',
@@ -191,7 +195,8 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     particles: { fireflies: 240, dust: 3000, drips: 192, mistLayers: 2 },
     post: {
       bloom: true,
-      gtao: true,
+      // The PRD's "higher-quality AO": full resolution, more samples.
+      ao: { resolution: 1, samples: 16 },
       chromaticAberration: true,
       // PRD: optional on Ultra; a player setting turns it on.
       motionBlur: false,

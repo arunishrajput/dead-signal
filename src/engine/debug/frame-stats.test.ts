@@ -31,9 +31,14 @@ describe('createFrameStats', () => {
 
   it('keeps the latest render info and resets the timings', () => {
     const stats = createFrameStats();
-    stats.setRenderInfo(12, 3400);
+    stats.setRenderInfo(12, 3400, 5);
     stats.record(16);
     stats.reset();
-    expect(stats.snapshot()).toMatchObject({ samples: 0, drawCalls: 12, triangles: 3400 });
+    expect(stats.snapshot()).toMatchObject({
+      samples: 0,
+      drawCalls: 12,
+      triangles: 3400,
+      postDrawCalls: 5,
+    });
   });
 });

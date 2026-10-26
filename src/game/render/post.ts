@@ -3,13 +3,19 @@ import { FOG_TUNING } from '@content/tuning/fog';
 import { POST_TUNING } from '@content/tuning/post';
 import type { Scheduler } from '@engine/core/scheduler';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
+import type { DebugFolder } from '@engine/debug/panel';
 import { registerDebugFolder } from '@engine/debug/panel';
+import type { AoEffect } from '@engine/render/post/ao';
+import { createAoEffect } from '@engine/render/post/ao';
+import type { BloomEffect } from '@engine/render/post/bloom';
+import { createBloomEffect } from '@engine/render/post/bloom';
 import { createGrainEffect } from '@engine/render/post/grain';
 import type { PostEffect } from '@engine/render/post/pipeline';
 import { createVignetteEffect } from '@engine/render/post/vignette';
 import type { VolumetricSource, Volumetrics } from '@engine/render/post/volumetric';
 import { createVolumetrics } from '@engine/render/post/volumetric';
 import type { Weather } from '@game/atmosphere/weather';
+import type { UniformNode } from 'three/webgpu';
 
 export const POST_EXPOSURE = POST_TUNING.exposure;
 
@@ -18,6 +24,8 @@ export type GamePost = {
   readonly effects: PostEffect[];
   /** The torch and the lamps register here (P7.3). */
   readonly volumetrics: Volumetrics;
+  readonly ao: AoEffect;
+  readonly bloom: BloomEffect;
 };
 
 /** How the torch shows in the volume: its beam (not its spill), brighter. */
@@ -29,16 +37,101 @@ export const TORCH_VOLUME: VolumetricSource = {
 /** How the lamps (the light pool) show in the volume. */
 export const LAMP_VOLUME: VolumetricSource = { intensity: POST_TUNING.volumetric.lamps.intensity };
 
-/** The game's post effect stack (ARCHITECTURE §9.2). Later phases add GTAO, bloom, LUT, AA. */
+/** The game's post effect stack (ARCHITECTURE §9.2). */
 export function createGamePost(): GamePost {
   const volumetrics = createVolumetrics(POST_TUNING.volumetric);
+  // The AO fades behind the same haze the volume reads (the weather's fog density).
+  const ao = createAoEffect(POST_TUNING.ao, volumetrics.medium.haze);
+  const bloom = createBloomEffect(POST_TUNING.bloom);
   return {
     effects: [
+      ao,
       volumetrics.effect,
+      bloom,
       createGrainEffect(POST_TUNING.grain),
       createVignetteEffect(POST_TUNING.vignette),
     ],
     volumetrics,
+    ao,
+    bloom,
+  };
+}
+
+type Uniforms = Readonly<Record<string, UniformNode<'float', number>>>;
+
+/** A panel folder of sliders over an effect's float uniforms. */
+function uniformFolder(
+  uniforms: Uniforms,
+  ranges: Readonly<Record<string, readonly [min: number, max: number, step: number]>>,
+): DebugFolder {
+  const folder: Record<string, DebugFolder[string]> = {};
+  for (const [key, [min, max, step]] of Object.entries(ranges)) {
+    const u = uniforms[key];
+    if (!u) continue;
+    folder[key] = {
+      kind: 'number',
+      min,
+      max,
+      step,
+      get: () => u.value,
+      set: (v) => {
+        u.value = v;
+      },
+    };
+  }
+  return folder;
+}
+
+/**
+ * Tuning for the post effects' parameters (P8.1): a panel folder each, and
+ * `__DS__.postParams.{get(), set(id, patch)}` for scripts. Toggles are the Post folder's.
+ */
+export function registerPostTuning(post: GamePost): () => void {
+  const params: Readonly<Record<string, Uniforms>> = {
+    ao: post.ao.params,
+    bloom: post.bloom.params,
+  };
+  const removers = [
+    registerDebugFolder(
+      'AO',
+      uniformFolder(post.ao.params, {
+        strength: [0, 1, 0.05],
+        intensity: [0, 6, 0.1],
+        radius: [0.1, 4, 0.05],
+        bias: [0, 0.5, 0.01],
+        show: [0, 1, 1],
+      }),
+    ),
+    registerDebugFolder(
+      'Bloom',
+      uniformFolder(post.bloom.params, {
+        strength: [0, 3, 0.05],
+        radius: [0, 1, 0.05],
+        threshold: [0, 4, 0.05],
+        knee: [0.01, 2, 0.01],
+      }),
+    ),
+    exposeDebug('postParams', {
+      get: () =>
+        Object.fromEntries(
+          Object.entries(params).map(([id, u]) => [
+            id,
+            Object.fromEntries(Object.entries(u).map(([k, v]) => [k, v.value])),
+          ]),
+        ),
+      set: (id: string, patch: Readonly<Record<string, number>>) => {
+        const u = params[id];
+        if (!u) throw new Error(`no post params for ${id}`);
+        for (const [k, v] of Object.entries(patch)) {
+          const target = u[k];
+          if (!target) throw new Error(`${id} has no param ${k}`);
+          target.value = v;
+        }
+      },
+    }),
+  ];
+  return () => {
+    for (const remove of removers) remove();
   };
 }
 
