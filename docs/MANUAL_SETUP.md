@@ -66,8 +66,15 @@ Claude creates a **private** repo `arunishrajput/dead-signal`. If that name is t
 ### M3.1: (Optional) Quaternius or Mixamo downloads (Phase 3 / 13)
 Some character and animation packs need a browser download or an Adobe login. Claude will list the exact packs, where to click, and which folder to drop them in (`assets-src/manual/<id>/`).
 
-### M8.1: Safari / Firefox spot-check (Phase 8, 12, 18)
-Claude may ask you to open a local URL in Safari and Firefox and send a screenshot or describe what you see.
+### M8.1: Safari / Firefox spot-check (Phase 8, 12, 18) ⏳ (optional, nothing waits on it)
+Why: Claude checked Safari's engine (WebKit) automatically, but couldn't start Firefox here, and real Safari can differ from the test build. Five minutes.
+1. Open **Terminal**, go to the project folder (`cd ~/Developer/02Projects/Dead-Signal`) and run `pnpm dev`. Leave it running.
+2. **Safari:** open `http://localhost:5173/?level=slice&debug`. Click **Continue**, wait for **Click to begin**, click it. Walk forward with **W** for half a minute (hold **Shift** to run), press **F** for the torch.
+3. **Firefox:** if you don't have it, download it from https://www.mozilla.org/firefox/ and install it (drag to Applications). Open the same address and do the same.
+4. For each browser, tell Claude: did it start? Roughly how smooth was it (the top-left corner shows "fps")? Anything that looked wrong (black screen, missing fog, flicker)? A screenshot each is ideal (Cmd+Shift+4, then Space, then click the window).
+5. Stop the server in Terminal with **Ctrl+C**.
+You should see: the dhaba junction at dusk in a drizzle, the truck and the blue Bhola Dhaba sign, rain falling; the lamps come on after about 40 seconds.
+Claude verifies: your notes and screenshots, recorded in PROGRESS and the PRD's browser table (§4).
 
 ### M9.1: (Optional) Extra sound libraries (Phase 9)
 Free professional sound packs (for example the Sonniss GDC bundles) need manual downloading. Claude will name the exact files and the folder to place them in.

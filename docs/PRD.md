@@ -37,6 +37,7 @@ An indie-quality psychological horror game that runs **entirely in the browser**
 | Any browser with WebGL2 + WASM + Pointer Lock + Web Audio | WebGL2 fallback | Supported with reduced effects (no compute: CPU or instanced rain, simpler volumetrics) |
 | No WebGL2 | none | Friendly "unsupported" screen |
 
+- **Milestone checks (P8.8, `node tests/perf/browsers.ts`, M4 Pro, macOS):** Playwright's WebKit 27.2 (Safari's engine) picks **WebGPU** at High and runs the greybox and the vertical slice with no console errors (50–100 fps at 1280×720); Chromium 156 the same. Firefox: Playwright's build would not launch in this environment, so the owner checks Firefox and real Safari (MANUAL_SETUP M8.1).
 - **Input:** keyboard + mouse (required, with Pointer Lock); gamepad (should, via the Gamepad API).
 - **Display:** 1280×720 minimum, 1920×1080 target, up to 4K with resolution scaling.
 - **Hosting:** static files (CDN). No server logic. Must work offline after the first full load (should: service-worker cache).
