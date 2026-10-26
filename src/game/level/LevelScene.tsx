@@ -3,6 +3,8 @@ import { exposeDebug } from '@engine/debug/ds';
 import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import type { QualityStore } from '@engine/render/quality';
+import type { GameTime } from '@game/atmosphere/time';
+import { WorldAtmosphere } from '@game/atmosphere/WorldAtmosphere';
 import type { GameEventBus } from '@game/events';
 import type { PlayerPose } from '@game/player/pose';
 import { createChunkHub } from '@game/world/chunk-hub';
@@ -45,6 +47,8 @@ type LevelSceneProps = {
   /** The streamed open world, for a level with a `world` (P4). */
   readonly world: OpenWorld | null;
   readonly quality: QualityStore;
+  /** The game clock (an open world's sky and light follow it). */
+  readonly time: GameTime;
   readonly surfaces: SurfaceMap;
   /** The player's position (the open world streams around it). */
   readonly pose: PlayerPose;
@@ -65,7 +69,8 @@ type LevelSceneProps = {
  * the scheduler) with the level's colliders and crates; an open world's streamed terrain (§10.2).
  */
 export function LevelScene(props: LevelSceneProps): ReactElement {
-  const { level, world, quality, surfaces, pose, ground, events, debug, onReady, children } = props;
+  const { level, world, quality, time, surfaces, pose, ground, events, debug, onReady, children } =
+    props;
   const [physicsReady, setPhysicsReady] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
   const [roadsReady, setRoadsReady] = useState(false);
@@ -107,6 +112,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       <color attach="background" args={backgroundArgs} />
       <ambientLight color={ambient.color} intensity={ambient.intensity} />
       <Moonlight moon={moon} mapSize={shadowMapSize} />
+      {world && <WorldAtmosphere time={time} uniforms={uniforms} />}
       <LevelMeshes level={level} />
       {level.showcase === 'assets' && (
         <>

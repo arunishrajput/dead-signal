@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 6 (Time of day & lighting)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P6.2 Sky
-- **Next action:** P6.2, the sky: one sky material (Preetham day ported to TSL + night stars, moon with phase, clouds), sun/moon positions from the clock; screenshots at 06:00, 12:00, 18:30, 20:00, 00:00, 03:00.
+- **Current task:** P6.3 Sun/moon light and CSM
+- **Next action:** P6.3, the key light: one directional light following the sun/moon (`atmosphere.state.keyDirection/keyLight`), `CSMShadowNode` with per-tier cascades and texel snapping, replacing the open world's fixed `Moonlight`; check shadow swimming while walking and the draw-call budgets (WebGL Low was 118/120).
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-26, Phase 6 started
 
@@ -41,7 +41,8 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 **Phase 6: Time of day & lighting.** Goal: a dynamic day/night cycle with a believable sky, sun and moon, CSM shadows, ambient/environment lighting, readable-but-terrifying nights, and a local light manager with streetlights (BUILD_PLAN P6).
 - [x] **P6.1 Game clock.** Time of day, day/night counters, time scale (GDD §6.3), hold and lock API (the 23:55 hold), events (`time:hour`, dusk, midnight), SaveSlice stub, and `?time=` / `__DS__.setTime`. **AC:** unit tests (scaling, holds, event emission).
   - Done: `engine/core/clock.ts` (game minutes since day 0, time scale, holds that stop exactly at a time of day even across a big step, daily re-arm on release, locks, jumps re-arm holds; crossing/occurrence/HH:MM helpers), `engine/save/types.ts` (`SaveSlice`), `game/atmosphere/time.ts` (30×, night counter from dusk, the daily 23:55 `broadcast` hold, events `time:hour/dusk/dawn/midnight/held/set`, the `clock` slice v1), `?time=`, `__DS__.setTime` / `__DS__.time.*` / `state().time`, a Time panel folder. 22 unit tests. Browser: 2 real s = 1 game min, stops at 23:55, runs on after release, `setTime` jumps.
-- [ ] **P6.2 Sky.** One sky material: Preetham day/dusk (ported from three's `SkyMesh` as a TSL function, so day and night share one draw) plus a night sky (stars, moon with phase, cloud layer); transitions by sun elevation. **AC:** screenshots at 06:00, 12:00, 18:30, 20:00, 00:00, 03:00.
+- [x] **P6.2 Sky.** One sky material: Preetham day/dusk (ported from three's `SkyMesh` as a TSL function, so day and night share one draw) plus a night sky (stars, moon with phase, cloud layer); transitions by sun elevation. **AC:** screenshots at 06:00, 12:00, 18:30, 20:00, 00:00, 03:00.
+  - Done: `engine/render/celestial.ts` (sun from latitude/day/solar noon, moon trailing by phase, illumination, sidereal turn; 7 tests), `engine/render/tsl/sky.ts` (a 512×256 sky view redrawn each frame: Preetham ported from `SkyMesh`, night gradient, sunset glow, one noise-texture cloud layer; the sky mesh samples it and adds two star layers, the moon disc lit by the sun with maria and halo, and the sun disc), `content/world/calendar.ts` (Kumaon, 1 Aug 1997, moon phase per night), the time-of-day table `content/tuning/atmosphere.ts`, `game/atmosphere/atmosphere.ts` (state per frame, key light hand-over; 5 tests), `WorldAtmosphere` (open world; fog colour follows). Screenshots 06:00, 12:00, 18:30/18:45, 20:00, 21:00, 22:00, 00:00, 03:00 on WebGPU, 21:00 on WebGL. Cost at 1080p, sky over ~85% of the screen: +0.9 ms GPU at night, +0.3 ms by day (+2.3 ms before the sky view split).
 - [ ] **P6.3 Sun/moon light and CSM.** A directional light following the sun/moon; CSM with per-tier cascades; stabilization (texel snapping); color and intensity curves from a content LUT. **AC:** no shadow swimming while walking; cascade counts per tier.
 - [ ] **P6.4 Ambient and environment.** A hemisphere light plus an environment map from the sky (PMREM, refreshed every N game minutes or blended); interior ambient-override volumes (API used in P10). **AC:** no light pops when the env refreshes.
 - [ ] **P6.5 Night readability.** Fixed exposure per time band, moonlight minimum, skyglow; tuned via screenshots at 00:00 and 03:00 with the flashlight on and off. **AC:** silhouettes are readable with the flashlight off on a moonlit night; a new-moon night is near-black without the torch (as designed).
@@ -76,7 +77,8 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-- (none yet)
+- The sky is our own two-part TSL sky (a 512×256 sky view + a sharp-details mesh) rather than three's `SkyMesh` (ARCHITECTURE §9.4).
+- World handedness: +X east as on the map, so the view is the map mirrored (ARCHITECTURE §10.1); the sky follows the map.
 
 ## Known Issues / Tech Debt
 - **Draw-call headroom is thin on WebGL at Low (118/120) and Medium (180/200)** after P5.8. Trees (~46 at the Low peak), props (~21), roads (~15) and grass patches (~14) are the bulk. Before Phase 10 adds buildings: fewer grass patches on small rings (larger patches cost baked memory), roads merged per chunk instead of per kind, tree buckets merged across models. P10/P18.

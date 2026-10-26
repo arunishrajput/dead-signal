@@ -1,0 +1,163 @@
+import { ATMOSPHERE_TUNING } from '@content/tuning/atmosphere';
+import { CALENDAR } from '@content/world/calendar';
+import { useScheduler } from '@engine/core/scheduler-react';
+import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
+import { registerDebugFolder } from '@engine/debug/panel';
+import { celestialPole, siderealAngle } from '@engine/render/celestial';
+import type { SkyUniforms } from '@engine/render/tsl/sky';
+import {
+  createSkyMesh,
+  createSkyUniforms,
+  createSkyView,
+  preethamCoefficients,
+} from '@engine/render/tsl/sky';
+import { useRenderer } from '@engine/render/useRenderer';
+import type { WorldUniforms } from '@game/world/world-uniforms';
+import { useThree } from '@react-three/fiber';
+import { useEffect, useState } from 'react';
+import { Matrix4, Vector3 } from 'three/webgpu';
+import type { AtmosphereState } from './atmosphere';
+import { createAtmosphere } from './atmosphere';
+import type { GameTime } from './time';
+
+type WorldAtmosphereProps = {
+  readonly time: GameTime;
+  /** The open world's shared uniforms (the clouds drift with the wind). */
+  readonly uniforms: WorldUniforms;
+};
+
+const _pole = new Vector3();
+const _rotation = new Matrix4();
+
+type Preetham = Parameters<typeof preethamCoefficients>[3];
+
+/** Copies the atmosphere's state into the sky's uniforms (`coeffs` writes into the β uniforms). */
+function applySky(s: AtmosphereState, sky: SkyUniforms, coeffs: Preetham, minutes: number): void {
+  sky.sunDirection.value.copy(s.sun);
+  sky.moonDirection.value.copy(s.moon);
+  preethamCoefficients(s.sun.y, ATMOSPHERE_TUNING.preetham, 1, coeffs);
+  sky.sunE.value = coeffs.sunE;
+  sky.dayIntensity.value = s.day;
+  sky.zenith.value.copy(s.zenith);
+  sky.horizon.value.copy(s.horizon);
+  sky.twilightGlow.value.copy(s.glow);
+  sky.stars.value = s.stars * ATMOSPHERE_TUNING.stars.intensity;
+  sky.moonColor.value.copy(s.moonDisc);
+  sky.moonHalo.value.copy(s.moonHalo);
+  sky.cloudLightDirection.value.copy(s.keyDirection);
+  sky.cloudLight.value.copy(s.cloudLight);
+  sky.cloudAmbient.value.copy(s.cloudAmbient);
+  // World → star space: undo the sky's turn about the pole since day 0.
+  celestialPole(CALENDAR.latitudeDeg, _pole);
+  _rotation.makeRotationAxis(_pole, -siderealAngle(minutes));
+  sky.starRotation.value.setFromMatrix4(_rotation);
+}
+
+/**
+ * The open world's time-of-day look (P6.2–P6.5): sky, and (later tasks) sun/moon light, ambient,
+ * fog colour and exposure, all from one atmosphere state recomputed every frame from the clock.
+ * Its system runs in `lateUpdate`, so scrubbing the time while paused still updates the view.
+ * Debug: `__DS__.state().atmosphere`, `__DS__.sky.{cover(v), visible(on), redraw(on)}`, the Sky panel folder.
+ */
+export function WorldAtmosphere({ time, uniforms }: WorldAtmosphereProps): null {
+  const scheduler = useScheduler();
+  const scene = useThree((s) => s.scene);
+  const renderer = useRenderer();
+  const [atmosphere] = useState(createAtmosphere);
+
+  useEffect(() => {
+    const sky = createSkyUniforms();
+    const tuning = ATMOSPHERE_TUNING;
+    sky.mieDirectionalG.value = tuning.preetham.mieDirectionalG;
+    sky.cloudCover.value = tuning.clouds.cover;
+    const options = {
+      moonRadiusDeg: tuning.moon.radiusDeg,
+      starDensity: tuning.stars.density,
+      starGrid: tuning.stars.grid,
+      cloudScaleM: tuning.clouds.scaleM,
+    };
+    const view = createSkyView(sky, options, tuning.skyView);
+    const mesh = createSkyMesh(sky, options, view.texture);
+    let drawView = true;
+    scene.add(mesh);
+    const { state } = atmosphere;
+    const coeffs: Preetham = {
+      sunE: 0,
+      betaR: sky.betaR.value,
+      betaM: sky.betaM.value,
+      sunDisc: sky.sunDisc.value,
+    };
+    const wind = uniforms.wind.uniforms.direction.value;
+    const removers = [
+      scheduler.register({
+        id: 'atmosphere.update',
+        phase: 'lateUpdate',
+        enabled: true,
+        update: (ctx, dt) => {
+          const minutes = time.clock.minutes;
+          atmosphere.update(minutes);
+          applySky(state, sky, coeffs, minutes);
+          if (!ctx.paused) {
+            sky.time.value += dt;
+            sky.cloudOffset.value.x -= wind.x * tuning.clouds.driftMps * dt;
+            sky.cloudOffset.value.y -= wind.y * tuning.clouds.driftMps * dt;
+          }
+          const fog = scene.fog;
+          if (fog) fog.color.setRGB(state.fog.x, state.fog.y, state.fog.z);
+        },
+      }),
+      // The sky view is redrawn every frame before the scene (clouds drift, time moves).
+      scheduler.register({
+        id: 'atmosphere.skyView',
+        phase: 'render',
+        order: -10,
+        enabled: true,
+        update: () => {
+          if (drawView) view.render(renderer);
+        },
+      }),
+      exposeDebugState('atmosphere', () => ({
+        sunElevationDeg: state.sunElevationDeg,
+        moonElevationDeg: state.moonElevationDeg,
+        moonPhase: state.moonPhase,
+        moonIllumination: state.moonIllumination,
+        dayness: state.dayness,
+        keyIsSun: state.keyIsSun,
+        exposure: state.exposure,
+        cloudCover: sky.cloudCover.value,
+      })),
+      exposeDebug('sky', {
+        cover: (v: number) => {
+          sky.cloudCover.value = v;
+        },
+        visible: (on: boolean) => {
+          mesh.visible = on;
+        },
+        /** Stops redrawing the sky view (it keeps its last picture): for timing it. */
+        redraw: (on: boolean) => {
+          drawView = on;
+        },
+      }),
+      registerDebugFolder('Sky', {
+        cloudCover: {
+          kind: 'number',
+          min: 0,
+          max: 1,
+          step: 0.05,
+          get: () => sky.cloudCover.value,
+          set: (v) => {
+            sky.cloudCover.value = v;
+          },
+        },
+      }),
+    ];
+    return () => {
+      for (const remove of removers) remove();
+      scene.remove(mesh);
+      mesh.geometry.dispose();
+      (mesh.material as { dispose(): void }).dispose();
+      view.dispose();
+    };
+  }, [scheduler, scene, renderer, atmosphere, time, uniforms]);
+  return null;
+}

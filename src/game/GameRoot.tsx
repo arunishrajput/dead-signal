@@ -213,6 +213,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             level={resolved.level}
             world={resolved.world}
             quality={quality}
+            time={time}
             surfaces={surfaces}
             pose={pose}
             ground={ground}
