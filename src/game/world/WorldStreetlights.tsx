@@ -123,6 +123,9 @@ export function WorldStreetlights(props: WorldStreetlightsProps): null {
       events.on('time:set', () => {
         snap = true;
       }),
+      events.on('director:lights-out', ({ x, z, radiusM, intervalS }) => {
+        controller.dieToward(x, z, { radiusM, intervalS });
+      }),
       exposeDebugState('streetlights', () => ({
         lamps: lamps.length,
         lit: handles.filter((h) => h.level > 0.05).length,

@@ -207,6 +207,10 @@ export type DebugHook = {
       dripping: number;
       mist: number | null;
     };
+    /** The Atmospheric Walk (P8.6, `?level=slice`): `game/level/atmospheric-walk.ts`. */
+    slice?: { alongM: number; furthestM: number; stage: number; figure: boolean };
+    /** `game/world/WorldStreetlights.tsx`. */
+    streetlights?: { lamps: number; lit: number; dead: number; pending: number };
     /** `game/atmosphere/lightning.ts`. */
     lightning?: {
       flash: number;
@@ -320,6 +324,8 @@ export type DebugHook = {
     orbit(on: boolean): void;
   };
   post: { draw(on: boolean): void; active(): string[]; toggle(id: string, on: boolean): void };
+  /** P8.6: a spot `m` along the slice's highway, [x, y, z, yawDeg]; the reveal, now. */
+  slice: { at(m: number): [number, number, number, number]; reveal(): void };
   /** P8.2: the placeholder fear, radio static and Other Kalaghat targets (0–1). */
   screenFx: { set(patch: { fear?: number; static?: number; other?: number }): void };
   rain: { visible(on: boolean): void };

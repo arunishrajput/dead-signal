@@ -85,6 +85,16 @@ export type GameEvents = {
     /** 0–1: full near, falling with distance. */
     readonly loudness: number;
   };
+  /**
+   * The Director puts the streetlights out toward (x, z) (P8.6; GDD §9.1 "a streetlight dies in
+   * sequence"): lamps within `radiusM` die one after another, nearest first, each with a stutter.
+   */
+  'director:lights-out': {
+    readonly x: number;
+    readonly z: number;
+    readonly radiusM?: number;
+    readonly intervalS?: number;
+  };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

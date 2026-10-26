@@ -74,6 +74,8 @@ export const LevelSchema = z.object({
   id: z.string().regex(/^level:[a-z0-9-]+$/),
   /** A built-in exhibit the level shows (P3): every registry asset, or the TSL material balls. */
   showcase: z.enum(['assets', 'materials']).optional(),
+  /** A scripted sequence the game runs in this level (P8.6: the Atmospheric Walk slice). */
+  script: z.enum(['script:atmospheric-walk']).optional(),
   /**
    * An open-world layout (`content/world/worlds.ts`) streamed as terrain chunks (P4). The game
    * places the spawn and one marker per POI on the terrain, replacing the level's own.

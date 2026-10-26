@@ -125,13 +125,14 @@ export const POST_TUNING = {
      * (falling drops scatter too), the fog's ground layer × `layerScatter`.
      */
     hazeScatter: 2,
-    rain: 0.012,
+    /** P8.6: 0.012 made the torch's beam a solid bar in a storm. */
+    rain: 0.007,
     layerScatter: 0.6,
     /** Under a shelter the medium thins to this share, over this many seconds. */
     indoor: 0.12,
     indoorFadeS: 0.6,
     /** The torch: its beam, not its spill (× 1/spillScale of the light's cone). */
-    torch: { intensity: 0.7 },
+    torch: { intensity: 0.5 },
     /** The lamps: wide and dim, a little more so their cones read in the rain. */
     lamps: { intensity: 2 },
   },

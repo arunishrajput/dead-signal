@@ -41,6 +41,7 @@ import { Color } from 'three/webgpu';
 import { useStore } from 'zustand';
 import { AssetGallery } from './AssetGallery';
 import { AssetViewer } from './AssetViewer';
+import { AtmosphericWalk } from './AtmosphericWalk';
 import { Crates } from './Crates';
 import { LevelMeshes } from './LevelMeshes';
 import { LevelPhysics } from './LevelPhysics';
@@ -275,6 +276,15 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               lights={lights}
               uniforms={uniforms}
               onReady={onStreetlightsReady}
+            />
+          )}
+          {world && level.script === 'script:atmospheric-walk' && (
+            <AtmosphericWalk
+              world={world}
+              time={time}
+              weather={weather}
+              lightning={props.lightning}
+              events={events}
             />
           )}
           {world && (

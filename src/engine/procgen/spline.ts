@@ -141,3 +141,30 @@ export function nearestOnPolyline(
   }
   return out;
 }
+
+/** A point along a polyline (see `pointOnPolyline`). */
+export type PolylinePoint = {
+  x: number;
+  z: number;
+  /** Unit direction of travel there. */
+  dirX: number;
+  dirZ: number;
+};
+
+/** The point `s` metres along `line` (clamped to its ends), written into `out`. */
+export function pointOnPolyline(line: Polyline, s: number, out: PolylinePoint): PolylinePoint {
+  const target = Math.min(line.lengthM, Math.max(0, s));
+  let i = 0;
+  while (i < line.count - 2 && (line.s[i + 1] ?? 0) < target) i++;
+  const ax = line.x[i] ?? 0;
+  const az = line.z[i] ?? 0;
+  const dx = (line.x[i + 1] ?? ax) - ax;
+  const dz = (line.z[i + 1] ?? az) - az;
+  const len = Math.hypot(dx, dz);
+  const t = len > 0 ? (target - (line.s[i] ?? 0)) / len : 0;
+  out.x = ax + dx * t;
+  out.z = az + dz * t;
+  out.dirX = len > 0 ? dx / len : 1;
+  out.dirZ = len > 0 ? dz / len : 0;
+  return out;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PolylineHit } from './spline';
-import { catmullRom, nearestOnPolyline, straightPolyline } from './spline';
+import type { PolylineHit, PolylinePoint } from './spline';
+import { catmullRom, nearestOnPolyline, pointOnPolyline, straightPolyline } from './spline';
 
 const hit = (): PolylineHit => ({ distanceM: 0, segment: 0, t: 0, s: 0 });
 
@@ -94,5 +94,24 @@ describe('nearestOnPolyline', () => {
     const out = nearestOnPolyline(line, -3, 4, hit());
     expect(out.t).toBe(0);
     expect(out.distanceM).toBeCloseTo(5, 9);
+  });
+});
+
+describe('pointOnPolyline', () => {
+  it('walks the arc length, heading along each segment, clamped at the ends', () => {
+    const line = straightPolyline([
+      [0, 0],
+      [10, 0],
+      [10, 20],
+    ]);
+    const out: PolylinePoint = { x: 0, z: 0, dirX: 0, dirZ: 0 };
+    expect(pointOnPolyline(line, 5, out)).toEqual({ x: 5, z: 0, dirX: 1, dirZ: 0 });
+    expect(pointOnPolyline(line, 15, out)).toEqual({ x: 10, z: 5, dirX: 0, dirZ: 1 });
+    expect(pointOnPolyline(line, -3, out)).toMatchObject({ x: 0, z: 0 });
+    expect(pointOnPolyline(line, 99, out)).toMatchObject({ x: 10, z: 20 });
+    // And back: the nearest point's arc length is where it came from.
+    const hit: PolylineHit = { distanceM: 0, segment: 0, t: 0, s: 0 };
+    pointOnPolyline(line, 22, out);
+    expect(nearestOnPolyline(line, out.x, out.z, hit).s).toBeCloseTo(22, 9);
   });
 });
