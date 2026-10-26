@@ -126,9 +126,10 @@ test('grows the forest round the player and stops them at a trunk', async ({
 }) => {
   test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
   await intoForest(page, renderer);
-  const loaded = await trees(page);
-  expect(loaded?.chunks).toBeGreaterThan(20);
-  expect(loaded?.impostors).toBeGreaterThan(500);
+  // Chunks keep streaming in after the player is grounded (slowly on CI's software renderer).
+  const STREAM = { timeout: process.env.CI ? 60_000 : 10_000 };
+  await expect.poll(async () => (await trees(page))?.chunks, STREAM).toBeGreaterThan(20);
+  await expect.poll(async () => (await trees(page))?.impostors, STREAM).toBeGreaterThan(500);
 
   const candidates = await page.evaluate(([x, z]) => {
     const near = window.__DS__?.trees.near(x, z, 40) ?? [];

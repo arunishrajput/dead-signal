@@ -31,9 +31,13 @@ test('loads and shows the built assets in the asset viewer', async ({
 test('compiles and draws every material ball', async ({ page, renderer, consoleErrors }) => {
   await openGame(page, renderer, 'level=materials');
   await startGame(page);
-  const perf = await page.evaluate(() => window.__DS__?.perf());
-  // Seven balls (one shadow-casting draw each, plus their shadow passes) on top of the yard.
-  expect(perf?.triangles).toBeGreaterThan(7 * 4000);
+  // Seven balls (one shadow-casting draw each, plus their shadow passes) on top of the yard; the
+  // frame window can still hold frames from before they all drew (slow frames on CI).
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__DS__?.perf()))?.triangles, {
+      timeout: process.env.CI ? 60_000 : 10_000,
+    })
+    .toBeGreaterThan(7 * 4000);
   await page.screenshot({ path: test.info().outputPath('materials.png') });
   expect(consoleErrors).toEqual([]);
 });
