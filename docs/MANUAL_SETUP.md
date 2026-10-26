@@ -76,8 +76,14 @@ Why: Claude checked Safari's engine (WebKit) automatically, but couldn't start F
 You should see: the dhaba junction at dusk in a drizzle, the truck and the blue Bhola Dhaba sign, rain falling; the lamps come on after about 40 seconds.
 Claude verifies: your notes and screenshots, recorded in PROGRESS and the PRD's browser table (§4).
 
-### M9.1: (Optional) Extra sound libraries (Phase 9)
-Free professional sound packs (for example the Sonniss GDC bundles) need manual downloading. Claude will name the exact files and the folder to place them in.
+### M9.1: (Optional) Extra sound libraries (Phase 9) ⏳ (optional, nothing waits on it)
+Why: everything you hear now is either synthesized in code (rain, wind, insects, frogs, the river, owls, jackals, dogs, thunder, the radio, the music) or free CC0 recordings from Kenney (footsteps, doors, creaks). Real field recordings would make the monsoon richer, but the good free libraries need a login or a large manual download, so only you can fetch them. Skip this if you like; the game is complete without it.
+1. **Sonniss "GDC Game Audio Bundle"** (free, royalty-free, commercial use allowed, no attribution required; the files themselves may not be redistributed, which is fine: the game ships only processed versions). Open https://sonniss.com/gameaudiogdc in your browser, click the latest year's bundle, and download it (it's large: 20–30 GB, split into parts; a download manager or the torrent link helps).
+2. Unzip it anywhere (an external drive is fine). You don't need to sort through it.
+3. In Finder, search inside the unzipped folder for these words and copy any matching **.wav** files you find into the project folder `assets-src/manual/sonniss/` (create the folders if needed; this folder is never uploaded to GitHub): `rain tin roof`, `rain leaves`, `monsoon`, `thunder distant`, `stream`, `river`, `frogs`, `crickets night`, `owl`, `jackal`, `dog bark distant`, `wood creak`, `door creak`, `footstep mud`, `footstep puddle`. A dozen files is plenty; long ones (a minute or more) are best for beds.
+4. **Freesound** (optional too): create a free account at https://freesound.org, then for each sound you like that is marked **Creative Commons 0** (the licence is shown on the sound's page), click **Download** and save it into `assets-src/manual/freesound/`. Write the sound's number (in its web address, e.g. freesound.org/people/…/sounds/**123456**/) into a text file `assets-src/manual/freesound/ids.txt`, one per line.
+5. Tell Claude "I've put sounds in assets-src/manual". 
+Claude verifies: lists the files, listens to each by spectrogram and loudness, adds the ones that fit to the manifest as `source: manual` (Sonniss: licence `Sonniss-RF`; Freesound: `CC0` with its id), builds them to Opus and swaps them in for the synthesized layers where they sound better.
 
 ### M9.2: Listen in Safari and Firefox (Phase 9) ⏳ (optional, nothing waits on it)
 Why: Claude can measure the sound but can't hear it, and couldn't start Firefox here. Ten minutes, with headphones.

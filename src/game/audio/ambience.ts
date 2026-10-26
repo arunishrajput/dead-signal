@@ -25,6 +25,7 @@ import {
   shotDue,
 } from './ambience-zones';
 import type { GameAudioEngine } from './game-audio';
+import type { SoundBank } from './sound-bank';
 import type { SynthWorker } from './synth-worker';
 import type { WeatherAudio } from './weather-audio';
 
@@ -67,8 +68,8 @@ type Shot = {
  * the zone weights at the listener (eased over `crossfadeS`, so walking between zones crossfades)
  * times the night and the rain; the rain's hardness by zone (tin in town); one-shots (owls,
  * jackals, dogs, creaks) on far spatial emitters at random bearings, timed by their zones; and
- * thunder from `lightning:thundered` at the strike's bearing. One-shots render in the synth
- * worker at creation and join as they arrive.
+ * thunder from `lightning:thundered` at the strike's bearing. Synthesized one-shots render in the
+ * synth worker at creation, recorded ones load from the sound bank; each joins as it arrives.
  */
 export function createAmbience(deps: {
   readonly engine: GameAudioEngine;
@@ -80,6 +81,8 @@ export function createAmbience(deps: {
   readonly ambientVolumes: AmbientVolumes;
   readonly events: GameEventBus;
   readonly synth: SynthWorker;
+  /** Recorded one-shots load from here. */
+  readonly bank: SoundBank;
   /** One-shots also send here (the reverb's input) at the content's level. */
   readonly reverbSend: AudioNode | null;
   readonly seed: number;
@@ -130,7 +133,23 @@ export function createAmbience(deps: {
       // The first call comes sooner than a full interval.
       state: { untilS: between(rng, def.everyS) * nextUnit(rng) },
     };
-    for (let v = 0; v < def.variants; v++) render(def.synth, shot.buffers);
+    if (def.synth) {
+      for (let v = 0; v < def.variants; v++) render(def.synth, shot.buffers);
+    } else if (def.sounds) {
+      const ids = Array.from(
+        { length: def.variants },
+        (_, i) => `${def.sounds}-${String(i + 1).padStart(2, '0')}`,
+      );
+      pendingRenders += 1;
+      void deps.bank.load(ids).then(() => {
+        pendingRenders -= 1;
+        if (disposed) return;
+        for (const id of ids) {
+          const buffer = deps.bank.get(id);
+          if (buffer) shot.buffers.push(buffer);
+        }
+      });
+    }
     return shot;
   });
   const fired: Record<string, number> = {};

@@ -97,8 +97,8 @@ export const AMBIENCE = AmbienceSchema.parse({
     },
     {
       id: 'shot:creak',
-      synth: 'creak',
-      variants: 4,
+      sounds: 'sfx/creak-wood',
+      variants: 3,
       zones: { town: 1, interior: 1 },
       everyS: [12, 40],
       distanceM: [6, 25],

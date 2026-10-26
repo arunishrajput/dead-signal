@@ -125,3 +125,16 @@ describe('shotDue', () => {
     expect(shotDue(s, 6, 1)).toBe(true);
   });
 });
+
+describe('ambience content', () => {
+  it('names only recorded sounds that were built', async () => {
+    const { ASSETS } = await import('@generated/assets');
+    for (const shot of AMBIENCE.oneShots) {
+      if (!shot.sounds) continue;
+      for (let i = 1; i <= shot.variants; i++) {
+        const id = `${shot.sounds}-${String(i).padStart(2, '0')}`;
+        expect(Object.hasOwn(ASSETS, id), id).toBe(true);
+      }
+    }
+  });
+});

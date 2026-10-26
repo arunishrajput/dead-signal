@@ -310,6 +310,222 @@
       }
     ]
   },
+  "sfx/click-metal-01": {
+    "key": "c542884a6ed5a972",
+    "files": [
+      {
+        "path": "Audio/metalClick.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/metalClick.ogg",
+        "sha256": "9851a69d0c613e13bceef08060ecc4148f098ef487927cbebe270d642398a3b3",
+        "bytes": 13615
+      }
+    ]
+  },
+  "sfx/cloth-01": {
+    "key": "f1e3202ff265837a",
+    "files": [
+      {
+        "path": "Audio/cloth1.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/cloth1.ogg",
+        "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d",
+        "bytes": 16508
+      }
+    ]
+  },
+  "sfx/cloth-02": {
+    "key": "37c93365f2101f74",
+    "files": [
+      {
+        "path": "Audio/cloth2.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/cloth2.ogg",
+        "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201",
+        "bytes": 11787
+      }
+    ]
+  },
+  "sfx/cloth-03": {
+    "key": "4f5af786b0515d26",
+    "files": [
+      {
+        "path": "Audio/cloth3.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/cloth3.ogg",
+        "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b",
+        "bytes": 12432
+      }
+    ]
+  },
+  "sfx/cloth-04": {
+    "key": "9384c5528f424c9d",
+    "files": [
+      {
+        "path": "Audio/cloth4.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/cloth4.ogg",
+        "sha256": "e7ab9a6c4466dea874196c61f59bf1da05cfe58748f42fadd695d441a154a99b",
+        "bytes": 11043
+      }
+    ]
+  },
+  "sfx/creak-wood-01": {
+    "key": "02e5c70221c8a403",
+    "files": [
+      {
+        "path": "Audio/creak1.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/creak1.ogg",
+        "sha256": "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e",
+        "bytes": 15761
+      }
+    ]
+  },
+  "sfx/creak-wood-02": {
+    "key": "aece2aac97d4b93b",
+    "files": [
+      {
+        "path": "Audio/creak2.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/creak2.ogg",
+        "sha256": "8a990afdc03aebb91d528f5385e2f95582dbfa8e2c12c71098ab01be9142294a",
+        "bytes": 19012
+      }
+    ]
+  },
+  "sfx/creak-wood-03": {
+    "key": "e0925886857280c3",
+    "files": [
+      {
+        "path": "Audio/creak3.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/creak3.ogg",
+        "sha256": "f9638787f95004b9d2d06f8eff8e99d4e594c21b51947daf562856fbcec905d1",
+        "bytes": 10408
+      }
+    ]
+  },
+  "sfx/door-close-01": {
+    "key": "c8ff395887a90525",
+    "files": [
+      {
+        "path": "Audio/doorClose_1.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/doorClose_1.ogg",
+        "sha256": "834d29c60a8a8bfb50b158cdb6b7dfa8f02812a408a1ee9703d038dfab0b1aeb",
+        "bytes": 18564
+      }
+    ]
+  },
+  "sfx/door-close-02": {
+    "key": "35263227d27d9a8b",
+    "files": [
+      {
+        "path": "Audio/doorClose_2.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/doorClose_2.ogg",
+        "sha256": "4aa4fe79836c53cd6d0cb0b22ddc33b9901429463ae1bb75131f072683f63f21",
+        "bytes": 17598
+      }
+    ]
+  },
+  "sfx/door-close-03": {
+    "key": "e810ae23152f8e31",
+    "files": [
+      {
+        "path": "Audio/doorClose_3.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/doorClose_3.ogg",
+        "sha256": "d0a2540e5e1639bc2fbeef34e76f28e9f9cb8a151736a0ac4c13859994328d0e",
+        "bytes": 20889
+      }
+    ]
+  },
+  "sfx/door-close-04": {
+    "key": "ee5ad4efaa87bb59",
+    "files": [
+      {
+        "path": "Audio/doorClose_4.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/doorClose_4.ogg",
+        "sha256": "fd21c0e7a9d0317375d2561590f0770dd3380ee35507d064862cb44d6f71595b",
+        "bytes": 16902
+      }
+    ]
+  },
+  "sfx/door-open-01": {
+    "key": "2ec7b5e7dc799d9c",
+    "files": [
+      {
+        "path": "Audio/doorOpen_1.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/doorOpen_1.ogg",
+        "sha256": "4ab93bab96522d8eb109ff96dc57cb6765deb02448fe14c10472084be5bb2a0b",
+        "bytes": 22848
+      }
+    ]
+  },
+  "sfx/door-open-02": {
+    "key": "e5dce500ffdce6d3",
+    "files": [
+      {
+        "path": "Audio/doorOpen_2.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/doorOpen_2.ogg",
+        "sha256": "68962fb0458c9bac59dec3adefa9849703c7c89d34712de03dd0075d095e79e9",
+        "bytes": 30280
+      }
+    ]
+  },
+  "sfx/latch-metal-01": {
+    "key": "134417a1c09fd4da",
+    "files": [
+      {
+        "path": "Audio/metalLatch.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/metalLatch.ogg",
+        "sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708",
+        "bytes": 10208
+      }
+    ]
+  },
+  "sfx/page-turn-01": {
+    "key": "1bf192b3d26421eb",
+    "files": [
+      {
+        "path": "Audio/bookFlip1.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/bookFlip1.ogg",
+        "sha256": "fa81ac2fedc8c641661b87e349630a36c9800e795e0c800e029214efdbe26a7d",
+        "bytes": 18248
+      }
+    ]
+  },
+  "sfx/page-turn-02": {
+    "key": "fd0e7294f2d97dc3",
+    "files": [
+      {
+        "path": "Audio/bookFlip2.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/bookFlip2.ogg",
+        "sha256": "3409042acbfaebc24c1a6327dc073e36f9250841712e96c5040da566a97df73c",
+        "bytes": 12393
+      }
+    ]
+  },
+  "sfx/page-turn-03": {
+    "key": "9049b5941bcd8555",
+    "files": [
+      {
+        "path": "Audio/bookFlip3.ogg",
+        "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
+        "member": "Audio/bookFlip3.ogg",
+        "sha256": "c85db5dceb3f1df073e960630277eaa88a5afda0477c1ddd68dad707621767be",
+        "bytes": 9077
+      }
+    ]
+  },
   "sfx/step-carpet-01": {
     "key": "303fb165cbcd0fe6",
     "files": [

@@ -39,8 +39,13 @@ export const AmbienceBedSchema = WhenSchema.extend({
 
 export const OneShotSchema = WhenSchema.extend({
   id: z.string().regex(/^shot:[a-z0-9-]+$/),
-  synth: z.enum(['owl', 'jackals', 'dog', 'creak']),
-  /** Renders made at load (each play picks one, never the last twice). */
+  /** Synthesized (rendered at load), or recorded: asset ids `<sounds>-01` … `-NN`. */
+  synth: z.enum(['owl', 'jackals', 'dog', 'creak']).optional(),
+  sounds: z
+    .string()
+    .regex(/^sfx\/[a-z0-9-]+$/)
+    .optional(),
+  /** Renders made at load, or recordings (each play picks one, never the last twice). */
   variants: z.number().int().min(1).max(6),
   zones: ZoneWeightsSchema,
   /** Seconds between calls at full weight (longer as the weight falls). */
@@ -51,7 +56,10 @@ export const OneShotSchema = WhenSchema.extend({
   gain: z.number().positive(),
   /** The distance falloff preset (`content/tuning/audio.ts`). */
   falloff: z.enum(['near', 'voice', 'far']),
-});
+}).refine(
+  (s) => (s.synth === undefined) !== (s.sounds === undefined),
+  'a synth or sounds, not both',
+);
 
 export const AmbienceSchema = z.object({
   beds: z.array(AmbienceBedSchema),

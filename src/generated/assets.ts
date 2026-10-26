@@ -145,6 +145,132 @@ export const ASSETS = {
       1268
     ]
   },
+  "sfx/click-metal-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 7115,
+    "url": "assets/audio/sfx/click-metal-01.webm",
+    "loop": false
+  },
+  "sfx/cloth-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 9119,
+    "url": "assets/audio/sfx/cloth-01.webm",
+    "loop": false
+  },
+  "sfx/cloth-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 5943,
+    "url": "assets/audio/sfx/cloth-02.webm",
+    "loop": false
+  },
+  "sfx/cloth-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 6187,
+    "url": "assets/audio/sfx/cloth-03.webm",
+    "loop": false
+  },
+  "sfx/cloth-04": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 5391,
+    "url": "assets/audio/sfx/cloth-04.webm",
+    "loop": false
+  },
+  "sfx/creak-wood-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 9643,
+    "url": "assets/audio/sfx/creak-wood-01.webm",
+    "loop": false
+  },
+  "sfx/creak-wood-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 11738,
+    "url": "assets/audio/sfx/creak-wood-02.webm",
+    "loop": false
+  },
+  "sfx/creak-wood-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 5243,
+    "url": "assets/audio/sfx/creak-wood-03.webm",
+    "loop": false
+  },
+  "sfx/door-close-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 8656,
+    "url": "assets/audio/sfx/door-close-01.webm",
+    "loop": false
+  },
+  "sfx/door-close-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 9130,
+    "url": "assets/audio/sfx/door-close-02.webm",
+    "loop": false
+  },
+  "sfx/door-close-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 11368,
+    "url": "assets/audio/sfx/door-close-03.webm",
+    "loop": false
+  },
+  "sfx/door-close-04": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 9011,
+    "url": "assets/audio/sfx/door-close-04.webm",
+    "loop": false
+  },
+  "sfx/door-open-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 12936,
+    "url": "assets/audio/sfx/door-open-01.webm",
+    "loop": false
+  },
+  "sfx/door-open-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 19741,
+    "url": "assets/audio/sfx/door-open-02.webm",
+    "loop": false
+  },
+  "sfx/latch-metal-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4421,
+    "url": "assets/audio/sfx/latch-metal-01.webm",
+    "loop": false
+  },
+  "sfx/page-turn-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 10693,
+    "url": "assets/audio/sfx/page-turn-01.webm",
+    "loop": false
+  },
+  "sfx/page-turn-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 6276,
+    "url": "assets/audio/sfx/page-turn-02.webm",
+    "loop": false
+  },
+  "sfx/page-turn-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4033,
+    "url": "assets/audio/sfx/page-turn-03.webm",
+    "loop": false
+  },
   "sfx/step-carpet-01": {
     "type": "audio",
     "group": "world-core",

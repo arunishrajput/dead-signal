@@ -203,6 +203,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
         ambientVolumes: deps.env.ambientVolumes,
         events: deps.events,
         synth,
+        bank,
         reverbSend: reverb.reverb.input,
         seed: SEEDS.ambience,
       });
