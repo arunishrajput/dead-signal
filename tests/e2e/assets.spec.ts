@@ -7,6 +7,9 @@ test('loads and shows the built assets in the asset viewer', async ({
   renderer,
   consoleErrors,
 }) => {
+  // P8.8: 48–60 s of CI's 60 s since the post stack grew (every software-GL frame draws it, and
+  // the warm-up compiles every exhibit, then waits for smooth frames).
+  test.slow(!!process.env.CI, 'software GL; the warm-up compiles all 15 exhibits');
   await openGame(page, renderer, 'level=assets');
   await startGame(page);
   // The viewer shows every model and texture set in the registry.

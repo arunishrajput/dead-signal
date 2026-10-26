@@ -11,19 +11,19 @@ const CI = !!process.env.CI;
 const POLL = { timeout: CI ? 60_000 : 5_000 };
 const state = (page: Page) => page.evaluate(() => window.__DS__?.state());
 
-/** A strike now; the brightest its flash gets over the next `ms`, sampled every frame. */
+/**
+ * A strike now, then `ms` for it to play out; the brightest its flash gets. Read from the strike
+ * itself (`current.peak`), not sampled each frame: CI's software frames step over the strokes'
+ * short attacks (P8.8: a sampled 0.47 for a strike that peaks above 0.6).
+ */
 const strikePeak = (page: Page, distanceM: number, ms: number): Promise<number> =>
   page.evaluate(
     async ([d, t]) => {
       const ds = window.__DS__;
       if (!ds) return 0;
       ds.lightning.strike({ distanceM: d, bearingDeg: 90 });
-      let peak = 0;
-      const t0 = performance.now();
-      while (performance.now() - t0 < t) {
-        await new Promise((r) => requestAnimationFrame(r));
-        peak = Math.max(peak, ds.state().lightning?.flash ?? 0);
-      }
+      const peak = ds.state().lightning?.current.peak ?? 0;
+      await new Promise((r) => setTimeout(r, t));
       return peak;
     },
     [distanceM, ms] as const,

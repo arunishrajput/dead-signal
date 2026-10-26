@@ -16,6 +16,7 @@ import {
   strikeDistanceM,
   strikeElevationDeg,
   strikeIntensity,
+  strikePeakBrightness,
   thunderDelayS,
   thunderLoudness,
 } from './lightning';
@@ -139,6 +140,24 @@ describe('strike geometry and sound', () => {
     expect(strikeChance(4, 0)).toBe(0);
     expect(strikeChance(4, STEP)).toBeCloseTo((4 * STEP) / 60, 5);
     expect(strikeChance(60, 60)).toBeCloseTo(1, 6);
+  });
+});
+
+describe('strikePeakBrightness', () => {
+  it('finds the brightest moment of a strike, at least what 60 Hz sampling sees', () => {
+    const rng = createRng('peak', 5);
+    for (let n = 0; n < 20; n++) {
+      const s = planStrike(rng, { distanceM: 2500 }, false, T, createStrike());
+      const peak = strikePeakBrightness(s);
+      expect(peak).toBeGreaterThanOrEqual(Math.max(...samples(s)) - 1e-9);
+      expect(peak).toBeGreaterThanOrEqual(s.intensity * 0.99);
+    }
+    const gentle = planStrike(createRng('g'), { distanceM: 2500 }, true, T, createStrike());
+    expect(strikePeakBrightness(gentle)).toBeLessThan(
+      strikePeakBrightness(
+        planStrike(createRng('g'), { distanceM: 2500 }, false, T, createStrike()),
+      ),
+    );
   });
 });
 

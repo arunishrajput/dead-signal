@@ -225,6 +225,8 @@ export type DebugHook = {
         gentle: boolean;
         strokes: number;
         durationS: number;
+        /** The flash's peak, computed from the strike (P8.8). */
+        peak: number;
       };
     };
     /** `game/world/WorldWind.tsx` (open world). */

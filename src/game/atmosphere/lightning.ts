@@ -174,6 +174,18 @@ export function strikeBrightness(strike: Strike, tS: number): number {
   return sum;
 }
 
+/**
+ * The brightest the strike gets (its flash's peak), found on a 2 ms grid: what a test can check
+ * without sampling frames (a slow renderer's frames step over the strokes' short attacks).
+ */
+export function strikePeakBrightness(strike: Strike): number {
+  let peak = 0;
+  for (let t = 0; t <= strike.durationS; t += 0.002) {
+    peak = Math.max(peak, strikeBrightness(strike, t));
+  }
+  return peak;
+}
+
 export type Lightning = {
   /** The flash now: 0 dark, 1 a strike at the reference distance (a near one more). */
   readonly flash: number;
@@ -359,6 +371,7 @@ export function registerLightning(scheduler: Scheduler, lightning: Lightning): (
           gentle: c.gentle,
           strokes: c.strokeCount,
           durationS: c.durationS,
+          peak: strikePeakBrightness(c),
         },
       };
     }),
