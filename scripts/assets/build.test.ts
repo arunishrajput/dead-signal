@@ -7,7 +7,15 @@ import { buildLods, trisUnder } from './build-model.ts';
 import { outputPaths, renderCredits, renderRegistry } from './outputs.ts';
 import { AUDIO_PRESETS } from './presets.ts';
 import { assetEntrySchema, parseManifest } from './schema.ts';
-import { encodeAudioArgs, ktxArgs, ktxInfo, loudnessArgs, parseLoudness } from './tools.ts';
+import {
+  encodeAudioArgs,
+  ktxArgs,
+  ktxInfo,
+  loudnessArgs,
+  parseLoudness,
+  shortSoundGainDb,
+  ungated,
+} from './tools.ts';
 
 const MB = 1024 * 1024;
 const file = (path: string, bytes: number): OutputFile => ({ path, bytes, sha256: 'x' });
@@ -125,6 +133,24 @@ describe('audio arguments', () => {
     const args = encodeAudioArgs('a.wav', 'a.m4a', AUDIO_PRESETS.ambience, 'aac-m4a', m).join(' ');
     expect(args).toContain('loudnorm=I=-23');
     expect(args).toContain('-ac 2 -c:a aac -b:a 128k -movflags +faststart -f mp4');
+  });
+
+  it('measures a sound too short to gate looped, then gains it under the peak limit', () => {
+    const short = parseLoudness(stderr.replace('"-27.43"', '"-inf"'));
+    expect(ungated(short)).toBe(true);
+    expect(ungated(parseLoudness(stderr))).toBe(false);
+    expect(loudnessArgs('step.wav', AUDIO_PRESETS.sfx, 15).join(' ')).toContain(
+      '-stream_loop 15 -i step.wav',
+    );
+    // Looped: −27.43 LUFS, true peak −9.12: +9.43 dB reaches −18, +7.62 dB the −1.5 peak limit.
+    const looped = parseLoudness(stderr);
+    expect(shortSoundGainDb(looped, AUDIO_PRESETS.sfx)).toBeCloseTo(7.62);
+    const args = encodeAudioArgs('step.wav', 's.webm', AUDIO_PRESETS.sfx, 'opus-webm', {
+      gainDb: 7.62,
+    }).join(' ');
+    expect(args).toContain('-af volume=7.62dB -ar 48000');
+    expect(args).not.toContain('loudnorm');
+    expect(() => shortSoundGainDb(short, AUDIO_PRESETS.sfx)).toThrow(/silent/);
   });
 
   it('fails clearly without a measurement', () => {

@@ -79,6 +79,15 @@ Claude verifies: your notes and screenshots, recorded in PROGRESS and the PRD's 
 ### M9.1: (Optional) Extra sound libraries (Phase 9)
 Free professional sound packs (for example the Sonniss GDC bundles) need manual downloading. Claude will name the exact files and the folder to place them in.
 
+### M9.2: Listen in Safari and Firefox (Phase 9) ⏳ (optional, nothing waits on it)
+Why: Claude can measure the sound but can't hear it, and couldn't start Firefox here. Ten minutes, with headphones.
+1. Open **Terminal**, go to the project folder (`cd ~/Developer/02Projects/Dead-Signal`) and run `pnpm dev`. Leave it running.
+2. In **Safari**, open `http://localhost:5173/?level=slice&debug`. Click **Continue**, wait for **Click to begin**, click it. Walk forward with **W** for a minute (hold **Shift** to run). The drizzle turns to rain, then a storm, with thunder.
+3. Do the same in **Firefox** (install it from https://www.mozilla.org/firefox/ if needed).
+4. Tell Claude, per browser: do you hear rain, wind, crickets and frogs, thunder after the flashes, footsteps? Does anything crackle, stutter or click (especially when you press **Esc** to pause and resume)? Is anything much too loud or too quiet?
+5. Stop the server in Terminal with **Ctrl+C**.
+Claude verifies: your notes, recorded in PROGRESS and ADR-0004 (the format decision).
+
 ### M15.1: Voice lines (Phase 15)
 The game has about 250 short voice lines (Hindi/Hinglish), listed in `docs/VOICE_SCRIPT.md`.
 - ✅ **Decided 2026-10-24:** Claude generates them with **ElevenLabs Eleven v4** (`eleven_v4`, ADR-0009). Your API key is stored in `.env.local` on this Mac (never committed). Plan: Creator (131k characters/month; a full pass needs about 15–20k).

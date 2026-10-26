@@ -113,11 +113,19 @@ function loudnormFilter(preset: AudioPreset, measured?: Loudness): string {
   return `loudnorm=${parts.join(':')}`;
 }
 
-/** Pass 1: measure loudness (ffmpeg prints the JSON on stderr). */
-export function loudnessArgs(input: string, preset: AudioPreset): string[] {
+/**
+ * A sound shorter than loudness gating's 400 ms blocks measures −inf (P9.9a: every footstep). It
+ * is measured again played this many extra times back to back, which gives its own loudness while
+ * it sounds, then gained to the target without loudnorm (`shortSoundGainDb`).
+ */
+export const SHORT_SOUND_LOOPS = 15;
+
+/** Pass 1: measure loudness (ffmpeg prints the JSON on stderr); `loops` replays the input. */
+export function loudnessArgs(input: string, preset: AudioPreset, loops = 0): string[] {
   return [
     '-hide_banner',
     '-nostdin',
+    ...(loops > 0 ? ['-stream_loop', String(loops)] : []),
     '-i',
     input,
     '-af',
@@ -145,19 +153,42 @@ export function parseLoudness(stderr: string): Loudness {
   return out as Loudness; // every key checked above
 }
 
+/** True when the measurement gated nothing (a sound under 400 ms, or silence). */
+export function ungated(measured: Loudness): boolean {
+  return !Number.isFinite(Number(measured.input_i));
+}
+
+/**
+ * The gain for a short sound from its looped measurement: to the preset's loudness, but never
+ * past the true-peak limit (a short transient's peak sits far above its loudness).
+ */
+export function shortSoundGainDb(looped: Loudness, preset: AudioPreset): number {
+  if (ungated(looped)) throw new Error('the sound is silent');
+  const toTarget = preset.loudnessLufs - Number(looped.input_i);
+  const toPeak = LOUDNORM.truePeakDb - Number(looped.input_tp);
+  return Math.min(toTarget, toPeak);
+}
+
 export const AUDIO_EXTENSIONS: Readonly<Record<AudioFormat, string>> = {
   'opus-webm': 'webm',
   'aac-m4a': 'm4a',
 };
 
-/** Pass 2: normalize linearly to the preset loudness and encode to the shipped format. */
+/**
+ * Pass 2: normalize linearly to the preset loudness (loudnorm with the measured values, or a
+ * plain gain for a short sound) and encode to the shipped format.
+ */
 export function encodeAudioArgs(
   input: string,
   output: string,
   preset: AudioPreset,
   format: AudioFormat,
-  measured: Loudness,
+  measured: Loudness | { readonly gainDb: number },
 ): string[] {
+  const level =
+    'gainDb' in measured
+      ? `volume=${measured.gainDb.toFixed(2)}dB`
+      : loudnormFilter(preset, measured);
   const codec =
     format === 'opus-webm'
       ? ['-c:a', 'libopus', '-b:a', `${preset.bitrateKbps}k`, '-f', 'webm']
@@ -169,7 +200,7 @@ export function encodeAudioArgs(
     '-i',
     input,
     '-af',
-    loudnormFilter(preset, measured),
+    level,
     '-ar',
     String(LOUDNORM.sampleRateHz),
     '-ac',
@@ -194,7 +225,15 @@ export function encodeAudio(
   format: AudioFormat,
 ): void {
   const measured = parseLoudness(run('ffmpeg', loudnessArgs(input, preset)).stderr);
+  const level = ungated(measured)
+    ? {
+        gainDb: shortSoundGainDb(
+          parseLoudness(run('ffmpeg', loudnessArgs(input, preset, SHORT_SOUND_LOOPS)).stderr),
+          preset,
+        ),
+      }
+    : measured;
   const tmp = `${output}.part.${AUDIO_EXTENSIONS[format]}`;
-  run('ffmpeg', encodeAudioArgs(input, tmp, preset, format, measured));
+  run('ffmpeg', encodeAudioArgs(input, tmp, preset, format, level));
   renameSync(tmp, output);
 }

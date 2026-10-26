@@ -79,8 +79,8 @@ export const AUDIO_PRESETS = {
 } as const satisfies Record<string, AudioPreset>;
 
 /**
- * The shipped audio container. P9 decides it after a cross-browser `decodeAudioData` test
- * (ASSETS §4); until then the default plan is Opus in WebM, with AAC in .m4a as the fallback.
+ * The shipped audio container: Opus in WebM (P9.9a, ADR-0004: `scripts/audio/decode-check.ts`
+ * decodes it sample-exact in Chromium and WebKit; WebKit keeps AAC's padding). AAC stays a switch.
  */
 export type AudioFormat = 'opus-webm' | 'aac-m4a';
 export const AUDIO_FORMAT: AudioFormat = 'opus-webm';
