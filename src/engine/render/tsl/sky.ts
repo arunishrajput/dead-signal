@@ -69,6 +69,8 @@ import {
   Vector2,
   Vector3,
 } from 'three/webgpu';
+import type { FogUniforms } from './fog';
+import { skyFogFactorNode } from './fog';
 import { noiseTex } from './noise-texture';
 
 /** Preetham's atmosphere parameters (three's `SkyMesh` defaults: 2, 1, 0.005). */
@@ -512,9 +514,15 @@ export function skyEnvironmentNode(view: Texture): Node<'vec3'> {
 /**
  * The sky mesh: a unit box drawn around the camera wherever it is (the view matrix's rotation
  * only), on the far plane, after every other opaque mesh (so covered pixels are never shaded on
- * GPUs without hidden-surface removal).
+ * GPUs without hidden-surface removal). With `fog`, the sky fades into it along each ray as the
+ * far terrain does (`skyFogFactorNode`).
  */
-export function createSkyMesh(u: SkyUniforms, o: SkyOptions, view: Texture): Mesh {
+export function createSkyMesh(
+  u: SkyUniforms,
+  o: SkyOptions,
+  view: Texture,
+  fog?: FogUniforms,
+): Mesh {
   const material = new NodeMaterial();
   material.side = BackSide;
   material.depthWrite = false;
@@ -525,7 +533,8 @@ export function createSkyMesh(u: SkyUniforms, o: SkyOptions, view: Texture): Mes
   material.vertexNode = vec4(clip.x, clip.y, clip.w, clip.w);
   const dir = normalize(positionLocal).toVar();
   // Level 0 explicitly: the azimuth wraps, and an implicit level would pick a blurry mip there.
-  material.colorNode = skyDetailNode(dir, texture(view, skyViewUv(dir)).level(float(0)), u, o);
+  const sky = skyDetailNode(dir, texture(view, skyViewUv(dir)).level(float(0)), u, o);
+  material.colorNode = fog ? vec4(mix(sky.rgb, fog.color, skyFogFactorNode(fog, dir)), sky.a) : sky;
   material.name = 'sky';
   const mesh = new Mesh(new BoxGeometry(1, 1, 1), material);
   mesh.name = 'sky';

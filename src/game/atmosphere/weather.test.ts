@@ -77,11 +77,10 @@ describe('weather content', () => {
       expect(b.light).toBeLessThanOrEqual(a.light);
       expect(b.wetness).toBeGreaterThanOrEqual(a.wetness);
     }
-    // A fog bank is the foggiest, near the ground above all, but brings no rain.
+    // A fog bank has the densest ground layer (the haze is the rain's), and brings no rain.
     for (const id of WEATHER_IDS) {
       if (id === 'fog-bank') continue;
-      expect(S['fog-bank'].fogLayer).toBeGreaterThan(S[id].fogLayer);
-      expect(S['fog-bank'].fogDensity).toBeGreaterThan(S[id].fogDensity);
+      expect(S['fog-bank'].fogLayer).toBeGreaterThan(S[id].fogLayer * 4);
     }
     expect(S['fog-bank'].rain).toBe(0);
   });

@@ -5,11 +5,9 @@
  */
 export type BoundsTuning = {
   /**
-   * Distance fog everywhere (exponential², density per m): fades the terrain out before the load
-   * edge (≈ 81% fog at 320 m). Temporary until the fog and atmosphere of P7.
+   * The haze thickens by up to this (exponential², per m) toward the playable edge, starting
+   * `edgeRampM` inside it, on top of the weather's (P7.2).
    */
-  readonly fogDensity: number;
-  /** The fog thickens to this at the playable edge, starting `edgeRampM` inside it. */
   readonly edgeFogDensity: number;
   readonly edgeRampM: number;
   /** Invisible walls on the playable square's sides. */
@@ -32,8 +30,7 @@ export type BoundsTuning = {
 };
 
 export const BOUNDS_TUNING: BoundsTuning = {
-  fogDensity: 0.0041,
-  edgeFogDensity: 0.03,
+  edgeFogDensity: 0.026,
   edgeRampM: 140,
   wall: { bottomM: -200, heightM: 1200, thicknessM: 4 },
   recovery: {

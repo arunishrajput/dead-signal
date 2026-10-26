@@ -90,7 +90,7 @@ export function createBoundsMonitor(options: {
   };
 }
 
-/** Fog density for an edge factor: the base everywhere, rising (quadratically) to the edge's. */
-export function boundsFogDensity(edge: number, tuning: BoundsTuning): number {
-  return tuning.fogDensity + (tuning.edgeFogDensity - tuning.fogDensity) * edge * edge;
+/** Haze added for an edge factor: none inside, rising (quadratically) to the edge's. */
+export function boundsEdgeHaze(edge: number, tuning: BoundsTuning): number {
+  return tuning.edgeFogDensity * edge * edge;
 }

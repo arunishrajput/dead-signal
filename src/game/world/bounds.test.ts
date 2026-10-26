@@ -1,10 +1,9 @@
 import type { BoundsTuning } from '@content/tuning/bounds';
 import { describe, expect, it } from 'vitest';
-import { boundsFogDensity, createBoundsMonitor } from './bounds';
+import { boundsEdgeHaze, createBoundsMonitor } from './bounds';
 
 const TUNING: BoundsTuning = {
-  fogDensity: 0.004,
-  edgeFogDensity: 0.03,
+  edgeFogDensity: 0.026,
   edgeRampM: 100,
   wall: { bottomM: -200, heightM: 1000, thicknessM: 4 },
   recovery: { belowGroundM: 8, outsideM: 6, safeHeightM: 1.5, safeInsetM: 2, safeIntervalS: 0.5 },
@@ -64,10 +63,10 @@ describe('createBoundsMonitor', () => {
   });
 });
 
-describe('boundsFogDensity', () => {
-  it('goes from the base density to the edge density', () => {
-    expect(boundsFogDensity(0, TUNING)).toBe(0.004);
-    expect(boundsFogDensity(1, TUNING)).toBeCloseTo(0.03, 9);
-    expect(boundsFogDensity(0.5, TUNING)).toBeCloseTo(0.004 + 0.026 * 0.25, 9);
+describe('boundsEdgeHaze', () => {
+  it('adds no haze inside and rises to the edge density at the edge', () => {
+    expect(boundsEdgeHaze(0, TUNING)).toBe(0);
+    expect(boundsEdgeHaze(1, TUNING)).toBeCloseTo(0.026, 9);
+    expect(boundsEdgeHaze(0.5, TUNING)).toBeCloseTo(0.026 * 0.25, 9);
   });
 });

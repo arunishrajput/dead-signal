@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 7 (Weather & atmosphere)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P7.2
-- **Next action:** P7.2, fog: TSL height + distance fog driven by the weather's `fogDensity`/`fogLayer`/`fogLayerHeightM` uniforms and the time's fog colour, on terrain, vegetation and sky (replace `WorldBounds`' `FogExp2`, keep its edge thickening); screenshots of a fog bank over the river valley.
+- **Current task:** P7.3
+- **Next action:** P7.3, volumetric lighting: a half-resolution raymarched pass (tiered steps from `QualitySettings.volumetricFog`) for the torch and the local lamps in the fog (`WorldUniforms.fog` gives the density), composited in the post pipeline's hdr stage; a cheap cone mesh on Low; both renderers.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-26, Phase 7 started
 
@@ -42,7 +42,7 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 Delegation: none planned; every task runs inline, as in P5–P6. (BUILD_PLAN suggests P7.3 and P7.4 as parallel workers; their files are disjoint, but both hook into the same atmosphere/post wiring, so they run one after the other.)
 
 - [x] **P7.1 Weather state machine.** States (clear, overcast, drizzle, rain, storm, fog-bank), blended transitions, a uniforms bus (wetness, rain intensity, fog density, wind), schedule plus Director overrides, SaveSlice, `?weather=`. **AC:** unit tests for the transition blending. → `game/atmosphere/weather.ts` + content (tuning, a schedule per night, zod schemas): blends in real seconds with a window per parameter (clouds before rain, rain stops before they clear), wetness chasing the weather's, `override`/`release`, snaps on `time:set`, `weather` save slice v1, `weather:changed`; drives cloud cover, the key light and the clouds' lit side, wind strength and the world's wetness; 21 new unit tests (613 total). Runtime: `?weather=storm` and the schedule's 19:30 change on WebGPU and WebGL, no console errors; the lighting specs pin `weather=clear`.
-- [ ] **P7.2 Fog.** TSL height + distance fog tied to time and weather, applied consistently to terrain, vegetation, buildings and sky. **AC:** screenshots of a fog bank rolling over the river valley.
+- [x] **P7.2 Fog.** TSL height + distance fog tied to time and weather, applied consistently to terrain, vegetation, buildings and sky. **AC:** screenshots of a fog bank rolling over the river valley. → `engine/render/tsl/fog.ts` as `scene.fogNode` and on the sky along its ray: an exp² haze in a slab above the eye plus an exactly integrated exponential ground layer in patches of drifting ALU noise; the weather sets densities, the time of day the colour (dimmed under cloud), the bounds the edge (replaces `FogExp2`); additive halos fade by transmittance. Fog-bank retuned to a low dense layer (haze 0.0055, layer 0.06/m, 18 m). Screenshots from the haveli spur over the Syahi Gad gorge at dusk and at night, WebGPU and WebGL, no console errors; GPU cost within `gpuMs` noise. New `weather.spec` (both renderers); lighting and time-of-day specs still pass; 9 new unit tests (621).
 - [ ] **P7.3 Volumetric lighting.** A raymarched or froxel volumetric pass for the flashlight and spot/point lights at half resolution (tiered steps); Low tier uses a cheap cone mesh. Both renderers (simplified on WebGL if needed). **AC:** a visible torch beam in fog; GPU cost within budget per tier.
 - [ ] **P7.4 Rain.** GPU particles in a camera-following volume (compute on WebGPU, instanced fallback on WebGL), streaks with motion stretch, ground splashes, indoor and roof occlusion (height/volume test), intensity from weather. **AC:** no rain indoors (test in the greybox room); budget.
 - [ ] **P7.5 Wetness and puddles.** A global wetness uniform drives roughness, darkening and specular on materials; a puddle mask with rain ripple normals; reflections via the env map (SSR on Ultra only if affordable). **AC:** screenshots of wet road reflections under a streetlight.
@@ -77,6 +77,7 @@ Verified by P0.1 on 2026-10-24:
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
 - Weather blends run on real seconds, not game time, so a change keeps going through the 23:55 hold (P7.1).
 - The weather lives at GameRoot level next to the clock (every level has it: the greybox room tests rain in P7.4).
+- Fog noise is ALU, not the shared noise texture: the fog is on every lit material, and the near terrain already uses all 16 fragment textures on High (P7.2).
 
 ## Known Issues / Tech Debt
 - CI (since P6): the runner draws software GL about 2× slower than at P5's close; the job takes ~20–25 min of its 40. Open-world specs are `test.slow` everywhere, anything read from streaming or drawn frames on CI must be a poll, and specs that need pixels of the open world run locally only (`time-of-day.spec`, like the perf route: a frame of the whole valley takes minutes in software). Watch the run time as specs are added.

@@ -17,6 +17,7 @@ import { createStreetlightMeshes, lampColor } from './streetlight-meshes';
 import type { DieTowardOptions, StreetlightState } from './streetlights';
 import { burnsAt, createStreetlightController, planStreetlights } from './streetlights';
 import type { OpenWorld } from './world-level';
+import type { WorldUniforms } from './world-uniforms';
 
 type WorldStreetlightsProps = {
   readonly world: OpenWorld;
@@ -26,6 +27,8 @@ type WorldStreetlightsProps = {
   readonly events: GameEventBus;
   /** Where the lamps' lights are registered. */
   readonly lights: LightManager;
+  /** The fog the halos fade in. */
+  readonly uniforms: WorldUniforms;
   readonly onReady: () => void;
 };
 
@@ -46,7 +49,7 @@ function flickerFor(state: StreetlightState): FlickerProfile {
  * Debug: `__DS__.state().streetlights`, `__DS__.streetlights.{dieToward(x?, z?), revive(), list()}`.
  */
 export function WorldStreetlights(props: WorldStreetlightsProps): null {
-  const { world, time, events, lights, onReady } = props;
+  const { world, time, events, lights, uniforms, onReady } = props;
   const scheduler = useScheduler();
   const scene = useThree((s) => s.scene);
   // Pinned at mount (ARCHITECTURE §18): the halos face the player's eye.
@@ -57,7 +60,7 @@ export function WorldStreetlights(props: WorldStreetlightsProps): null {
     const roads = planRoads(world);
     const roadside = planRoadside(world, roads.milestones, KALAGHAT_ROADSIDE, ROADSIDE_TUNING);
     const lamps = planStreetlights(world, roadside.poles, STREETLIGHT_TUNING);
-    const meshes = createStreetlightMeshes(lamps, STREETLIGHT_TUNING);
+    const meshes = createStreetlightMeshes(lamps, STREETLIGHT_TUNING, uniforms.fog);
     scene.add(meshes.group);
     const t = STREETLIGHT_TUNING.light;
     const color = lampColor(STREETLIGHT_TUNING);
@@ -140,6 +143,6 @@ export function WorldStreetlights(props: WorldStreetlightsProps): null {
       scene.remove(meshes.group);
       meshes.dispose();
     };
-  }, [world, time, events, lights, scene, camera, scheduler, onReady]);
+  }, [world, time, events, lights, uniforms, scene, camera, scheduler, onReady]);
   return null;
 }

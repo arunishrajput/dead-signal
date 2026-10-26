@@ -172,7 +172,17 @@ export type DebugHook = {
       keyIsSun: boolean;
       exposure: number;
       cloudCover: number;
+      fog?: {
+        on: boolean;
+        haze: number;
+        hazeExtra: number;
+        layer: number;
+        layerHeightM: number;
+        color: [number, number, number];
+      };
     };
+    /** `game/world/WorldWind.tsx` (open world). */
+    wind?: { directionDeg: number; strength: number; timeS: number; atPlayer: number };
     /** The sun/moon light (`game/atmosphere/key-light.ts`); null until it exists. */
     keyLight?: {
       intensity: number;

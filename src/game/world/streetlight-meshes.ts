@@ -1,7 +1,18 @@
 import type { StreetlightTuning } from '@content/tuning/streetlights';
+import type { FogUniforms } from '@engine/render/tsl/fog';
+import { fogFactorNode } from '@engine/render/tsl/fog';
 import { rgb } from '@engine/render/tsl/weathering';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { attribute, float, positionGeometry, uniform, uniformArray, vec4 } from 'three/tsl';
+import {
+  attribute,
+  cameraPosition,
+  float,
+  positionGeometry,
+  positionWorld,
+  uniform,
+  uniformArray,
+  vec4,
+} from 'three/tsl';
 import type { Camera, Node } from 'three/webgpu';
 import {
   AdditiveBlending,
@@ -67,6 +78,7 @@ function linear(hex: string): [number, number, number] {
 export function createStreetlightMeshes(
   lamps: readonly StreetlightPlace[],
   tuning: StreetlightTuning,
+  fog?: FogUniforms,
 ): StreetlightMeshes {
   const group = new Group();
   group.name = 'streetlights';
@@ -187,7 +199,13 @@ export function createStreetlightMeshes(
   const r2 = corner.dot(corner);
   const falloff = float(1).sub(r2).max(0).pow(4);
   const haloLevel = levels.element(attribute('lamp', 'float').toInt()) as unknown as Node<'float'>;
-  haloMaterial.colorNode = vec4(glassColor.mul(falloff.mul(haloLevel).mul(halo.intensity)), 1);
+  const haloColor = glassColor.mul(falloff.mul(haloLevel).mul(halo.intensity));
+  // Additive: the fog dims a halo (what reaches the eye) instead of mixing it to the fog's colour,
+  // which would add a fog-coloured square.
+  haloMaterial.fog = false;
+  haloMaterial.colorNode = fog
+    ? vec4(haloColor.mul(float(1).sub(fogFactorNode(fog, cameraPosition, positionWorld))), 1)
+    : vec4(haloColor, 1);
   const haloMesh = new Mesh(haloGeometry, haloMaterial);
   haloMesh.name = 'streetlight halos';
   haloMesh.renderOrder = 10;

@@ -1,10 +1,12 @@
 import { ATMOSPHERE_TUNING } from '@content/tuning/atmosphere';
+import { FOG_TUNING } from '@content/tuning/fog';
 import { CALENDAR } from '@content/world/calendar';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { registerDebugFolder } from '@engine/debug/panel';
 import { celestialPole, siderealAngle } from '@engine/render/celestial';
 import type { QualityStore } from '@engine/render/quality';
+import { sceneFogNode } from '@engine/render/tsl/fog';
 import type { SkyUniforms } from '@engine/render/tsl/sky';
 import {
   createSkyMesh,
@@ -74,7 +76,8 @@ function applySky(s: AtmosphereState, sky: SkyUniforms, coeffs: Preetham, minute
  * shadows), the hemisphere fill, the sky as every material's environment (dimmed with the fill
  * inside ambient volumes), the fog colour and (P6.5) exposure, all from one atmosphere state
  * recomputed every frame from the clock; the weather (P7.1) sets the cloud cover and dims the key
- * light under it.
+ * light under it. The fog (P7.2, `scene.fogNode`, the sky too): the weather's haze and ground
+ * layer, drifting downwind, in the time of day's fog colour dimmed under thick cloud.
  * Its system runs in `lateUpdate`, so scrubbing the time while paused still updates the view.
  * Debug: `__DS__.state().atmosphere`, `__DS__.sky.{environment(v), visible(on), redraw(on)}`,
  * `__DS__.ambient.{add(volume), count()}`, the Sky panel folder.
@@ -111,7 +114,11 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
       cloudScaleM: tuning.clouds.scaleM,
     };
     const view = createSkyView(sky, options, tuning.skyView);
-    const mesh = createSkyMesh(sky, options, view.texture);
+    const fog = uniforms.fog;
+    const mesh = createSkyMesh(sky, options, view.texture, fog);
+    const previousFogNode = scene.fogNode;
+    const fogNode = sceneFogNode(fog);
+    scene.fogNode = fogNode;
     // The fill from the sky above and the ground below (colours carry the intensity).
     const hemisphere = new HemisphereLight(0xffffff, 0xffffff, 1);
     hemisphere.name = 'sky-fill';
@@ -157,8 +164,18 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
             sky.cloudOffset.value.x -= wind.x * tuning.clouds.driftMps * dt;
             sky.cloudOffset.value.y -= wind.y * tuning.clouds.driftMps * dt;
           }
-          const fog = scene.fog;
-          if (fog) fog.color.setRGB(state.fog.x, state.fog.y, state.fog.z);
+          // The fog: the weather's, its patches drifting downwind; less light in it under cloud.
+          const w = weather.values;
+          fog.haze.value = w.fogDensity;
+          fog.layer.value = w.fogLayer;
+          fog.layerHeightM.value = w.fogLayerHeightM;
+          const lit = FOG_TUNING.cloudDim + (1 - FOG_TUNING.cloudDim) * w.light;
+          fog.color.value.copy(state.fog).multiplyScalar(lit);
+          if (!ctx.paused) {
+            const drift = FOG_TUNING.driftMps * w.wind * dt;
+            fog.drift.value.x += wind.x * drift;
+            fog.drift.value.y += wind.y * drift;
+          }
         },
       }),
       // The sky view is redrawn every frame before the scene (clouds drift, time moves).
@@ -194,7 +211,21 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
         cloudCover: sky.cloudCover.value,
         environment: scene.environmentIntensity,
         fill: hemisphere.intensity,
+        fog: {
+          on: scene.fogNode !== null,
+          haze: fog.haze.value,
+          hazeExtra: fog.hazeExtra.value,
+          layer: fog.layer.value,
+          layerHeightM: fog.layerHeightM.value,
+          color: fog.color.value.toArray(),
+        },
       })),
+      exposeDebug('fog', {
+        /** Turns the fog off and on (every fogged material recompiles): for timing it. */
+        enabled: (on: boolean) => {
+          scene.fogNode = on ? fogNode : null;
+        },
+      }),
       exposeDebug('ambient', {
         add: (volume: AmbientVolume) => ambient.add(volume),
         count: () => ambient.count,
@@ -230,6 +261,7 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
       scene.remove(hemisphere);
       hemisphere.dispose();
       scene.environmentNode = previousEnvironment;
+      scene.fogNode = previousFogNode;
       exposure.value = 1;
       mesh.geometry.dispose();
       (mesh.material as { dispose(): void }).dispose();

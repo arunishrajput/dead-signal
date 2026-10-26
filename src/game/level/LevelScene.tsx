@@ -111,7 +111,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   }, [physicsReady, layersReady, world, onReady]);
   // An open world's layers share its chunk announcements and material uniforms.
   const [hub] = useState(createChunkHub);
-  const [uniforms] = useState(() => createWorldUniforms(weather.uniforms));
+  const [uniforms] = useState(() => createWorldUniforms(weather));
   // Interiors register ambient overrides here (buildings, P10).
   const [ambientVolumes] = useState(createAmbientVolumes);
   // Lamps (streetlights, later interiors) share the local light pool (P6.6).
@@ -223,6 +223,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               time={time}
               events={events}
               lights={lights}
+              uniforms={uniforms}
               onReady={onStreetlightsReady}
             />
           )}
@@ -231,7 +232,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               world={world}
               pose={pose}
               events={events}
-              fogColor={background}
+              uniforms={uniforms}
               spawn={level.spawn.position}
             />
           )}

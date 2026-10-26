@@ -6,34 +6,31 @@ import type { Collider } from '@engine/physics/rapier';
 import { removeColliders } from '@engine/physics/rapier';
 import type { GameEventBus } from '@game/events';
 import type { PlayerPose } from '@game/player/pose';
-import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import { useEffect } from 'react';
-import { FogExp2 } from 'three/webgpu';
-import { boundsFogDensity, createBoundsMonitor } from './bounds';
+import { boundsEdgeHaze, createBoundsMonitor } from './bounds';
 import type { OpenWorld } from './world-level';
+import type { WorldUniforms } from './world-uniforms';
 
 type WorldBoundsProps = {
   readonly world: OpenWorld;
   readonly pose: PlayerPose;
   readonly events: GameEventBus;
-  /** The fog's colour (the level's background, so the far terrain fades into the sky). */
-  readonly fogColor: string;
+  /** Its edge thickens the fog's haze (`fog.hazeExtra`). */
+  readonly uniforms: WorldUniforms;
   /** Where to recover to before the player has stood anywhere safe. */
   readonly spawn: readonly [number, number, number];
 };
 
 /**
- * The open world's bounds (P4.8, GDD §6.1). Soft: a distance fog (`scene.fog`, also hiding the
- * terrain's load edge until P7's fog) that thickens toward the playable edge; the edge factor is
- * there for P9's radio static. Hard: four invisible walls on the playable square (plus the steep
+ * The open world's bounds (P4.8, GDD §6.1). Soft: the fog's haze thickens toward the playable edge
+ * (P7.2: on top of the weather's); the edge factor is there for P9's radio static. Hard: four invisible walls on the playable square (plus the steep
  * rim). Recovery: outside the square or under the ground, the player is sent back to the last safe
  * spot (`player:out-of-bounds`). Debug: `__DS__.state().bounds`.
  */
 export function WorldBounds(props: WorldBoundsProps): null {
-  const { world, pose, events, fogColor, spawn } = props;
+  const { world, pose, events, uniforms, spawn } = props;
   const scheduler = useScheduler();
-  const scene = useThree((s) => s.scene);
   const { world: physics, rapier } = useRapier();
 
   useEffect(() => {
@@ -59,9 +56,7 @@ export function WorldBounds(props: WorldBoundsProps): null {
       );
     }
 
-    const previousFog = scene.fog;
-    const fog = new FogExp2(fogColor, tuning.fogDensity);
-    scene.fog = fog;
+    const { hazeExtra } = uniforms.fog;
 
     const monitor = createBoundsMonitor({
       playableM: edge,
@@ -76,7 +71,7 @@ export function WorldBounds(props: WorldBoundsProps): null {
         enabled: true,
         update: (_ctx, dtS) => {
           const out = monitor.update(pose.x, pose.y, pose.z, dtS);
-          fog.density = boundsFogDensity(monitor.state.edge, tuning);
+          hazeExtra.value = boundsEdgeHaze(monitor.state.edge, tuning);
           if (out) {
             events.emit('player:out-of-bounds', {
               pos: { x: pose.x, y: pose.y, z: pose.z },
@@ -89,17 +84,17 @@ export function WorldBounds(props: WorldBoundsProps): null {
       exposeDebugState('bounds', () => ({
         edge: monitor.state.edge,
         insideM: monitor.state.insideM,
-        fogDensity: fog.density,
+        edgeHaze: hazeExtra.value,
         lastSafe: [monitor.state.lastSafe.x, monitor.state.lastSafe.y, monitor.state.lastSafe.z],
         recoveries: monitor.state.recoveries,
       })),
     ];
     return () => {
       for (const remove of removers) remove();
-      if (scene.fog === fog) scene.fog = previousFog;
+      hazeExtra.value = 0;
       removeColliders(physics, walls);
     };
-  }, [world, pose, events, fogColor, spawn, scheduler, scene, physics, rapier]);
+  }, [world, pose, events, uniforms, spawn, scheduler, physics, rapier]);
 
   return null;
 }
