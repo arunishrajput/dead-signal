@@ -4,10 +4,17 @@ import { useEffect, useState } from 'react';
 import { useRenderer } from './useRenderer';
 
 /**
- * Frames rendered after compiling before the scene counts as warm: the post pipeline's own quad
- * material compiles on its first render, and the next frames confirm nothing else stalls.
+ * After compiling, the scene counts as warm once this many frames in a row were smooth: under
+ * `SMOOTH_FRAME_MS`, or under twice the fastest frame since compiling (a software renderer is
+ * never under 50 ms, but it is steady). The first frames still compile what `compileAsync`
+ * doesn't (the post quads, every shadow pass's depth variants: P8.5 measured 174 programs and
+ * 0.8 s on WebGPU Ultra), and the GPU can stay busy with them a frame or two later. Click to
+ * begin waits for that, so it doesn't spill into play.
  */
-const WARMUP_FRAMES = 3;
+const SMOOTH_FRAMES = 6;
+const SMOOTH_FRAME_MS = 50;
+/** But never longer than this after compiling, s (a slow machine still gets to play). */
+const MAX_SETTLE_S = 20;
 
 type WarmupProps = {
   /** Begin once the scene's content exists (ARCHITECTURE §5.1: pre-compile behind loading). */
@@ -38,7 +45,10 @@ export function Warmup({ start, onCompiled, onWarm, onError, compile }: WarmupPr
       () => {
         if (cancelled) return;
         onCompiled();
-        let frames = 0;
+        let smooth = 0;
+        let last = 0;
+        let fastest = Number.POSITIVE_INFINITY;
+        const since = performance.now();
         // Render phase still runs while the game is paused for loading, so frames do get drawn.
         unregister = scheduler.register({
           id: 'render.warmup',
@@ -46,8 +56,14 @@ export function Warmup({ start, onCompiled, onWarm, onError, compile }: WarmupPr
           order: 1100,
           enabled: true,
           update: () => {
-            frames += 1;
-            if (frames < WARMUP_FRAMES) return;
+            const now = performance.now();
+            if (last > 0) {
+              const ms = now - last;
+              fastest = Math.min(fastest, ms);
+              smooth = ms < Math.max(SMOOTH_FRAME_MS, fastest * 2) ? smooth + 1 : 0;
+            }
+            last = now;
+            if (smooth < SMOOTH_FRAMES && now - since < MAX_SETTLE_S * 1000) return;
             unregister();
             onWarm();
           },

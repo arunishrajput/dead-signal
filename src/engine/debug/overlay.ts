@@ -63,6 +63,11 @@ export function registerOverlayLine(key: string, line: () => string): () => void
   };
 }
 
+/** The overlay's extra lines as they read now (the hitch log's context, P8.5). */
+export function overlayLines(): string[] {
+  return [...extraLines.values()].map((line) => line());
+}
+
 /** The overlay's text: frame summary, per-phase ms, the slowest systems and the log tail. */
 export function formatOverlay(scheduler: Scheduler, perf: PerfSnapshot, logLines = 5): string {
   const lines = [

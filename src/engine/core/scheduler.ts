@@ -75,6 +75,9 @@ export type SystemInfo = {
   readonly ready: boolean;
   /** Smoothed ms per update (0 unless profiling). */
   readonly ms: number;
+  /** The last update's ms, unsmoothed, and the frame it ran in (profiling only; P8.5 hitches). */
+  readonly lastMs: number;
+  readonly lastFrame: number;
 };
 
 export type Scheduler = {
@@ -111,6 +114,8 @@ type Entry = {
   ready: boolean;
   removed: boolean;
   ms: number;
+  lastMs: number;
+  lastFrame: number;
 };
 
 type MutableContext = { -readonly [K in keyof SystemContext]: SystemContext[K] };
@@ -198,6 +203,8 @@ export function createScheduler(options: SchedulerOptions = {}): Scheduler {
       ready: false,
       removed: false,
       ms: 0,
+      lastMs: 0,
+      lastFrame: -1,
     };
     byId.set(system.id, entry);
     if (inFrame) {
@@ -233,7 +240,12 @@ export function createScheduler(options: SchedulerOptions = {}): Scheduler {
     } catch (error) {
       fail(entry, error);
     }
-    if (profile) entry.ms += (now() - start - entry.ms) * PROFILE_SMOOTHING;
+    if (profile) {
+      const ms = now() - start;
+      entry.ms += (ms - entry.ms) * PROFILE_SMOOTHING;
+      entry.lastMs = ms;
+      entry.lastFrame = ctx.frame;
+    }
   };
 
   const runPhase = (index: number, dt: number): void => {
@@ -333,6 +345,8 @@ export function createScheduler(options: SchedulerOptions = {}): Scheduler {
         enabled: e.system.enabled,
         ready: e.ready,
         ms: e.ms,
+        lastMs: e.lastMs,
+        lastFrame: e.lastFrame,
       })),
     clear: () => {
       for (const entry of [...byId.values()]) unregister(entry);

@@ -8,7 +8,8 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import { exposeDebug, exposeDebugState, isDebugHookEnabled } from './ds';
 import { createFrameStats } from './frame-stats';
-import { createDebugOverlay, formatOverlay } from './overlay';
+import { createHitchLog, formatHitch } from './hitches';
+import { createDebugOverlay, formatOverlay, overlayLines } from './overlay';
 import { createPerfRecorder } from './perf-recorder';
 
 /** The overlay text refreshes at this rate: readable, and cheap enough to leave on. */
@@ -130,6 +131,35 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
     if (!overlay) return;
     scheduler.profile = true;
     const view = createDebugOverlay();
+    // Hitch detector (P8.5): every frame over the PRD's 50 ms, logged with what was going on.
+    const hitches = createHitchLog(scheduler, HITCH_MS);
+    let lastFrameAt = 0;
+    const unregisterHitches = scheduler.register({
+      id: 'debug.hitches',
+      phase: 'render',
+      order: 1002,
+      enabled: true,
+      update: () => {
+        const now = performance.now();
+        const frameMs = lastFrameAt > 0 ? now - lastFrameAt : 0;
+        lastFrameAt = now;
+        const info = renderer.info;
+        const drawCalls = renderCounts.counted
+          ? renderCounts.sceneDrawCalls
+          : info.render.drawCalls;
+        const hitch = hitches.record(
+          frameMs,
+          {
+            programs: info.memory.programs,
+            drawCalls,
+            postDrawCalls: info.render.drawCalls - drawCalls,
+          },
+          overlayLines,
+        );
+        if (hitch) debugLog.warn(formatHitch(hitch));
+      },
+    });
+    const unexposeHitches = exposeDebug('hitches', () => hitches.list());
     const unregisterText = scheduler.register({
       id: 'debug.overlay',
       phase: 'lateUpdate',
@@ -171,6 +201,8 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
     );
     return () => {
       disposed = true;
+      unexposeHitches();
+      unregisterHitches();
       unregisterStats();
       unregisterText();
       view.dispose();
