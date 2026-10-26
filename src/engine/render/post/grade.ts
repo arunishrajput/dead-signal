@@ -1,5 +1,5 @@
 import { lut3D } from 'three/addons/tsl/display/Lut3DNode.js';
-import { texture3D, uniform } from 'three/tsl';
+import { Fn, luminance, mix, texture3D, uniform, vec3, vec4 } from 'three/tsl';
 import type { Node, UniformNode } from 'three/webgpu';
 import {
   ClampToEdgeWrapping,
@@ -109,6 +109,8 @@ export function buildGradeLut(p: GradeParams, size: number): Uint8Array<ArrayBuf
 export type GradeEffect = PostEffect & {
   /** 0 ungraded … 1 the grade (a uniform: the fear desaturation and debug can lean on it). */
   readonly intensity: UniformNode<'float', number>;
+  /** Drains the colour after the LUT: 0 none … 1 grey (P8.2's fear). */
+  readonly desaturate: UniformNode<'float', number>;
   /** Rebuilds the LUT from new parameters (debug tuning; ~2 ms for 32³). */
   setParams(params: GradeParams): void;
   readonly params: GradeParams;
@@ -132,7 +134,11 @@ export function createGradeEffect(initial: GradeParams, size = 32): GradeEffect 
   lut.unpackAlignment = 1;
   lut.needsUpdate = true;
   const intensity = uniform(1);
+  const desaturate = uniform(0);
   const lutNode = texture3D(lut);
+  const drain = Fn(([color]: [Node<'vec4'>]) =>
+    vec4(mix(color.rgb, vec3(luminance(color.rgb)), desaturate), color.a),
+  );
 
   return {
     id: 'grade',
@@ -141,6 +147,7 @@ export function createGradeEffect(initial: GradeParams, size = 32): GradeEffect 
     tiers: QUALITY_TIERS,
     enabled: true,
     intensity,
+    desaturate,
     get params() {
       return params;
     },
@@ -149,6 +156,6 @@ export function createGradeEffect(initial: GradeParams, size = 32): GradeEffect 
       lut.image.data = buildGradeLut(params, size);
       lut.needsUpdate = true;
     },
-    build: (input) => lut3D(input, lutNode, size, intensity) as unknown as Node<'vec4'>,
+    build: (input) => drain(lut3D(input, lutNode, size, intensity) as unknown as Node<'vec4'>),
   };
 }

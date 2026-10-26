@@ -186,6 +186,8 @@ export type DebugHook = {
     };
     /** `game/render/post.ts`: lights packed into the volume last frame, and the medium. */
     volumetric?: { lights: number; density: number; layer: number; inside: number };
+    /** The fear- and radio-reactive screen (P8.2, game/render/screen-fx.ts). */
+    screenFx?: { fear: number; bpm: number; pulse: number; static: number; other: number };
     /** `game/atmosphere/WeatherRain.tsx`. */
     rain?: {
       drops: number;
@@ -318,6 +320,8 @@ export type DebugHook = {
     orbit(on: boolean): void;
   };
   post: { draw(on: boolean): void; active(): string[]; toggle(id: string, on: boolean): void };
+  /** P8.2: the placeholder fear, radio static and Other Kalaghat targets (0–1). */
+  screenFx: { set(patch: { fear?: number; static?: number; other?: number }): void };
   rain: { visible(on: boolean): void };
   particles: { visible(on: boolean): void };
   settings: {

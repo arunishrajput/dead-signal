@@ -44,10 +44,55 @@ export const POST_TUNING = {
     contrast: 1.06,
     pivot: 0.4,
   },
-  /** Lens (P8.1b, `engine/render/post/lens.ts`): barrel distortion; chromatic split on High+. */
+  /**
+   * Lens (P8.1b/P8.2, `engine/render/post/lens.ts`): barrel distortion; chromatic split on High+;
+   * radio static at full strength (`vhs`, every tier).
+   */
   lens: {
     distortion: 0.035,
     chromaticPx: 1.6,
+    vhs: {
+      lines: 240,
+      jitter: 0.01,
+      tearHeight: 0.05,
+      tearSpeed: 0.18,
+      tearShift: 0.05,
+      bleedPx: 4,
+      snow: 0.35,
+      scanlines: 0.25,
+    },
+  },
+  /**
+   * The fear-reactive screen (P8.2, `game/render/screen-fx.ts`), GDD §7.8: a placeholder fear 0–1
+   * sets the heart rate; effects start at `effectsFromBpm`, the chromatic fringe later.
+   */
+  fear: {
+    bpm: { rest: 60, max: 180 },
+    effectsFromBpm: 100,
+    fringeFromBpm: 130,
+    /** The fear eases toward its target with this time constant, s. */
+    smoothingS: 0.6,
+    /** One beat: the lub at 0, the dub at `dubAt` of the beat, `dubGain` as strong; width of each. */
+    pulse: { width: 0.05, dubAt: 0.28, dubGain: 0.6 },
+    /**
+     * At full dread: the vignette's darkening goes `strength` of the way to black and its radii
+     * shrink to `radiusScale`, each beat closing it `pulse` more.
+     */
+    vignette: { strength: 0.45, radiusScale: 0.6, pulse: 0.15 },
+    /** The colour drained at full dread. */
+    desaturate: 0.6,
+    /** The fringe at full fear, pixels added at the corners (High+): steady, and on each beat. */
+    chromaticPx: { base: 1.5, pulse: 3.5 },
+    /** Radio static eases this fast, s; photosensitivity mode keeps this share of its snow. */
+    staticSmoothingS: 0.12,
+    gentleSnow: 0.35,
+    /** Other Kalaghat (a stub until P17): an orange multiply and haze, with some static. */
+    other: {
+      smoothingS: 1.5,
+      tint: [1.12, 0.9, 0.7],
+      lift: [0.05, 0.022, 0],
+      static: 0.3,
+    },
   },
   /** Camera motion blur (P8.1b, `engine/render/post/motion-blur.ts`): Ultra, a player setting. */
   motionBlur: {

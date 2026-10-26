@@ -32,6 +32,7 @@ import type { LoadStep } from './loading';
 import { Player } from './player/Player';
 import { createPlayerPose } from './player/pose';
 import { createGamePost, POST_EXPOSURE, registerPostTuning } from './render/post';
+import { registerScreenFx } from './render/screen-fx';
 import type { Flow } from './stores/flow';
 import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
@@ -171,6 +172,14 @@ export function GameRoot(props: GameRootProps): ReactElement {
 
   const [post] = useState(createGamePost);
   useEffect(() => registerPostTuning(post), [post]);
+  // The fear- and radio-reactive screen (P8.2): a placeholder fear until P14's Dhadkan.
+  useEffect(
+    () =>
+      registerScreenFx(scheduler, post, {
+        gentle: () => settings.getState().accessibility.photosensitivity,
+      }).dispose,
+    [scheduler, post, settings],
+  );
   const postEffects = post.effects;
   // Motion blur is the player's choice (Ultra only), and never with Reduce Motion.
   const motionBlur = useStore(settings, (s) => s.motionBlur && !s.accessibility.reduceMotion);

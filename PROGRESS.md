@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 8 (Post-processing & vertical slice)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P8.2
-- **Next action:** P8.2: a placeholder `fear` value (debug slider) driving the vignette, desaturation and a heartbeat chromatic pulse; a VHS/static distortion for radio events and Other Kalaghat in the lens pass (every tier).
+- **Current task:** P8.3
+- **Next action:** P8.3: evaluate FXAA / SMAA / TRAA per tier (three's TSL nodes; TRAA needs a velocity MRT, which the rain sprites would write: weigh a depth-reprojected velocity instead), pick defaults, handle grass and foliage shimmer; a screenshot comparison; record the choice.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-26, Phase 8 started
 
@@ -42,7 +42,7 @@ Phase 8: Post-processing & vertical slice (milestone M3, "Atmospheric Walk"). P8
 
 - [x] **P8.1a AO and selective bloom.** SSAO (three's `SSAONode`, normals rebuilt from depth; High ½ res 12 samples, Ultra full res 16) and bloom from the scene pass with an exposure-aware soft knee (Medium+); no MRT (rain sprites would corrupt it) and no prepass (draw calls). GTAO tried first: weak, speckled at our scale (ADR-0017). Scene-pass draws counted apart from post quads (`postDrawCalls`). `pnpm perf:post` (uncapped frames, 1920×1080): AO +0.34 ms High / +1.4–1.5 Ultra, bloom +0.2–0.3, both backends; timer queries over-count chains of passes on Apple GPUs. Screenshots per tier on WebGPU and High on WebGL, no console errors.
 - [x] **P8.1b Grade, lens and motion.** Grade: a 32³ LUT baked from `GradeParams` (desaturated greens and slate, ambers spared, cool shadows, a gentle S-curve), `Lut3DNode`, every tier. Lens: barrel distortion on every tier, chromatic aberration on High+, one pass (P8.2's distortions will share it). Camera motion blur from depth reprojection, Ultra, off unless the new `motionBlur` setting (never with Reduce Motion; `PostRenderer` `toggles`). Grain and vignette kept. `pnpm perf:post --enable motionBlur` (1920×1080): grade ~0, lens +0.05–0.2 ms, motion blur +0.04–0.08 ms still; screenshots on/off, a whip pan blurred on Ultra; no console errors.
-- [ ] **P8.2 Fear-reactive and VHS effects.** Uniforms driven by a placeholder `fear` value: vignette tighten, desaturation, chromatic pulse with the heartbeat; a "static/VHS" distortion for radio events and Other Kalaghat (stub look). **AC:** the debug slider shows a smooth progression.
+- [x] **P8.2 Fear-reactive and VHS effects.** `game/render/screen-fx.ts`: a placeholder fear (0–1, eased) sets the heart rate (60–180 BPM, GDD §7.8) and a lub-dub heartbeat; from 100 BPM the vignette closes in (a little more on each beat) and the colour drains, from 130 BPM the chromatic fringe pulses (High+). Radio static (line slide, rolling tear, colour bleed, snow, scanlines) and Other Kalaghat's orange tint and haze (stub) ride the lens pass on every tier; photosensitivity thins the snow. Debug: the Screen folder, `__DS__.screenFx`. Screenshots fear 0/0.4/0.7/1, static and Other on High, static and fear 1 on Low: a smooth progression; new `post.spec` (both renderers, state-only, runs on CI).
 - [ ] **P8.3 Anti-aliasing.** Evaluate FXAA/SMAA/TRAA nodes per tier; pick defaults; handle grass and foliage shimmer. **AC:** a screenshot comparison; the choice is recorded.
 - [ ] **P8.4 Auto quality and DRS.** A first-run 5 s benchmark picks the tier; dynamic resolution scaling holds the frame budget (hysteresis); a settings override. **AC:** unit tests for the DRS controller; it behaves well under a throttled CPU/GPU.
 - [ ] **P8.5 Shader warm-up.** `compileAsync` all materials (and post variants) behind the loading screen; a hitch detector in `?debug` (frames > 50 ms are logged with context). **AC:** zero hitches > 50 ms on the perf route after the load.

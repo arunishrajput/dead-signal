@@ -17,6 +17,7 @@ import { createLensEffect } from '@engine/render/post/lens';
 import type { MotionBlurEffect } from '@engine/render/post/motion-blur';
 import { createMotionBlurEffect } from '@engine/render/post/motion-blur';
 import type { PostEffect } from '@engine/render/post/pipeline';
+import type { VignetteEffect } from '@engine/render/post/vignette';
 import { createVignetteEffect } from '@engine/render/post/vignette';
 import type { VolumetricSource, Volumetrics } from '@engine/render/post/volumetric';
 import { createVolumetrics } from '@engine/render/post/volumetric';
@@ -35,6 +36,7 @@ export type GamePost = {
   readonly grade: GradeEffect;
   readonly lens: LensEffect;
   readonly motionBlur: MotionBlurEffect;
+  readonly vignette: VignetteEffect;
 };
 
 /** How the torch shows in the volume: its beam (not its spill), brighter. */
@@ -55,6 +57,7 @@ export function createGamePost(): GamePost {
   const grade = createGradeEffect(POST_TUNING.grade);
   const lens = createLensEffect(POST_TUNING.lens);
   const motionBlur = createMotionBlurEffect(POST_TUNING.motionBlur);
+  const vignette = createVignetteEffect(POST_TUNING.vignette);
   return {
     effects: [
       motionBlur,
@@ -64,7 +67,7 @@ export function createGamePost(): GamePost {
       grade,
       lens,
       createGrainEffect(POST_TUNING.grain),
-      createVignetteEffect(POST_TUNING.vignette),
+      vignette,
     ],
     volumetrics,
     ao,
@@ -72,6 +75,7 @@ export function createGamePost(): GamePost {
     grade,
     lens,
     motionBlur,
+    vignette,
   };
 }
 
@@ -108,7 +112,7 @@ export function registerPostTuning(post: GamePost): () => void {
   const params: Readonly<Record<string, Uniforms>> = {
     ao: post.ao.params,
     bloom: post.bloom.params,
-    lens: post.lens.params,
+    lens: { distortion: post.lens.params.distortion, chromaticPx: post.lens.params.chromaticPx },
     motionBlur: post.motionBlur.params,
   };
   const grade = (patch: Partial<GradeParams>): void =>
@@ -163,7 +167,7 @@ export function registerPostTuning(post: GamePost): () => void {
     }),
     registerDebugFolder(
       'Lens',
-      uniformFolder(post.lens.params, { distortion: [0, 0.2, 0.005], chromaticPx: [0, 8, 0.1] }),
+      uniformFolder(params.lens ?? {}, { distortion: [0, 0.2, 0.005], chromaticPx: [0, 8, 0.1] }),
     ),
     registerDebugFolder(
       'Motion blur',

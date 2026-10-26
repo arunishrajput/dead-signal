@@ -1,5 +1,5 @@
 import { Fn, screenSize, screenUV, smoothstep, uniform, vec2, vec4 } from 'three/tsl';
-import type { Node } from 'three/webgpu';
+import type { Node, UniformNode } from 'three/webgpu';
 import { QUALITY_TIERS } from '../quality';
 import type { PostEffect } from './pipeline';
 
@@ -11,8 +11,17 @@ export type VignetteParams = {
   readonly outerRadius: number;
 };
 
+export type VignetteEffect = PostEffect & {
+  /** Live: P8.2's fear closes it in. */
+  readonly params: {
+    readonly strength: UniformNode<'float', number>;
+    readonly innerRadius: UniformNode<'float', number>;
+    readonly outerRadius: UniformNode<'float', number>;
+  };
+};
+
 /** Vignette (ldr stage): a round falloff from `innerRadius` (untouched) to `outerRadius` (full). */
-export function createVignetteEffect(params: VignetteParams): PostEffect {
+export function createVignetteEffect(params: VignetteParams): VignetteEffect {
   const strength = uniform(params.strength);
   const inner = uniform(params.innerRadius);
   const outer = uniform(params.outerRadius);
@@ -28,6 +37,7 @@ export function createVignetteEffect(params: VignetteParams): PostEffect {
     order: 950,
     tiers: QUALITY_TIERS,
     enabled: true,
+    params: { strength, innerRadius: inner, outerRadius: outer },
     build: (input) => vignette(input),
   };
 }
