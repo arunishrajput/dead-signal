@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BlenderRunner, FetchContext, Lock } from './fetch.ts';
 import { fetchEntry, parseArgs, requestKey, selectEntries } from './fetch.ts';
 import type { Http } from './http.ts';
-import { createHttp } from './http.ts';
+import { createHttp, memoizeBytes } from './http.ts';
 import {
   ambientcgMember,
   fontRanges,
@@ -504,5 +504,28 @@ describe('Blender sources', () => {
     );
     await fetchEntry(pole, ctx(fakeBlender().blender, lock));
     expect(await fetchEntry(pole, ctx(undefined, lock))).toEqual({ status: 'cached' });
+  });
+});
+
+describe('memoizeBytes', () => {
+  it('downloads each URL once per run, and retries a failure', async () => {
+    let calls = 0;
+    let fail = true;
+    const http = memoizeBytes({
+      getJson: async () => ({}),
+      getBytes: async () => {
+        calls += 1;
+        if (fail) throw new Error('offline');
+        return new Uint8Array([calls]);
+      },
+    });
+    await expect(http.getBytes('https://a/x.zip')).rejects.toThrow('offline');
+    fail = false;
+    const [a, b] = await Promise.all([
+      http.getBytes('https://a/x.zip'),
+      http.getBytes('https://a/x.zip'),
+    ]);
+    expect(a).toBe(b);
+    expect(calls).toBe(2);
   });
 });

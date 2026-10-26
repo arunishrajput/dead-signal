@@ -145,6 +145,293 @@ export const ASSETS = {
       1268
     ]
   },
+  "sfx/step-carpet-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4114,
+    "url": "assets/audio/sfx/step-carpet-01.webm",
+    "loop": false
+  },
+  "sfx/step-carpet-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 3829,
+    "url": "assets/audio/sfx/step-carpet-02.webm",
+    "loop": false
+  },
+  "sfx/step-carpet-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 3829,
+    "url": "assets/audio/sfx/step-carpet-03.webm",
+    "loop": false
+  },
+  "sfx/step-carpet-04": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 3649,
+    "url": "assets/audio/sfx/step-carpet-04.webm",
+    "loop": false
+  },
+  "sfx/step-carpet-05": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 3649,
+    "url": "assets/audio/sfx/step-carpet-05.webm",
+    "loop": false
+  },
+  "sfx/step-concrete-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 2823,
+    "url": "assets/audio/sfx/step-concrete-01.webm",
+    "loop": false
+  },
+  "sfx/step-concrete-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 2857,
+    "url": "assets/audio/sfx/step-concrete-02.webm",
+    "loop": false
+  },
+  "sfx/step-concrete-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 2828,
+    "url": "assets/audio/sfx/step-concrete-03.webm",
+    "loop": false
+  },
+  "sfx/step-concrete-04": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 2843,
+    "url": "assets/audio/sfx/step-concrete-04.webm",
+    "loop": false
+  },
+  "sfx/step-concrete-05": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 2780,
+    "url": "assets/audio/sfx/step-concrete-05.webm",
+    "loop": false
+  },
+  "sfx/step-dirt-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4119,
+    "url": "assets/audio/sfx/step-dirt-01.webm",
+    "loop": false
+  },
+  "sfx/step-dirt-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4626,
+    "url": "assets/audio/sfx/step-dirt-02.webm",
+    "loop": false
+  },
+  "sfx/step-dirt-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4495,
+    "url": "assets/audio/sfx/step-dirt-03.webm",
+    "loop": false
+  },
+  "sfx/step-dirt-04": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4775,
+    "url": "assets/audio/sfx/step-dirt-04.webm",
+    "loop": false
+  },
+  "sfx/step-dirt-05": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 5737,
+    "url": "assets/audio/sfx/step-dirt-05.webm",
+    "loop": false
+  },
+  "sfx/step-dirt-06": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4732,
+    "url": "assets/audio/sfx/step-dirt-06.webm",
+    "loop": false
+  },
+  "sfx/step-dirt-07": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4591,
+    "url": "assets/audio/sfx/step-dirt-07.webm",
+    "loop": false
+  },
+  "sfx/step-dirt-08": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4859,
+    "url": "assets/audio/sfx/step-dirt-08.webm",
+    "loop": false
+  },
+  "sfx/step-dirt-09": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4137,
+    "url": "assets/audio/sfx/step-dirt-09.webm",
+    "loop": false
+  },
+  "sfx/step-dirt-10": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4575,
+    "url": "assets/audio/sfx/step-dirt-10.webm",
+    "loop": false
+  },
+  "sfx/step-glass-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4191,
+    "url": "assets/audio/sfx/step-glass-01.webm",
+    "loop": false
+  },
+  "sfx/step-glass-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4257,
+    "url": "assets/audio/sfx/step-glass-02.webm",
+    "loop": false
+  },
+  "sfx/step-glass-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 4301,
+    "url": "assets/audio/sfx/step-glass-03.webm",
+    "loop": false
+  },
+  "sfx/step-grass-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 13005,
+    "url": "assets/audio/sfx/step-grass-01.webm",
+    "loop": false
+  },
+  "sfx/step-grass-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 12075,
+    "url": "assets/audio/sfx/step-grass-02.webm",
+    "loop": false
+  },
+  "sfx/step-grass-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 11926,
+    "url": "assets/audio/sfx/step-grass-03.webm",
+    "loop": false
+  },
+  "sfx/step-grass-04": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 11910,
+    "url": "assets/audio/sfx/step-grass-04.webm",
+    "loop": false
+  },
+  "sfx/step-grass-05": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 11292,
+    "url": "assets/audio/sfx/step-grass-05.webm",
+    "loop": false
+  },
+  "sfx/step-gravel-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 6494,
+    "url": "assets/audio/sfx/step-gravel-01.webm",
+    "loop": false
+  },
+  "sfx/step-gravel-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 7005,
+    "url": "assets/audio/sfx/step-gravel-02.webm",
+    "loop": false
+  },
+  "sfx/step-gravel-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 7365,
+    "url": "assets/audio/sfx/step-gravel-03.webm",
+    "loop": false
+  },
+  "sfx/step-gravel-04": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 6973,
+    "url": "assets/audio/sfx/step-gravel-04.webm",
+    "loop": false
+  },
+  "sfx/step-gravel-05": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 6727,
+    "url": "assets/audio/sfx/step-gravel-05.webm",
+    "loop": false
+  },
+  "sfx/step-tin-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 3679,
+    "url": "assets/audio/sfx/step-tin-01.webm",
+    "loop": false
+  },
+  "sfx/step-tin-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 3746,
+    "url": "assets/audio/sfx/step-tin-02.webm",
+    "loop": false
+  },
+  "sfx/step-tin-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 2732,
+    "url": "assets/audio/sfx/step-tin-03.webm",
+    "loop": false
+  },
+  "sfx/step-wood-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 6386,
+    "url": "assets/audio/sfx/step-wood-01.webm",
+    "loop": false
+  },
+  "sfx/step-wood-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 5972,
+    "url": "assets/audio/sfx/step-wood-02.webm",
+    "loop": false
+  },
+  "sfx/step-wood-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 6240,
+    "url": "assets/audio/sfx/step-wood-03.webm",
+    "loop": false
+  },
+  "sfx/step-wood-04": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 5674,
+    "url": "assets/audio/sfx/step-wood-04.webm",
+    "loop": false
+  },
+  "sfx/step-wood-05": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 6342,
+    "url": "assets/audio/sfx/step-wood-05.webm",
+    "loop": false
+  },
   "tex/asphalt-01": {
     "type": "texture",
     "group": "world-core",

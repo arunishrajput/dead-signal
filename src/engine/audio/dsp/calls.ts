@@ -242,7 +242,80 @@ export function renderThunder(rng: AudioRng, sr: number, distanceM: number): Flo
   return normalize(out);
 }
 
-export type CallKind = 'owl' | 'jackals' | 'dog' | 'creak' | 'thunder';
+/**
+ * A foot in water (P9.5): a slap (a short low thump and a broadband splash burst) and droplets
+ * falling back, each a little rising bubble ping.
+ */
+export function renderSplash(rng: AudioRng, sr: number): Float32Array {
+  const lengthS = between(rng, 0.28, 0.4);
+  const out = new Float32Array(Math.ceil(lengthS * sr));
+  const noise = createNoiseState(Math.floor(nextUnit(rng) * 1e9));
+  const splashLp = resonator(between(rng, 1800, 2600), 0.9, sr);
+  const drops: { at: number; hz: number; level: number; lifeS: number }[] = [];
+  const count = 7 + Math.floor(nextUnit(rng) * 9);
+  for (let i = 0; i < count; i++) {
+    drops.push({
+      at: 0.02 + 0.22 * nextUnit(rng) ** 1.5,
+      hz: between(rng, 900, 3200),
+      level: between(rng, 0.15, 0.5),
+      lifeS: between(rng, 0.008, 0.025),
+    });
+  }
+  for (let i = 0; i < out.length; i++) {
+    const t = i / sr;
+    // The slap: a 90 Hz thump over the first 40 ms, and a splash of filtered noise.
+    let y = 0.6 * Math.exp(-t / 0.012) * Math.sin(2 * Math.PI * 90 * t);
+    y += resonate(
+      splashLp,
+      nextWhite(noise.rng) * Math.exp(-t / 0.035) * (1 - Math.exp(-t / 0.002)),
+    );
+    for (const d of drops) {
+      const u = t - d.at;
+      if (u < 0 || u > d.lifeS * 6) continue;
+      // A bubble's pitch rises as it shrinks: ×1.5 over its life.
+      const hz = d.hz * (1 + 0.5 * Math.min(1, u / (d.lifeS * 3)));
+      y += d.level * Math.exp(-u / d.lifeS) * Math.sin(2 * Math.PI * hz * u);
+    }
+    out[i] = y;
+  }
+  return normalize(out);
+}
+
+/**
+ * A foot pulling out of mud (P9.5): a suction (noise through a resonance sweeping up from 250 to
+ * 900 Hz as the seal breaks) and a couple of low pops.
+ */
+export function renderSquelch(rng: AudioRng, sr: number): Float32Array {
+  const lengthS = between(rng, 0.22, 0.36);
+  const out = new Float32Array(Math.ceil(lengthS * sr));
+  const noise = createNoiseState(Math.floor(nextUnit(rng) * 1e9));
+  const from = between(rng, 200, 320);
+  const to = between(rng, 700, 1100);
+  const pops = [between(rng, 0.03, 0.12), between(rng, 0.1, 0.2)];
+  let y1 = 0;
+  let y2 = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / sr;
+    const u = t / lengthS;
+    const hz = from * (to / from) ** u;
+    const w = (2 * Math.PI * hz) / sr;
+    const r = 0.96;
+    // A resonator whose pitch moves: recomputed each sample (cheap at this length).
+    const x = nextWhite(noise.rng) * Math.sin(Math.PI * Math.min(1, u * 1.3)) ** 2;
+    const y = x * Math.sin(w) + 2 * r * Math.cos(w) * y1 - r * r * y2;
+    y2 = y1;
+    y1 = y;
+    let pop = 0;
+    for (const at of pops) {
+      const v = t - at;
+      if (v >= 0 && v < 0.04) pop += 0.5 * Math.exp(-v / 0.008) * Math.sin(2 * Math.PI * 160 * v);
+    }
+    out[i] = y + pop;
+  }
+  return normalize(out);
+}
+
+export type CallKind = 'owl' | 'jackals' | 'dog' | 'creak' | 'thunder' | 'splash' | 'squelch';
 
 /** A render request (the synth worker's message). */
 export type CallRequest = {
@@ -268,5 +341,9 @@ export function renderCall(r: Omit<CallRequest, 'id'>): Float32Array {
       return renderCreak(rng, r.sampleRate);
     case 'thunder':
       return renderThunder(rng, r.sampleRate, r.distanceM ?? 2000);
+    case 'splash':
+      return renderSplash(rng, r.sampleRate);
+    case 'squelch':
+      return renderSquelch(rng, r.sampleRate);
   }
 }

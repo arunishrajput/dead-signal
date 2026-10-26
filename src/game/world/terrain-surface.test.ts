@@ -1,7 +1,8 @@
+import { WETNESS_TUNING } from '@content/tuning/wetness';
 import { KALAGHAT } from '@content/world/layout';
 import { describe, expect, it } from 'vitest';
 import { createSurfaceMap } from './surface-map';
-import { createTerrainSurface } from './terrain-surface';
+import { createTerrainSurface, puddleAt } from './terrain-surface';
 import { createOpenWorld } from './world-level';
 
 const world = createOpenWorld(KALAGHAT);
@@ -64,5 +65,53 @@ describe('surface map', () => {
     expect(map.get(null)).toBe('stone');
     map.delete(2);
     expect(map.get(2, -1, 0)).toBe('stone');
+  });
+});
+
+describe('puddles underfoot', () => {
+  const p = WETNESS_TUNING.terrainPuddles;
+
+  it('appear only when wet enough, only on flat ground, in noise patches', () => {
+    // Somewhere flat on the chowk there's a patch: find it, wet.
+    let spot: [number, number] | null = null;
+    for (let x = -60; x <= 60 && !spot; x += 0.5) {
+      for (let z = -60; z <= 60 && !spot; z += 0.5) {
+        if (puddleAt(x, z, 1, 1, p) > 0.9) spot = [x, z];
+      }
+    }
+    if (!spot) throw new Error('no puddle patch near the chowk');
+    const [x, z] = spot;
+    expect(puddleAt(x, z, 1, 0.3, p)).toBe(0); // not wet enough yet
+    expect(puddleAt(x, z, 0.9, 1, p)).toBe(0); // a slope
+    // `cover` is a threshold on Perlin noise (which rarely strays past ±0.45), not an area: the
+    // drawn puddles cover a few percent of flat, soaked ground.
+    let covered = 0;
+    let n = 0;
+    for (let i = -100; i < 100; i += 1.7) {
+      for (let k = -100; k < 100; k += 1.7) {
+        n += 1;
+        if (puddleAt(i, k, 1, 1, p) > 0.5) covered += 1;
+      }
+    }
+    expect(covered / n).toBeGreaterThan(0.01);
+    expect(covered / n).toBeLessThan(0.15);
+  });
+
+  it('the resolver hears a puddle there once the ground is soaked', () => {
+    let wet = 0;
+    const surface = createTerrainSurface(world, { wetness: () => wet });
+    let spot: [number, number] | null = null;
+    for (let x = -60; x <= 60 && !spot; x += 0.5) {
+      for (let z = -60; z <= 60 && !spot; z += 0.5) {
+        const s = 0.5;
+        const dx = (world.terrain.height(x + s, z) - world.terrain.height(x - s, z)) / (2 * s);
+        const dz = (world.terrain.height(x, z + s) - world.terrain.height(x, z - s)) / (2 * s);
+        if (puddleAt(x, z, 1 / Math.hypot(dx, 1, dz), 1, p) > 0.9) spot = [x, z];
+      }
+    }
+    if (!spot) throw new Error('no puddle on the chowk');
+    expect(surface(spot[0], spot[1])).not.toBe('puddle');
+    wet = 1;
+    expect(surface(spot[0] + 1, spot[1] + 1) && surface(spot[0], spot[1])).toBe('puddle');
   });
 });

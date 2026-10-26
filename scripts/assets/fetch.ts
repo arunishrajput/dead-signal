@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { dirname, join } from 'node:path';
 import { unzipSync } from 'fflate';
 import type { Http } from './http.ts';
-import { createHttp } from './http.ts';
+import { createHttp, memoizeBytes } from './http.ts';
 import { ASSETS_SRC, FETCH_LOCK_PATH, manualDir, REPO_ROOT, sourceDir } from './paths.ts';
 import type { FilePlan } from './providers.ts';
 import {
@@ -293,7 +293,7 @@ async function main(): Promise<void> {
   const entries = selectEntries(loadManifest().assets, args.only);
   const lock = readLock();
   const ctx: FetchContext = {
-    http: createHttp({ log: console.log }),
+    http: memoizeBytes(createHttp({ log: console.log })),
     blender: blenderRunner(),
     srcRoot: ASSETS_SRC,
     lock,

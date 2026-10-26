@@ -136,7 +136,7 @@ export function WorldTerrain(props: WorldTerrainProps): null {
       rapier,
       grid,
       surfaces,
-      surface: createTerrainSurface(world),
+      surface: createTerrainSurface(world, { wetness: () => uniforms.wetness.value }),
     });
     ground.ready = colliders.covers;
     const streamer = createChunkStreamer<TerrainChunkData>({

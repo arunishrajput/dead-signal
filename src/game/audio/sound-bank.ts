@@ -1,0 +1,65 @@
+import { createAssetRegistry } from '@engine/assets';
+import { log } from '@engine/core/log';
+import { ASSETS } from '@generated/assets';
+
+const audioLog = log.logger('audio');
+
+export type SoundBank = {
+  /** The decoded buffer, or null until it has loaded (or when it failed). */
+  get(id: string): AudioBuffer | null;
+  /** Fetches and decodes `ids` (once each); resolves when all have settled. */
+  load(ids: readonly string[]): Promise<void>;
+  readonly loaded: number;
+  readonly failed: number;
+  dispose(): void;
+};
+
+/**
+ * Recorded sounds by asset id (P9.5): fetched from the generated registry's URLs and decoded
+ * into `AudioBuffer`s for the engine (Opus in WebM, ADR-0004). Unknown ids and failures are
+ * logged once and stay null: a missing sound is silence, never an error.
+ */
+export function createSoundBank(context: BaseAudioContext): SoundBank {
+  const registry = createAssetRegistry(ASSETS, import.meta.env.BASE_URL);
+  const buffers = new Map<string, AudioBuffer>();
+  const pending = new Map<string, Promise<void>>();
+  const controller = new AbortController();
+  let failed = 0;
+
+  const loadOne = (id: string): Promise<void> => {
+    const existing = pending.get(id);
+    if (existing) return existing;
+    const task = (async () => {
+      if (!registry.has(id)) throw new Error(`not an asset: ${id}`);
+      const record = registry.get(id);
+      if (record.type !== 'audio') throw new Error(`not audio: ${id}`);
+      const response = await fetch(registry.url(record.url), { signal: controller.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const buffer = await context.decodeAudioData(await response.arrayBuffer());
+      buffers.set(id, buffer);
+    })().catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      failed += 1;
+      audioLog.warn(`sound ${id} unavailable`, error);
+    });
+    pending.set(id, task);
+    return task;
+  };
+
+  return {
+    get: (id) => buffers.get(id) ?? null,
+    load: async (ids) => {
+      await Promise.all(ids.map(loadOne));
+    },
+    get loaded() {
+      return buffers.size;
+    },
+    get failed() {
+      return failed;
+    },
+    dispose: () => {
+      controller.abort();
+      buffers.clear();
+    },
+  };
+}

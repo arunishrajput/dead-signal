@@ -271,6 +271,13 @@ export type DebugHook = {
       static: number;
       drone: boolean;
     };
+    /** `game/audio/scene-layers.ts` (P9.5). */
+    footsteps?: {
+      ready: boolean;
+      played: number;
+      last: { surface: string; foot: string; layers: string[]; gain: number } | null;
+      sounds: { loaded: number; failed: number };
+    };
     /** `game/audio/scene-layers.ts` (P9.4); null until the worklets load. */
     ambience?: {
       ready: boolean;

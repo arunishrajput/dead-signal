@@ -68,3 +68,24 @@ export function createHttp(opts: HttpOptions = {}): Http {
     getBytes: async (url) => new Uint8Array(await (await request(url)).arrayBuffer()),
   };
 }
+
+/**
+ * Shares downloads within a run (P9.5): many manifest entries pick single files out of the same
+ * zip (a Kenney pack's footsteps), which would otherwise download it once per entry.
+ */
+export function memoizeBytes(http: Http): Http {
+  const bytes = new Map<string, Promise<Uint8Array>>();
+  return {
+    getJson: http.getJson,
+    getBytes: (url) => {
+      let pending = bytes.get(url);
+      if (!pending) {
+        pending = http.getBytes(url);
+        bytes.set(url, pending);
+        // A failed download may be retried by a later entry.
+        pending.catch(() => bytes.delete(url));
+      }
+      return pending;
+    },
+  };
+}

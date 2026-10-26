@@ -17,7 +17,11 @@ import type { Ambience } from './ambience';
 import { createAmbience } from './ambience';
 import type { FearAudio } from './fear-audio';
 import { createFearAudio } from './fear-audio';
+import type { Footsteps } from './footsteps';
+import { createFootsteps } from './footsteps';
 import type { GameAudio } from './game-audio';
+import type { SoundBank } from './sound-bank';
+import { createSoundBank } from './sound-bank';
 import type { SynthWorker } from './synth-worker';
 import { createSynthWorker } from './synth-worker';
 import type { WeatherAudio } from './weather-audio';
@@ -25,7 +29,7 @@ import { createWeatherAudio } from './weather-audio';
 
 const audioLog = log.logger('audio');
 /** Fixed seeds: the procedural layers needn't vary per world. */
-const SEEDS = { weather: 101, fear: 202, drone: 303, ambience: 404 } as const;
+const SEEDS = { weather: 101, fear: 202, drone: 303, ambience: 404, footsteps: 505 } as const;
 
 export type SceneLayerDeps = {
   readonly audio: GameAudio;
@@ -41,12 +45,12 @@ export type SceneLayerDeps = {
 };
 
 /**
- * The scene's procedural layers (P9.3–P9.4), started once the worklets load: the weather beds
- * (`audio.weather`), the body under fear (`audio.fear`) and the ambience (`audio.ambience`), with
- * the synth worker rendering the one-shots. Returns the stopper. Without AudioWorklet these
+ * The scene's layers: footsteps (P9.5) at once, with the sound bank and the synth worker; then,
+ * once the worklets load, the weather beds (`audio.weather`), the body under fear (`audio.fear`)
+ * and the ambience (`audio.ambience`, P9.3–P9.4). Returns the stopper. Without AudioWorklet these
  * layers are skipped (a warning) and the rest of the audio still plays.
  * Debug: `__DS__.procedural.{drone(on, { saHz?, detune? }), meter('rain' | 'wind')}`,
- * `__DS__.ambience.fire(id)`, `__DS__.state().procedural`, `__DS__.state().ambience`.
+ * `__DS__.ambience.fire(id)`, `__DS__.state().{procedural, ambience, footsteps}`.
  */
 export function startSceneLayers(deps: SceneLayerDeps): () => void {
   const { audio, scheduler, listener } = deps;
@@ -56,9 +60,19 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
   let weatherAudio: WeatherAudio | null = null;
   let fearAudio: FearAudio | null = null;
   let ambience: Ambience | null = null;
-  let synth: SynthWorker | null = null;
   let drone: ProceduralSource | null = null;
   const removers: (() => void)[] = [];
+  // Recorded sounds and the synth worker don't need the worklets: footsteps start at once.
+  const synth: SynthWorker = createSynthWorker();
+  const bank: SoundBank = createSoundBank(engine.context);
+  const footsteps: Footsteps = createFootsteps({
+    engine,
+    bank,
+    synth,
+    events: deps.events,
+    weather: deps.weather,
+    seed: SEEDS.footsteps,
+  });
 
   const setDrone = (on: boolean, patch?: { saHz?: number; detune?: number }): void => {
     if (!loaded) return;
@@ -84,7 +98,6 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
         seed: SEEDS.weather,
       });
       const f = createFearAudio({ engine, fx: deps.screenFx, seed: SEEDS.fear });
-      const s = createSynthWorker();
       const a = createAmbience({
         engine,
         spatial: deps.spatial,
@@ -94,12 +107,11 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
         world: deps.env.world,
         ambientVolumes: deps.env.ambientVolumes,
         events: deps.events,
-        synth: s,
+        synth,
         seed: SEEDS.ambience,
       });
       weatherAudio = w;
       fearAudio = f;
-      synth = s;
       ambience = a;
       removers.push(
         scheduler.register({
@@ -145,6 +157,12 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
       static: fearAudio?.static ?? 0,
       drone: drone !== null,
     })),
+    exposeDebugState('footsteps', () => ({
+      ready: footsteps.ready,
+      played: footsteps.played,
+      last: footsteps.last,
+      sounds: { loaded: bank.loaded, failed: bank.failed },
+    })),
     exposeDebugState('ambience', () =>
       ambience
         ? {
@@ -163,7 +181,9 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     cancelled = true;
     for (const remove of removers) remove();
     ambience?.dispose();
-    synth?.dispose();
+    footsteps.dispose();
+    bank.dispose();
+    synth.dispose();
     weatherAudio?.dispose();
     fearAudio?.dispose();
     setDrone(false);
