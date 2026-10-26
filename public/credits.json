@@ -603,6 +603,24 @@
       "source": "polyhaven",
       "url": "https://polyhaven.com/a/worn_corrugated_iron",
       "attribution": "Worn Corrugated Iron by Dimitrios Savva and Jenelle van Heerden, Poly Haven (CC0)"
+    },
+    {
+      "id": "vo/test-backup-01",
+      "title": "war_call_for_backup",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "kenney",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "attribution": "Voiceover Pack by Kenney (kenney.nl), CC0"
+    },
+    {
+      "id": "vo/test-hurry-up-01",
+      "title": "hurry_up",
+      "author": "Kenney",
+      "license": "CC0",
+      "source": "kenney",
+      "url": "https://kenney.nl/assets/voiceover-pack",
+      "attribution": "Voiceover Pack by Kenney (kenney.nl), CC0"
     }
   ]
 }

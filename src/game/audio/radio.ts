@@ -1,0 +1,105 @@
+import { AUDIO_TUNING } from '@content/tuning/audio';
+import { fillNoise } from '@engine/audio/dsp/noise';
+import type { ProceduralSource } from '@engine/audio/procedural';
+import type { RadioChain } from '@engine/audio/radio';
+import { createRadioChain } from '@engine/audio/radio';
+import type { ScreenFx } from '@game/render/screen-fx';
+import type { GameAudioEngine } from './game-audio';
+
+/** Seconds of looped white noise for the static when AudioWorklet is missing. */
+const FALLBACK_NOISE_S = 2;
+
+export type GameRadio = {
+  readonly chain: RadioChain;
+  /** The set is switched on (P11 makes it an item; debug until then). */
+  readonly switchedOn: boolean;
+  setSwitchedOn(on: boolean): void;
+  /** A radio line holds the set on while it plays; call the returned release when it ends. */
+  hold(): () => void;
+  /** Follows the screen's static as interference (only heard while the set is on). */
+  update(): void;
+  dispose(): void;
+};
+
+/**
+ * The player's radio (P9.7, GDD §7.3): the AM chain into the voice bus, its static from the
+ * procedural noise worklet (with crackle; a looped noise buffer without AudioWorklet). On while
+ * switched on or while a radio line plays (plus a short tail); off it is silent: no static, no
+ * warnings (GDD §7.3). The screen's radio static is its interference.
+ */
+export function createGameRadio(deps: {
+  readonly engine: GameAudioEngine;
+  readonly noise: ProceduralSource | null;
+  readonly fx: ScreenFx;
+}): GameRadio {
+  const { engine, fx } = deps;
+  const { context } = engine;
+  let fallback: AudioBufferSourceNode | null = null;
+  let noiseNode: AudioNode;
+  if (deps.noise) {
+    noiseNode = deps.noise.node;
+  } else {
+    const buffer = context.createBuffer(
+      1,
+      Math.round(FALLBACK_NOISE_S * context.sampleRate),
+      context.sampleRate,
+    );
+    fillNoise(buffer.getChannelData(0), 'white', 7);
+    fallback = context.createBufferSource();
+    fallback.buffer = buffer;
+    fallback.loop = true;
+    fallback.start();
+    noiseNode = fallback;
+  }
+  const chain = createRadioChain(
+    context,
+    noiseNode,
+    deps.noise ? deps.noise.param('crackle') : null,
+    AUDIO_TUNING.radio,
+  );
+  chain.output.connect(engine.buses.voice);
+  let switchedOn = false;
+  let holds = 0;
+  let interference = -1;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const apply = (): void => chain.setOn(switchedOn || holds > 0);
+
+  return {
+    chain,
+    get switchedOn() {
+      return switchedOn;
+    },
+    setSwitchedOn: (on) => {
+      switchedOn = on;
+      apply();
+    },
+    hold: () => {
+      holds += 1;
+      apply();
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        // Let the static settle under the line's last word before the set goes quiet.
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          holds -= 1;
+          apply();
+        }, AUDIO_TUNING.voice.radioTailS * 1000);
+        timers.add(timer);
+      };
+    },
+    update: () => {
+      const s = fx.values.static;
+      if (Math.abs(s - interference) < 1e-3) return;
+      interference = s;
+      chain.setInterference(s);
+    },
+    dispose: () => {
+      for (const timer of timers) clearTimeout(timer);
+      chain.dispose();
+      fallback?.stop();
+      fallback?.disconnect();
+    },
+  };
+}

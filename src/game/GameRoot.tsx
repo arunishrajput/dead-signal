@@ -42,6 +42,7 @@ import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
 import type { PlayerStatsStore } from './stores/player-stats.store';
 import type { SettingsStore } from './stores/settings.store';
+import type { SubtitlesStore } from './stores/subtitles.store';
 import { createGroundGate } from './world/ground-gate';
 import { createSurfaceMap } from './world/surface-map';
 
@@ -66,6 +67,8 @@ export type GameRootProps = {
   readonly settings: SettingsStore;
   /** Where the player's stats are published for the HUD (created by the app). */
   readonly stats: PlayerStatsStore;
+  /** Where subtitles are published for the UI (created by the app). */
+  readonly subtitles: SubtitlesStore;
   /** `?level=`: a level's id or short name (default: the greybox). */
   readonly level: string | undefined;
   /** `?spawn=`: a marker of the level to start at (open world: a POI, e.g. `bazaar`). */
@@ -91,7 +94,7 @@ export type GameRootProps = {
  * Remount it (new `key`) to get a fresh renderer.
  */
 export function GameRoot(props: GameRootProps): ReactElement {
-  const { backend, quality, flow, settings, stats, level, spawn, seed, debug } = props;
+  const { backend, quality, flow, settings, stats, subtitles, level, spawn, seed, debug } = props;
   const startHhmm = props.time;
   const { onCanvas, onLoadStep, onDeviceLost, onFatal } = props;
   const [scheduler] = useState(() =>
@@ -357,6 +360,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
                 events={events}
                 screenFx={screenFx}
                 levelId={resolved.level.id}
+                subtitles={subtitles}
               />
             )}
           </LevelScene>

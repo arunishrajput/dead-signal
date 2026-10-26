@@ -7,6 +7,7 @@ import { mountDebugPanel } from '@engine/debug/mount-panel';
 import { createFlowStore } from '@game/stores/flow.store';
 import { createPlayerStatsStore } from '@game/stores/player-stats.store';
 import { browserStorage, createSettingsStore } from '@game/stores/settings.store';
+import { createSubtitlesStore } from '@game/stores/subtitles.store';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -34,9 +35,17 @@ if (flags.debug) {
 const settings = createSettingsStore(browserStorage());
 const flow = createFlowStore();
 const stats = createPlayerStatsStore();
+const subtitles = createSubtitlesStore();
 
 createRoot(container).render(
   <StrictMode>
-    <Root flags={flags} settings={settings} flow={flow} stats={stats} fatal={fatal} />
+    <Root
+      flags={flags}
+      settings={settings}
+      flow={flow}
+      stats={stats}
+      subtitles={subtitles}
+      fatal={fatal}
+    />
   </StrictMode>,
 );

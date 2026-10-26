@@ -1,0 +1,198 @@
+import { VOICE_LINES } from '@content/audio/voice-lines';
+import type { VoiceLineDef } from '@content/schemas/voice.schema';
+import { en } from '@content/strings/en';
+import type { AudioBusId } from '@content/tuning/audio';
+import { AUDIO_TUNING } from '@content/tuning/audio';
+import type { Voice } from '@engine/audio/engine';
+import type { Emitter, SpatialAudio, Vec3Like } from '@engine/audio/spatial';
+import { log } from '@engine/core/log';
+import type { SubtitleCue, SubtitlesStore } from '@game/stores/subtitles.store';
+import type { GameAudioEngine } from './game-audio';
+import type { GameRadio } from './radio';
+import type { SoundBank } from './sound-bank';
+
+const audioLog = log.logger('audio');
+
+export type PlayVoiceOptions = {
+  /** Through the radio (the AM chain), with its static; default: clean. */
+  readonly radio?: boolean;
+  /** From a place in the world (a spatial emitter); default: close, non-spatial. */
+  readonly position?: Vec3Like;
+};
+
+type Playing = {
+  readonly handle: number;
+  readonly def: VoiceLineDef;
+  readonly radio: boolean;
+  /** Context time the line starts at (set when its sound starts). */
+  startedS: number;
+  voice: Voice | null;
+  emitter: Emitter<AudioBusId> | null;
+  release: (() => void) | null;
+  /** The sound has ended (its last cue may still be showing). */
+  ended: boolean;
+};
+
+/** The cues showing `t` s into a line (pure). */
+export function cuesAt(def: VoiceLineDef, t: number): VoiceLineDef['cues'] {
+  return def.cues.filter((c) => t >= c.fromS && t < c.untilS);
+}
+
+/** When the line's last cue is gone, s from its start. */
+export function lineEndS(def: VoiceLineDef): number {
+  let end = 0;
+  for (const c of def.cues) end = Math.max(end, c.untilS);
+  return end;
+}
+
+export type VoiceSystem = {
+  /**
+   * Plays a line (P9.7: `playVoice(lineId, { radio?, position? })`), returning a handle, or null
+   * for an unknown line. A line whose recording hasn't loaded yet starts when it has.
+   */
+  playVoice(lineId: string, options?: PlayVoiceOptions): number | null;
+  stop(handle: number): void;
+  /** Lines playing or still subtitled. */
+  readonly active: readonly { readonly lineId: string; readonly radio: boolean }[];
+  /** Publishes the subtitles on cue changes (a throttled system). */
+  update(): void;
+  dispose(): void;
+};
+
+/**
+ * The voice and subtitles API (P9.7): lines from `content/audio/voice-lines.ts`, recordings from
+ * the sound bank (preloaded), played clean into the voice bus, from a spatial emitter
+ * (`position`), or through the player's radio (`radio`: the radio holds itself on while the line
+ * plays). Subtitles: each line's cues, timed on the audio clock, published to the subtitles store
+ * only when what shows changes (speaker names and texts from the strings table; radio lines carry
+ * the [radio] tag).
+ */
+export function createVoiceSystem(deps: {
+  readonly engine: GameAudioEngine;
+  readonly bank: SoundBank;
+  readonly spatial: SpatialAudio<AudioBusId>;
+  /** The player's radio (null until the worklets have loaded, or without them). */
+  readonly radio: () => GameRadio | null;
+  readonly subtitles: SubtitlesStore;
+}): VoiceSystem {
+  const { engine, bank, spatial, subtitles } = deps;
+  const { context } = engine;
+  const lines = new Map(VOICE_LINES.map((l) => [l.id, l]));
+  void bank.load(VOICE_LINES.map((l) => l.asset));
+  const playing: Playing[] = [];
+  let nextHandle = 1;
+  let published = '';
+  let disposed = false;
+
+  const finish = (p: Playing): void => {
+    p.ended = true;
+    p.release?.();
+    p.release = null;
+    p.emitter?.dispose();
+    p.emitter = null;
+  };
+
+  const start = (p: Playing, buffer: AudioBuffer, options: PlayVoiceOptions): void => {
+    const radio = p.radio ? deps.radio() : null;
+    if (p.radio && !radio) audioLog.warn(`${p.def.id}: no radio yet, played clean`);
+    let output: AudioNode = engine.buses.voice;
+    if (options.position) {
+      p.emitter = spatial.createEmitter({
+        bus: 'voice',
+        distance: AUDIO_TUNING.distance.voice,
+        position: options.position,
+      });
+      output = p.emitter.input;
+    }
+    if (radio) {
+      p.release = radio.hold();
+      output = radio.chain.input;
+    }
+    p.startedS = context.currentTime;
+    p.voice = engine.play(buffer, {
+      bus: 'voice',
+      priority: AUDIO_TUNING.priority.voice,
+      output,
+      onEnded: () => finish(p),
+    });
+    if (!p.voice) finish(p);
+  };
+
+  return {
+    playVoice: (lineId, options = {}) => {
+      const def = lines.get(lineId);
+      if (!def) {
+        audioLog.warn(`unknown voice line ${lineId}`);
+        return null;
+      }
+      const p: Playing = {
+        handle: nextHandle++,
+        def,
+        radio: options.radio ?? false,
+        startedS: Number.POSITIVE_INFINITY,
+        voice: null,
+        emitter: null,
+        release: null,
+        ended: false,
+      };
+      playing.push(p);
+      const buffer = bank.get(def.asset);
+      if (buffer) {
+        start(p, buffer, options);
+      } else {
+        void bank.load([def.asset]).then(() => {
+          const loaded = bank.get(def.asset);
+          if (disposed || p.ended) return;
+          if (loaded) start(p, loaded, options);
+          else finish(p);
+        });
+      }
+      return p.handle;
+    },
+    stop: (handle) => {
+      const p = playing.find((x) => x.handle === handle);
+      if (!p) return;
+      p.voice?.stop();
+      finish(p);
+      p.startedS = Number.NEGATIVE_INFINITY; // its cues end now
+    },
+    get active() {
+      return playing.map((p) => ({ lineId: p.def.id, radio: p.radio }));
+    },
+    update: () => {
+      const now = context.currentTime;
+      const cues: SubtitleCue[] = [];
+      for (let i = playing.length - 1; i >= 0; i--) {
+        const p = playing[i];
+        if (!p) continue;
+        const t = now - p.startedS;
+        if (p.ended && t >= lineEndS(p.def)) {
+          playing.splice(i, 1);
+          continue;
+        }
+        for (const cue of cuesAt(p.def, t)) {
+          cues.unshift({
+            key: `${p.handle}:${cue.fromS}`,
+            speaker: en.subtitles.speakers[p.def.speaker as keyof typeof en.subtitles.speakers],
+            text: en.subtitles.lines[cue.text as keyof typeof en.subtitles.lines],
+            radio: p.radio,
+          });
+        }
+      }
+      const signature = cues.map((c) => c.key).join('|');
+      if (signature !== published) {
+        published = signature;
+        subtitles.setState({ cues });
+      }
+    },
+    dispose: () => {
+      disposed = true;
+      for (const p of playing) {
+        p.voice?.stop();
+        finish(p);
+      }
+      playing.length = 0;
+      subtitles.setState({ cues: [] });
+    },
+  };
+}

@@ -1,0 +1,63 @@
+/* Subtitles (P9.7, GDD §11): on by default, sized and backed for readability, speaker names and a
+   [radio] tag. Bottom centre, clear of the reticle; never takes the pointer. */
+.subtitles {
+  --ink: #ece8da;
+  --speaker: #e0b56a;
+  --tag: #9fb4bd;
+  --backing: rgb(0 0 0 / 0.62);
+
+  position: fixed;
+  left: 50%;
+  bottom: 9vh;
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  gap: 0.35em;
+  width: min(90vw, 46rem);
+  transform: translateX(-50%);
+  color: var(--ink);
+  font:
+    500 1.15rem / 1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+
+.small {
+  font-size: 0.95rem;
+}
+
+.large {
+  font-size: 1.45rem;
+}
+
+.cue {
+  margin: 0;
+  padding: 0.25em 0.7em;
+  border-radius: 4px;
+  text-wrap: balance;
+}
+
+.backed .cue {
+  background: var(--backing);
+}
+
+/* Without a backing box, a soft shadow keeps the words legible on bright frames. */
+.subtitles:not(.backed) .cue {
+  text-shadow:
+    0 0 3px rgb(0 0 0 / 0.9),
+    0 1px 2px rgb(0 0 0 / 0.9);
+}
+
+.speaker {
+  color: var(--speaker);
+  font-weight: 650;
+}
+
+.tag {
+  margin-right: 0.4em;
+  color: var(--tag);
+  font-size: 0.85em;
+  letter-spacing: 0.04em;
+}

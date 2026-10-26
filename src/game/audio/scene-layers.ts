@@ -4,7 +4,7 @@ import type { ReverbSpaceId } from '@content/schemas/reverb.schema';
 import type { AudioBusId } from '@content/tuning/audio';
 import { AUDIO_TUNING } from '@content/tuning/audio';
 import type { ProceduralSource } from '@engine/audio/procedural';
-import { createDroneSource, loadProcedural } from '@engine/audio/procedural';
+import { createDroneSource, createNoiseSource, loadProcedural } from '@engine/audio/procedural';
 import type { SpatialAudio } from '@engine/audio/spatial';
 import { log } from '@engine/core/log';
 import type { Scheduler } from '@engine/core/scheduler';
@@ -14,6 +14,7 @@ import type { Weather } from '@game/atmosphere/weather';
 import type { GameEventBus } from '@game/events';
 import type { LevelEnv } from '@game/level/level-env';
 import type { ScreenFx } from '@game/render/screen-fx';
+import type { SubtitlesStore } from '@game/stores/subtitles.store';
 import type { Vector3 } from 'three/webgpu';
 import type { Ambience } from './ambience';
 import { createAmbience } from './ambience';
@@ -22,12 +23,16 @@ import { createFearAudio } from './fear-audio';
 import type { Footsteps } from './footsteps';
 import { createFootsteps } from './footsteps';
 import type { GameAudio } from './game-audio';
+import type { GameRadio } from './radio';
+import { createGameRadio } from './radio';
 import type { ReverbZones } from './reverb-zones';
 import { createReverbZones } from './reverb-zones';
 import type { SoundBank } from './sound-bank';
 import { createSoundBank } from './sound-bank';
 import type { SynthWorker } from './synth-worker';
 import { createSynthWorker } from './synth-worker';
+import type { PlayVoiceOptions, VoiceSystem } from './voice';
+import { createVoiceSystem } from './voice';
 import type { WeatherAudio } from './weather-audio';
 import { createWeatherAudio } from './weather-audio';
 
@@ -40,6 +45,7 @@ const SEEDS = {
   ambience: 404,
   footsteps: 505,
   reverb: 606,
+  radio: 707,
 } as const;
 
 export type SceneLayerDeps = {
@@ -55,17 +61,22 @@ export type SceneLayerDeps = {
   readonly env: LevelEnv;
   /** The level's id (with its world's, it selects the reverb's enclosed volumes). */
   readonly levelId: string;
+  /** Where subtitles are published (the app's store). */
+  readonly subtitles: SubtitlesStore;
 };
 
 /**
- * The scene's layers: footsteps (P9.5) and the reverb by zone (P9.6, `audio.reverb`) at once, with
- * the sound bank and the synth worker; then,
+ * The scene's layers: footsteps (P9.5), the reverb by zone (P9.6, `audio.reverb`) and the voice
+ * system with its subtitles (P9.7, `audio.subtitles`) at once, with the sound bank and the synth
+ * worker; then the radio (`audio.radio`) and,
  * once the worklets load, the weather beds (`audio.weather`), the body under fear (`audio.fear`)
  * and the ambience (`audio.ambience`, P9.3–P9.4). Returns the stopper. Without AudioWorklet these
  * layers are skipped (a warning) and the rest of the audio still plays.
  * Debug: `__DS__.procedural.{drone(on, { saHz?, detune? }), meter('rain' | 'wind')}`,
  * `__DS__.ambience.fire(id)`, `__DS__.reverb.pin(space | null)`,
- * `__DS__.state().{procedural, ambience, footsteps, reverb}`.
+ * `__DS__.voice.{play(lineId, { radio?, position? }), stop(handle)}`,
+ * `__DS__.radio.{on(b), signal(v), detune(kHz)}`,
+ * `__DS__.state().{procedural, ambience, footsteps, reverb, voice, radio}`.
  */
 export function startSceneLayers(deps: SceneLayerDeps): () => void {
   const { audio, scheduler, listener } = deps;
@@ -76,6 +87,8 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
   let fearAudio: FearAudio | null = null;
   let ambience: Ambience | null = null;
   let drone: ProceduralSource | null = null;
+  let radio: GameRadio | null = null;
+  let radioNoise: ProceduralSource | null = null;
   const removers: (() => void)[] = [];
   // Recorded sounds and the synth worker don't need the worklets: footsteps start at once.
   const synth: SynthWorker = createSynthWorker();
@@ -96,6 +109,22 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
       tickHz: REVERB.tickHz,
       enabled: true,
       update: () => reverb.update(listener),
+    }),
+  );
+  const voice: VoiceSystem = createVoiceSystem({
+    engine,
+    bank,
+    spatial: deps.spatial,
+    radio: () => radio,
+    subtitles: deps.subtitles,
+  });
+  removers.push(
+    scheduler.register({
+      id: 'audio.subtitles',
+      phase: 'lateUpdate',
+      tickHz: AUDIO_TUNING.voice.subtitleHz,
+      enabled: true,
+      update: () => voice.update(),
     }),
   );
   const footsteps: Footsteps = createFootsteps({
@@ -120,10 +149,29 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     if (drone && patch?.detune !== undefined) drone.param('detune').value = patch.detune;
   };
 
+  /** The radio, on the worklet's crackling noise, or a looped buffer without AudioWorklet. */
+  const startRadio = (noise: ProceduralSource | null): void => {
+    radioNoise = noise;
+    const r = createGameRadio({ engine, noise, fx: deps.screenFx });
+    radio = r;
+    removers.push(
+      scheduler.register({
+        id: 'audio.radio',
+        phase: 'update',
+        order: 55,
+        tickHz: 10,
+        enabled: true,
+        update: () => r.update(),
+      }),
+    );
+  };
   loadProcedural(engine.context).then(
     () => {
       if (cancelled) return;
       loaded = true;
+      startRadio(
+        createNoiseSource(engine.context, { color: 'white', seed: SEEDS.radio, channels: 1 }),
+      );
       const w = createWeatherAudio({
         engine,
         weather: deps.weather,
@@ -174,7 +222,10 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
         }),
       );
     },
-    (error: unknown) => audioLog.warn('procedural audio unavailable', error),
+    (error: unknown) => {
+      audioLog.warn('procedural audio unavailable', error);
+      if (!cancelled) startRadio(null);
+    },
   );
 
   removers.push(
@@ -188,10 +239,30 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
       rain: weatherAudio?.rain ?? 0,
       wind: weatherAudio?.wind ?? 0,
       heart: fearAudio?.heart ?? 0,
-      static: fearAudio?.static ?? 0,
       drone: drone !== null,
     })),
     exposeDebug('reverb', { pin: (space: ReverbSpaceId | null) => reverb.pin(space) }),
+    exposeDebug('voice', {
+      play: (lineId: string, options?: PlayVoiceOptions) => voice.playVoice(lineId, options),
+      stop: (handle: number) => voice.stop(handle),
+    }),
+    exposeDebug('radio', {
+      on: (on: boolean) => radio?.setSwitchedOn(on),
+      signal: (v: number) => radio?.chain.setSignal(v),
+      detune: (khz: number) => radio?.chain.setDetune(khz),
+    }),
+    exposeDebugState('voice', () => ({ active: voice.active })),
+    exposeDebugState('radio', () =>
+      radio
+        ? {
+            on: radio.chain.on,
+            switchedOn: radio.switchedOn,
+            signal: radio.chain.signal,
+            detuneKhz: radio.chain.detuneKhz,
+            interference: radio.chain.interference,
+          }
+        : null,
+    ),
     exposeDebugState('reverb', () => ({
       space: reverb.reverb.current,
       pinned: reverb.pinned,
@@ -223,6 +294,9 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     for (const remove of removers) remove();
     ambience?.dispose();
     footsteps.dispose();
+    voice.dispose();
+    radio?.dispose();
+    radioNoise?.dispose();
     reverb.dispose();
     bank.dispose();
     synth.dispose();

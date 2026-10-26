@@ -1,4 +1,5 @@
 /** The audio mix (ARCHITECTURE §16, GDD §12): buses, the master chain, the voice budget. */
+import type { RadioTuning } from '@engine/audio/radio';
 import type { DistanceSettings } from '@engine/audio/spatial-math';
 
 /** The mix buses under the master. Every bus but `ui` has a volume setting (`settings.volume`). */
@@ -92,7 +93,7 @@ export const AUDIO_TUNING = {
     /** How often the beds follow the weather and wind, Hz. */
     tickHz: 20,
   },
-  /** Fear (P9.3, GDD §7.8): the heartbeat and the radio's static, on the sfx bus. */
+  /** Fear (P9.3, GDD §7.8): the heartbeat, on the sfx bus (the screen's static is the radio's, P9.7). */
   fear: {
     heartbeat: {
       /** Audible from 100 BPM (GDD §7.8), full by `fullBpm`. */
@@ -101,15 +102,29 @@ export const AUDIO_TUNING = {
       /** Peaks near −8 dBFS at full fear: felt more than heard, under the limiter. */
       gain: 0.5,
     },
-    static: {
-      gain: 0.22,
-      /** Pops per second at full static. */
-      crackle: 45,
-      /** The radio's band (ARCHITECTURE §16: 300–3400 Hz). */
-      lowHz: 300,
-      highHz: 3400,
-      smoothingS: 0.08,
-    },
+  },
+  /** The radio (P9.7, GDD §7.3, §12): the AM chain's character. */
+  radio: {
+    lowHz: 300,
+    highHz: 3400,
+    drive: 2.5,
+    staticGain: 0.25,
+    staticCurve: 1.5,
+    crackle: 35,
+    fadingHz: 0.27,
+    fadingDepth: 0.75,
+    lockKhz: 0.3,
+    lostKhz: 6,
+    whistleHzPerKhz: 900,
+    whistleMaxHz: 3200,
+    whistleGain: 0.1,
+    smoothingS: 0.06,
+  } satisfies RadioTuning,
+  voice: {
+    /** A radio line keeps the set on this long after it ends (its static settles). */
+    radioTailS: 0.6,
+    /** Subtitles are re-checked this often (they change only on cue edges), Hz. */
+    subtitleHz: 20,
   },
   /** Debug test tone (`__DS__.audio.tone`, the Audio panel). */
   debugTone: { hz: 440, gain: 0.25 },

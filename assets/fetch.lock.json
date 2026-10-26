@@ -1100,5 +1100,29 @@
         "bytes": 5735644
       }
     ]
+  },
+  "vo/test-backup-01": {
+    "key": "29bc89bd2430607f",
+    "files": [
+      {
+        "path": "Female/war_call_for_backup.ogg",
+        "url": "https://kenney.nl/media/pages/assets/voiceover-pack/3f7f168698-1677589897/kenney_voiceover-pack.zip",
+        "member": "Female/war_call_for_backup.ogg",
+        "sha256": "b3a6dfbe5f0c2e6fe65e46fd2bcefd9ec00df5ce606c84ffaeb7b3d717cc2fb3",
+        "bytes": 10556
+      }
+    ]
+  },
+  "vo/test-hurry-up-01": {
+    "key": "6d2b25290e39e2e2",
+    "files": [
+      {
+        "path": "Female/hurry_up.ogg",
+        "url": "https://kenney.nl/media/pages/assets/voiceover-pack/3f7f168698-1677589897/kenney_voiceover-pack.zip",
+        "member": "Female/hurry_up.ogg",
+        "sha256": "afbbe16160541929d7565f4fd7c81b61b2c873aceb6478cc0ba2058c5aa80b41",
+        "bytes": 9445
+      }
+    ]
   }
 }

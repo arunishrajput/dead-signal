@@ -11,6 +11,7 @@ import type { Weather } from '@game/atmosphere/weather';
 import type { GameEventBus } from '@game/events';
 import { useLevelEnv } from '@game/level/level-env';
 import type { ScreenFx } from '@game/render/screen-fx';
+import type { SubtitlesStore } from '@game/stores/subtitles.store';
 import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import { useEffect, useState } from 'react';
@@ -32,6 +33,7 @@ export type AudioSceneProps = {
   readonly screenFx: ScreenFx;
   /** The level's id (the reverb's enclosed volumes). */
   readonly levelId: string;
+  readonly subtitles: SubtitlesStore;
 };
 
 /**
@@ -43,7 +45,7 @@ export type AudioSceneProps = {
  * noise emitter; the sfx bus's mean level in a band, dB), `__DS__.state().spatial`.
  */
 export function AudioScene(props: AudioSceneProps): null {
-  const { audio, weather, time, events, screenFx, levelId } = props;
+  const { audio, weather, time, events, screenFx, levelId, subtitles } = props;
   const scheduler = useScheduler();
   const env = useLevelEnv();
   const [spatial, setSpatial] = useState<SpatialAudio<AudioBusId> | null>(null);
@@ -169,8 +171,9 @@ export function AudioScene(props: AudioSceneProps): null {
       screenFx,
       env,
       levelId,
+      subtitles,
     });
-  }, [audio, spatial, scheduler, camera, weather, time, events, screenFx, env, levelId]);
+  }, [audio, spatial, scheduler, camera, weather, time, events, screenFx, env, levelId, subtitles]);
 
   return null;
 }

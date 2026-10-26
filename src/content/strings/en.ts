@@ -49,6 +49,19 @@ export const en = {
     },
     hint: 'Try a current version of Chrome, Edge, Firefox or Safari with hardware acceleration turned on.',
   },
+  subtitles: {
+    /** Shown before a line heard through the radio (GDD §11: a [radio] tag). */
+    radio: 'radio',
+    /** Speaker names by speaker id (`content/audio/voice-lines.ts`). */
+    speakers: {
+      voice: 'A voice',
+    },
+    /** Subtitle texts by cue key. P9.7's test lines; the story's arrive in P15. */
+    lines: {
+      'test-hurry-up': 'Hurry up.',
+      'test-backup': 'Call for backup.',
+    },
+  },
   deviceLost: {
     title: 'The graphics device was lost',
     body: 'The browser lost its connection to the graphics card, and recovering didn’t work. Your saved progress is safe.',

@@ -271,6 +271,15 @@ export type DebugHook = {
       static: number;
       drone: boolean;
     };
+    /** `game/audio/scene-layers.ts` (P9.7). */
+    voice?: { active: { lineId: string; radio: boolean }[] };
+    radio?: {
+      on: boolean;
+      switchedOn: boolean;
+      signal: number;
+      detuneKhz: number;
+      interference: number;
+    } | null;
     /** `game/audio/scene-layers.ts` (P9.6). */
     reverb?: {
       space: string;
@@ -385,7 +394,18 @@ export type DebugHook = {
     engine: { context: AudioContext; output: AudioNode; buses: Record<string, GainNode> };
     tone(on: boolean): void;
     meter(target: string): { rmsDb: number; peakDb: number };
+    /** P9.7: a bus's mean level (dB) between two frequencies now. */
+    spectrum(bus: string, fromHz: number, toHz: number): number;
   };
+  /** P9.7: voice lines and the player's radio. */
+  voice: {
+    play(
+      lineId: string,
+      options?: { radio?: boolean; position?: [number, number, number] },
+    ): number | null;
+    stop(handle: number): void;
+  };
+  radio: { on(on: boolean): void; signal(v: number): void; detune(khz: number): void };
   /** P9.4: fires an ambience one-shot now (false while it has no render yet). */
   ambience: { fire(id: string): boolean };
   /** P9.2: a looped pink-noise test emitter; the sfx bus's mean level in a band (dB). */

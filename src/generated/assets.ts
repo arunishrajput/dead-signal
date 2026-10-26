@@ -588,6 +588,20 @@ export const ASSETS = {
     },
     "sizeM": 1.8
   },
+  "vo/test-backup-01": {
+    "type": "audio",
+    "group": "dev",
+    "bytes": 10140,
+    "url": "assets/audio/vo/test-backup-01.webm",
+    "loop": false
+  },
+  "vo/test-hurry-up-01": {
+    "type": "audio",
+    "group": "dev",
+    "bytes": 9078,
+    "url": "assets/audio/vo/test-hurry-up-01.webm",
+    "loop": false
+  },
 } as const;
 
 export type AssetId = keyof typeof ASSETS;

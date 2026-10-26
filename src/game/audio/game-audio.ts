@@ -2,6 +2,8 @@ import type { AudioBusId } from '@content/tuning/audio';
 import { AUDIO_BUSES, AUDIO_TUNING } from '@content/tuning/audio';
 import type { AudioEngine } from '@engine/audio/engine';
 import { createAudioEngine, rampParam } from '@engine/audio/engine';
+import type { Spectrum } from '@engine/audio/meter';
+import { createSpectrum } from '@engine/audio/meter';
 import { log } from '@engine/core/log';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { registerDebugFolder } from '@engine/debug/panel';
@@ -32,7 +34,8 @@ const sameVolume = (a: Volume, b: Volume): boolean =>
  * Creates the engine with the game's buses and tuning (P9.1), binds the volume settings, and runs
  * the context only while the game simulates (`playing`): loading, pause and menus fade it out and
  * suspend it. Null when Web Audio is unavailable: the game then runs silent.
- * Debug: `__DS__.audio.{engine, tone(on), meter(bus)}`, `__DS__.state().audio`, the Audio folder.
+ * Debug: `__DS__.audio.{engine, tone(on), meter(bus), spectrum(bus, fromHz, toHz)}`,
+ * `__DS__.state().audio`, the Audio folder.
  */
 export function createGameAudio(deps: {
   readonly settings: SettingsStore;
@@ -79,6 +82,17 @@ export function createGameAudio(deps: {
     }
   };
 
+  // Debug: per-bus spectra, made on first use and kept (an analyser fan-out costs little).
+  const spectra = new Map<AudioBusId, Spectrum>();
+  const spectrum = (bus: AudioBusId, fromHz: number, toHz: number): number => {
+    let s = spectra.get(bus);
+    if (!s) {
+      s = createSpectrum(engine.context, engine.buses[bus]);
+      spectra.set(bus, s);
+    }
+    return s.band(fromHz, toHz);
+  };
+
   const removers = [
     settings.subscribe((next, prev) => {
       if (!sameVolume(next.volume, prev.volume)) applyVolume(next.volume);
@@ -88,6 +102,7 @@ export function createGameAudio(deps: {
       engine,
       tone: setTone,
       meter: (target: AudioBusId | 'output') => engine.meter(target),
+      spectrum,
     }),
     exposeDebugState('audio', () => ({
       context: engine.context.state,
@@ -107,6 +122,7 @@ export function createGameAudio(deps: {
     engine,
     dispose: () => {
       for (const remove of removers) remove();
+      for (const s of spectra.values()) s.dispose();
       setTone(false);
       engine.dispose();
     },

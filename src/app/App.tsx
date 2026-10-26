@@ -8,7 +8,9 @@ import { isInGame } from '@game/stores/flow';
 import type { FlowStore } from '@game/stores/flow.store';
 import type { PlayerStatsStore } from '@game/stores/player-stats.store';
 import type { SettingsPatch, SettingsStore } from '@game/stores/settings.store';
+import type { SubtitlesStore } from '@game/stores/subtitles.store';
 import { DebugHud } from '@ui/debug/DebugHud';
+import { Subtitles } from '@ui/subtitles/Subtitles';
 import type { ReactElement } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
@@ -33,11 +35,12 @@ export type AppProps = {
   readonly settings: SettingsStore;
   readonly flow: FlowStore;
   readonly stats: PlayerStatsStore;
+  readonly subtitles: SubtitlesStore;
   readonly fatal: FatalStore;
 };
 
 /** The shell: flow-driven screens over the lazily loaded game scene (ARCHITECTURE §5.1, §11). */
-export function App({ flags, settings, flow, stats, fatal }: AppProps): ReactElement {
+export function App({ flags, settings, flow, stats, subtitles, fatal }: AppProps): ReactElement {
   const setup = useRenderSetup(flags, settings);
   const flowSnapshot = useStore(flow);
   const inGame = isInGame(flowSnapshot);
@@ -138,6 +141,7 @@ export function App({ flags, settings, flow, stats, fatal }: AppProps): ReactEle
           flow={flow}
           settings={settings}
           stats={stats}
+          subtitles={subtitles}
           level={flags.level}
           spawn={flags.spawn}
           seed={flags.seed}
@@ -155,6 +159,7 @@ export function App({ flags, settings, flow, stats, fatal }: AppProps): ReactEle
         <BootScreen ready={setup.kind === 'ready'} settings={settings} onContinue={startGame} />
       )}
       {state === 'loading' && <LoadingScreen done={loaded} onBegin={begin} />}
+      {state === 'playing' && <Subtitles subtitles={subtitles} settings={settings} />}
       {state === 'paused' && <PauseScreen onResume={resume} />}
       {flags.debug && (state === 'playing' || state === 'paused') && (
         <DebugHud stats={stats} onCommit={onHudCommit} />

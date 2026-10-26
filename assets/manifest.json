@@ -1003,6 +1003,36 @@
       "preset": "sfx",
       "group": "world-core",
       "notes": "Footsteps on dirt and mud (P9.5)"
+    },
+    {
+      "id": "vo/test-hurry-up-01",
+      "type": "audio",
+      "title": "hurry_up",
+      "source": "kenney",
+      "url": "https://kenney.nl/media/pages/assets/voiceover-pack/3f7f168698-1677589897/kenney_voiceover-pack.zip",
+      "files": ["Female/hurry_up.ogg"],
+      "sourceUrl": "https://kenney.nl/assets/voiceover-pack",
+      "license": "CC0",
+      "author": "Kenney",
+      "attribution": "Voiceover Pack by Kenney (kenney.nl), CC0",
+      "preset": "vo",
+      "group": "dev",
+      "notes": "P9.7 test line for the voice and radio pipeline (not game dialogue; P15 brings the real lines)"
+    },
+    {
+      "id": "vo/test-backup-01",
+      "type": "audio",
+      "title": "war_call_for_backup",
+      "source": "kenney",
+      "url": "https://kenney.nl/media/pages/assets/voiceover-pack/3f7f168698-1677589897/kenney_voiceover-pack.zip",
+      "files": ["Female/war_call_for_backup.ogg"],
+      "sourceUrl": "https://kenney.nl/assets/voiceover-pack",
+      "license": "CC0",
+      "author": "Kenney",
+      "attribution": "Voiceover Pack by Kenney (kenney.nl), CC0",
+      "preset": "vo",
+      "group": "dev",
+      "notes": "P9.7 test line for the voice and radio pipeline (not game dialogue; P15 brings the real lines)"
     }
   ]
 }
