@@ -100,6 +100,8 @@ export type AudioEngine<B extends string> = {
   readonly context: AudioContext;
   /** Each bus's input (connect sources and emitters here). */
   readonly buses: Readonly<Record<B, GainNode>>;
+  /** The master's input, after the buses (effect returns, e.g. the reverb, connect here). */
+  readonly master: AudioNode;
   /** The final node before the destination (meters and test taps; silent while faded out). */
   readonly output: AudioNode;
   /** Should be running now: not paused, visible and focused. */
@@ -266,6 +268,7 @@ export function createAudioEngine<B extends string>(
   const engine: AudioEngine<B> = {
     context,
     buses,
+    master: masterVolume,
     output: fade,
     get active() {
       return isActive();

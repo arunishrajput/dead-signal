@@ -1,4 +1,5 @@
 import { AMBIENCE } from '@content/audio/ambience';
+import { REVERB } from '@content/audio/reverb';
 import type { OneShotDef } from '@content/schemas/ambience.schema';
 import type { AudioBusId } from '@content/tuning/audio';
 import { AUDIO_TUNING } from '@content/tuning/audio';
@@ -79,6 +80,8 @@ export function createAmbience(deps: {
   readonly ambientVolumes: AmbientVolumes;
   readonly events: GameEventBus;
   readonly synth: SynthWorker;
+  /** One-shots also send here (the reverb's input) at the content's level. */
+  readonly reverbSend: AudioNode | null;
   readonly seed: number;
 }): Ambience {
   const { engine, spatial, weather, weatherAudio, time, ambientVolumes, synth } = deps;
@@ -152,6 +155,7 @@ export function createAmbience(deps: {
       distance: AUDIO_TUNING.distance[falloff],
       position,
       occlude,
+      send: deps.reverbSend ? { node: deps.reverbSend, gain: REVERB.oneShotSend } : undefined,
     });
     const voice = emitter.play(buffer, {
       priority: AUDIO_TUNING.priority.ambience,

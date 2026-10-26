@@ -1,4 +1,6 @@
 import { AMBIENCE } from '@content/audio/ambience';
+import { REVERB } from '@content/audio/reverb';
+import type { ReverbSpaceId } from '@content/schemas/reverb.schema';
 import type { AudioBusId } from '@content/tuning/audio';
 import { AUDIO_TUNING } from '@content/tuning/audio';
 import type { ProceduralSource } from '@engine/audio/procedural';
@@ -20,6 +22,8 @@ import { createFearAudio } from './fear-audio';
 import type { Footsteps } from './footsteps';
 import { createFootsteps } from './footsteps';
 import type { GameAudio } from './game-audio';
+import type { ReverbZones } from './reverb-zones';
+import { createReverbZones } from './reverb-zones';
 import type { SoundBank } from './sound-bank';
 import { createSoundBank } from './sound-bank';
 import type { SynthWorker } from './synth-worker';
@@ -29,7 +33,14 @@ import { createWeatherAudio } from './weather-audio';
 
 const audioLog = log.logger('audio');
 /** Fixed seeds: the procedural layers needn't vary per world. */
-const SEEDS = { weather: 101, fear: 202, drone: 303, ambience: 404, footsteps: 505 } as const;
+const SEEDS = {
+  weather: 101,
+  fear: 202,
+  drone: 303,
+  ambience: 404,
+  footsteps: 505,
+  reverb: 606,
+} as const;
 
 export type SceneLayerDeps = {
   readonly audio: GameAudio;
@@ -42,15 +53,19 @@ export type SceneLayerDeps = {
   readonly events: GameEventBus;
   readonly screenFx: ScreenFx;
   readonly env: LevelEnv;
+  /** The level's id (with its world's, it selects the reverb's enclosed volumes). */
+  readonly levelId: string;
 };
 
 /**
- * The scene's layers: footsteps (P9.5) at once, with the sound bank and the synth worker; then,
+ * The scene's layers: footsteps (P9.5) and the reverb by zone (P9.6, `audio.reverb`) at once, with
+ * the sound bank and the synth worker; then,
  * once the worklets load, the weather beds (`audio.weather`), the body under fear (`audio.fear`)
  * and the ambience (`audio.ambience`, P9.3–P9.4). Returns the stopper. Without AudioWorklet these
  * layers are skipped (a warning) and the rest of the audio still plays.
  * Debug: `__DS__.procedural.{drone(on, { saHz?, detune? }), meter('rain' | 'wind')}`,
- * `__DS__.ambience.fire(id)`, `__DS__.state().{procedural, ambience, footsteps}`.
+ * `__DS__.ambience.fire(id)`, `__DS__.reverb.pin(space | null)`,
+ * `__DS__.state().{procedural, ambience, footsteps, reverb}`.
  */
 export function startSceneLayers(deps: SceneLayerDeps): () => void {
   const { audio, scheduler, listener } = deps;
@@ -65,6 +80,24 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
   // Recorded sounds and the synth worker don't need the worklets: footsteps start at once.
   const synth: SynthWorker = createSynthWorker();
   const bank: SoundBank = createSoundBank(engine.context);
+  const reverb: ReverbZones = createReverbZones({
+    engine,
+    synth,
+    world: deps.env.world,
+    ambientVolumes: deps.env.ambientVolumes,
+    levelId: deps.levelId,
+    seed: SEEDS.reverb,
+  });
+  removers.push(
+    scheduler.register({
+      id: 'audio.reverb',
+      phase: 'update',
+      order: 54,
+      tickHz: REVERB.tickHz,
+      enabled: true,
+      update: () => reverb.update(listener),
+    }),
+  );
   const footsteps: Footsteps = createFootsteps({
     engine,
     bank,
@@ -108,6 +141,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
         ambientVolumes: deps.env.ambientVolumes,
         events: deps.events,
         synth,
+        reverbSend: reverb.reverb.input,
         seed: SEEDS.ambience,
       });
       weatherAudio = w;
@@ -157,6 +191,13 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
       static: fearAudio?.static ?? 0,
       drone: drone !== null,
     })),
+    exposeDebug('reverb', { pin: (space: ReverbSpaceId | null) => reverb.pin(space) }),
+    exposeDebugState('reverb', () => ({
+      space: reverb.reverb.current,
+      pinned: reverb.pinned,
+      levels: { ...reverb.reverb.levels },
+      ready: { ...reverb.reverb.ready },
+    })),
     exposeDebugState('footsteps', () => ({
       ready: footsteps.ready,
       played: footsteps.played,
@@ -182,6 +223,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     for (const remove of removers) remove();
     ambience?.dispose();
     footsteps.dispose();
+    reverb.dispose();
     bank.dispose();
     synth.dispose();
     weatherAudio?.dispose();

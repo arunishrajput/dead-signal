@@ -356,6 +356,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
                 time={time}
                 events={events}
                 screenFx={screenFx}
+                levelId={resolved.level.id}
               />
             )}
           </LevelScene>

@@ -1,6 +1,7 @@
 import { Matrix4 } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { createAudioEngine } from './engine';
+import type { FakeGain } from './fake-context';
 import { createFakeHost, FakeAudioContext } from './fake-context';
 import type { OcclusionTest, SpatialTuning, Vec3Like } from './spatial';
 import { createSpatialAudio } from './spatial';
@@ -76,6 +77,20 @@ describe('createSpatialAudio', () => {
     expect(panner?.positionX.value).toBe(4);
     expect(panner?.connections[0]).toBe(engine.buses.sfx);
     expect(emitter.input).toBeDefined();
+  });
+
+  it('sends its panned sound to a send at its gain', () => {
+    const { ctx, spatial } = setup();
+    const target = ctx.createGain();
+    spatial.createEmitter({
+      bus: 'sfx',
+      distance: DISTANCE,
+      send: { node: target.asNode(), gain: 0.4 },
+    });
+    const panner = ctx.panners[0];
+    const send = panner?.connections[1] as FakeGain | undefined;
+    expect(send?.gain.value).toBe(0.4);
+    expect(send?.connections[0]).toBe(target);
   });
 
   it('sends a position only when it moved, eased', () => {

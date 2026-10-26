@@ -3,6 +3,7 @@
  * variants each at load) and played on spatial emitters. Each returns mono samples normalized to
  * a peak of `PEAK`. Pure: the same rng state renders the same sound.
  */
+import type { ImpulseSpec } from './impulse';
 import type { AudioRng } from './noise';
 import { createAudioRng, createNoiseState, nextBrown, nextUnit, nextWhite } from './noise';
 
@@ -327,8 +328,21 @@ export type CallRequest = {
   readonly distanceM?: number;
 };
 
+/** An impulse response request (P9.6, `impulse.ts`). */
+export type ImpulseRequest = {
+  readonly id: number;
+  readonly kind: 'impulse';
+  readonly spec: ImpulseSpec;
+  readonly seed: number;
+  readonly sampleRate: number;
+};
+
+/** What the synth worker is asked for, and what it answers: the samples per channel. */
+export type SynthRequest = CallRequest | ImpulseRequest;
+export type SynthReply = { readonly id: number; readonly channels: Float32Array[] };
+
 /** Renders one call by kind (the worker's dispatcher). */
-export function renderCall(r: Omit<CallRequest, 'id'>): Float32Array {
+export function renderCall(r: Omit<CallRequest, 'id'> & { readonly id?: number }): Float32Array {
   const rng = createAudioRng(r.seed);
   switch (r.kind) {
     case 'owl':

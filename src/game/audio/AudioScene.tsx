@@ -30,6 +30,8 @@ export type AudioSceneProps = {
   readonly events: GameEventBus;
   /** The screen's fear and static (the heartbeat and radio static follow them). */
   readonly screenFx: ScreenFx;
+  /** The level's id (the reverb's enclosed volumes). */
+  readonly levelId: string;
 };
 
 /**
@@ -40,7 +42,8 @@ export type AudioSceneProps = {
  * Debug: `__DS__.spatial.{testEmitter([x, y, z] | null), spectrum(fromHz, toHz)}` (a looped pink
  * noise emitter; the sfx bus's mean level in a band, dB), `__DS__.state().spatial`.
  */
-export function AudioScene({ audio, weather, time, events, screenFx }: AudioSceneProps): null {
+export function AudioScene(props: AudioSceneProps): null {
+  const { audio, weather, time, events, screenFx, levelId } = props;
   const scheduler = useScheduler();
   const env = useLevelEnv();
   const [spatial, setSpatial] = useState<SpatialAudio<AudioBusId> | null>(null);
@@ -165,8 +168,9 @@ export function AudioScene({ audio, weather, time, events, screenFx }: AudioScen
       events,
       screenFx,
       env,
+      levelId,
     });
-  }, [audio, spatial, scheduler, camera, weather, time, events, screenFx, env]);
+  }, [audio, spatial, scheduler, camera, weather, time, events, screenFx, env, levelId]);
 
   return null;
 }

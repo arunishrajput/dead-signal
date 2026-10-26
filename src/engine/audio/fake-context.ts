@@ -61,6 +61,10 @@ export class FakeNode extends EventTarget {
   disconnect(): void {
     this.connections.length = 0;
   }
+  /** At the boundary to code typed against the DOM's `AudioNode` (a structural test double). */
+  asNode(): AudioNode {
+    return this as unknown as AudioNode;
+  }
 }
 
 export class FakeGain extends FakeNode {
@@ -102,6 +106,14 @@ export class FakePanner extends FakeNode {
   readonly positionZ = new FakeParam(0);
   constructor() {
     super('panner');
+  }
+}
+
+export class FakeConvolver extends FakeNode {
+  buffer: unknown = null;
+  normalize = true;
+  constructor() {
+    super('convolver');
   }
 }
 
@@ -171,6 +183,9 @@ export class FakeAudioContext extends EventTarget {
     const node = new FakeGain();
     this.gains.push(node);
     return node;
+  }
+  createConvolver(): FakeConvolver {
+    return new FakeConvolver();
   }
   createBiquadFilter(): FakeBiquad {
     const node = new FakeBiquad();

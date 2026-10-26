@@ -43,6 +43,8 @@ export type EmitterOptions<B extends string> = {
   readonly panning?: PanningModelType;
   /** Where it starts. */
   readonly position?: Vec3Like;
+  /** Also sends its panned sound here at `gain` (e.g. the reverb's input, P9.6). */
+  readonly send?: { readonly node: AudioNode; readonly gain: number };
 };
 
 export type Emitter<B extends string> = {
@@ -151,6 +153,12 @@ export function createSpatialAudio<B extends string>(
     lowpass.connect(occlusionGain);
     occlusionGain.connect(panner);
     panner.connect(engine.buses[options.bus]);
+    let sendGain: GainNode | null = null;
+    if (options.send) {
+      sendGain = context.createGain();
+      sendGain.gain.value = options.send.gain;
+      panner.connect(sendGain).connect(options.send.node);
+    }
     const start = options.position ?? { x: 0, y: 0, z: 0 };
     panner.positionX.value = start.x;
     panner.positionY.value = start.y;
@@ -243,6 +251,7 @@ export function createSpatialAudio<B extends string>(
         lowpass.disconnect();
         occlusionGain.disconnect();
         panner.disconnect();
+        sendGain?.disconnect();
       },
     };
     emitters.push(emitter);
