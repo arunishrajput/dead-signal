@@ -252,6 +252,16 @@ export type DebugHook = {
       lean: number;
       fovDeg: number;
     };
+    /** `game/audio/game-audio.ts` (P9.1). */
+    audio?: {
+      context: string;
+      active: boolean;
+      unlocked: boolean;
+      voices: number;
+      stats: { played: number; stolen: number; refused: number };
+      sampleRateHz: number;
+      tone: boolean;
+    };
   };
   flashlight: { setCharge(charge: number): void };
   /** Sets the time of day on the current game day. */
@@ -331,6 +341,12 @@ export type DebugHook = {
   /** P8.2: the placeholder fear, radio static and Other Kalaghat targets (0–1). */
   screenFx: { set(patch: { fear?: number; static?: number; other?: number }): void };
   rain: { visible(on: boolean): void };
+  /** P9.1: the audio engine's Web Audio graph, a test tone and meters (dBFS). */
+  audio: {
+    engine: { context: AudioContext; output: AudioNode; buses: Record<string, GainNode> };
+    tone(on: boolean): void;
+    meter(target: string): { rmsDb: number; peakDb: number };
+  };
   particles: { visible(on: boolean): void };
   settings: {
     get(): { accessibility: { reduceMotion: boolean } };

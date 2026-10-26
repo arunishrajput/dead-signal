@@ -24,6 +24,7 @@ import { AssetProvider } from './assets/AssetProvider';
 import { createLightning, registerLightning } from './atmosphere/lightning';
 import { createGameTime, registerGameTime } from './atmosphere/time';
 import { createWeather, parseWeatherId, registerWeather } from './atmosphere/weather';
+import { useGameAudio } from './audio/useGameAudio';
 import { createGameEvents } from './events';
 import { useGameInput } from './input/useGameInput';
 import { LevelScene } from './level/LevelScene';
@@ -97,6 +98,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // Systems unregister themselves on unmount; this only catches stragglers.
   useEffect(() => () => scheduler.clear(), [scheduler]);
   const input = useGameInput(scheduler, settings);
+  // Null until created, and when Web Audio is unavailable (the game runs silent).
+  useGameAudio(settings, flow);
   const [events] = useState(createGameEvents);
   // Listeners unsubscribe themselves; this only catches stragglers.
   useEffect(() => () => events.clear(), [events]);

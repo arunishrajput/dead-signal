@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 9 (Audio engine)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P9.1
-- **Next action:** P9.1, the AudioEngine core (`engine/audio`): context lifecycle (unlock on gesture, suspend on pause or hidden tab with a fade), the bus graph with a master limiter, volume settings binding, a voice pool with priorities and stealing. Events waiting for sound: `lightning:thundered`, `player:footstep`, `weather:changed`, and the slice's reveal (P8.6).
+- **Current task:** P9.2
+- **Next action:** P9.2, spatial audio: the listener on the camera, emitters (HRTF panners, distance models), budgeted occlusion rays → lowpass; an emitter behind the greybox's dark-room wall must measure muffled. Events waiting for sound: `lightning:thundered`, `player:footstep`, `weather:changed`, and the slice's reveal (P8.6).
 - **Waiting on user:** Optional, nothing waits on it: **M8.1** (open the slice in real Safari and in Firefox and report: `docs/MANUAL_SETUP.md`). (Also optional: M0.5.)
 - **Last updated:** 2026-10-27, Phase 9 started
 
@@ -42,7 +42,7 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 Order: P9.9 is split, and its format decision (P9.9a) moves ahead of the footsteps, the first task that ships sample assets; the batch, the optional packs and the close stay last (P9.9b).
 Delegation: none planned. P9.3 and P9.4 (suggested in parallel) both build on the engine contracts from P9.1–P9.2 and share the game's audio wiring, so they run inline, in order.
 
-- [ ] **P9.1 AudioEngine core.** Context lifecycle (unlock on gesture, suspend on pause or blur), the bus graph with master limiter, volume settings binding, voice pool with priorities and stealing. **AC:** unit tests for pool and priority logic; no clicks or pops on pause and resume.
+- [x] **P9.1 AudioEngine core.** `engine/audio/engine.ts` (one context; bus gains → master → glue compressor → limiter → fade; unlock on any gesture, runs only while playing + visible + focused; fades 80 ms to silence before suspending and resumes silent then fades in), `voice-pool.ts` (32 voices, priority → audibility → age stealing with a 25 ms fade), `game/audio/game-audio.ts` (volume settings, flow binding, `__DS__.audio`). 30 unit tests (incl. a Web Audio test double); `audio.spec` taps the output: silent at both suspends and both resumes.
 - [ ] **P9.2 Spatial audio.** Listener on the camera; emitter API and system; HRTF panners; distance models; budgeted occlusion rays → lowpass. **AC:** an emitter behind a wall sounds muffled (verified via node params plus a listening note).
 - [ ] **P9.3 Procedural worklets.** Noise (rain, wind, static), drone synth, heartbeat synth; parameters bound to weather, wind and fear. **AC:** rain audio follows the weather intensity.
 - [ ] **P9.4 Ambience system.** Zone volumes (forest, bazaar, river, interior); layered beds by time and weather; spatialized random one-shots (owls, dogs, jackals, creaks, distant thunder from P7 events). **AC:** a walk through zones crossfades smoothly.
