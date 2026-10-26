@@ -3,7 +3,8 @@ import { expect, expectPlayer, openGame, simulateOnlyOnCI, startGame, test } fro
 
 // Weather and fog (BUILD_PLAN P7.1–P7.2): `?weather=` holds a state; the Director (here the debug
 // hook) changes it at once or over a blend, and back to the night's schedule; the world follows:
-// cloud cover, the key light through the clouds, the wind, and the fog's haze and ground layer.
+// cloud cover, the key light through the clouds, the wind, the fog's haze and ground layer, and
+// the volumetric light the torch throws into it (P7.3).
 
 const CI = !!process.env.CI;
 const POLL = { timeout: CI ? 60_000 : 5_000 };
@@ -46,5 +47,15 @@ test('holds ?weather=, follows the Director, and drives the sky, wind and fog', 
     .poll(async () => (await state(page))?.weather?.progress, { timeout: CI ? 120_000 : 15_000 })
     .toBe(1);
   expect((await state(page))?.weather?.values.rain).toBe(0.7);
+
+  // The torch's beam in the rain (P7.3): it joins the volumetric light. Lights are packed as the
+  // pipeline draws, and CI doesn't draw (software GL), so that part runs locally.
+  expect(await page.evaluate(() => window.__DS__?.post.active())).toContain('volumetric');
+  await page.evaluate(() => window.__DS__?.input.press('flashlight'));
+  if (!CI) {
+    await expect
+      .poll(async () => (await state(page))?.volumetric?.lights ?? 0, POLL)
+      .toBeGreaterThan(0);
+  }
   expect(consoleErrors).toEqual([]);
 });

@@ -97,7 +97,7 @@ Reference hardware: **"Target"** = Apple M1/M2 (8-core GPU) or GTX 1660 / RTX 20
 | Local lamps lit at once (pool, P6.6; shadowed = local shadows − the torch's) | 2 | 4 | 6 (2 shadowed) | 8 (1 shadowed) |
 | View distance (chunk rings, 64 m chunks) | 3 | 4 | 5 | 6 |
 | Vegetation density / grass radius | 0.4 / 20 m | 0.6 / 35 m | 0.85 / 55 m | 1.0 / 80 m |
-| Volumetric fog | height fog only | 16 steps, ½ res | 32 steps, ½ res | 64 steps, full res |
+| Volumetric fog (light shafts, P7.3) | height fog + 3 samples a light inline, full res (no render target) | 16 steps, ½ res | 32 steps, ½ res | 64 steps, full res |
 | Post effects | tonemap, grain, vignette | + bloom, FXAA | + GTAO, chromatic, SMAA/TRAA | + motion blur (opt), higher-quality AO |
 
 **CPU frame budget (High, Target):** JS systems ≤ 4.0 ms total (AI ≤ 1.0, audio ≤ 0.5, streaming main-thread work ≤ 1.5 with a hard cap of 2.0, physics ≤ 1.0) and render submission ≤ 3 ms.

@@ -6,6 +6,7 @@ import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState, isDebugHookEnabled } from '@engine/debug/ds';
 import { registerOverlayLine } from '@engine/debug/overlay';
 import { registerDebugFolder } from '@engine/debug/panel';
+import type { Volumetrics } from '@engine/render/post/volumetric';
 import type { QualityStore } from '@engine/render/quality';
 import type { GameEventBus } from '@game/events';
 import type { GameInput } from '@game/input/game-input';
@@ -32,6 +33,8 @@ import type { PlayerPose } from './pose';
 import { createStatsSystem } from './stats.system';
 
 type PlayerProps = {
+  /** The torch shows in the fog (P7.3). */
+  readonly volumetrics: Volumetrics;
   readonly input: GameInput;
   readonly settings: SettingsStore;
   readonly level: LevelDef;
@@ -61,6 +64,7 @@ const DEG = Math.PI / 180;
  */
 export function Player(props: PlayerProps): ReactElement {
   const { input, settings, level, surfaces, events, quality, stats, pose, ground, debug } = props;
+  const { volumetrics } = props;
   const scheduler = useScheduler();
   const { world, rapier } = useRapier();
   // The player's own camera: the default when the player mounts. Another camera made the default
@@ -176,6 +180,7 @@ export function Player(props: PlayerProps): ReactElement {
   return (
     <>
       <FlashlightRig
+        volumetrics={volumetrics}
         sim={sim}
         flashlight={flashlight}
         input={input}

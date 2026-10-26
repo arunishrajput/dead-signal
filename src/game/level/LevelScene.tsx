@@ -4,6 +4,7 @@ import { exposeDebug } from '@engine/debug/ds';
 import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import { createLightManager } from '@engine/render/light-manager';
+import type { Volumetrics } from '@engine/render/post/volumetric';
 import type { QualityStore } from '@engine/render/quality';
 import { createAmbientVolumes } from '@game/atmosphere/ambient-volumes';
 import type { GameTime } from '@game/atmosphere/time';
@@ -11,6 +12,7 @@ import { WorldAtmosphere } from '@game/atmosphere/WorldAtmosphere';
 import type { Weather } from '@game/atmosphere/weather';
 import type { GameEventBus } from '@game/events';
 import type { PlayerPose } from '@game/player/pose';
+import { LAMP_VOLUME } from '@game/render/post';
 import { createChunkHub } from '@game/world/chunk-hub';
 import type { GroundGate } from '@game/world/ground-gate';
 import type { SurfaceMap } from '@game/world/surface-map';
@@ -57,6 +59,8 @@ type LevelSceneProps = {
   readonly time: GameTime;
   /** The weather (an open world's sky, light, wetness and wind follow it). */
   readonly weather: Weather;
+  /** The lamps join the volumetric light (P7.3). */
+  readonly volumetrics: Volumetrics;
   /** Where an open world writes its exposure per time band (the post pipeline reads it). */
   readonly exposure: { value: number };
   readonly surfaces: SurfaceMap;
@@ -80,7 +84,7 @@ type LevelSceneProps = {
  */
 export function LevelScene(props: LevelSceneProps): ReactElement {
   const { level, world, quality, time, weather, exposure, surfaces, pose, ground, events } = props;
-  const { debug } = props;
+  const { debug, volumetrics } = props;
   const { onReady, children } = props;
   const [physicsReady, setPhysicsReady] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
@@ -116,6 +120,8 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   const [ambientVolumes] = useState(createAmbientVolumes);
   // Lamps (streetlights, later interiors) share the local light pool (P6.6).
   const [lights] = useState(() => createLightManager(null, { selectHz: LIGHTS_TUNING.selectHz }));
+  // The pool's lit lamps show in the fog (its group keeps its children current on tier changes).
+  useEffect(() => volumetrics.register(lights.group, LAMP_VOLUME), [volumetrics, lights]);
   // Debug and screenshots only, until time of day and lighting arrive (P6).
   const [lightingPatch, setLightingPatch] = useState<LightingPatch>(null);
   useEffect(() => exposeDebug('lighting', (patch: LightingPatch) => setLightingPatch(patch)), []);

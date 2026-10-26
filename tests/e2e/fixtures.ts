@@ -130,7 +130,8 @@ export type DebugHook = {
     bounds?: {
       edge: number;
       insideM: number;
-      fogDensity: number;
+      /** Haze the edge adds to the weather's (P7.2). */
+      edgeHaze: number;
       lastSafe: [number, number, number];
       recoveries: number;
     };
@@ -181,6 +182,8 @@ export type DebugHook = {
         color: [number, number, number];
       };
     };
+    /** `game/render/post.ts`: lights packed into the volume last frame, and the medium. */
+    volumetric?: { lights: number; density: number; layer: number };
     /** `game/world/WorldWind.tsx` (open world). */
     wind?: { directionDeg: number; strength: number; timeS: number; atPlayer: number };
     /** The sun/moon light (`game/atmosphere/key-light.ts`); null until it exists. */
@@ -270,7 +273,7 @@ export type DebugHook = {
     focus(id: string): void;
     orbit(on: boolean): void;
   };
-  post: { draw(on: boolean): void };
+  post: { draw(on: boolean): void; active(): string[] };
   settings: {
     get(): { accessibility: { reduceMotion: boolean } };
     update(patch: Record<string, unknown>): void;

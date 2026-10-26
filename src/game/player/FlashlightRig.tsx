@@ -6,9 +6,11 @@ import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { registerOverlayLine } from '@engine/debug/overlay';
 import type { DebugControl } from '@engine/debug/panel';
 import { registerDebugFolder } from '@engine/debug/panel';
+import type { Volumetrics } from '@engine/render/post/volumetric';
 import type { QualityStore } from '@engine/render/quality';
 import type { GameEventBus } from '@game/events';
 import type { GameInput } from '@game/input/game-input';
+import { TORCH_VOLUME } from '@game/render/post';
 import type { SettingsStore } from '@game/stores/settings.store';
 import { useThree } from '@react-three/fiber';
 import type { ReactElement } from 'react';
@@ -21,6 +23,8 @@ import { flashlightCookie, setLightCookie } from './flashlight-cookie';
 import type { PlayerSim } from './player-sim';
 
 type FlashlightRigProps = {
+  /** The torch's beam in the fog (P7.3). */
+  readonly volumetrics: Volumetrics;
   readonly sim: PlayerSim;
   /** The torch's state (owned by Player, which also publishes it to the HUD). */
   readonly flashlight: Flashlight;
@@ -87,6 +91,8 @@ export function FlashlightRig(props: FlashlightRigProps): ReactElement {
     return spot;
   }, [castShadow]);
   useEffect(() => () => light.dispose(), [light]);
+  const { volumetrics } = props;
+  useEffect(() => volumetrics.register(light, TORCH_VOLUME), [volumetrics, light]);
 
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera))

@@ -141,7 +141,7 @@ test('keeps the player inside the playable area and recovers them from outside',
   expect(atWall?.feet[0]).toBeGreaterThan(-950.5);
   const edge = await bounds();
   expect(edge?.edge).toBeGreaterThan(0.95);
-  expect(edge?.fogDensity).toBeGreaterThan(0.02);
+  expect(edge?.edgeHaze).toBeGreaterThan(0.02);
   expect(edge?.recoveries).toBe(before);
 
   // Put outside the square, then under the ground: both times back to a safe spot inside.

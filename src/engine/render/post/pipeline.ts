@@ -1,5 +1,5 @@
 import { pass, renderOutput, toneMapping, uniform } from 'three/tsl';
-import type { Camera, Node, Object3D, Renderer } from 'three/webgpu';
+import type { Camera, Node, Object3D, PassNode, Renderer } from 'three/webgpu';
 import { AgXToneMapping, NoToneMapping, RenderPipeline, SRGBColorSpace } from 'three/webgpu';
 import type { Backend } from '../backend';
 import type { QualitySettings, QualityTier } from '../quality';
@@ -15,6 +15,9 @@ export type PostStage = 'hdr' | 'ldr';
 export type PostContext = {
   readonly backend: Backend;
   readonly quality: QualitySettings;
+  /** The scene pass (its depth, for effects that rebuild positions) and the camera it draws. */
+  readonly scene?: PassNode;
+  readonly camera?: Camera;
 };
 
 /** One post effect. `build` runs only when the pipeline rebuilds, never per frame. */
@@ -29,6 +32,8 @@ export type PostEffect = {
   enabled: boolean;
   /** Wraps `input` (a vec4 colour node) and returns the new colour node. Drive it with uniforms. */
   build(input: Node<'vec4'>, ctx: PostContext): Node<'vec4'>;
+  /** Called every frame before the pipeline draws, while the effect is active (CPU-side packing). */
+  beforeRender?(): void;
   dispose?(): void;
 };
 
@@ -74,7 +79,7 @@ export function createPostPipeline(
   let active: PostEffect[] = [];
 
   const rebuild = (): void => {
-    const ctx: PostContext = { backend: options.backend, quality };
+    const ctx: PostContext = { backend: options.backend, quality, scene: scenePass, camera };
     active = effects.filter((e) => e.enabled && e.tiers.includes(quality.tier));
     let color: Node<'vec4'> = scenePass;
     for (const e of active.filter((x) => x.stage === 'hdr').sort(byOrder)) {
@@ -94,7 +99,10 @@ export function createPostPipeline(
   rebuild();
 
   return {
-    render: () => pipeline.render(),
+    render: () => {
+      for (const e of active) e.beforeRender?.();
+      pipeline.render();
+    },
     setQuality: (next) => {
       if (next === quality) return;
       quality = next;

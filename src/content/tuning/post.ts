@@ -12,4 +12,30 @@ export const POST_TUNING = {
     innerRadius: 0.35,
     outerRadius: 0.95,
   },
+  /**
+   * Volumetric light (P7.3, `engine/render/post/volumetric.ts`): the torch and the lamps in the
+   * fog. Steps and resolution per tier are `QualitySettings.volumetricFog` (PRD §6.1).
+   */
+  volumetric: {
+    /** The torch and the largest lamp pool (Ultra: 8). */
+    maxLights: 9,
+    maxDistanceM: 60,
+    /** Henyey–Greenstein g: a little forward scattering (a lamp glares a bit looking into it). */
+    anisotropy: 0.35,
+    intensity: 0.35,
+    nearM: 1,
+    /** Low has no volumetric steps: this many samples a light, inline at full resolution. */
+    inlineSamples: 3,
+    /**
+     * The medium from the weather, per metre: the haze's density × `hazeScatter`, the rain × `rain`
+     * (falling drops scatter too), the fog's ground layer × `layerScatter`.
+     */
+    hazeScatter: 2,
+    rain: 0.012,
+    layerScatter: 0.6,
+    /** The torch: its beam, not its spill (× 1/spillScale of the light's cone). */
+    torch: { intensity: 0.7 },
+    /** The lamps: wide and dim, a little more so their cones read in the rain. */
+    lamps: { intensity: 2 },
+  },
 } as const;
