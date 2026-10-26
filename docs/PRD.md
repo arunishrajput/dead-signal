@@ -93,7 +93,7 @@ Reference hardware: **"Target"** = Apple M1/M2 (8-core GPU) or GTX 1660 / RTX 20
 | Draw calls / frame (WebGPU · WebGL2) | ≤150 · ≤120 | ≤250 · ≤200 | ≤400 · ≤300 | ≤600 · ≤450 |
 | Visible triangles | ≤0.8 M | ≤1.5 M | ≤2.5 M | ≤4 M |
 | GPU texture memory | ≤256 MB | ≤512 MB | ≤768 MB | ≤1.2 GB |
-| Shadow setup | sun 1 cascade 1024², 0 local, no vegetation shadows (P5.8: trees and props are a third of Low's draw calls) | 2×2048², 1 local | 3×2048², 3 local | 4×4096², 5 local |
+| Shadow setup (sun/moon cascades reach 40 / 60 / 90 / 140 m, P6.3) | sun 1 cascade 1024², 0 local, no vegetation shadows (P5.8: trees and props are a third of Low's draw calls) | 2×2048², 1 local | 3×2048², 3 local | 4×4096², 5 local |
 | View distance (chunk rings, 64 m chunks) | 3 | 4 | 5 | 6 |
 | Vegetation density / grass radius | 0.4 / 20 m | 0.6 / 35 m | 0.85 / 55 m | 1.0 / 80 m |
 | Volumetric fog | height fog only | 16 steps, ½ res | 32 steps, ½ res | 64 steps, full res |

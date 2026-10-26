@@ -3,6 +3,7 @@ import { PHASES } from '@engine/core/scheduler';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { activeBackend } from '@engine/render/renderer';
 import { useRenderer } from '@engine/render/useRenderer';
+import { useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import { exposeDebug, exposeDebugState, isDebugHookEnabled } from './ds';
 import { createFrameStats } from './frame-stats';
@@ -31,6 +32,7 @@ type DebugToolsProps = {
 export function DebugTools({ overlay }: DebugToolsProps): null {
   const scheduler = useScheduler();
   const renderer = useRenderer();
+  const scene = useThree((s) => s.scene);
   const [stats] = useState(createFrameStats);
   const [recorder] = useState(() =>
     createPerfRecorder({ phases: PHASES, renderPhase: 'render', hitchMs: HITCH_MS }),
@@ -100,6 +102,8 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
           return recorder.stop(seriesPhases);
         },
       }),
+      // The live scene graph, for poking at objects from the console or a script.
+      exposeDebug('scene', () => scene),
       exposeDebug('renderer', () => ({
         backend: activeBackend(renderer),
         pixelRatio: renderer.getPixelRatio(),
@@ -117,7 +121,7 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
       for (const remove of removers) remove();
       unregister();
     };
-  }, [scheduler, renderer, stats, recorder]);
+  }, [scheduler, renderer, scene, stats, recorder]);
 
   useEffect(() => {
     if (!overlay) return;

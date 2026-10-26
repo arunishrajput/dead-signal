@@ -142,6 +142,40 @@ export type DebugHook = {
       loaded: string[];
       gpuBytes: number;
     };
+    /** `game/atmosphere/time.ts`. */
+    time?: {
+      hhmm: string;
+      minutes: number;
+      day: number;
+      night: number;
+      isNight: boolean;
+      scale: number;
+      holding: string | null;
+      locked: boolean;
+    };
+    /** `game/atmosphere/WorldAtmosphere.tsx` (open world). */
+    atmosphere?: {
+      sunElevationDeg: number;
+      moonElevationDeg: number;
+      moonPhase: number;
+      moonIllumination: number;
+      dayness: number;
+      keyIsSun: boolean;
+      exposure: number;
+      cloudCover: number;
+    };
+    /** The sun/moon light (`game/atmosphere/key-light.ts`); null until it exists. */
+    keyLight?: {
+      intensity: number;
+      color: [number, number, number];
+      direction: [number, number, number];
+      mapSize: number;
+      cascades: number;
+      /** Per cascade: distance of its centre from a whole shadow texel (0 = snapped). */
+      texelError: number[];
+      /** Per cascade: whether vegetation casts into it. */
+      vegetation: boolean[];
+    } | null;
     camera?: {
       position: [number, number, number];
       rollDeg: number;
@@ -153,6 +187,16 @@ export type DebugHook = {
     };
   };
   flashlight: { setCharge(charge: number): void };
+  /** Sets the time of day on the current game day. */
+  setTime(hhmm: string): void;
+  time: {
+    set(target: { day?: number; hhmm?: string }): void;
+    /** Game seconds per real second (0 stops the clock). */
+    scale(gameSecondsPerSecond: number): void;
+    release(id: string): void;
+  };
+  /** The open world's sky. */
+  sky: { cover(v: number): void; visible(on: boolean): void; redraw(on: boolean): void };
   /** The open world's terrain (`?level=world`). */
   terrain: {
     heightAt(x: number, z: number): number;

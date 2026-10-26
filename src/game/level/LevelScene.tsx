@@ -110,9 +110,14 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   return (
     <>
       <color attach="background" args={backgroundArgs} />
-      <ambientLight color={ambient.color} intensity={ambient.intensity} />
-      <Moonlight moon={moon} mapSize={shadowMapSize} />
-      {world && <WorldAtmosphere time={time} uniforms={uniforms} />}
+      {world ? (
+        <WorldAtmosphere time={time} uniforms={uniforms} quality={quality} />
+      ) : (
+        <>
+          <ambientLight color={ambient.color} intensity={ambient.intensity} />
+          <Moonlight moon={moon} mapSize={shadowMapSize} />
+        </>
+      )}
       <LevelMeshes level={level} />
       {level.showcase === 'assets' && (
         <>

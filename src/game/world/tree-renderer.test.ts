@@ -20,6 +20,7 @@ const SET: TreeSet = {
 const DISTANCES: TreeDistances = {
   lod0M: 30,
   lod1M: 100,
+  models: 2,
   fadeM: 3,
   density: 1,
   thin: { fromM: 1000, toM: 2000, keep: 1 },
@@ -54,6 +55,24 @@ describe('createTreeRenderer', () => {
     expect(s.lod1).toBe(17);
     expect(s.impostors).toBe(60 - 17);
     trees.dispose();
+  });
+
+  it('draws only the first model of a species when the tier asks for fewer', () => {
+    const two: TreeSet = { ...SET, models: [lods, lods] };
+    const visible = (models: number): [number, number] => {
+      const trees = createTreeRenderer([two], { ...DISTANCES, models });
+      trees.setChunk(0, -400, -400, 800, { pine: line(60, (i) => (i * 0.37) % 1) });
+      trees.update(camera());
+      const shown = trees.group.children.filter((o) => o.visible).length;
+      const total = trees.stats().lod0 + trees.stats().lod1;
+      trees.dispose();
+      return [shown, total];
+    };
+    const [shownBoth, both] = visible(2);
+    const [shownOne, one] = visible(1);
+    // Same trees, in half the buckets (the impostor bucket is one either way).
+    expect(one).toBe(both);
+    expect(shownOne).toBeLessThan(shownBoth);
   });
 
   it('culls near trees outside the view, keeps every impostor', () => {

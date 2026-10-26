@@ -12,6 +12,7 @@ import {
 } from 'three/webgpu';
 import type { Bucket } from './instance-buckets';
 import { clearBucket, createBucket, finishBucket, pushInstance } from './instance-buckets';
+import { setViewer } from './instanced-material';
 
 /**
  * Draws the scattered trees (P5.3), instanced in the shader (`tree-materials.ts`): every bucket
@@ -41,6 +42,8 @@ export type TreeSet = {
 export type TreeDistances = {
   lod0M: number;
   lod1M: number;
+  /** How many of each species' models to draw (fewer = fewer draw calls). */
+  models: number;
   fadeM: number;
   density: number;
   /** Impostors thin out from `fromM` to keep `keep` of them at `toM` (fog hides the gaps). */
@@ -180,7 +183,7 @@ export function createTreeRenderer(
             list[i + 4] ?? 1,
             list[i + 3] ?? 0,
             phaseOf(rank),
-            modelOf(rank, models.length),
+            modelOf(rank, Math.min(models.length, distances.models)),
             0,
           );
         }
@@ -211,6 +214,7 @@ export function createTreeRenderer(
       const cz = camera.position.z;
       // This frame's view: the renderer only updates it when it draws (later, or never on CI).
       camera.updateMatrixWorld();
+      setViewer(camera);
       _proj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       _frustum.setFromProjectionMatrix(_proj, camera.coordinateSystem);
       const { lod0M, lod1M, fadeM, density } = distances;
@@ -240,7 +244,7 @@ export function createTreeRenderer(
             const in0 = d < near0;
             const in1 = d > from1 && d < near1;
             if (!in0 && !in1) continue;
-            const model = modelOf(rank, models.length);
+            const model = modelOf(rank, Math.min(models.length, distances.models));
             const m = models[model];
             if (!m) continue;
             const y = list[i + 1] ?? 0;

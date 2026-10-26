@@ -1,0 +1,130 @@
+import { RENDER_LAYERS } from '@engine/render/layers';
+import type { QualitySettings } from '@engine/render/quality';
+import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
+import type { Camera, Object3D } from 'three/webgpu';
+import { DirectionalLight, Matrix4, Vector3 } from 'three/webgpu';
+
+/** How far the light sits from its target: only its direction matters. */
+const LIGHT_DISTANCE_M = 100;
+/** Casters this far beyond a cascade's box toward the light still cast into it (ridges, poles). */
+const LIGHT_MARGIN_M = 120;
+// Depth bias against acne (CSM scales it per cascade); normal bias for grazing slopes.
+const SHADOW_BIAS = -0.0004;
+const SHADOW_NORMAL_BIAS = 0.04;
+
+export type KeyLight = {
+  readonly light: DirectionalLight;
+  /** Points the light along `toward` (unit vector toward the sun or moon) with linear `rgb`. */
+  update(toward: Vector3, rgb: Vector3): void;
+  /** Debug: cascades built (0 before the first frame) and, per cascade, how far its centre is
+   * from a whole shadow texel in light space (0 when snapped). */
+  debug(): {
+    readonly cascades: number;
+    readonly texelError: readonly number[];
+    /** Per cascade: whether vegetation casts into it. */
+    readonly vegetation: readonly boolean[];
+  };
+  dispose(): void;
+};
+
+const _up = new Vector3(0, 1, 0);
+const _orientation = new Matrix4();
+const _inverse = new Matrix4();
+const _p = new Vector3();
+
+type ShadowSettings = QualitySettings['shadows'];
+
+/**
+ * The sun/moon light (P6.3, ARCHITECTURE §9.3): one directional light with cascaded shadows
+ * (three's `CSMShadowNode`: cascade boxes sized by their frustum slice's diagonal, so they don't
+ * resize as the view turns, and centred on whole shadow texels in light space, so the shadows
+ * don't swim as the player walks). Cascades, their splits, map size and reach come from the
+ * quality tier; vegetation casts into the nearest `vegetationCascades` only (`RENDER_LAYERS`). A
+ * tier change makes a new light (never a toggled one, CONVENTIONS §5). The camera's projection is
+ * watched so the cascades follow FOV and aspect changes.
+ */
+export function createKeyLight(scene: Object3D, camera: Camera, shadows: ShadowSettings): KeyLight {
+  const light = new DirectionalLight(0xffffff, 0);
+  light.name = 'key-light';
+  light.castShadow = true;
+  light.shadow.mapSize.set(shadows.sunMapSize, shadows.sunMapSize);
+  light.shadow.bias = SHADOW_BIAS;
+  light.shadow.normalBias = SHADOW_NORMAL_BIAS;
+  light.shadow.camera.near = 1;
+  light.shadow.camera.far = LIGHT_MARGIN_M + shadows.sunDistanceM * 2;
+  const csm = new CSMShadowNode(light, {
+    cascades: shadows.sunCascades,
+    maxFar: shadows.sunDistanceM,
+    // The tier's own splits, so vegetation's LOD0 range ends inside its cascades.
+    mode: 'custom',
+    customSplitsCallback: (_cascades, _near, _far, breaks) => {
+      breaks.push(...shadows.sunSplits);
+    },
+    lightMargin: LIGHT_MARGIN_M,
+  });
+  let layersSet = false;
+  // Blend across cascade borders instead of a visible seam.
+  csm.fade = true;
+  light.shadow.shadowNode = csm;
+  scene.add(light);
+  scene.add(light.target);
+  const projection = new Matrix4().copy(camera.projectionMatrix);
+
+  return {
+    light,
+    update(toward, rgb) {
+      light.position.copy(toward).multiplyScalar(LIGHT_DISTANCE_M);
+      light.target.position.set(0, 0, 0);
+      light.updateMatrixWorld();
+      light.target.updateMatrixWorld();
+      const peak = Math.max(rgb.x, rgb.y, rgb.z);
+      light.intensity = peak;
+      if (peak > 0) light.color.setRGB(rgb.x / peak, rgb.y / peak, rgb.z / peak);
+      // Once built (the first frame that used it), the near cascades also see the vegetation layer.
+      if (!layersSet && csm.lights.length > 0) {
+        layersSet = true;
+        csm.lights.forEach((cascade, i) => {
+          const layers = cascade.shadow?.camera.layers;
+          if (!layers) return;
+          if (i < shadows.vegetationCascades) layers.enableAll();
+          else layers.enable(RENDER_LAYERS.none);
+        });
+      }
+      // Cascades are cut from the camera's frustum: redo them when FOV or aspect changed (only
+      // once the node has been built, i.e. after the first frame that used it).
+      if (csm.camera !== null && !projection.equals(camera.projectionMatrix)) {
+        projection.copy(camera.projectionMatrix);
+        csm.updateFrustums();
+      }
+    },
+    debug() {
+      // The light-space frame CSMShadowNode snaps in (a rotation only).
+      _orientation.lookAt(light.position, light.target.position, _up);
+      _inverse.copy(_orientation).invert();
+      const texelError = csm.lights.map((cascade) => {
+        const shadow = cascade.shadow;
+        if (!shadow) return Number.NaN;
+        const cam = shadow.camera;
+        _p.copy(cascade.position).applyMatrix4(_inverse);
+        const x = _p.x / ((cam.right - cam.left) / shadow.mapSize.width);
+        const y = _p.y / ((cam.top - cam.bottom) / shadow.mapSize.height);
+        return Math.max(Math.abs(x - Math.round(x)), Math.abs(y - Math.round(y)));
+      });
+      const vegetation = csm.lights.map((cascade) => {
+        const layers = cascade.shadow?.camera.layers;
+        // What three's shadow pass will use (a layer-0-only camera inherits the main camera's).
+        return layers ? (layers.mask & (1 << RENDER_LAYERS.vegetation)) !== 0 : false;
+      });
+      return { cascades: csm.lights.length, texelError, vegetation };
+    },
+    dispose() {
+      scene.remove(light);
+      scene.remove(light.target);
+      // CSMShadowNode removes its cascade lights but leaves their shadow maps.
+      const cascades = (csm as unknown as { _shadowNodes: { dispose(): void }[] })._shadowNodes;
+      for (const node of cascades) node.dispose();
+      csm.dispose();
+      light.dispose();
+    },
+  };
+}

@@ -78,6 +78,8 @@ export function FlashlightRig(props: FlashlightRigProps): ReactElement {
     spot.shadow.camera.near = SHADOW_NEAR_M;
     spot.shadow.bias = SHADOW_BIAS;
     spot.shadow.normalBias = SHADOW_NORMAL_BIAS;
+    // The torch's shadows include vegetation (engine/render/layers.ts).
+    spot.shadow.camera.layers.enableAll();
     setLightCookie(
       spot,
       flashlightCookie(FLASHLIGHT_TUNING.spillScale, FLASHLIGHT_TUNING.spillLevel),

@@ -1,3 +1,4 @@
+import { RENDER_LAYERS } from '@engine/render/layers';
 import type { BufferAttribute, BufferGeometry, Group, Material } from 'three/webgpu';
 import { InstancedBufferAttribute, InstancedBufferGeometry, Mesh } from 'three/webgpu';
 
@@ -62,6 +63,8 @@ export function createBucket(
   const meshes = parts.map(([geometry, material, o]) => {
     const mesh = new Mesh(geometry, material);
     mesh.frustumCulled = false;
+    // Only the sun's near cascades see this layer (engine/render/layers.ts).
+    mesh.layers.set(RENDER_LAYERS.vegetation);
     mesh.castShadow = o.shadows;
     mesh.receiveShadow = !o.prepass;
     if (o.prepass) mesh.renderOrder = PREPASS_RENDER_ORDER;

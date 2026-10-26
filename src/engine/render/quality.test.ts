@@ -85,6 +85,22 @@ describe('quality presets', () => {
   });
 });
 
+describe('sun shadow cascades', () => {
+  it('split each tier’s reach into its cascade count, vegetation in the nearest ones', () => {
+    expect(QUALITY_TIERS.map((t) => QUALITY_PRESETS[t].shadows.sunCascades)).toEqual([1, 2, 3, 4]);
+    for (const tier of QUALITY_TIERS) {
+      const s = QUALITY_PRESETS[tier].shadows;
+      expect(s.sunSplits).toHaveLength(s.sunCascades);
+      expect(s.sunSplits.at(-1)).toBe(1);
+      for (let i = 1; i < s.sunSplits.length; i++) {
+        expect(s.sunSplits[i]).toBeGreaterThan(s.sunSplits[i - 1] as number);
+      }
+      expect(s.vegetationCascades).toBeLessThanOrEqual(s.sunCascades);
+      expect(s.vegetationCascades > 0).toBe(s.vegetation);
+    }
+  });
+});
+
 describe('quality store', () => {
   it('switches presets and notifies only on a real change', () => {
     const store = createQualityStore('high');

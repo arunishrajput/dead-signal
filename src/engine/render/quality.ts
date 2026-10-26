@@ -27,6 +27,15 @@ export type QualitySettings = {
   readonly shadows: {
     readonly sunCascades: number;
     readonly sunMapSize: number;
+    /** How far from the camera the sun/moon cascades reach, m (beyond: no key-light shadows). */
+    readonly sunDistanceM: number;
+    /** Where each cascade ends, as fractions of `sunDistanceM` (ascending, the last 1). */
+    readonly sunSplits: readonly number[];
+    /**
+     * How many of the nearest cascades vegetation casts into (its LOD0 range must fit in them;
+     * each cascade redraws every vegetation bucket).
+     */
+    readonly vegetationCascades: number;
     readonly localShadowLights: number;
     /** Whether trees and scattered props cast sun shadows (their shadow draws are many). */
     readonly vegetation: boolean;
@@ -52,7 +61,15 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     renderScale: 0.67,
     maxPixelRatio: 1,
     budgets: { drawCalls: { webgpu: 150, webgl: 120 }, trianglesM: 0.8, textureMemoryMb: 256 },
-    shadows: { sunCascades: 1, sunMapSize: 1024, localShadowLights: 0, vegetation: false },
+    shadows: {
+      sunCascades: 1,
+      sunMapSize: 1024,
+      sunDistanceM: 40,
+      sunSplits: [1],
+      vegetationCascades: 0,
+      localShadowLights: 0,
+      vegetation: false,
+    },
     viewDistanceRings: 3,
     vegetation: { density: 0.4, grassRadiusM: 20 },
     volumetricFog: { steps: 0, resolution: 0 },
@@ -69,7 +86,15 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     renderScale: 0.8,
     maxPixelRatio: 1,
     budgets: { drawCalls: { webgpu: 250, webgl: 200 }, trianglesM: 1.5, textureMemoryMb: 512 },
-    shadows: { sunCascades: 2, sunMapSize: 2048, localShadowLights: 1, vegetation: true },
+    shadows: {
+      sunCascades: 2,
+      sunMapSize: 2048,
+      sunDistanceM: 60,
+      sunSplits: [0.47, 1],
+      vegetationCascades: 1,
+      localShadowLights: 1,
+      vegetation: true,
+    },
     viewDistanceRings: 4,
     vegetation: { density: 0.6, grassRadiusM: 35 },
     volumetricFog: { steps: 16, resolution: 0.5 },
@@ -86,7 +111,15 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     renderScale: 1,
     maxPixelRatio: 1.5,
     budgets: { drawCalls: { webgpu: 400, webgl: 300 }, trianglesM: 2.5, textureMemoryMb: 768 },
-    shadows: { sunCascades: 3, sunMapSize: 2048, localShadowLights: 3, vegetation: true },
+    shadows: {
+      sunCascades: 3,
+      sunMapSize: 2048,
+      sunDistanceM: 90,
+      sunSplits: [0.15, 0.45, 1],
+      vegetationCascades: 2,
+      localShadowLights: 3,
+      vegetation: true,
+    },
     viewDistanceRings: 5,
     vegetation: { density: 0.85, grassRadiusM: 55 },
     volumetricFog: { steps: 32, resolution: 0.5 },
@@ -103,7 +136,15 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     renderScale: 1,
     maxPixelRatio: 2,
     budgets: { drawCalls: { webgpu: 600, webgl: 450 }, trianglesM: 4, textureMemoryMb: 1200 },
-    shadows: { sunCascades: 4, sunMapSize: 4096, localShadowLights: 5, vegetation: true },
+    shadows: {
+      sunCascades: 4,
+      sunMapSize: 4096,
+      sunDistanceM: 140,
+      sunSplits: [0.08, 0.38, 0.62, 1],
+      vegetationCascades: 2,
+      localShadowLights: 5,
+      vegetation: true,
+    },
     viewDistanceRings: 6,
     vegetation: { density: 1, grassRadiusM: 80 },
     volumetricFog: { steps: 64, resolution: 1 },

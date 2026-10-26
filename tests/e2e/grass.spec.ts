@@ -82,14 +82,17 @@ test('follows the quality tier at runtime: the ring resizes and nothing breaks',
   consoleErrors,
 }) => {
   test.skip(CI, 'CI pins the tier with ?quality=low');
+  // Every switch makes a new sun light (its cascades follow the tier, P6.3), which recompiles
+  // every lit material: seconds each on WebGL.
+  test.setTimeout(150_000);
   await intoMeadow(page, renderer);
   // The torch's shadow comes and goes with Low: its light is rebuilt each time (FlashlightRig).
   await page.evaluate(() => window.__DS__?.input.press('flashlight'));
   for (const tier of ['low', 'ultra', 'low', 'medium', 'high']) {
     const started = Date.now();
     await page.evaluate((t) => window.__DS__?.quality.set(t), tier);
-    // A tier that turns the torch's shadow on or off recompiles every lit material (WebGL
-    // compiles synchronously: seconds).
+    // A new sun light (and the torch's shadow coming or going with Low) recompiles every lit
+    // material (WebGL compiles synchronously: seconds).
     await expect
       .poll(async () => (await grass(page))?.tierRadiusM, { timeout: 30_000 })
       .toBe(RADIUS_M[tier]);

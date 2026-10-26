@@ -1,7 +1,6 @@
 import { bayer4 } from '@engine/render/tsl/dither';
 import {
   attribute,
-  cameraPosition,
   cameraViewMatrix,
   float,
   mix,
@@ -15,17 +14,30 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import type { Node, UniformNode } from 'three/webgpu';
-import { DoubleSide, MeshBasicNodeMaterial } from 'three/webgpu';
+import type { Camera, Node, UniformNode } from 'three/webgpu';
+import { DoubleSide, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 
 /**
  * Shader instancing for scattered things (P5.3/P5.4, ADR-0014): plain meshes at the origin over
  * an `InstancedBufferGeometry` with, per instance, `instanceA` = (x, y, z, scale) and
  * `instanceB` = (yaw, phase, then two values the kind decides: a tree's model, a prop's ground
  * normal x and z). The material places each vertex (`placeVertex`) and turns its normal
- * (`placeNormal`); every LOD fades by the camera's distance to the instance's root with
+ * (`placeNormal`); every LOD fades by the viewer's distance to the instance's root with
  * complementary Bayer dithers (`lodMask`).
  */
+
+/**
+ * The player's eye, for the LOD bands. Not `cameraPosition`: in a shadow pass that is the shadow
+ * camera's (tens of metres away up the light), so LOD0 would mask itself out and cast nothing
+ * (P6.3: trees cast no shadows until then). The renderers set it from the player's camera each
+ * frame (`setViewer`).
+ */
+const viewer = uniform(new Vector3());
+
+/** Call once a frame, before drawing, with the player's camera. */
+export function setViewer(camera: Camera): void {
+  viewer.value.setFromMatrixPosition(camera.matrixWorld);
+}
 
 /** LOD distances shared by a kind's materials; quality tiers change them. */
 export type LodUniforms = {
@@ -67,7 +79,7 @@ export function perInstance() {
     phase: b.y,
     /** The kind's own two values. */
     extra: b.zw,
-    distance: cameraPosition.xz.distance(a.xz),
+    distance: viewer.xz.distance(a.xz),
   };
 }
 

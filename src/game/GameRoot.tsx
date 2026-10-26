@@ -198,7 +198,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
   return (
     // "percentage" = PCFShadowMap: R3F defaults to PCFSoftShadowMap, which WebGPURenderer dropped.
     // `flat` = NoToneMapping on the renderer: the post pipeline applies AgX itself.
-    <Canvas gl={gl} dpr={dpr} camera={CAMERA} shadows="percentage" flat>
+    <Canvas gl={gl} dpr={dpr} camera={CAMERA} shadows="percentage" flat onCreated={seeEveryLayer}>
       <SchedulerContext value={scheduler}>
         <SchedulerDriver scheduler={scheduler} limiter={limiter} />
         <PostRenderer
@@ -245,6 +245,11 @@ export function GameRoot(props: GameRootProps): ReactElement {
       </SchedulerContext>
     </Canvas>
   );
+}
+
+/** The player's camera sees every render layer (vegetation too: engine/render/layers.ts). */
+function seeEveryLayer({ camera }: { readonly camera: THREE.Camera }): void {
+  camera.layers.enableAll();
 }
 
 function CrashOnRender(): null {

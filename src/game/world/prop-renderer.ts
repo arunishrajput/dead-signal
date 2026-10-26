@@ -9,6 +9,7 @@ import {
   instancedOver,
   pushInstance,
 } from './instance-buckets';
+import { setViewer } from './instanced-material';
 import type { ScatterChunk } from './scatter-colliders';
 
 /** One mesh of a prop's LOD: its geometry, lit material and optional depth prepass. */
@@ -130,6 +131,7 @@ export function createPropRenderer(
       const cz = camera.position.z;
       // This frame's view: the renderer only updates it when it draws (later, or never on CI).
       camera.updateMatrixWorld();
+      setViewer(camera);
       _proj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       _frustum.setFromProjectionMatrix(_proj, camera.coordinateSystem);
       const fade = distances.fadeM;

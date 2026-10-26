@@ -1,5 +1,6 @@
 import { TREE_TUNING } from '@content/tuning/trees';
 import { buildTree } from '@engine/procgen';
+import { QUALITY_PRESETS, QUALITY_TIERS } from '@engine/render/quality';
 import { describe, expect, it } from 'vitest';
 
 const BUDGET = [8000, 2000] as const;
@@ -52,5 +53,16 @@ describe('buildTree', () => {
     expect(tree.bark.sway[0]).toBe(0);
     expect(Math.max(...tree.foliage.sway)).toBe(1);
     expect(tree.crownRadiusM).toBeGreaterThan(3);
+  });
+});
+
+describe('tree shadows per tier', () => {
+  it('fit LOD0 (the shadow casters) inside the cascades vegetation casts into', () => {
+    for (const tier of QUALITY_TIERS) {
+      const s = QUALITY_PRESETS[tier].shadows;
+      if (!s.vegetation) continue;
+      const reach = s.sunDistanceM * (s.sunSplits[s.vegetationCascades - 1] ?? 0);
+      expect(reach, tier).toBeGreaterThanOrEqual(TREE_TUNING.lods[tier].lod0M + TREE_TUNING.fadeM);
+    }
   });
 });
