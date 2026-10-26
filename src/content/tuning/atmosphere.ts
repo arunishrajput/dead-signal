@@ -186,8 +186,12 @@ export const ATMOSPHERE_TUNING = {
   /** Preetham parameters (three's `SkyMesh` example: 2 / 1 / 0.005 / 0.8); monsoon air, a little hazier. */
   preetham: { turbidity: 3, rayleigh: 1.2, mieCoefficient: 0.004, mieDirectionalG: 0.8 },
   moon: {
-    /** Moonlight at full moon, straight overhead; scaled by the lit fraction and elevation. */
-    light: ['#9fb0d8', 0.4] as Tint,
+    /**
+     * Moonlight at full moon, straight overhead; scaled by the lit fraction and elevation. A moon
+     * just risen still gives 40% of it (the "moonlight minimum": thin air or not, a moonlit
+     * night stays readable until the moon sets), fading in over its first few degrees.
+     */
+    light: ['#9fb0d8', 0.55] as Tint,
     /** The disc's radiance, its glow, and its radius on the sky (degrees; the real one is 0.26). */
     disc: ['#fff4e2', 3] as Tint,
     halo: ['#7f94bc', 0.25] as Tint,

@@ -142,6 +142,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const dpr = effectivePixelRatio(useDevicePixelRatio(), qualitySettings);
 
   const postEffects = useMemo(createGamePostEffects, []);
+  // The open world's exposure per time band (WorldAtmosphere writes it; 1 elsewhere).
+  const [exposureScale] = useState(() => ({ value: 1 }));
 
   const gl = useCallback(
     // `unknown`: R3F's prop type uses a different `OffscreenCanvas` declaration than the DOM lib's.
@@ -205,6 +207,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
           effects={postEffects}
           quality={quality}
           exposure={POST_EXPOSURE}
+          exposureScale={exposureScale}
           hold={!compiled}
         />
         <DebugTools overlay={debug} />
@@ -214,6 +217,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             world={resolved.world}
             quality={quality}
             time={time}
+            exposure={exposureScale}
             surfaces={surfaces}
             pose={pose}
             ground={ground}

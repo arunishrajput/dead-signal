@@ -16,6 +16,11 @@ type PostRendererProps = {
   readonly quality: QualityStore;
   readonly exposure: number;
   /**
+   * A multiplier on `exposure` read every frame (the game's fixed exposure per time band, P6.5);
+   * the debug panel's exposure stays the base it multiplies.
+   */
+  readonly exposureScale?: { readonly value: number };
+  /**
    * Don't draw yet. While loading, anything drawn compiles its pipelines on the spot, blocking a
    * frame for seconds on a cold shader cache; held until `Warmup` has compiled the scene
    * asynchronously, nothing compiles that way.
@@ -31,6 +36,7 @@ export function PostRenderer({
   effects,
   quality,
   exposure,
+  exposureScale,
   hold = false,
 }: PostRendererProps): null {
   const holding = useRef(hold);
@@ -52,6 +58,7 @@ export function PostRenderer({
       phase: 'render' as const,
       enabled: true,
       update: () => {
+        if (exposureScale) post.setExposure(currentExposure * exposureScale.value);
         if (!holding.current) post.render();
       },
     };
@@ -98,6 +105,6 @@ export function PostRenderer({
       unregister();
       post.dispose();
     };
-  }, [scheduler, renderer, scene, camera, effects, quality, exposure]);
+  }, [scheduler, renderer, scene, camera, effects, quality, exposure, exposureScale]);
   return null;
 }

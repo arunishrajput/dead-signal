@@ -50,6 +50,8 @@ type LevelSceneProps = {
   readonly quality: QualityStore;
   /** The game clock (an open world's sky and light follow it). */
   readonly time: GameTime;
+  /** Where an open world writes its exposure per time band (the post pipeline reads it). */
+  readonly exposure: { value: number };
   readonly surfaces: SurfaceMap;
   /** The player's position (the open world streams around it). */
   readonly pose: PlayerPose;
@@ -70,8 +72,8 @@ type LevelSceneProps = {
  * the scheduler) with the level's colliders and crates; an open world's streamed terrain (§10.2).
  */
 export function LevelScene(props: LevelSceneProps): ReactElement {
-  const { level, world, quality, time, surfaces, pose, ground, events, debug, onReady, children } =
-    props;
+  const { level, world, quality, time, exposure, surfaces, pose, ground, events, debug } = props;
+  const { onReady, children } = props;
   const [physicsReady, setPhysicsReady] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
   const [roadsReady, setRoadsReady] = useState(false);
@@ -119,6 +121,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
           uniforms={uniforms}
           quality={quality}
           ambient={ambientVolumes}
+          exposure={exposure}
         />
       ) : (
         <>

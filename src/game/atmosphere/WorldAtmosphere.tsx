@@ -34,6 +34,8 @@ type WorldAtmosphereProps = {
   readonly quality: QualityStore;
   /** Interiors that dim the fill and the environment while the camera is inside (P10). */
   readonly ambient: AmbientVolumes;
+  /** The post pipeline's exposure multiplier: fixed per time band, never from the picture. */
+  readonly exposure: { value: number };
 };
 
 const _pole = new Vector3();
@@ -73,7 +75,7 @@ function applySky(s: AtmosphereState, sky: SkyUniforms, coeffs: Preetham, minute
  * `__DS__.ambient.{add(volume), count()}`, the Sky panel folder.
  */
 export function WorldAtmosphere(props: WorldAtmosphereProps): null {
-  const { time, uniforms, quality, ambient } = props;
+  const { time, uniforms, quality, ambient, exposure } = props;
   const scheduler = useScheduler();
   const scene = useThree((s) => s.scene);
   // Pinned at mount (ARCHITECTURE §18 default-camera rule): the cascades follow the player's eye.
@@ -140,6 +142,7 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
           ambient.at(camera.position.x, camera.position.y, camera.position.z, inside);
           hemisphere.intensity = inside.ambient;
           scene.environmentIntensity = environment * inside.environment;
+          exposure.value = state.exposure;
           if (!ctx.paused) {
             sky.time.value += dt;
             sky.cloudOffset.value.x -= wind.x * tuning.clouds.driftMps * dt;
@@ -231,10 +234,11 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
       scene.remove(hemisphere);
       hemisphere.dispose();
       scene.environmentNode = previousEnvironment;
+      exposure.value = 1;
       mesh.geometry.dispose();
       (mesh.material as { dispose(): void }).dispose();
       view.dispose();
     };
-  }, [scheduler, scene, camera, renderer, atmosphere, time, uniforms, ambient]);
+  }, [scheduler, scene, camera, renderer, atmosphere, time, uniforms, ambient, exposure]);
   return null;
 }
