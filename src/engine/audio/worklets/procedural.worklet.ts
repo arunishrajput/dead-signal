@@ -5,10 +5,13 @@
  * loaded with `audioWorklet.addModule` (`../procedural.ts`).
  */
 import { createDroneState, processDrone } from '../dsp/drone';
+import { createFrogsState, processFrogs } from '../dsp/frogs';
 import { createHeartbeatState, processHeartbeat, triggerBeat } from '../dsp/heartbeat';
+import { createInsectsState, processInsects } from '../dsp/insects';
 import type { CrackleState, NoiseColor, NoiseState } from '../dsp/noise';
 import { createCrackleState, createNoiseState, nextCrackle, nextNoise } from '../dsp/noise';
 import { createRainState, processRain } from '../dsp/rain';
+import { createWaterState, processWater } from '../dsp/water';
 import type { ProcessorMessage } from './names';
 import { PROCESSORS } from './names';
 
@@ -146,7 +149,37 @@ class HeartbeatProcessor extends Processor {
   }
 }
 
+/** A stereo bed with one k-rate `amount` (density or flow) and a pure block function. */
+function bedProcessor<S>(
+  create: (seed: number, sampleRate: number) => S,
+  process: (state: S, l: Float32Array, r: Float32Array, frames: number, amount: number) => void,
+) {
+  return class extends Processor {
+    static get parameterDescriptors() {
+      return [
+        { name: 'amount', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'k-rate' },
+      ];
+    }
+    private readonly state: S;
+    constructor(options?: Options) {
+      super();
+      this.state = create(option(options, 'seed', 1), sampleRate);
+    }
+    process(_inputs: unknown, outputs: Outputs, params: Params): boolean {
+      const out = outputs[0];
+      const l = out?.[0];
+      const r = out?.[1] ?? l;
+      if (!l || !r) return this.alive;
+      process(this.state, l, r, l.length, k(params, 'amount', 0));
+      return this.alive;
+    }
+  };
+}
+
 registerProcessor(PROCESSORS.noise, NoiseProcessor);
+registerProcessor(PROCESSORS.insects, bedProcessor(createInsectsState, processInsects));
+registerProcessor(PROCESSORS.frogs, bedProcessor(createFrogsState, processFrogs));
+registerProcessor(PROCESSORS.water, bedProcessor(createWaterState, processWater));
 registerProcessor(PROCESSORS.rain, RainProcessor);
 registerProcessor(PROCESSORS.drone, DroneProcessor);
 registerProcessor(PROCESSORS.heartbeat, HeartbeatProcessor);

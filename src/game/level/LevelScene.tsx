@@ -139,7 +139,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
     };
   }, [level, shelters]);
   const env = useMemo(
-    (): LevelEnv => ({ wind: world ? uniforms.wind : null, shelters, ambientVolumes }),
+    (): LevelEnv => ({ world, wind: world ? uniforms.wind : null, shelters, ambientVolumes }),
     [world, uniforms, shelters, ambientVolumes],
   );
   // The volume's medium follows the weather, thinning under a shelter (P7.3/P7.4).

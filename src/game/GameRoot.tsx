@@ -350,7 +350,13 @@ export function GameRoot(props: GameRootProps): ReactElement {
               debug={debug}
             />
             {audio && screenFx && (
-              <AudioScene audio={audio} weather={weather} screenFx={screenFx} />
+              <AudioScene
+                audio={audio}
+                weather={weather}
+                time={time}
+                events={events}
+                screenFx={screenFx}
+              />
             )}
           </LevelScene>
           <Warmup

@@ -61,6 +61,8 @@ export const AUDIO_TUNING = {
     voice: { model: 'inverse', refM: 2, maxM: 80, rolloff: 1 },
     /** Animals, the town's sounds across the valley. */
     far: { model: 'inverse', refM: 8, maxM: 400, rolloff: 0.9 },
+    /** The sky (thunder): its loudness comes with the event, so no falloff here. */
+    sky: { model: 'inverse', refM: 1000, maxM: 10_000, rolloff: 1 },
   } satisfies Record<string, DistanceSettings>,
   /** Weather beds (P9.3), procedural, on the ambience bus. */
   weather: {

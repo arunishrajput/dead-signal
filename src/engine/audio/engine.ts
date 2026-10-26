@@ -258,6 +258,9 @@ export function createAudioEngine<B extends string>(
   host.document.addEventListener('visibilitychange', onVisibility);
   context.addEventListener('statechange', onStateChange);
 
+  // A context that starts running (the page already had a gesture) is suspended until wanted.
+  apply();
+
   const meters = new Map<B | 'output', Meter>();
 
   const engine: AudioEngine<B> = {

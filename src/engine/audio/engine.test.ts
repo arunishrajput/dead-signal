@@ -42,6 +42,12 @@ describe('createAudioEngine lifecycle', () => {
     vi.useRealTimers();
   });
 
+  it('suspends a context that starts running while paused (no work while loading)', () => {
+    const { ctx } = setup({ running: true });
+    vi.advanceTimersByTime(200);
+    expect(ctx.lifecycle).toEqual(['suspend']);
+  });
+
   it('starts silent: the fade gain is 0 before anything plays', () => {
     const { fade } = setup({ running: true });
     expect(fade.gain.value).toBe(0);

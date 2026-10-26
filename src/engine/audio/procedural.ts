@@ -82,6 +82,18 @@ export function createDroneSource(context: BaseAudioContext, seed: number): Proc
   return source(context, PROCESSORS.drone, 2, { seed });
 }
 
+/** The procedural beds (P9.4), stereo, each with one `amount` param (0–1). */
+export type BedKind = 'insects' | 'frogs' | 'water';
+
+/** Insects (`amount`: density), frogs (density) or running water (flow). */
+export function createBedSource(
+  context: BaseAudioContext,
+  kind: BedKind,
+  seed: number,
+): ProceduralSource {
+  return source(context, PROCESSORS[kind], 2, { seed });
+}
+
 export type HeartbeatSource = ProceduralSource & {
   /** Thumps now: a lub or the softer dub, `strength` 0–1. */
   beat(kind: 'lub' | 'dub', strength: number): void;

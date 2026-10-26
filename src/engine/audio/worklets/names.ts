@@ -4,6 +4,9 @@ export const PROCESSORS = {
   rain: 'ds-rain',
   drone: 'ds-drone',
   heartbeat: 'ds-heartbeat',
+  insects: 'ds-insects',
+  frogs: 'ds-frogs',
+  water: 'ds-water',
 } as const;
 
 /** Messages the main thread sends a processor. */

@@ -271,6 +271,15 @@ export type DebugHook = {
       static: number;
       drone: boolean;
     };
+    /** `game/audio/scene-layers.ts` (P9.4); null until the worklets load. */
+    ambience?: {
+      ready: boolean;
+      night: number;
+      weights: Record<string, number>;
+      beds: Record<string, number>;
+      fired: Record<string, number>;
+      thunders: number;
+    } | null;
     /** `game/audio/AudioScene.tsx` (P9.2). */
     spatial?: {
       emitters: number;
@@ -363,6 +372,8 @@ export type DebugHook = {
     tone(on: boolean): void;
     meter(target: string): { rmsDb: number; peakDb: number };
   };
+  /** P9.4: fires an ambience one-shot now (false while it has no render yet). */
+  ambience: { fire(id: string): boolean };
   /** P9.2: a looped pink-noise test emitter; the sfx bus's mean level in a band (dB). */
   spatial: {
     testEmitter(at: [number, number, number] | null): void;

@@ -1,6 +1,7 @@
 import type { Shelters } from '@engine/render/shelters';
 import type { Wind } from '@engine/render/wind';
 import type { AmbientVolumes } from '@game/atmosphere/ambient-volumes';
+import type { OpenWorld } from '@game/world/world-level';
 import { createContext, useContext } from 'react';
 
 /**
@@ -8,6 +9,8 @@ import { createContext, useContext } from 'react';
  * creatures. Provided by `LevelScene` around its `<Physics>` children.
  */
 export type LevelEnv = {
+  /** The streamed open world (layout, terrain); null in test levels. */
+  readonly world: OpenWorld | null;
   /** The open world's wind (ticked by `WorldWind`); null in test levels, which have none. */
   readonly wind: Wind | null;
   /** Roofed spaces (no rain; muffled rain sound). */

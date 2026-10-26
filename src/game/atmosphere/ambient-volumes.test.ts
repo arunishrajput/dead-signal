@@ -46,3 +46,13 @@ describe('ambient volumes', () => {
     expect(volumes.count).toBe(1);
   });
 });
+
+describe('inside', () => {
+  it('is the deepest volume’s weight, 0 outside every volume', () => {
+    const volumes = createAmbientVolumes();
+    volumes.add({ min: [0, 0, 0], max: [10, 4, 10], ambient: 0.2, environment: 0.1, fadeM: 2 });
+    expect(volumes.inside(-1, 1, 5)).toBe(0);
+    expect(volumes.inside(1, 2, 5)).toBeCloseTo(0.5);
+    expect(volumes.inside(5, 2, 5)).toBe(1);
+  });
+});

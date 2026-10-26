@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createDroneState, harmonicLevel, processDrone } from './drone';
+import { createFrogsState, processFrogs } from './frogs';
 import { createHeartbeatState, processHeartbeat, triggerBeat } from './heartbeat';
+import { createInsectsState, processInsects } from './insects';
 import { createCrackleState, nextCrackle } from './noise';
 import { createRainState, processRain } from './rain';
+import { createWaterState, processWater } from './water';
 
 const SR = 48_000;
 const BLOCK = 128;
@@ -166,5 +169,43 @@ describe('nextCrackle', () => {
     let sum = 0;
     for (let i = 0; i < SR; i++) sum += Math.abs(nextCrackle(quiet, 0, SR));
     expect(sum).toBe(0);
+  });
+});
+
+describe('beds (insects, frogs, water)', () => {
+  const beds = [
+    ['insects', createInsectsState, processInsects, 6],
+    ['frogs', createFrogsState, processFrogs, 15],
+    ['water', createWaterState, processWater, 3],
+  ] as const;
+
+  for (const [name, create, process, seconds] of beds) {
+    it(`${name}: silent at 0, sounding and bounded at 1`, () => {
+      const quiet = create(1, SR);
+      const none = render(1, (l, r) => process(quiet as never, l, r, BLOCK, 0)).left;
+      // Water still trickles at flow 0 (a little rush); the creatures are silent.
+      if (name !== 'water') expect(rms(none)).toBe(0);
+      const s = create(1, SR);
+      const { left, right } = render(seconds, (l, r) => process(s as never, l, r, BLOCK, 1));
+      expect(finite(left) && finite(right)).toBe(true);
+      expect(rms(left)).toBeGreaterThan(0.001);
+      expect(peakOf(left)).toBeLessThan(1);
+    });
+  }
+
+  it('wakes more insects with density', () => {
+    const level = (d: number) => {
+      const s = createInsectsState(3, SR);
+      return rms(render(4, (l, r) => processInsects(s, l, r, BLOCK, d)).left);
+    };
+    expect(level(1)).toBeGreaterThan(level(0.3));
+  });
+
+  it('a torrent is louder than a trickle', () => {
+    const level = (f: number) => {
+      const s = createWaterState(3, SR);
+      return rms(render(2, (l, r) => processWater(s, l, r, BLOCK, f)).left);
+    };
+    expect(level(1)).toBeGreaterThan(level(0.1) * 1.5);
   });
 });

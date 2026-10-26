@@ -24,6 +24,8 @@ export type AmbientVolumes = {
   add(volume: AmbientVolume): () => void;
   /** The scales at a point, written into `out`. */
   at(x: number, y: number, z: number, out: AmbientScale): AmbientScale;
+  /** How far inside any volume a point is, 0 (outside) … 1 (past every fade): audio's interior. */
+  inside(x: number, y: number, z: number): number;
   readonly count: number;
 };
 
@@ -50,6 +52,11 @@ export function createAmbientVolumes(): AmbientVolumes {
         const i = volumes.indexOf(volume);
         if (i >= 0) volumes.splice(i, 1);
       };
+    },
+    inside(x, y, z) {
+      let w = 0;
+      for (const v of volumes) w = Math.max(w, volumeWeight(v, x, y, z));
+      return w;
     },
     at(x, y, z, out) {
       out.ambient = 1;
