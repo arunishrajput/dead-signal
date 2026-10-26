@@ -3,6 +3,7 @@ import { exposeDebug } from '@engine/debug/ds';
 import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import type { QualityStore } from '@engine/render/quality';
+import { createAmbientVolumes } from '@game/atmosphere/ambient-volumes';
 import type { GameTime } from '@game/atmosphere/time';
 import { WorldAtmosphere } from '@game/atmosphere/WorldAtmosphere';
 import type { GameEventBus } from '@game/events';
@@ -93,6 +94,8 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   // An open world's layers share its chunk announcements and material uniforms.
   const [hub] = useState(createChunkHub);
   const [uniforms] = useState(createWorldUniforms);
+  // Interiors register ambient overrides here (buildings, P10).
+  const [ambientVolumes] = useState(createAmbientVolumes);
   // Debug and screenshots only, until time of day and lighting arrive (P6).
   const [lightingPatch, setLightingPatch] = useState<LightingPatch>(null);
   useEffect(() => exposeDebug('lighting', (patch: LightingPatch) => setLightingPatch(patch)), []);
@@ -111,7 +114,12 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
     <>
       <color attach="background" args={backgroundArgs} />
       {world ? (
-        <WorldAtmosphere time={time} uniforms={uniforms} quality={quality} />
+        <WorldAtmosphere
+          time={time}
+          uniforms={uniforms}
+          quality={quality}
+          ambient={ambientVolumes}
+        />
       ) : (
         <>
           <ambientLight color={ambient.color} intensity={ambient.intensity} />

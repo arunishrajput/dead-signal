@@ -26,7 +26,11 @@ export type AtmosphereKey = {
   readonly cloudAmbient: Tint;
   /** Direct sunlight. */
   readonly sun: Tint;
-  /** Hemisphere fill: from the sky above, from the ground below. */
+  /**
+   * Hemisphere fill: from the sky above, from the ground below. By day the sky itself lights
+   * through the environment (P6.4), so the fill is mostly ground bounce; at night (a nearly black
+   * sky view) it is the skyglow the game needs.
+   */
   readonly hemiSky: Tint;
   readonly hemiGround: Tint;
   /** Distance fog colour (the far terrain fades into it). */
@@ -129,8 +133,8 @@ export const ATMOSPHERE_KEYS: readonly AtmosphereKey[] = [
     stars: 0,
     cloudAmbient: ['#8a7c80', 1],
     sun: ['#ff9a5a', 0.9],
-    hemiSky: ['#8a9cc8', 1],
-    hemiGround: ['#3a3226', 1],
+    hemiSky: ['#8a9cc8', 0.45],
+    hemiGround: ['#3a3226', 0.6],
     fog: ['#a8988e', 1],
     exposure: 1,
   },
@@ -143,8 +147,8 @@ export const ATMOSPHERE_KEYS: readonly AtmosphereKey[] = [
     stars: 0,
     cloudAmbient: ['#a8aab4', 1],
     sun: ['#ffbe86', 2],
-    hemiSky: ['#9ab0d8', 1.05],
-    hemiGround: ['#463e30', 1.05],
+    hemiSky: ['#9ab0d8', 0.35],
+    hemiGround: ['#463e30', 0.6],
     fog: ['#a9b4c4', 1],
     exposure: 1,
   },
@@ -157,8 +161,8 @@ export const ATMOSPHERE_KEYS: readonly AtmosphereKey[] = [
     stars: 0,
     cloudAmbient: ['#c4c8d0', 1],
     sun: ['#ffe6c8', 3],
-    hemiSky: ['#a8c0e6', 1.15],
-    hemiGround: ['#4c4434', 1.15],
+    hemiSky: ['#a8c0e6', 0.35],
+    hemiGround: ['#4c4434', 0.6],
     fog: ['#b4c2d4', 1],
     exposure: 1,
   },
@@ -171,8 +175,8 @@ export const ATMOSPHERE_KEYS: readonly AtmosphereKey[] = [
     stars: 0,
     cloudAmbient: ['#d0d4dc', 1],
     sun: ['#fff6ec', 3.4],
-    hemiSky: ['#b4caee', 1.2],
-    hemiGround: ['#504836', 1.2],
+    hemiSky: ['#b4caee', 0.35],
+    hemiGround: ['#504836', 0.6],
     fog: ['#bccadc', 1],
     exposure: 1,
   },
@@ -197,6 +201,11 @@ export const ATMOSPHERE_TUNING = {
    * star in `density` of them: ~1,500 brighter stars, plus a fainter layer of ~5,000.
    */
   stars: { density: 0.0066, grid: 110, intensity: 1 },
+  /**
+   * The sky as every material's environment (diffuse and reflection), × this. Below 1: the sky
+   * view has no ground, so its lower half (the horizon colour) overstates what a surface sees.
+   */
+  environment: 0.6,
   /** The smooth sky's texture (azimuth × elevation): ~0.7° a texel, clouds are soft anyway. */
   skyView: { width: 512, height: 256 },
   clouds: {

@@ -33,9 +33,11 @@ import {
   fwidth,
   If,
   length,
+  log2,
   max,
   mix,
   normalize,
+  normalWorld,
   positionLocal,
   pow,
   screenUV,
@@ -49,19 +51,21 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import type { Node, Renderer, Texture, UniformNode } from 'three/webgpu';
+import type { Node, NodeBuilder, Renderer, Texture, UniformNode } from 'three/webgpu';
 import {
   BackSide,
   BoxGeometry,
   ClampToEdgeWrapping,
   HalfFloatType,
   LinearFilter,
+  LinearMipmapLinearFilter,
   Matrix3,
   Mesh,
   NodeMaterial,
   QuadMesh,
   RenderTarget,
   RepeatWrapping,
+  TempNode,
   Vector2,
   Vector3,
 } from 'three/webgpu';
@@ -304,7 +308,10 @@ function skyBaseNode(dir: Node<'vec3'>, u: SkyUniforms, o: SkyOptions): Node<'ve
       .mul(2)
       .add(float(0.35).add(float(0.65).mul(float(1).sub(thickness))));
     const cloudColor = u.cloudAmbient.add(u.cloudLight.mul(silver));
-    return vec4(mix(color, cloudColor, alpha), alpha);
+    // Below the horizon the ground would be (the terrain hides it on screen, but the environment
+    // reads it): darken toward a quarter of the sky's colour.
+    const ground = mix(float(1), float(0.25), smoothstep(0, -0.15, dir.y));
+    return vec4(mix(color, cloudColor, alpha).mul(ground), alpha);
   })();
 }
 
@@ -436,9 +443,10 @@ export function createSkyView(
   const target = new RenderTarget(size.width, size.height, {
     type: HalfFloatType,
     depthBuffer: false,
-    generateMipmaps: false,
+    // Mipmaps for the environment (blurrier levels for rougher surfaces).
+    generateMipmaps: true,
     magFilter: LinearFilter,
-    minFilter: LinearFilter,
+    minFilter: LinearMipmapLinearFilter,
     wrapS: RepeatWrapping,
     wrapT: ClampToEdgeWrapping,
   });
@@ -465,6 +473,42 @@ export function createSkyView(
   };
 }
 
+type EnvironmentContext = {
+  getUV?: (node: Node, builder: NodeBuilder) => Node<'vec3'>;
+  getTextureLevel?: (node: Node) => Node<'float'>;
+};
+
+/**
+ * The sky view as the scene's environment (`scene.environmentNode`, P6.4): three's
+ * `EnvironmentNode` asks for it under a context giving a world direction and a roughness (the
+ * reflection for specular, the normal at roughness 1 for diffuse), as it does a PMREM; this
+ * answers from the sky view's mipmaps instead. No prefiltering pass, so nothing to refresh: it
+ * changes smoothly with the sky every frame. A GGX lobe of roughness r spans about r²·90°, which
+ * picks level 7 + 2·log2(r) of the 512-wide view (0.7° a texel); diffuse reads level 7, the
+ * upper and lower hemispheres in four azimuth sectors.
+ */
+class SkyEnvironmentNode extends TempNode<'vec3'> {
+  private readonly view: Texture;
+
+  constructor(view: Texture) {
+    super('vec3');
+    this.view = view;
+  }
+
+  override setup(builder: NodeBuilder): Node<'vec3'> {
+    const context = builder.context as EnvironmentContext;
+    const dir = context.getUV?.(this, builder) ?? normalWorld;
+    const roughness = context.getTextureLevel?.(this) ?? float(1);
+    const level = clamp(log2(max(roughness, 0.08)).mul(2).add(7), 0, 8);
+    return texture(this.view, skyViewUv(normalize(dir))).level(level).rgb;
+  }
+}
+
+/** The scene's environment from a sky view (see {@link SkyEnvironmentNode}). */
+export function skyEnvironmentNode(view: Texture): Node<'vec3'> {
+  return new SkyEnvironmentNode(view);
+}
+
 /**
  * The sky mesh: a unit box drawn around the camera wherever it is (the view matrix's rotation
  * only), on the far plane, after every other opaque mesh (so covered pixels are never shaded on
@@ -480,7 +524,8 @@ export function createSkyMesh(u: SkyUniforms, o: SkyOptions, view: Texture): Mes
   // z = w puts it on the far plane (three's SkyMesh does the same).
   material.vertexNode = vec4(clip.x, clip.y, clip.w, clip.w);
   const dir = normalize(positionLocal).toVar();
-  material.colorNode = skyDetailNode(dir, texture(view, skyViewUv(dir)), u, o);
+  // Level 0 explicitly: the azimuth wraps, and an implicit level would pick a blurry mip there.
+  material.colorNode = skyDetailNode(dir, texture(view, skyViewUv(dir)).level(float(0)), u, o);
   material.name = 'sky';
   const mesh = new Mesh(new BoxGeometry(1, 1, 1), material);
   mesh.name = 'sky';

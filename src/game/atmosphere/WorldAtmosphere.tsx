@@ -11,6 +11,7 @@ import {
   createSkyUniforms,
   createSkyView,
   preethamCoefficients,
+  skyEnvironmentNode,
 } from '@engine/render/tsl/sky';
 import { useRenderer } from '@engine/render/useRenderer';
 import type { WorldUniforms } from '@game/world/world-uniforms';
@@ -18,6 +19,7 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import { HemisphereLight, Matrix4, Vector3 } from 'three/webgpu';
 import { useStore } from 'zustand';
+import type { AmbientVolume, AmbientVolumes } from './ambient-volumes';
 import type { AtmosphereState } from './atmosphere';
 import { createAtmosphere } from './atmosphere';
 import type { KeyLight } from './key-light';
@@ -30,6 +32,8 @@ type WorldAtmosphereProps = {
   readonly uniforms: WorldUniforms;
   /** Cascades, shadow map size and reach of the key light. */
   readonly quality: QualityStore;
+  /** Interiors that dim the fill and the environment while the camera is inside (P10). */
+  readonly ambient: AmbientVolumes;
 };
 
 const _pole = new Vector3();
@@ -61,12 +65,15 @@ function applySky(s: AtmosphereState, sky: SkyUniforms, coeffs: Preetham, minute
 
 /**
  * The open world's time-of-day look (P6.2–P6.5): the sky, the key light (sun or moon, cascaded
- * shadows), the hemisphere fill, the fog colour and (later tasks) environment and exposure, all
- * from one atmosphere state recomputed every frame from the clock.
+ * shadows), the hemisphere fill, the sky as every material's environment (dimmed with the fill
+ * inside ambient volumes), the fog colour and (P6.5) exposure, all from one atmosphere state
+ * recomputed every frame from the clock.
  * Its system runs in `lateUpdate`, so scrubbing the time while paused still updates the view.
- * Debug: `__DS__.state().atmosphere`, `__DS__.sky.{cover(v), visible(on), redraw(on)}`, the Sky panel folder.
+ * Debug: `__DS__.state().atmosphere`, `__DS__.sky.{cover(v), environment(v), visible(on), redraw(on)}`,
+ * `__DS__.ambient.{add(volume), count()}`, the Sky panel folder.
  */
-export function WorldAtmosphere({ time, uniforms, quality }: WorldAtmosphereProps): null {
+export function WorldAtmosphere(props: WorldAtmosphereProps): null {
+  const { time, uniforms, quality, ambient } = props;
   const scheduler = useScheduler();
   const scene = useThree((s) => s.scene);
   // Pinned at mount (ARCHITECTURE §18 default-camera rule): the cascades follow the player's eye.
@@ -102,6 +109,11 @@ export function WorldAtmosphere({ time, uniforms, quality }: WorldAtmosphereProp
     const hemisphere = new HemisphereLight(0xffffff, 0xffffff, 1);
     hemisphere.name = 'sky-fill';
     scene.add(hemisphere);
+    // The sky itself lights and reflects in every material (P6.4): its smooth view, mipmapped.
+    const previousEnvironment = scene.environmentNode;
+    scene.environmentNode = skyEnvironmentNode(view.texture);
+    const inside = { ambient: 1, environment: 1 };
+    let environment: number = tuning.environment;
     let drawView = true;
     scene.add(mesh);
     const { state } = atmosphere;
@@ -124,6 +136,10 @@ export function WorldAtmosphere({ time, uniforms, quality }: WorldAtmosphereProp
           keyLight.current?.update(state.keyDirection, state.keyLight);
           hemisphere.color.setRGB(state.hemiSky.x, state.hemiSky.y, state.hemiSky.z);
           hemisphere.groundColor.setRGB(state.hemiGround.x, state.hemiGround.y, state.hemiGround.z);
+          // Indoors (an ambient volume round the camera), the sky's fill and reflection dim.
+          ambient.at(camera.position.x, camera.position.y, camera.position.z, inside);
+          hemisphere.intensity = inside.ambient;
+          scene.environmentIntensity = environment * inside.environment;
           if (!ctx.paused) {
             sky.time.value += dt;
             sky.cloudOffset.value.x -= wind.x * tuning.clouds.driftMps * dt;
@@ -164,7 +180,13 @@ export function WorldAtmosphere({ time, uniforms, quality }: WorldAtmosphereProp
         keyIsSun: state.keyIsSun,
         exposure: state.exposure,
         cloudCover: sky.cloudCover.value,
+        environment: scene.environmentIntensity,
+        fill: hemisphere.intensity,
       })),
+      exposeDebug('ambient', {
+        add: (volume: AmbientVolume) => ambient.add(volume),
+        count: () => ambient.count,
+      }),
       exposeDebug('sky', {
         cover: (v: number) => {
           sky.cloudCover.value = v;
@@ -172,12 +194,25 @@ export function WorldAtmosphere({ time, uniforms, quality }: WorldAtmosphereProp
         visible: (on: boolean) => {
           mesh.visible = on;
         },
+        environment: (v: number) => {
+          environment = v;
+        },
         /** Stops redrawing the sky view (it keeps its last picture): for timing it. */
         redraw: (on: boolean) => {
           drawView = on;
         },
       }),
       registerDebugFolder('Sky', {
+        environment: {
+          kind: 'number',
+          min: 0,
+          max: 2,
+          step: 0.05,
+          get: () => environment,
+          set: (v) => {
+            environment = v;
+          },
+        },
         cloudCover: {
           kind: 'number',
           min: 0,
@@ -195,10 +230,11 @@ export function WorldAtmosphere({ time, uniforms, quality }: WorldAtmosphereProp
       scene.remove(mesh);
       scene.remove(hemisphere);
       hemisphere.dispose();
+      scene.environmentNode = previousEnvironment;
       mesh.geometry.dispose();
       (mesh.material as { dispose(): void }).dispose();
       view.dispose();
     };
-  }, [scheduler, scene, renderer, atmosphere, time, uniforms]);
+  }, [scheduler, scene, camera, renderer, atmosphere, time, uniforms, ambient]);
   return null;
 }
