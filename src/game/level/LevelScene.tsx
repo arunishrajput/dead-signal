@@ -9,6 +9,7 @@ import type { Volumetrics } from '@engine/render/post/volumetric';
 import type { QualityStore } from '@engine/render/quality';
 import { createShelters } from '@engine/render/rain';
 import { createAmbientVolumes } from '@game/atmosphere/ambient-volumes';
+import type { Lightning } from '@game/atmosphere/lightning';
 import type { GameTime } from '@game/atmosphere/time';
 import { WeatherRain } from '@game/atmosphere/WeatherRain';
 import { WorldAtmosphere } from '@game/atmosphere/WorldAtmosphere';
@@ -64,6 +65,8 @@ type LevelSceneProps = {
   readonly time: GameTime;
   /** The weather (an open world's sky, light, wetness and wind follow it). */
   readonly weather: Weather;
+  /** Its flashes light an open world (P7.6). */
+  readonly lightning: Lightning;
   /** The lamps join the volumetric light (P7.3). */
   readonly volumetrics: Volumetrics;
   /** Where an open world writes its exposure per time band (the post pipeline reads it). */
@@ -89,7 +92,7 @@ type LevelSceneProps = {
  */
 export function LevelScene(props: LevelSceneProps): ReactElement {
   const { level, world, quality, time, weather, exposure, surfaces, pose, ground, events } = props;
-  const { debug, volumetrics } = props;
+  const { debug, volumetrics, lightning } = props;
   const { onReady, children } = props;
   const [physicsReady, setPhysicsReady] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
@@ -175,6 +178,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
         <WorldAtmosphere
           time={time}
           weather={weather}
+          lightning={lightning}
           uniforms={uniforms}
           quality={quality}
           ambient={ambientVolumes}

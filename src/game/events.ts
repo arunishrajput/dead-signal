@@ -67,6 +67,24 @@ export type GameEvents = {
     readonly blendS: number;
     readonly cause: 'schedule' | 'director' | 'load' | 'jump';
   };
+  /**
+   * Lightning struck (P7.6) toward compass `bearingDeg` (0 north, 90 east), `distanceM` from the
+   * player; `intensity` is its flash (1 at the tuning's reference distance). `cause`: the
+   * weather's own strikes or the Director's.
+   */
+  'lightning:struck': {
+    readonly bearingDeg: number;
+    readonly distanceM: number;
+    readonly intensity: number;
+    readonly cause: 'weather' | 'director';
+  };
+  /** A strike's thunder reaches the player, `distanceM` / the speed of sound after it (P9 plays it). */
+  'lightning:thundered': {
+    readonly bearingDeg: number;
+    readonly distanceM: number;
+    /** 0–1: full near, falling with distance. */
+    readonly loudness: number;
+  };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

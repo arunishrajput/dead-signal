@@ -194,6 +194,22 @@ export type DebugHook = {
       sheltered: boolean;
       visible: boolean;
     };
+    /** `game/atmosphere/lightning.ts`. */
+    lightning?: {
+      flash: number;
+      strikes: number;
+      pendingThunder: number;
+      thunders: number;
+      suppressed: boolean;
+      current: {
+        bearingDeg: number;
+        distanceM: number;
+        intensity: number;
+        gentle: boolean;
+        strokes: number;
+        durationS: number;
+      };
+    };
     /** `game/world/WorldWind.tsx` (open world). */
     wind?: { directionDeg: number; strength: number; timeS: number; atPlayer: number };
     /** The sun/moon light (`game/atmosphere/key-light.ts`); null until it exists. */
@@ -236,6 +252,13 @@ export type DebugHook = {
     release(blendS?: number): void;
     /** Pins the surfaces' wetness (null: follow the weather). */
     wetness(value: number | null): void;
+  };
+  /** `game/atmosphere/lightning.ts` (the Director's API). */
+  lightning: {
+    strike(options?: { bearingDeg?: number; distanceM?: number; intensity?: number }): void;
+    suppress(on: boolean): void;
+    /** Holds the flash at `value` toward `bearingDeg` (null: release). */
+    pin(value: number | null, bearingDeg?: number): void;
   };
   /** The open world's sky. */
   sky: { visible(on: boolean): void; redraw(on: boolean): void };

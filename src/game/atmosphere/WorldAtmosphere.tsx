@@ -1,5 +1,6 @@
 import { ATMOSPHERE_TUNING } from '@content/tuning/atmosphere';
 import { FOG_TUNING } from '@content/tuning/fog';
+import { LIGHTNING_TUNING } from '@content/tuning/lightning';
 import { CALENDAR } from '@content/world/calendar';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
@@ -19,13 +20,14 @@ import { useRenderer } from '@engine/render/useRenderer';
 import type { WorldUniforms } from '@game/world/world-uniforms';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
-import { HemisphereLight, Matrix4, Vector3 } from 'three/webgpu';
+import { Color, HemisphereLight, Matrix4, Vector3 } from 'three/webgpu';
 import { useStore } from 'zustand';
 import type { AmbientVolume, AmbientVolumes } from './ambient-volumes';
 import type { AtmosphereState } from './atmosphere';
 import { createAtmosphere } from './atmosphere';
 import type { KeyLight } from './key-light';
 import { createKeyLight } from './key-light';
+import type { Lightning } from './lightning';
 import type { GameTime } from './time';
 import type { Weather } from './weather';
 
@@ -33,6 +35,8 @@ type WorldAtmosphereProps = {
   readonly time: GameTime;
   /** Cloud cover, and how much of the sun or moon gets through it. */
   readonly weather: Weather;
+  /** Its flashes light the scene, the sky and the fog (P7.6). */
+  readonly lightning: Lightning;
   /** The open world's shared uniforms (the clouds drift with the wind). */
   readonly uniforms: WorldUniforms;
   /** Cascades, shadow map size and reach of the key light. */
@@ -46,6 +50,9 @@ type WorldAtmosphereProps = {
 const _pole = new Vector3();
 const _rotation = new Matrix4();
 const _key = new Vector3();
+const _flash = new Vector3();
+const _c = new Color();
+const luminance = (v: Vector3): number => 0.2126 * v.x + 0.7152 * v.y + 0.0722 * v.z;
 
 type Preetham = Parameters<typeof preethamCoefficients>[3];
 
@@ -78,12 +85,15 @@ function applySky(s: AtmosphereState, sky: SkyUniforms, coeffs: Preetham, minute
  * recomputed every frame from the clock; the weather (P7.1) sets the cloud cover and dims the key
  * light under it. The fog (P7.2, `scene.fogNode`, the sky too): the weather's haze and ground
  * layer, drifting downwind, in the time of day's fog colour dimmed under thick cloud.
+ * Lightning (P7.6) flashes from the cloud over the strike: the key light (with its shadows) while
+ * it outshines the moon, the fill, the clouds (so the environment and wet reflections flash too)
+ * and the fog (the rain takes its tint from the fog).
  * Its system runs in `lateUpdate`, so scrubbing the time while paused still updates the view.
  * Debug: `__DS__.state().atmosphere`, `__DS__.sky.{environment(v), visible(on), redraw(on)}`,
  * `__DS__.ambient.{add(volume), count()}`, the Sky panel folder.
  */
 export function WorldAtmosphere(props: WorldAtmosphereProps): null {
-  const { time, weather, uniforms, quality, ambient, exposure } = props;
+  const { time, weather, lightning, uniforms, quality, ambient, exposure } = props;
   const scheduler = useScheduler();
   const scene = useThree((s) => s.scene);
   // Pinned at mount (ARCHITECTURE §18 default-camera rule): the cascades follow the player's eye.
@@ -138,6 +148,9 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
       sunDisc: sky.sunDisc.value,
     };
     const wind = uniforms.wind.uniforms.direction.value;
+    const flashTuning = LIGHTNING_TUNING.light;
+    _c.set(flashTuning.color);
+    const flashColor = new Vector3(_c.r, _c.g, _c.b);
     const removers = [
       scheduler.register({
         id: 'atmosphere.update',
@@ -148,12 +161,31 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
           atmosphere.update(minutes);
           applySky(state, sky, coeffs, minutes);
           sky.cloudCover.value = weather.values.cloudCover;
-          // What gets through the clouds; a thick deck is dark underneath too.
+          // What gets through the clouds; a thick deck is dark underneath too, and hides the moon.
           sky.cloudLight.value.multiplyScalar(weather.values.light);
+          sky.moonColor.value.multiplyScalar(weather.values.light);
+          sky.moonHalo.value.multiplyScalar(weather.values.light);
           _key.copy(state.keyLight).multiplyScalar(weather.values.light);
-          keyLight.current?.update(state.keyDirection, _key);
-          hemisphere.color.setRGB(state.hemiSky.x, state.hemiSky.y, state.hemiSky.z);
-          hemisphere.groundColor.setRGB(state.hemiGround.x, state.hemiGround.y, state.hemiGround.z);
+          // Lightning: the burst comes from the strike's cloud while it outshines the moon.
+          _flash.copy(flashColor).multiplyScalar(lightning.flash);
+          const burst = luminance(_flash) * flashTuning.key;
+          const keyDirection = burst > luminance(_key) ? lightning.direction : state.keyDirection;
+          _key.addScaledVector(_flash, flashTuning.key);
+          keyLight.current?.update(keyDirection, _key);
+          const fill = flashTuning.fill;
+          const fillGround = flashTuning.fillGround;
+          hemisphere.color.setRGB(
+            state.hemiSky.x + _flash.x * fill,
+            state.hemiSky.y + _flash.y * fill,
+            state.hemiSky.z + _flash.z * fill,
+          );
+          hemisphere.groundColor.setRGB(
+            state.hemiGround.x + _flash.x * fillGround,
+            state.hemiGround.y + _flash.y * fillGround,
+            state.hemiGround.z + _flash.z * fillGround,
+          );
+          sky.flash.value.copy(_flash).multiplyScalar(flashTuning.clouds);
+          sky.flashDirection.value.copy(lightning.direction);
           // Indoors (an ambient volume round the camera), the sky's fill and reflection dim.
           ambient.at(camera.position.x, camera.position.y, camera.position.z, inside);
           hemisphere.intensity = inside.ambient;
@@ -170,7 +202,10 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
           fog.layer.value = w.fogLayer;
           fog.layerHeightM.value = w.fogLayerHeightM;
           const lit = FOG_TUNING.cloudDim + (1 - FOG_TUNING.cloudDim) * w.light;
-          fog.color.value.copy(state.fog).multiplyScalar(lit);
+          fog.color.value
+            .copy(state.fog)
+            .multiplyScalar(lit)
+            .addScaledVector(_flash, flashTuning.fog);
           if (!ctx.paused) {
             const drift = FOG_TUNING.driftMps * w.wind * dt;
             fog.drift.value.x += wind.x * drift;
@@ -267,6 +302,18 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
       (mesh.material as { dispose(): void }).dispose();
       view.dispose();
     };
-  }, [scheduler, scene, camera, renderer, atmosphere, time, weather, uniforms, ambient, exposure]);
+  }, [
+    scheduler,
+    scene,
+    camera,
+    renderer,
+    atmosphere,
+    time,
+    weather,
+    lightning,
+    uniforms,
+    ambient,
+    exposure,
+  ]);
   return null;
 }

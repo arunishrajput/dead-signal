@@ -113,6 +113,12 @@ export type SkyUniforms = {
   readonly cloudLightDirection: UniformNode<'vec3', Vector3>;
   readonly cloudLight: UniformNode<'vec3', Vector3>;
   readonly cloudAmbient: UniformNode<'vec3', Vector3>;
+  /**
+   * Lightning (P7.6): the flash's light (linear RGB × brightness; 0 none) and the unit vector
+   * toward the cloud over the strike, which glows brightest.
+   */
+  readonly flash: UniformNode<'vec3', Vector3>;
+  readonly flashDirection: UniformNode<'vec3', Vector3>;
   /** Seconds, for twinkling. */
   readonly time: UniformNode<'float', number>;
 };
@@ -209,6 +215,8 @@ export function createSkyUniforms(): SkyUniforms {
     cloudLightDirection: uniform(new Vector3(0, 1, 0)),
     cloudLight: uniform(new Vector3()),
     cloudAmbient: uniform(new Vector3()),
+    flash: uniform(new Vector3()),
+    flashDirection: uniform(new Vector3(0, 1, 0)),
     time: uniform(0),
   };
 }
@@ -309,7 +317,13 @@ function skyBaseNode(dir: Node<'vec3'>, u: SkyUniforms, o: SkyOptions): Node<'ve
       .mul(float(1).sub(thickness))
       .mul(2)
       .add(float(0.35).add(float(0.65).mul(float(1).sub(thickness))));
-    const cloudColor = u.cloudAmbient.add(u.cloudLight.mul(silver));
+    // Lightning lights the deck from inside, brightest over the strike; the air glows a little.
+    const towardFlash = max(dot(dir, u.flashDirection), 0);
+    const flashLight = u.flash.mul(pow(towardFlash, float(4)).mul(1.5).add(0.25));
+    color.addAssign(flashLight.mul(0.25));
+    const cloudColor = u.cloudAmbient
+      .add(u.cloudLight.mul(silver))
+      .add(flashLight.mul(float(1).sub(thickness.mul(0.4))));
     // Below the horizon the ground would be (the terrain hides it on screen, but the environment
     // reads it): darken toward a quarter of the sky's colour.
     const ground = mix(float(1), float(0.25), smoothstep(0, -0.15, dir.y));

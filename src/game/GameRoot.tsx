@@ -5,6 +5,7 @@ import { SchedulerContext, SchedulerDriver } from '@engine/core/scheduler-react'
 import { DebugTools } from '@engine/debug/DebugTools';
 import { exposeDebug } from '@engine/debug/ds';
 import { registerDebugFolder } from '@engine/debug/panel';
+import { createRng } from '@engine/procgen/rng';
 import type { Backend } from '@engine/render/backend';
 import { PostRenderer } from '@engine/render/PostRenderer';
 import type { QualityStore } from '@engine/render/quality';
@@ -20,6 +21,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
 import { AssetProvider } from './assets/AssetProvider';
+import { createLightning, registerLightning } from './atmosphere/lightning';
 import { createGameTime, registerGameTime } from './atmosphere/time';
 import { createWeather, parseWeatherId, registerWeather } from './atmosphere/weather';
 import { createGameEvents } from './events';
@@ -109,6 +111,15 @@ export function GameRoot(props: GameRootProps): ReactElement {
     () => registerWeather(scheduler, weather, events, time),
     [scheduler, weather, events, time],
   );
+  const [lightning] = useState(() =>
+    createLightning({
+      events,
+      weather,
+      gentle: () => settings.getState().accessibility.photosensitivity,
+      rng: createRng('lightning', seed ?? 0),
+    }),
+  );
+  useEffect(() => registerLightning(scheduler, lightning), [scheduler, lightning]);
   const [surfaces] = useState(createSurfaceMap);
   const [ground] = useState(createGroundGate);
 
@@ -237,6 +248,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             quality={quality}
             time={time}
             weather={weather}
+            lightning={lightning}
             volumetrics={volumetrics}
             exposure={exposureScale}
             surfaces={surfaces}
