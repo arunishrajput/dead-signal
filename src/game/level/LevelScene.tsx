@@ -1,18 +1,21 @@
 import type { LevelDef, Vec3Tuple } from '@content/schemas/level.schema';
 import { LIGHTS_TUNING } from '@content/tuning/lights';
+import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug } from '@engine/debug/ds';
 import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import { createLightManager } from '@engine/render/light-manager';
 import type { Volumetrics } from '@engine/render/post/volumetric';
 import type { QualityStore } from '@engine/render/quality';
+import { createShelters } from '@engine/render/rain';
 import { createAmbientVolumes } from '@game/atmosphere/ambient-volumes';
 import type { GameTime } from '@game/atmosphere/time';
+import { WeatherRain } from '@game/atmosphere/WeatherRain';
 import { WorldAtmosphere } from '@game/atmosphere/WorldAtmosphere';
 import type { Weather } from '@game/atmosphere/weather';
 import type { GameEventBus } from '@game/events';
 import type { PlayerPose } from '@game/player/pose';
-import { LAMP_VOLUME } from '@game/render/post';
+import { LAMP_VOLUME, registerVolumetricMedium } from '@game/render/post';
 import { createChunkHub } from '@game/world/chunk-hub';
 import type { GroundGate } from '@game/world/ground-gate';
 import type { SurfaceMap } from '@game/world/surface-map';
@@ -28,9 +31,11 @@ import { WorldUndergrowth } from '@game/world/WorldUndergrowth';
 import { WorldWind } from '@game/world/WorldWind';
 import type { OpenWorld } from '@game/world/world-level';
 import { createWorldUniforms } from '@game/world/world-uniforms';
+import { useThree } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
 import type { ReactElement, ReactNode } from 'react';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Color } from 'three/webgpu';
 import { useStore } from 'zustand';
 import { AssetGallery } from './AssetGallery';
 import { AssetViewer } from './AssetViewer';
@@ -118,6 +123,26 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   const [uniforms] = useState(() => createWorldUniforms(weather));
   // Interiors register ambient overrides here (buildings, P10).
   const [ambientVolumes] = useState(createAmbientVolumes);
+  // Roofed spaces it doesn't rain in: the level's, later buildings' (P10).
+  const [shelters] = useState(createShelters);
+  useEffect(() => {
+    const removers = level.shelters.map((box) => shelters.add(box));
+    return () => {
+      for (const remove of removers) remove();
+    };
+  }, [level, shelters]);
+  // The volume's medium follows the weather, thinning under a shelter (P7.3/P7.4).
+  const scheduler = useScheduler();
+  // Pinned at mount (ARCHITECTURE §18 default-camera rule).
+  const [camera] = useState(useThree((s) => s.camera));
+  useEffect(
+    () =>
+      registerVolumetricMedium(scheduler, weather, volumetrics, {
+        position: camera.position,
+        covered: (x, y, z) => shelters.covers(x, y, z),
+      }),
+    [scheduler, weather, volumetrics, camera, shelters],
+  );
   // Lamps (streetlights, later interiors) share the local light pool (P6.6).
   const [lights] = useState(() => createLightManager(null, { selectHz: LIGHTS_TUNING.selectHz }));
   // The pool's lit lamps show in the fog (its group keeps its children current on tier changes).
@@ -134,6 +159,13 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
     [level.lighting, lightingPatch],
   );
   const { background, ambient, moon } = lighting;
+  // A test level's ambient light as linear RGB × intensity: the rain's tint there.
+  const rainAmbient = useMemo((): [number, number, number] => {
+    const c = new Color(level.lighting.ambient.color).multiplyScalar(
+      level.lighting.ambient.intensity,
+    );
+    return [c.r, c.g, c.b];
+  }, [level.lighting.ambient]);
   const shadowMapSize = useStore(quality, (s) => s.settings.shadows.sunMapSize);
   const backgroundArgs = useMemo(() => [background] as const, [background]);
   return (
@@ -242,6 +274,14 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               spawn={level.spawn.position}
             />
           )}
+          <WeatherRain
+            weather={weather}
+            shelters={shelters}
+            volumetrics={volumetrics}
+            quality={quality}
+            uniforms={world ? uniforms : null}
+            ambient={rainAmbient}
+          />
           <Crates level={level} />
           {children}
           {debug && <ColliderDebug />}

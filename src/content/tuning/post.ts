@@ -33,6 +33,9 @@ export const POST_TUNING = {
     hazeScatter: 2,
     rain: 0.012,
     layerScatter: 0.6,
+    /** Under a shelter the medium thins to this share, over this many seconds. */
+    indoor: 0.12,
+    indoorFadeS: 0.6,
     /** The torch: its beam, not its spill (× 1/spillScale of the light's cone). */
     torch: { intensity: 0.7 },
     /** The lamps: wide and dim, a little more so their cones read in the rain. */

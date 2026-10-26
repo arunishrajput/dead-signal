@@ -97,6 +97,7 @@ Reference hardware: **"Target"** = Apple M1/M2 (8-core GPU) or GTX 1660 / RTX 20
 | Local lamps lit at once (pool, P6.6; shadowed = local shadows − the torch's) | 2 | 4 | 6 (2 shadowed) | 8 (1 shadowed) |
 | View distance (chunk rings, 64 m chunks) | 3 | 4 | 5 | 6 |
 | Vegetation density / grass radius | 0.4 / 20 m | 0.6 / 35 m | 0.85 / 55 m | 1.0 / 80 m |
+| Rain drops at full rain / splash pool (P7.4) | 2,500 / 96 | 5,000 / 160 | 8,000 / 256 | 12,000 / 320 |
 | Volumetric fog (light shafts, P7.3) | height fog + 3 samples a light inline, full res (no render target) | 16 steps, ½ res | 32 steps, ½ res | 64 steps, full res |
 | Post effects | tonemap, grain, vignette | + bloom, FXAA | + GTAO, chromatic, SMAA/TRAA | + motion blur (opt), higher-quality AO |
 

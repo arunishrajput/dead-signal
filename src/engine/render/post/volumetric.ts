@@ -82,8 +82,21 @@ export type VolumetricSource = {
   readonly intensity?: number;
 };
 
+/** The packed lights as shader inputs, for anything else they light (rain, P7.4). */
+export type VolumetricLightNodes = {
+  readonly count: UniformNode<'int', number>;
+  /** Per light: position and range; direction and cos(outer); colour × intensity and cos(inner). */
+  element(i: Node<'int'>): {
+    readonly posRange: Node<'vec4'>;
+    readonly dirCos: Node<'vec4'>;
+    readonly colorCos: Node<'vec4'>;
+  };
+};
+
 export type Volumetrics = {
   readonly effect: PostEffect;
+  /** The lights packed this frame (the same the volume scatters). */
+  readonly lights: VolumetricLightNodes;
   readonly medium: VolumetricMedium;
   /** Live tuning (debug). */
   readonly params: {
@@ -283,6 +296,14 @@ export function createVolumetrics(settings: VolumetricSettings): Volumetrics {
     effect,
     medium,
     params: { anisotropy: g, intensity },
+    lights: {
+      count,
+      element: (i) => ({
+        posRange: lightPos.element(i) as unknown as Node<'vec4'>,
+        dirCos: lightDir.element(i) as unknown as Node<'vec4'>,
+        colorCos: lightColor.element(i) as unknown as Node<'vec4'>,
+      }),
+    },
     register(object, source) {
       const entry: Entry = {
         object,

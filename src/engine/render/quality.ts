@@ -48,8 +48,13 @@ export type QualitySettings = {
   /** Chunk rings of 64 m chunks. */
   readonly viewDistanceRings: number;
   readonly vegetation: { readonly density: number; readonly grassRadiusM: number };
-  /** Raymarch steps (0 = height fog only) and resolution scale of the volumetric pass. */
+  /**
+   * Volumetric light samples per light (0: a few inline at full resolution, P7.3) and the
+   * resolution scale of its render target.
+   */
   readonly volumetricFog: { readonly steps: number; readonly resolution: number };
+  /** Rain (P7.4): drops in the volume round the camera at full rain, and the splash pool. */
+  readonly rain: { readonly drops: number; readonly splashes: number };
   readonly post: {
     readonly bloom: boolean;
     readonly gtao: boolean;
@@ -87,6 +92,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     viewDistanceRings: 3,
     vegetation: { density: 0.4, grassRadiusM: 20 },
     volumetricFog: { steps: 0, resolution: 0 },
+    rain: { drops: 2500, splashes: 96 },
     post: {
       bloom: false,
       gtao: false,
@@ -113,6 +119,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     viewDistanceRings: 4,
     vegetation: { density: 0.6, grassRadiusM: 35 },
     volumetricFog: { steps: 16, resolution: 0.5 },
+    rain: { drops: 5000, splashes: 160 },
     post: {
       bloom: true,
       gtao: false,
@@ -139,6 +146,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     viewDistanceRings: 5,
     vegetation: { density: 0.85, grassRadiusM: 55 },
     volumetricFog: { steps: 32, resolution: 0.5 },
+    rain: { drops: 8000, splashes: 256 },
     post: {
       bloom: true,
       gtao: true,
@@ -166,6 +174,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     viewDistanceRings: 6,
     vegetation: { density: 1, grassRadiusM: 80 },
     volumetricFog: { steps: 64, resolution: 1 },
+    rain: { drops: 12000, splashes: 320 },
     post: {
       bloom: true,
       gtao: true,

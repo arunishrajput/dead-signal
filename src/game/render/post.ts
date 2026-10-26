@@ -42,29 +42,43 @@ export function createGamePost(): GamePost {
   };
 }
 
+/** Where the eye is: under a roof the weather's haze, rain and ground fog mostly stay outside. */
+export type MediumEye = {
+  readonly position: { readonly x: number; readonly y: number; readonly z: number };
+  covered(x: number, y: number, z: number): boolean;
+};
+
 /**
  * Feeds the volume's medium from the weather every frame (`update`, after the weather): haze and
- * rain scatter everywhere, the fog's ground layer near the valley floor. Debug:
- * `__DS__.state().volumetric`, `__DS__.volumetric.medium()`.
+ * rain scatter everywhere, the fog's ground layer near the valley floor; under a shelter (P7.4)
+ * it thins to `indoor` of that over `indoorFadeS`. Debug: `__DS__.state().volumetric`,
+ * `__DS__.volumetric.{packed(), set(patch)}`, the Volumetric panel folder.
  */
 export function registerVolumetricMedium(
   scheduler: Scheduler,
   weather: Weather,
   volumetrics: Volumetrics,
+  eye: MediumEye,
 ): () => void {
   const t = POST_TUNING.volumetric;
   const { medium } = volumetrics;
   medium.baseY.value = FOG_TUNING.baseY;
+  let inside = 0;
   const removers = [
     scheduler.register({
       id: 'render.volumetricMedium',
       phase: 'update',
       order: -10,
       enabled: true,
-      update: () => {
+      update: (_ctx, dt) => {
         const w = weather.values;
-        medium.density.value = w.fogDensity * t.hazeScatter + w.rain * t.rain;
-        medium.layer.value = w.fogLayer * t.layerScatter;
+        const p = eye.position;
+        const target = eye.covered(p.x, p.y, p.z) ? 1 : 0;
+        inside +=
+          Math.sign(target - inside) * Math.min(Math.abs(target - inside), dt / t.indoorFadeS);
+        const k = 1 - (1 - t.indoor) * inside;
+        medium.density.value = (w.fogDensity * t.hazeScatter + w.rain * t.rain) * k;
+        medium.layer.value = w.fogLayer * t.layerScatter * k;
         medium.layerHeightM.value = w.fogLayerHeightM;
         medium.haze.value = w.fogDensity;
       },
@@ -73,6 +87,7 @@ export function registerVolumetricMedium(
       lights: volumetrics.packed,
       density: medium.density.value,
       layer: medium.layer.value,
+      inside,
     })),
     exposeDebug('volumetric', {
       packed: () => volumetrics.packed,

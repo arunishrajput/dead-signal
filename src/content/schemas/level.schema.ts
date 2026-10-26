@@ -87,6 +87,8 @@ export const LevelSchema = z.object({
   markers: z.record(z.string(), Vec3),
   solids: z.array(SolidSchema),
   crates: z.array(CrateSchema).default([]),
+  /** Roofed spaces it doesn't rain in (P7.4): world boxes, the roof at `max.y`. */
+  shelters: z.array(z.object({ min: Vec3, max: Vec3 })).default([]),
   /** Greybox look per surface. */
   palette: z.record(Surface, MaterialSchema),
   lighting: z.object({

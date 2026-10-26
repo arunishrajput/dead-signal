@@ -51,6 +51,11 @@ export const GREYBOX = LevelSchema.parse({
     laneStart: [-40, 0, 25],
     laneEnd: [40, 0, 25],
   },
+  // The room and the tunnel are roofed: no rain inside (P7.4).
+  shelters: [
+    { min: [14, 0, -10.4], max: [20.4, 3.2, -4] },
+    { min: [9, 0, -10], max: [11.2, 1.7, -4] },
+  ],
   solids: [
     // Ground and the boundary wall.
     { kind: 'box', center: [0, -0.5, 0], size: [90, 1, 90], surface: 'dirt' },
