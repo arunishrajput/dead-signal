@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, openGame, simulateOnlyOnCI, startGame, test } from './fixtures.ts';
 
-// The post stack (BUILD_PLAN P8.1–P8.2) on the greybox (the pipeline is the same everywhere): the
+// The post stack (BUILD_PLAN P8.1–P8.3) on the greybox (the pipeline is the same everywhere): the
 // effects each tier runs (PRD §6.1), the post passes counted apart from the scene's draw calls,
 // and the screen following the placeholder fear (the heart rate, GDD §7.8) and radio static.
 // State only: CI draws in software and pins Low.
@@ -12,9 +12,9 @@ const screenFx = (page: Page) => page.evaluate(() => window.__DS__?.state().scre
 
 const EXPECTED: Record<string, string[]> = {
   low: ['volumetric', 'grade', 'lens', 'grain', 'vignette'],
-  medium: ['volumetric', 'bloom', 'grade', 'lens', 'grain', 'vignette'],
-  high: ['ao', 'volumetric', 'bloom', 'grade', 'lens', 'grain', 'vignette'],
-  ultra: ['ao', 'volumetric', 'bloom', 'grade', 'lens', 'grain', 'vignette'],
+  medium: ['volumetric', 'bloom', 'grade', 'aa', 'lens', 'grain', 'vignette'],
+  high: ['ao', 'volumetric', 'bloom', 'grade', 'aa', 'lens', 'grain', 'vignette'],
+  ultra: ['ao', 'volumetric', 'bloom', 'traa', 'grade', 'lens', 'grain', 'vignette'],
 };
 
 test('runs the tier’s effects and follows the fear and the static', async ({

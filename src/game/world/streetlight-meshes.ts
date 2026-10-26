@@ -2,6 +2,7 @@ import type { StreetlightTuning } from '@content/tuning/streetlights';
 import { WETNESS_TUNING } from '@content/tuning/wetness';
 import type { FogUniforms } from '@engine/render/tsl/fog';
 import { fogFactorNode } from '@engine/render/tsl/fog';
+import { keepSceneVelocity } from '@engine/render/tsl/velocity';
 import { rgb } from '@engine/render/tsl/weathering';
 import { wetMaterial } from '@engine/render/tsl/wetness';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -195,6 +196,7 @@ export function createStreetlightMeshes(
   const haloMaterial = new MeshBasicNodeMaterial();
   haloMaterial.name = 'streetlight halo';
   haloMaterial.transparent = true;
+  keepSceneVelocity(haloMaterial);
   haloMaterial.depthWrite = false;
   haloMaterial.blending = AdditiveBlending;
   haloMaterial.positionNode = positionGeometry

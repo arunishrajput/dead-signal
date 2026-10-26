@@ -16,7 +16,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import type { Node, UniformNode, Vector3 } from 'three/webgpu';
+import type { Node, TextureNode, UniformNode, Vector3 } from 'three/webgpu';
 import { Vector3 as Vec3 } from 'three/webgpu';
 import { QUALITY_TIERS } from '../quality';
 import type { PostEffect } from './pipeline';
@@ -95,8 +95,15 @@ export function createLensEffect(params: LensParams): LensEffect {
     build(input, ctx) {
       // Tiers without the aberration keep the static's bleed only.
       const chromatic = ctx.quality.post.chromaticAberration ? 1 : 0;
-      const picture = rtt(input);
-      if (picture.renderTarget) built.push(picture.renderTarget);
+      // A texture already (SMAA's output, P8.3) is read as it is; anything else is drawn first.
+      let picture: TextureNode;
+      if ((input as { isTextureNode?: boolean }).isTextureNode) {
+        picture = input as unknown as TextureNode;
+      } else {
+        const drawn = rtt(input);
+        if (drawn.renderTarget) built.push(drawn.renderTarget);
+        picture = drawn;
+      }
       const lens = Fn(() => {
         const screen = uv();
         const aspect = screenSize.x.div(screenSize.y);

@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 8 (Post-processing & vertical slice)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P8.3
-- **Next action:** P8.3: evaluate FXAA / SMAA / TRAA per tier (three's TSL nodes; TRAA needs a velocity MRT, which the rain sprites would write: weigh a depth-reprojected velocity instead), pick defaults, handle grass and foliage shimmer; a screenshot comparison; record the choice.
+- **Current task:** P8.4
+- **Next action:** P8.4: the first-run benchmark (`registerBenchmark`, 5 s after warm-up, persisted `benchmarkTier`) and dynamic resolution (`registerDynamicResolution`, the `dynamicResolution` setting, off when `?quality` pins the tier); throttled-CPU check.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-26, Phase 8 started
 
@@ -43,7 +43,7 @@ Phase 8: Post-processing & vertical slice (milestone M3, "Atmospheric Walk"). P8
 - [x] **P8.1a AO and selective bloom.** SSAO (three's `SSAONode`, normals rebuilt from depth; High ½ res 12 samples, Ultra full res 16) and bloom from the scene pass with an exposure-aware soft knee (Medium+); no MRT (rain sprites would corrupt it) and no prepass (draw calls). GTAO tried first: weak, speckled at our scale (ADR-0017). Scene-pass draws counted apart from post quads (`postDrawCalls`). `pnpm perf:post` (uncapped frames, 1920×1080): AO +0.34 ms High / +1.4–1.5 Ultra, bloom +0.2–0.3, both backends; timer queries over-count chains of passes on Apple GPUs. Screenshots per tier on WebGPU and High on WebGL, no console errors.
 - [x] **P8.1b Grade, lens and motion.** Grade: a 32³ LUT baked from `GradeParams` (desaturated greens and slate, ambers spared, cool shadows, a gentle S-curve), `Lut3DNode`, every tier. Lens: barrel distortion on every tier, chromatic aberration on High+, one pass (P8.2's distortions will share it). Camera motion blur from depth reprojection, Ultra, off unless the new `motionBlur` setting (never with Reduce Motion; `PostRenderer` `toggles`). Grain and vignette kept. `pnpm perf:post --enable motionBlur` (1920×1080): grade ~0, lens +0.05–0.2 ms, motion blur +0.04–0.08 ms still; screenshots on/off, a whip pan blurred on Ultra; no console errors.
 - [x] **P8.2 Fear-reactive and VHS effects.** `game/render/screen-fx.ts`: a placeholder fear (0–1, eased) sets the heart rate (60–180 BPM, GDD §7.8) and a lub-dub heartbeat; from 100 BPM the vignette closes in (a little more on each beat) and the colour drains, from 130 BPM the chromatic fringe pulses (High+). Radio static (line slide, rolling tear, colour bleed, snow, scanlines) and Other Kalaghat's orange tint and haze (stub) ride the lens pass on every tier; photosensitivity thins the snow. Debug: the Screen folder, `__DS__.screenFx`. Screenshots fear 0/0.4/0.7/1, static and Other on High, static and fear 1 on Low: a smooth progression; new `post.spec` (both renderers, state-only, runs on CI).
-- [ ] **P8.3 Anti-aliasing.** Evaluate FXAA/SMAA/TRAA nodes per tier; pick defaults; handle grass and foliage shimmer. **AC:** a screenshot comparison; the choice is recorded.
+- [x] **P8.3 Anti-aliasing.** Chosen: Low none, Medium FXAA, High SMAA (ldr, after the grade, before the lens and grain; SMAA's texture feeds the lens directly), Ultra TRAA (last hdr effect: also steadies the AO and volumetric jitter and blends the trees' dithered LOD fades, the foliage-shimmer fix). TRAA reprojects by a velocity MRT (`PostEffect.sceneOutputs`); blended sprites keep the velocity under them (`keepSceneVelocity`). Found: three caches material builds without the MRT, so the warm-up now compiles through the scene pass (`PassNode.compileAsync`, the pass's target and MRT) and an output change makes a fresh pass and invalidates every render object once. Costs 1080p: FXAA ~0, SMAA +0.35/+0.63 ms (WebGPU/WebGL), TRAA +0.74 (WebGPU). Crops off/on per tier, a TRAA pan in rain (no trails), TRAA toggles and tier switches without errors.
 - [ ] **P8.4 Auto quality and DRS.** A first-run 5 s benchmark picks the tier; dynamic resolution scaling holds the frame budget (hysteresis); a settings override. **AC:** unit tests for the DRS controller; it behaves well under a throttled CPU/GPU.
 - [ ] **P8.5 Shader warm-up.** `compileAsync` all materials (and post variants) behind the loading screen; a hitch detector in `?debug` (frames > 50 ms are logged with context). **AC:** zero hitches > 50 ms on the perf route after the load.
 - [ ] **P8.6 Vertical slice "Atmospheric Walk".** Spawn at the highway junction at 18:30 in drizzle; walk to the bazaar edge as night falls, rain builds, streetlights flicker, and a lightning flash reveals a distant figure (a hardcoded test apparition). Compose the existing systems; no new subsystems. **AC:** video-like screenshot sequence; the owner can play it at `?level=slice`.
@@ -75,6 +75,7 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
+- ADR-0017 (P8.3): AA per tier (none, FXAA, SMAA, TRAA); TRAA's velocity MRT with blended sprites opted out; the warm-up compiles through the scene pass.
 - ADR-0017 (P8.1b): the grade as a LUT baked from parameters; the lens pass shared by every resampling effect; camera-only motion blur from depth, Ultra, a setting.
 - ADR-0017 (P8.1a): SSAO not GTAO; normals from depth, no MRT; bloom from the scene pass with the bright pass at the displayed exposure; draw-call budgets count the scene pass, post quads apart; post costs from uncapped frames, not timer queries.
 
@@ -86,6 +87,7 @@ _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
 - **A tier switch recompiles every lit material** (a new key light and lamp pool each time): ~1–7 s on WebGL. P12's settings menu should say so ("Applying…").
 - Environment (P6.4): box-filtered sky-view mips, not a GGX convolution, and no ground in it. P7.5's wet surfaces reflect only it and the lights' highlights (no SSR, ADR-0016); revisit with GTAO's normal MRT in P8 if the wet look needs more.
 - **Ultra's volumetric light at 1080p** (P8.1 `pnpm perf:post`): +7.7 ms at the dhaba junction in rain (64 steps full res, the torch and up to 8 lamps); frame 14.3 ms uncapped on the M4 Pro. P8.7.
+- **Foliage shimmer in motion on Medium/High** (P8.3): FXAA/SMAA are spatial; only Ultra's TRAA blends the dithered LOD fades. P12's settings could offer TRAA on High (it costs about what SMAA does). TRAA's WebGL cost at Ultra wasn't readable (P8.7).
 - **AO is subtle outdoors at night** (P8.1): retune `POST_TUNING.ao` when interiors arrive (P10).
 - **GPU in the river valley** (P7.7 observation): `gpuMs` read ~15 ms at 1280×800 (`?debug`, High, WebGPU) on the bank by the iron bridge in a fog bank, with particles on or off (5.5 ms at the junction). Not on the perf route (it doesn't go there). Profile it in P8.7.
 - Lightning has no visible bolt (the sky and the world flash); the moon's glint on wet roads stays sharp under full cloud. P8.6's slice may want a bolt (ADR-0016).

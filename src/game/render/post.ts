@@ -5,6 +5,7 @@ import type { Scheduler } from '@engine/core/scheduler';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import type { DebugFolder } from '@engine/debug/panel';
 import { registerDebugFolder } from '@engine/debug/panel';
+import { createAntiAliasingEffect } from '@engine/render/post/aa';
 import type { AoEffect } from '@engine/render/post/ao';
 import { createAoEffect } from '@engine/render/post/ao';
 import type { BloomEffect } from '@engine/render/post/bloom';
@@ -17,6 +18,7 @@ import { createLensEffect } from '@engine/render/post/lens';
 import type { MotionBlurEffect } from '@engine/render/post/motion-blur';
 import { createMotionBlurEffect } from '@engine/render/post/motion-blur';
 import type { PostEffect } from '@engine/render/post/pipeline';
+import { createTraaEffect } from '@engine/render/post/traa';
 import type { VignetteEffect } from '@engine/render/post/vignette';
 import { createVignetteEffect } from '@engine/render/post/vignette';
 import type { VolumetricSource, Volumetrics } from '@engine/render/post/volumetric';
@@ -64,7 +66,9 @@ export function createGamePost(): GamePost {
       ao,
       volumetrics.effect,
       bloom,
+      createTraaEffect(),
       grade,
+      createAntiAliasingEffect(),
       lens,
       createGrainEffect(POST_TUNING.grain),
       vignette,

@@ -31,6 +31,11 @@ type PostRendererProps = {
    * effect's default whenever they change. The debug toggles still override until the next change.
    */
   readonly toggles?: Readonly<Record<string, boolean>>;
+  /**
+   * Receives the pipeline's `compile` (or null on unmount), for `Warmup` to compile the scene as
+   * the scene pass draws it (P8.3).
+   */
+  readonly onCompiler?: (compile: (() => Promise<void>) | null) => void;
 };
 
 /**
@@ -44,6 +49,7 @@ export function PostRenderer({
   exposureScale,
   hold = false,
   toggles,
+  onCompiler,
 }: PostRendererProps): null {
   const holding = useRef(hold);
   holding.current = hold;
@@ -64,6 +70,7 @@ export function PostRenderer({
     });
     for (const [id, on] of Object.entries(latestToggles.current ?? {})) post.setEnabled(id, on);
     pipeline.current = post;
+    onCompiler?.(() => post.compile());
     const system = {
       id: 'render.post',
       phase: 'render' as const,
@@ -115,9 +122,10 @@ export function PostRenderer({
       unsubscribe();
       unregister();
       pipeline.current = null;
+      onCompiler?.(null);
       post.dispose();
     };
-  }, [scheduler, renderer, scene, camera, effects, quality, exposure, exposureScale]);
+  }, [scheduler, renderer, scene, camera, effects, quality, exposure, exposureScale, onCompiler]);
   useEffect(() => {
     for (const [id, on] of Object.entries(toggles ?? {})) pipeline.current?.setEnabled(id, on);
   }, [toggles]);

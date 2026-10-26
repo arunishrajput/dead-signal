@@ -35,6 +35,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { noiseTex } from './tsl/noise-texture';
+import { keepSceneVelocity } from './tsl/velocity';
 
 export type MistSettings = {
   /** A sheet's size across and along the river, m (each scaled by 0.8–1.2). */
@@ -164,6 +165,7 @@ export function createMist(settings: MistSettings, plan: MistPlan, inputs: MistI
   const material = new MeshBasicNodeMaterial();
   material.name = 'river mist';
   material.transparent = true;
+  keepSceneVelocity(material);
   material.depthWrite = false;
   material.fog = false;
   material.side = DoubleSide;

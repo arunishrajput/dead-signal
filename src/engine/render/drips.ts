@@ -41,6 +41,7 @@ import {
 import type { VolumetricLightNodes } from './post/volumetric';
 import type { ShelterBox, Shelters } from './shelters';
 import { packedLightAt } from './tsl/packed-lights';
+import { keepSceneVelocity } from './tsl/velocity';
 
 export type DripSettings = {
   /** A spot every `spacingM` along a roof edge, `overhangM` outside the wall. */
@@ -156,6 +157,7 @@ export function createDrips(settings: DripSettings, inputs: DripInputs, capacity
   const material = new MeshBasicNodeMaterial();
   material.name = 'drips';
   material.transparent = true;
+  keepSceneVelocity(material);
   material.depthWrite = false;
   material.blending = AdditiveBlending;
   material.fog = false;

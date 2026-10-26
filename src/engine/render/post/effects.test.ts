@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { QUALITY_PRESETS, QUALITY_TIERS } from '../quality';
+import { createAntiAliasingEffect } from './aa';
 import { createAoEffect } from './ao';
 import { createBloomEffect, softKneeShare } from './bloom';
+import { createTraaEffect } from './traa';
 
 const AO = {
   radiusM: 1,
@@ -21,6 +23,14 @@ describe('post effect tiers', () => {
     for (const tier of QUALITY_TIERS) {
       expect(createAoEffect(AO).tiers.includes(tier)).toBe(QUALITY_PRESETS[tier].post.ao !== null);
     }
+  });
+
+  it('anti-alias each tier its own way: none, FXAA, SMAA, then TRAA asking for velocity', () => {
+    expect(createAntiAliasingEffect().tiers).toEqual(['medium', 'high']);
+    const traa = createTraaEffect();
+    expect(traa.tiers).toEqual(['ultra']);
+    expect(Object.keys(traa.sceneOutputs?.(QUALITY_PRESETS.ultra) ?? {})).toEqual(['velocity']);
+    expect(QUALITY_PRESETS.low.post.antiAliasing).toBe('none');
   });
 
   it('give Ultra the higher-quality AO', () => {

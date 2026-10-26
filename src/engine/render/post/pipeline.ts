@@ -1,4 +1,4 @@
-import { pass, renderOutput, toneMapping, uniform } from 'three/tsl';
+import { mrt, output, pass, renderOutput, toneMapping, uniform } from 'three/tsl';
 import type {
   Camera,
   Node,
@@ -8,7 +8,13 @@ import type {
   Renderer,
   UniformNode,
 } from 'three/webgpu';
-import { AgXToneMapping, NoToneMapping, RenderPipeline, SRGBColorSpace } from 'three/webgpu';
+import {
+  AgXToneMapping,
+  NoToneMapping,
+  RenderPipeline,
+  SRGBColorSpace,
+  Vector2,
+} from 'three/webgpu';
 import type { Backend } from '../backend';
 import type { QualitySettings, QualityTier } from '../quality';
 import { renderCounts } from '../render-counts';
@@ -41,6 +47,12 @@ export type PostEffect = {
   readonly tiers: readonly QualityTier[];
   /** Debug toggle; change it through {@link PostPipeline.setEnabled} so the graph rebuilds. */
   enabled: boolean;
+  /**
+   * Extra outputs the effect needs from the scene pass (MRT), e.g. `{ velocity }` (P8.3). Read
+   * before any `build`, so builds can take them with `ctx.scene.getTextureNode(name)`. Every lit
+   * material recompiles when the set changes (a tier switch already does).
+   */
+  sceneOutputs?(quality: QualitySettings): Readonly<Record<string, Node>> | null;
   /** Wraps `input` (a vec4 colour node) and returns the new colour node. Drive it with uniforms. */
   build(input: Node<'vec4'>, ctx: PostContext): Node<'vec4'>;
   /** Called every frame before the pipeline draws, while the effect is active (CPU-side packing). */
@@ -68,6 +80,13 @@ export type PostPipeline = {
   /** Ids of the effects in the current graph, in order. */
   activeEffects(): string[];
   setExposure(exposure: number): void;
+  /**
+   * Compiles the scene the way its pass draws it: into the pass's target (its colour format) with
+   * its MRT, so a warm-up builds the shaders the frames will use (P8.3: three keys a material's
+   * build without the MRT, so one compiled outside the pass would be reused without the velocity
+   * output).
+   */
+  compile(): Promise<void>;
   dispose(): void;
 };
 
@@ -86,27 +105,53 @@ export function createPostPipeline(
   const pipeline = new RenderPipeline(renderer);
   // We place tone mapping and the sRGB conversion ourselves, between the two stages.
   pipeline.outputColorTransform = false;
-  // No MSAA on the scene target: anti-aliasing is a per-tier post effect (PRD §6.1).
-  const scenePass = pass(scene, camera, { samples: 0 });
   // Count the scene pass's own draws (shadow maps render inside it): the rest are post quads.
   const info = renderer.info.render;
-  const drawScene = scenePass.updateBefore.bind(scenePass);
-  scenePass.updateBefore = (frame: NodeFrame) => {
-    const calls = info.drawCalls;
-    const triangles = info.triangles;
-    const result = drawScene(frame);
-    renderCounts.sceneDrawCalls = info.drawCalls - calls;
-    renderCounts.sceneTriangles = info.triangles - triangles;
-    renderCounts.counted = true;
-    return result;
+  const createScenePass = (): PassNode => {
+    // No MSAA on the scene target: anti-aliasing is a per-tier post effect (PRD §6.1).
+    const node = pass(scene, camera, { samples: 0 });
+    const drawScene = node.updateBefore.bind(node);
+    node.updateBefore = (frame: NodeFrame) => {
+      const calls = info.drawCalls;
+      const triangles = info.triangles;
+      const result = drawScene(frame);
+      renderCounts.sceneDrawCalls = info.drawCalls - calls;
+      renderCounts.sceneTriangles = info.triangles - triangles;
+      renderCounts.counted = true;
+      return result;
+    };
+    return node;
   };
+  let scenePass = createScenePass();
   const exposure = uniform(options.exposure);
   const effects = [...options.effects];
   let quality = options.quality;
   let active: PostEffect[] = [];
+  let outputsKey = '';
 
   const rebuild = (): void => {
     for (const e of active) e.dispose?.();
+    active = effects.filter((e) => e.enabled && e.tiers.includes(quality.tier));
+    let outputs: Record<string, Node> | null = null;
+    for (const e of active) {
+      const extra = e.sceneOutputs?.(quality);
+      if (extra) outputs = { ...(outputs ?? {}), ...extra };
+    }
+    const key = Object.keys(outputs ?? {})
+      .sort()
+      .join();
+    if (key !== outputsKey) {
+      // A pass keeps the attachments it was given, so a different set needs a new pass; and
+      // every material rebuilt, because their builds are cached without the MRT: the renderer's
+      // context node version is part of every render object's cache key.
+      if (outputsKey !== '') {
+        scenePass.dispose();
+        scenePass = createScenePass();
+      }
+      if (outputsKey !== '' || key !== '') renderer.contextNode.needsUpdate = true;
+      outputsKey = key;
+    }
+    scenePass.setMRT(outputs ? mrt({ output, ...outputs }) : null);
     const ctx: PostContext = {
       backend: options.backend,
       quality,
@@ -114,7 +159,6 @@ export function createPostPipeline(
       camera,
       exposure,
     };
-    active = effects.filter((e) => e.enabled && e.tiers.includes(quality.tier));
     let color: Node<'vec4'> = scenePass;
     for (const e of active.filter((x) => x.stage === 'hdr').sort(byOrder)) {
       color = e.build(color, ctx);
@@ -160,6 +204,13 @@ export function createPostPipeline(
     ],
     setExposure: (value) => {
       exposure.value = value;
+    },
+    compile: () => {
+      // At its drawing size first: a target first sized by the frame after compiling would be
+      // reallocated under the compile's commands (WebGPU: a destroyed depth texture in a submit).
+      const size = renderer.getDrawingBufferSize(new Vector2());
+      scenePass.setSize(size.width, size.height);
+      return scenePass.compileAsync(renderer);
     },
     dispose: () => {
       pipeline.dispose();

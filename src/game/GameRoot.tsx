@@ -17,7 +17,7 @@ import { Warmup } from '@engine/render/Warmup';
 import type { Catalogue } from '@react-three/fiber';
 import { Canvas, extend } from '@react-three/fiber';
 import type { ReactElement } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
 import { AssetProvider } from './assets/AssetProvider';
@@ -184,6 +184,13 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // Motion blur is the player's choice (Ultra only), and never with Reduce Motion.
   const motionBlur = useStore(settings, (s) => s.motionBlur && !s.accessibility.reduceMotion);
   const postToggles = useMemo(() => ({ motionBlur }), [motionBlur]);
+  // The post pipeline's scene-pass compile, for the warm-up (P8.3). A ref, not state: a rebuilt
+  // pipeline (a swapped camera) mustn't re-run the warm-up.
+  const compileRef = useRef<(() => Promise<void>) | null>(null);
+  const setCompile = useCallback((fn: (() => Promise<void>) | null) => {
+    compileRef.current = fn;
+  }, []);
+  const compileScene = useCallback(() => compileRef.current?.() ?? null, []);
   const { volumetrics } = post;
   // The open world's exposure per time band (WorldAtmosphere writes it; 1 elsewhere).
   const [exposureScale] = useState(() => ({ value: 1 }));
@@ -253,6 +260,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
           exposureScale={exposureScale}
           hold={!compiled}
           toggles={postToggles}
+          onCompiler={setCompile}
         />
         <DebugTools overlay={debug} />
         <AssetProvider>
@@ -288,6 +296,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
           </LevelScene>
           <Warmup
             start={worldReady}
+            compile={compileScene}
             onCompiled={onCompiled}
             onWarm={onWarm}
             onError={onWarmupError}

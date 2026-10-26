@@ -56,6 +56,7 @@ import { createShelterNodes } from './shelters';
 import type { FogUniforms } from './tsl/fog';
 import { fogFactorNode } from './tsl/fog';
 import { packedLightAt } from './tsl/packed-lights';
+import { keepSceneVelocity } from './tsl/velocity';
 
 export type RainSettings = {
   /** The box of rain round the camera, m (x, y, z). */
@@ -170,6 +171,7 @@ export function createRain(
   const dropMaterial = new MeshBasicNodeMaterial();
   dropMaterial.name = 'rain drops';
   dropMaterial.transparent = true;
+  keepSceneVelocity(dropMaterial);
   dropMaterial.depthWrite = false;
   dropMaterial.blending = AdditiveBlending;
   dropMaterial.fog = false;
@@ -230,6 +232,7 @@ export function createRain(
   const splashMaterial = new MeshBasicNodeMaterial();
   splashMaterial.name = 'rain splashes';
   splashMaterial.transparent = true;
+  keepSceneVelocity(splashMaterial);
   splashMaterial.depthWrite = false;
   splashMaterial.blending = AdditiveBlending;
   splashMaterial.fog = false;

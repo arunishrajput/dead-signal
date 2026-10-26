@@ -15,10 +15,15 @@ type WarmupProps = {
   readonly onCompiled: () => void;
   readonly onWarm: () => void;
   readonly onError: (error: unknown) => void;
+  /**
+   * Compiles the scene as it will be drawn (the post pipeline's scene pass, with its target and
+   * MRT); when it's absent or returns null, the scene is compiled for the canvas. Must be stable.
+   */
+  readonly compile?: () => Promise<void> | null;
 };
 
 /** Pre-compiles every material in the scene, then waits a few rendered frames. */
-export function Warmup({ start, onCompiled, onWarm, onError }: WarmupProps): null {
+export function Warmup({ start, onCompiled, onWarm, onError, compile }: WarmupProps): null {
   const scheduler = useScheduler();
   const renderer = useRenderer();
   const scene = useThree((s) => s.scene);
@@ -29,7 +34,7 @@ export function Warmup({ start, onCompiled, onWarm, onError }: WarmupProps): nul
     if (!start) return;
     let cancelled = false;
     let unregister = (): void => {};
-    renderer.compileAsync(scene, camera).then(
+    (compile?.() ?? renderer.compileAsync(scene, camera)).then(
       () => {
         if (cancelled) return;
         onCompiled();
@@ -56,6 +61,6 @@ export function Warmup({ start, onCompiled, onWarm, onError }: WarmupProps): nul
       cancelled = true;
       unregister();
     };
-  }, [start, renderer, scene, camera, scheduler, onCompiled, onWarm, onError]);
+  }, [start, renderer, scene, camera, scheduler, onCompiled, onWarm, onError, compile]);
   return null;
 }

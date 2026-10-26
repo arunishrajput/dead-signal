@@ -49,6 +49,7 @@ import { createShelterNodes } from './shelters';
 import type { FogUniforms } from './tsl/fog';
 import { fogFactorNode } from './tsl/fog';
 import { packedLightAt } from './tsl/packed-lights';
+import { keepSceneVelocity } from './tsl/velocity';
 
 export type MoteSettings = {
   /** The box of motes round the camera, m (x, y, z). */
@@ -138,6 +139,7 @@ export function createMotes(settings: MoteSettings, inputs: MoteInputs, capacity
   const material = new MeshBasicNodeMaterial();
   material.name = 'motes';
   material.transparent = true;
+  keepSceneVelocity(material);
   material.depthWrite = false;
   material.blending = AdditiveBlending;
   material.fog = false;
