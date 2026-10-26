@@ -55,6 +55,16 @@ export type QualitySettings = {
   readonly volumetricFog: { readonly steps: number; readonly resolution: number };
   /** Rain (P7.4): drops in the volume round the camera at full rain, and the splash pool. */
   readonly rain: { readonly drops: number; readonly splashes: number };
+  /**
+   * Ambient particles (P7.7): fireflies and dust motes round the camera, drip spots on nearby
+   * eaves, and layers of mist sheets over the river.
+   */
+  readonly particles: {
+    readonly fireflies: number;
+    readonly dust: number;
+    readonly drips: number;
+    readonly mistLayers: number;
+  };
   readonly post: {
     readonly bloom: boolean;
     readonly gtao: boolean;
@@ -93,6 +103,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     vegetation: { density: 0.4, grassRadiusM: 20 },
     volumetricFog: { steps: 0, resolution: 0 },
     rain: { drops: 2500, splashes: 96 },
+    particles: { fireflies: 60, dust: 600, drips: 64, mistLayers: 1 },
     post: {
       bloom: false,
       gtao: false,
@@ -120,6 +131,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     vegetation: { density: 0.6, grassRadiusM: 35 },
     volumetricFog: { steps: 16, resolution: 0.5 },
     rain: { drops: 5000, splashes: 160 },
+    particles: { fireflies: 100, dust: 1200, drips: 96, mistLayers: 1 },
     post: {
       bloom: true,
       gtao: false,
@@ -147,6 +159,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     vegetation: { density: 0.85, grassRadiusM: 55 },
     volumetricFog: { steps: 32, resolution: 0.5 },
     rain: { drops: 8000, splashes: 256 },
+    particles: { fireflies: 160, dust: 2000, drips: 128, mistLayers: 2 },
     post: {
       bloom: true,
       gtao: true,
@@ -175,6 +188,7 @@ export const QUALITY_PRESETS: Readonly<Record<QualityTier, QualitySettings>> = {
     vegetation: { density: 1, grassRadiusM: 80 },
     volumetricFog: { steps: 64, resolution: 1 },
     rain: { drops: 12000, splashes: 320 },
+    particles: { fireflies: 240, dust: 3000, drips: 192, mistLayers: 2 },
     post: {
       bloom: true,
       gtao: true,

@@ -7,7 +7,8 @@ import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
 import { createLightManager } from '@engine/render/light-manager';
 import type { Volumetrics } from '@engine/render/post/volumetric';
 import type { QualityStore } from '@engine/render/quality';
-import { createShelters } from '@engine/render/rain';
+import { createShelters } from '@engine/render/shelters';
+import { AmbientParticles } from '@game/atmosphere/AmbientParticles';
 import { createAmbientVolumes } from '@game/atmosphere/ambient-volumes';
 import type { Lightning } from '@game/atmosphere/lightning';
 import type { GameTime } from '@game/atmosphere/time';
@@ -291,6 +292,15 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
             volumetrics={volumetrics}
             quality={quality}
             uniforms={world ? uniforms : null}
+            ambient={rainAmbient}
+          />
+          <AmbientParticles
+            weather={weather}
+            shelters={shelters}
+            volumetrics={volumetrics}
+            quality={quality}
+            uniforms={world ? uniforms : null}
+            world={world}
             ambient={rainAmbient}
           />
           <Crates level={level} />

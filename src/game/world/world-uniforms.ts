@@ -5,6 +5,7 @@ import { createFogUniforms } from '@engine/render/tsl/fog';
 import type { Wind } from '@engine/render/wind';
 import { createWind } from '@engine/render/wind';
 import type { Weather, WeatherUniforms } from '@game/atmosphere/weather';
+import { uniform } from 'three/tsl';
 import type { UniformNode } from 'three/webgpu';
 
 /** Uniforms every open-world material shares; the weather drives them (P7). */
@@ -17,6 +18,8 @@ export type WorldUniforms = {
   readonly wind: Wind;
   /** The fog (`scene.fogNode` and the sky): written by `WorldAtmosphere`, its edge by `WorldBounds`. */
   readonly fog: FogUniforms;
+  /** 0 day … 1 night (the atmosphere's: 1 − its dayness), written by `WorldAtmosphere` (P7.7). */
+  readonly night: UniformNode<'float', number>;
 };
 
 /** What a wet material reads (P7.5): the wetness, the rain (ripples) and the game's time. */
@@ -46,5 +49,6 @@ export function createWorldUniforms(weather: Weather): WorldUniforms {
       breakupScaleM: FOG_TUNING.breakupScaleM,
       breakupReachM: FOG_TUNING.breakupReachM,
     }),
+    night: uniform(0),
   };
 }

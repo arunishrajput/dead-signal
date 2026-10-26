@@ -18,14 +18,10 @@ import {
   attribute,
   cameraPosition,
   cross,
-  dot,
   Fn,
   float,
   hash,
-  If,
   instanceIndex,
-  int,
-  Loop,
   length,
   max,
   min,
@@ -36,7 +32,6 @@ import {
   select,
   smoothstep,
   uniform,
-  uniformArray,
   varying,
   vec2,
   vec3,
@@ -54,11 +49,13 @@ import {
   MeshBasicNodeMaterial,
   Vector2,
   Vector3,
-  Vector4,
 } from 'three/webgpu';
 import type { VolumetricLightNodes } from './post/volumetric';
+import type { Shelters } from './shelters';
+import { createShelterNodes } from './shelters';
 import type { FogUniforms } from './tsl/fog';
 import { fogFactorNode } from './tsl/fog';
+import { packedLightAt } from './tsl/packed-lights';
 
 export type RainSettings = {
   /** The box of rain round the camera, m (x, y, z). */
@@ -87,49 +84,6 @@ export type RainSettings = {
     readonly gain: number;
   };
 };
-
-/** A box it doesn't rain in (a roof over it): world min and max corners. */
-export type ShelterBox = {
-  readonly min: readonly [number, number, number];
-  readonly max: readonly [number, number, number];
-};
-
-export type Shelters = {
-  /** Adds a shelter; returns its remover. */
-  add(box: ShelterBox): () => void;
-  /** Whether (x, y, z) is under a shelter's roof (over its footprint, below its top). */
-  covers(x: number, y: number, z: number): boolean;
-  readonly count: number;
-  /** Calls `fn` for each shelter (no allocation). */
-  forEach(fn: (box: ShelterBox) => void): void;
-};
-
-export function createShelters(): Shelters {
-  const boxes: ShelterBox[] = [];
-  return {
-    add(box) {
-      boxes.push(box);
-      return () => {
-        const i = boxes.indexOf(box);
-        if (i >= 0) boxes.splice(i, 1);
-      };
-    },
-    covers(x, y, z) {
-      for (const b of boxes) {
-        if (x >= b.min[0] && x <= b.max[0] && z >= b.min[2] && z <= b.max[2] && y <= b.max[1]) {
-          return true;
-        }
-      }
-      return false;
-    },
-    get count() {
-      return boxes.length;
-    },
-    forEach(fn) {
-      for (const b of boxes) fn(b);
-    },
-  };
-}
 
 export type RainInputs = {
   /** 0 dry … 1 a downpour (the weather's). */
@@ -190,44 +144,16 @@ export function createRain(
   const pixelAngle = uniform(0.001);
   const time = uniform(0);
   const ambient = uniform(new Vector3(0.02, 0.025, 0.035));
-  const shelterMin = Array.from({ length: settings.maxShelters }, () => new Vector4());
-  const shelterMax = Array.from({ length: settings.maxShelters }, () => new Vector4());
-  const shelterMinNode = uniformArray(shelterMin, 'vec4');
-  const shelterMaxNode = uniformArray(shelterMax, 'vec4');
-  const shelterCount = uniform(0, 'int');
+  const shelterNodes = createShelterNodes(shelters, {
+    max: settings.maxShelters,
+    rangeM: settings.shelterRangeM,
+  });
+  const { sheltered } = shelterNodes;
 
-  /** Whether `p` is under a packed shelter. */
-  const sheltered = (p: Node<'vec3'>): Node<'float'> => {
-    const hit = float(0).toVar();
-    Loop({ start: int(0), end: shelterCount, type: 'int', condition: '<' }, ({ i }) => {
-      const lo = shelterMinNode.element(i) as unknown as Node<'vec4'>;
-      const hi = shelterMaxNode.element(i) as unknown as Node<'vec4'>;
-      const inX = p.x.greaterThanEqual(lo.x).and(p.x.lessThanEqual(hi.x));
-      const inZ = p.z.greaterThanEqual(lo.z).and(p.z.lessThanEqual(hi.z));
-      If(inX.and(inZ).and(p.y.lessThanEqual(hi.y)), () => {
-        hit.assign(1);
-      });
-    });
-    return hit;
-  };
-
-  /** Ambient plus the packed lights at `p` (spot cone × inverse square, three's range window). */
+  /** Ambient plus the packed lights at `p`. */
   const lightAt = (p: Node<'vec3'>): Node<'vec3'> => {
-    const sum = vec3(ambient.mul(settings.ambientGain)).toVar();
-    const lights = inputs.lights;
-    if (lights) {
-      Loop({ start: int(0), end: lights.count, type: 'int', condition: '<' }, ({ i }) => {
-        const { posRange, dirCos, colorCos } = lights.element(i);
-        const toLight = posRange.xyz.sub(p);
-        const d2 = dot(toLight, toLight);
-        const l = toLight.div(max(d2, 1e-6).sqrt());
-        const cone = smoothstep(dirCos.w, colorCos.w, dot(l.negate(), dirCos.xyz));
-        const range2 = posRange.w.mul(posRange.w);
-        const fade = pow(saturate(float(1).sub(pow(d2.div(range2), 2))), 2);
-        sum.addAssign(colorCos.xyz.mul(cone.mul(fade).div(max(d2, 1)).mul(settings.lightGain)));
-      });
-    }
-    return sum;
+    const base = vec3(ambient.mul(settings.ambientGain));
+    return inputs.lights ? base.add(packedLightAt(inputs.lights, p, settings.lightGain)) : base;
   };
 
   const fogFade = (p: Node<'vec3'>): Node<'float'> =>
@@ -342,21 +268,6 @@ export function createRain(
   const previousEye = new Vector3();
   let hasPrevious = false;
 
-  const packShelters = (x: number, z: number): void => {
-    let n = 0;
-    const range = settings.shelterRangeM;
-    shelters.forEach((b) => {
-      if (n >= settings.maxShelters) return;
-      const dx = Math.max(b.min[0] - x, 0, x - b.max[0]);
-      const dz = Math.max(b.min[2] - z, 0, z - b.max[2]);
-      if (dx > range || dz > range) return;
-      (shelterMin[n] as Vector4).set(b.min[0], b.min[1], b.min[2], 0);
-      (shelterMax[n] as Vector4).set(b.max[0], b.max[1], b.max[2], 0);
-      n++;
-    });
-    shelterCount.value = n;
-  };
-
   return {
     drops,
     splashes,
@@ -392,7 +303,7 @@ export function createRain(
       time.value = timeS;
       const fovRad = 'fov' in camera ? ((camera.fov as number) * Math.PI) / 180 : 1.3;
       pixelAngle.value = (2 * Math.tan(fovRad / 2)) / Math.max(1, u.viewportHeightPx);
-      packShelters(_cam.x, _cam.z);
+      shelterNodes.pack(_cam.x, _cam.z);
       // Splashes: spawned at a rate by intensity, where a drop from the top of the box lands.
       if (splashCount === 0 || intensity <= 0 || dtS <= 0) return;
       owed += settings.splash.perSecond * intensity * dtS;
@@ -426,7 +337,7 @@ export function createRain(
         drops: dropCount,
         active: Math.round(dropCount * inputs.intensity.value),
         splashes: alive,
-        shelters: shelterCount.value,
+        shelters: shelterNodes.count.value,
       };
     },
     dispose() {

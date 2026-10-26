@@ -2,7 +2,8 @@ import { uniform } from 'three/tsl';
 import { PerspectiveCamera } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import type { RainSettings, RainUpdate } from './rain';
-import { createRain, createShelters } from './rain';
+import { createRain } from './rain';
+import { createShelters } from './shelters';
 
 const SETTINGS: RainSettings = {
   boxM: [36, 20, 36],
@@ -44,20 +45,6 @@ function setup(intensity = 1) {
     });
   return { rain, shelters, camera, update };
 }
-
-describe('createShelters', () => {
-  it('covers what lies over a shelter’s footprint and below its roof', () => {
-    const shelters = createShelters();
-    const remove = shelters.add({ min: [0, 0, 0], max: [4, 3, 4] });
-    expect(shelters.covers(2, 1, 2)).toBe(true);
-    expect(shelters.covers(2, -5, 2)).toBe(true); // a cellar under the room
-    expect(shelters.covers(2, 3.5, 2)).toBe(false); // above the roof
-    expect(shelters.covers(5, 1, 2)).toBe(false);
-    expect(shelters.count).toBe(1);
-    remove();
-    expect(shelters.covers(2, 1, 2)).toBe(false);
-  });
-});
 
 describe('createRain', () => {
   it('spawns splashes at a rate by intensity, where the ground is, and none under shelter', () => {

@@ -82,6 +82,9 @@ describe('quality presets', () => {
       expect(b.budgets.drawCalls.webgl).toBeGreaterThan(a.budgets.drawCalls.webgl);
       expect(b.budgets.drawCalls.webgpu).toBeGreaterThan(b.budgets.drawCalls.webgl);
       expect(b.vegetation.grassRadiusM).toBeGreaterThan(a.vegetation.grassRadiusM);
+      expect(b.particles.fireflies).toBeGreaterThanOrEqual(a.particles.fireflies);
+      expect(b.particles.dust).toBeGreaterThanOrEqual(a.particles.dust);
+      expect(b.particles.mistLayers).toBeGreaterThanOrEqual(a.particles.mistLayers);
     }
   });
 });

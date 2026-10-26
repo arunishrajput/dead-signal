@@ -194,6 +194,15 @@ export type DebugHook = {
       sheltered: boolean;
       visible: boolean;
     };
+    /** `game/atmosphere/AmbientParticles.tsx`. */
+    particles?: {
+      fireflies: number;
+      firefliesOut: number;
+      dust: number;
+      drips: number;
+      dripping: number;
+      mist: number | null;
+    };
     /** `game/atmosphere/lightning.ts`. */
     lightning?: {
       flash: number;
@@ -308,6 +317,7 @@ export type DebugHook = {
   };
   post: { draw(on: boolean): void; active(): string[]; toggle(id: string, on: boolean): void };
   rain: { visible(on: boolean): void };
+  particles: { visible(on: boolean): void };
   settings: {
     get(): { accessibility: { reduceMotion: boolean } };
     update(patch: Record<string, unknown>): void;

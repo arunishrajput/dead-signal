@@ -191,6 +191,7 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
           hemisphere.intensity = inside.ambient;
           scene.environmentIntensity = environment * inside.environment;
           exposure.value = state.exposure;
+          uniforms.night.value = 1 - state.dayness;
           if (!ctx.paused) {
             sky.time.value += dt;
             sky.cloudOffset.value.x -= wind.x * tuning.clouds.driftMps * dt;
