@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 6 (Time of day & lighting)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P6.1 Game clock
-- **Next action:** P6.1, the game clock: time of day, day/night counters, time scale, the 23:55 hold, events, a SaveSlice stub, `?time=` / `__DS__.setTime`; unit tests for scaling, holds and events.
+- **Current task:** P6.2 Sky
+- **Next action:** P6.2, the sky: one sky material (Preetham day ported to TSL + night stars, moon with phase, clouds), sun/moon positions from the clock; screenshots at 06:00, 12:00, 18:30, 20:00, 00:00, 03:00.
 - **Waiting on user:** Nothing. (Optional: M0.5 user-level settings for smoother interruptions.)
 - **Last updated:** 2026-10-26, Phase 6 started
 
@@ -39,7 +39,8 @@
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
 **Phase 6: Time of day & lighting.** Goal: a dynamic day/night cycle with a believable sky, sun and moon, CSM shadows, ambient/environment lighting, readable-but-terrifying nights, and a local light manager with streetlights (BUILD_PLAN P6).
-- [ ] **P6.1 Game clock.** Time of day, day/night counters, time scale (GDD §6.3), hold and lock API (the 23:55 hold), events (`time:hour`, dusk, midnight), SaveSlice stub, and `?time=` / `__DS__.setTime`. **AC:** unit tests (scaling, holds, event emission).
+- [x] **P6.1 Game clock.** Time of day, day/night counters, time scale (GDD §6.3), hold and lock API (the 23:55 hold), events (`time:hour`, dusk, midnight), SaveSlice stub, and `?time=` / `__DS__.setTime`. **AC:** unit tests (scaling, holds, event emission).
+  - Done: `engine/core/clock.ts` (game minutes since day 0, time scale, holds that stop exactly at a time of day even across a big step, daily re-arm on release, locks, jumps re-arm holds; crossing/occurrence/HH:MM helpers), `engine/save/types.ts` (`SaveSlice`), `game/atmosphere/time.ts` (30×, night counter from dusk, the daily 23:55 `broadcast` hold, events `time:hour/dusk/dawn/midnight/held/set`, the `clock` slice v1), `?time=`, `__DS__.setTime` / `__DS__.time.*` / `state().time`, a Time panel folder. 22 unit tests. Browser: 2 real s = 1 game min, stops at 23:55, runs on after release, `setTime` jumps.
 - [ ] **P6.2 Sky.** One sky material: Preetham day/dusk (ported from three's `SkyMesh` as a TSL function, so day and night share one draw) plus a night sky (stars, moon with phase, cloud layer); transitions by sun elevation. **AC:** screenshots at 06:00, 12:00, 18:30, 20:00, 00:00, 03:00.
 - [ ] **P6.3 Sun/moon light and CSM.** A directional light following the sun/moon; CSM with per-tier cascades; stabilization (texel snapping); color and intensity curves from a content LUT. **AC:** no shadow swimming while walking; cascade counts per tier.
 - [ ] **P6.4 Ambient and environment.** A hemisphere light plus an environment map from the sky (PMREM, refreshed every N game minutes or blended); interior ambient-override volumes (API used in P10). **AC:** no light pops when the env refreshes.

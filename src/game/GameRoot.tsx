@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
 import { AssetProvider } from './assets/AssetProvider';
+import { createGameTime, registerGameTime } from './atmosphere/time';
 import { createGameEvents } from './events';
 import { useGameInput } from './input/useGameInput';
 import { LevelScene } from './level/LevelScene';
@@ -62,6 +63,8 @@ export type GameRootProps = {
   readonly spawn: string | undefined;
   /** `?seed=`: the open world's seed. */
   readonly seed: number | undefined;
+  /** `?time=`: the clock's start time of day, `HH:MM`. */
+  readonly time: string | undefined;
   /** `?debug`: profiling and overlays. */
   readonly debug: boolean;
   readonly onCanvas: (canvas: HTMLCanvasElement) => void;
@@ -76,6 +79,7 @@ export type GameRootProps = {
  */
 export function GameRoot(props: GameRootProps): ReactElement {
   const { backend, quality, flow, settings, stats, level, spawn, seed, debug } = props;
+  const startHhmm = props.time;
   const { onCanvas, onLoadStep, onDeviceLost, onFatal } = props;
   const [scheduler] = useState(() =>
     createScheduler({ onSystemError: (id, error) => onFatal(error, `system ${id}`) }),
@@ -86,6 +90,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const [events] = useState(createGameEvents);
   // Listeners unsubscribe themselves; this only catches stragglers.
   useEffect(() => () => events.clear(), [events]);
+  const [time] = useState(() => createGameTime({ events, startHhmm }));
+  useEffect(() => registerGameTime(scheduler, time), [scheduler, time]);
   const [surfaces] = useState(createSurfaceMap);
   const [ground] = useState(createGroundGate);
 

@@ -41,6 +41,21 @@ export type GameEvents = {
     readonly recoverTo: Vec3;
     readonly reason: 'outside' | 'below-ground';
   };
+  /** The clock passed a whole hour (P6.1); `hour` 0–23 of game day `day`. */
+  'time:hour': { readonly hour: number; readonly day: number };
+  /** Dusk: night `night` begins (0 = the Prologue's). */
+  'time:dusk': { readonly night: number };
+  /** Dawn: night `night` is over. */
+  'time:dawn': { readonly night: number };
+  /** Midnight: game day `day` begins, during night `night`. */
+  'time:midnight': { readonly day: number; readonly night: number };
+  /** The clock stopped at a hold (`broadcast`: the 23:55 hold) and waits for its release. */
+  'time:held': { readonly id: string; readonly minuteOfDay: number };
+  /**
+   * The clock jumped (a load, the narrative, debug): no crossings are reported for a jump, so
+   * listeners that follow time smoothly (sky, environment) snap instead.
+   */
+  'time:set': { readonly minutes: number; readonly day: number; readonly night: number };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;
