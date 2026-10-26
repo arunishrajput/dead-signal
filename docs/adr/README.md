@@ -18,6 +18,7 @@ An ADR records a significant decision: what was decided, why, and what it costs.
 | [0012](0012-asset-pipeline-implementation.md) | Asset pipeline implementation: committed fetch lock, `ktx create`, single-file LOD chains, Vite-shipped transcoder | Accepted (implements 0004) |
 | [0013](0013-terrain-and-streaming.md) | Terrain and streaming: a generic height recipe, worker chunks from a posted spec, pooled colliders | Accepted |
 | [0014](0014-vegetation-rendering.md) | Vegetation: procedural trees, shader instancing, runtime impostors, compile before drawing | Accepted |
+| [0015](0015-time-of-day-and-lighting.md) | Time of day and lighting: a two-part sky, the sky as the environment, budgeted cascades, a fixed lamp pool | Accepted |
 
 ## Template
 ```markdown
