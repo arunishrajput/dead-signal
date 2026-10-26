@@ -15,7 +15,8 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The E2E step draws the open world in software (SwiftShader): ~18 min by P6.2.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
 

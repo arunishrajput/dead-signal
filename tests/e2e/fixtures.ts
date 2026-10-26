@@ -324,10 +324,21 @@ export const flowState = (page: Page): Promise<string | undefined> =>
  */
 const PLAYING_TIMEOUT_MS = process.env.CI ? 30_000 : 5_000;
 
+/**
+ * How long loading may take before Click to begin, and then the click itself. On CI the software
+ * renderer compiles and draws the open world slowly: loading took ~22 s on the runner in P6, and
+ * the page then draws a frame every few seconds, so the click (which waits for the page to take
+ * the input) gets its own budget instead of what a shared 30 s left of it.
+ */
+const LOAD_TIMEOUT_MS = process.env.CI ? 120_000 : 30_000;
+const CLICK_TIMEOUT_MS = process.env.CI ? 60_000 : 10_000;
+
 /** Boot screen → Continue → loading → Click to begin → playing. */
 export async function startGame(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: /Click to begin/ }).click({ timeout: 30_000 });
+  const begin = page.getByRole('button', { name: /Click to begin/ });
+  await begin.waitFor({ timeout: LOAD_TIMEOUT_MS });
+  await begin.click({ timeout: CLICK_TIMEOUT_MS });
   await expect.poll(() => flowState(page), { timeout: PLAYING_TIMEOUT_MS }).toBe('playing');
 }
 

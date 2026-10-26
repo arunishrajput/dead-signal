@@ -8,6 +8,9 @@ import { expect, expectPlayer, openGame, startGame, test } from './fixtures.ts';
 const CI = !!process.env.CI;
 const CASCADES: Record<string, number> = { low: 1, medium: 2, high: 3, ultra: 4 };
 const state = (page: Page) => page.evaluate(() => window.__DS__?.state());
+/** Software GL on CI draws a frame every few seconds: fewer steps, longer waits. */
+const STEPS = CI ? 3 : 12;
+const POLL = { timeout: CI ? 60_000 : 5_000 };
 
 test('lights the world by the sun and the moon, with steady cascaded shadows', async ({
   page,
@@ -33,7 +36,7 @@ test('lights the world by the sun and the moon, with steady cascaded shadows', a
     ultra: [true, true, false, false],
   };
   await expect
-    .poll(async () => (await state(page))?.keyLight?.vegetation)
+    .poll(async () => (await state(page))?.keyLight?.vegetation, POLL)
     .toEqual(VEGETATION[tier]);
   const noon = await state(page);
   expect(noon?.atmosphere?.keyIsSun).toBe(true);
@@ -42,25 +45,25 @@ test('lights the world by the sun and the moon, with steady cascaded shadows', a
   expect(noon?.keyLight?.direction[1]).toBeGreaterThan(0.9);
 
   // Walk sideways in sub-texel steps: every cascade stays on whole texels each frame.
-  const errors = await page.evaluate(async () => {
+  const errors = await page.evaluate(async (steps) => {
     const ds = window.__DS__;
     const feet = ds?.state().player?.feet;
     if (!ds || !feet) return null;
     const out: number[] = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < steps; i++) {
       const x = feet[0] + i * 0.037;
       ds.teleport([x, ds.terrain.heightAt(x, feet[2]), feet[2]], { yawDeg: 30 + i, pitchDeg: 0 });
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       out.push(...(ds.state().keyLight?.texelError ?? [Number.NaN]));
     }
     return out;
-  });
+  }, STEPS);
   expect(errors?.length).toBeGreaterThan(0);
   for (const e of errors ?? []) expect(e).toBeLessThan(1e-3);
 
   // Night 3, 21:30: the waxing gibbous moon lights the scene, high in the south.
   await page.evaluate(() => window.__DS__?.time.set({ day: 3, hhmm: '21:30' }));
-  await expect.poll(async () => (await state(page))?.atmosphere?.keyIsSun).toBe(false);
+  await expect.poll(async () => (await state(page))?.atmosphere?.keyIsSun, POLL).toBe(false);
   const gibbous = await state(page);
   expect(gibbous?.time?.night).toBe(3);
   expect(gibbous?.atmosphere?.moonIllumination).toBeGreaterThan(0.85);
@@ -70,7 +73,7 @@ test('lights the world by the sun and the moon, with steady cascaded shadows', a
   // Night 4 is the new moon: no key light at all.
   await page.evaluate(() => window.__DS__?.time.set({ day: 4, hhmm: '21:30' }));
   // (The atmosphere follows the clock in lateUpdate: a frame after the jump.)
-  await expect.poll(async () => (await state(page))?.atmosphere?.moonIllumination).toBe(0);
+  await expect.poll(async () => (await state(page))?.atmosphere?.moonIllumination, POLL).toBe(0);
   const amavasya = await state(page);
   expect(amavasya?.time?.night).toBe(4);
   expect(amavasya?.keyLight?.intensity).toBe(0);
