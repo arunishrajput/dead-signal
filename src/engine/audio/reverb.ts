@@ -5,6 +5,11 @@
  * while the old one's tail rings out, as when walking through a door. Sends: chosen buses (all of
  * a bus's sound) and `input` (for single sources, e.g. far one-shots on the ambience bus).
  * A space without its impulse yet stays silent; impulses arrive with `setImpulse`.
+ *
+ * Only the spaces sounding are connected: a space's input is disconnected once its fade-out is
+ * over. A gain eased to 0 still sends zeros Chromium doesn't treat as silence, so every convolver
+ * would run all the time (P9.9b: ~20 % of a core with seven); with no input, a convolver stops
+ * once its tail has passed.
  */
 import type { AudioEngine } from './engine';
 
@@ -51,19 +56,35 @@ export function createReverb<B extends string, S extends string>(
   const spaces = Object.keys(options.spaces) as S[]; // Object.keys loses the key type
   const levels = {} as Record<S, number>; // filled for every space below
   const ready = {} as Record<S, boolean>;
-  const nodes = new Map<S, { inGain: GainNode; convolver: ConvolverNode; outGain: GainNode }>();
+  type SpaceNodes = {
+    inGain: GainNode;
+    convolver: ConvolverNode;
+    outGain: GainNode;
+    /** Fed from `input` now (sounding, or fading out). */
+    connected: boolean;
+    /** Disconnects it once its fade-out is over. */
+    release: ReturnType<typeof setTimeout> | null;
+  };
+  const nodes = new Map<S, SpaceNodes>();
   for (const space of spaces) {
     const inGain = context.createGain();
     inGain.gain.value = space === options.initial ? 1 : 0;
     const convolver = context.createConvolver();
     const outGain = context.createGain();
     outGain.gain.value = options.spaces[space].wet;
-    input.connect(inGain).connect(convolver).connect(outGain).connect(engine.master);
-    nodes.set(space, { inGain, convolver, outGain });
+    inGain.connect(convolver).connect(outGain).connect(engine.master);
+    const n: SpaceNodes = { inGain, convolver, outGain, connected: false, release: null };
+    if (space === options.initial) {
+      input.connect(inGain);
+      n.connected = true;
+    }
+    nodes.set(space, n);
     levels[space] = space === options.initial ? 1 : 0;
     ready[space] = false;
   }
   let current = options.initial;
+  /** After the fade (five time constants: under 1 %), the space stops being fed. */
+  const releaseAfterMs = (options.crossfadeS / 3) * 5 * 1000;
   return {
     input,
     get current() {
@@ -80,6 +101,21 @@ export function createReverb<B extends string, S extends string>(
       for (const [s, n] of nodes) {
         const target = s === space ? 1 : 0;
         levels[s] = target;
+        if (target === 1) {
+          if (n.release !== null) clearTimeout(n.release);
+          n.release = null;
+          if (!n.connected) {
+            input.connect(n.inGain);
+            n.connected = true;
+          }
+        } else if (n.connected && n.release === null) {
+          n.release = setTimeout(() => {
+            n.release = null;
+            if (levels[s] !== 0 || !n.connected) return;
+            input.disconnect(n.inGain);
+            n.connected = false;
+          }, releaseAfterMs);
+        }
         n.inGain.gain.setTargetAtTime(target, now, tau);
       }
     },
@@ -93,6 +129,7 @@ export function createReverb<B extends string, S extends string>(
       input.disconnect();
       for (const send of sendGains) send.disconnect();
       for (const n of nodes.values()) {
+        if (n.release !== null) clearTimeout(n.release);
         n.inGain.disconnect();
         n.convolver.disconnect();
         n.outGain.disconnect();

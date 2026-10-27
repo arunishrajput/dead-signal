@@ -52,7 +52,9 @@ export const REVERB = ReverbSchema.parse({
     },
     valley: {
       impulse: {
-        lengthS: 3.4,
+        // 2.6 s, not the RT60's full 60 dB plus the last echo: a 3.4 s impulse cost twice the
+        // others to convolve (P9.9b, Chromium).
+        lengthS: 2.6,
         decayS: 2.4,
         predelayS: 0.04,
         brightHz: 1800,
@@ -130,7 +132,7 @@ export const REVERB = ReverbSchema.parse({
     },
     stepwell: {
       impulse: {
-        lengthS: 3,
+        lengthS: 2.6,
         decayS: 2.3,
         predelayS: 0.005,
         brightHz: 6500,

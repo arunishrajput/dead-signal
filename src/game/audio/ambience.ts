@@ -6,6 +6,7 @@ import { AUDIO_TUNING } from '@content/tuning/audio';
 import type { CallKind } from '@engine/audio/dsp/calls';
 import type { AudioRng } from '@engine/audio/dsp/noise';
 import { createAudioRng, nextUnit } from '@engine/audio/dsp/noise';
+import { createGate } from '@engine/audio/gate';
 import type { ProceduralSource } from '@engine/audio/procedural';
 import { createBedSource } from '@engine/audio/procedural';
 import type { SpatialAudio, Vec3Like } from '@engine/audio/spatial';
@@ -36,6 +37,8 @@ const between = (rng: AudioRng, range: readonly [number, number]): number =>
 const THUNDER_RENDER_M = [800, 2500, 6000] as const;
 /** A bed's gain moves only on changes larger than this (no message traffic at rest). */
 const GAIN_EPSILON = 1e-3;
+/** A silent bed is detached after its gain has eased out (five 0.25 s time constants). */
+const BED_RELEASE_S = 1.3;
 
 export type Ambience = {
   /** Zone weights at the listener, eased (the crossfade). */
@@ -120,8 +123,10 @@ export function createAmbience(deps: {
     const source: ProceduralSource = createBedSource(context, def.source, deps.seed + 17 * (i + 1));
     const gain = context.createGain();
     gain.gain.value = 0;
-    source.node.connect(gain).connect(bus);
-    return { def, source, amount: source.param('amount'), gain, level: 0, sent: -1 };
+    source.node.connect(gain);
+    // Detached while silent (no zone, or daytime crickets at 0): not rendered at all.
+    const gate = createGate(gain, bus, BED_RELEASE_S);
+    return { def, source, amount: source.param('amount'), gain, gate, level: 0, sent: -1 };
   });
   const bedLevels: Record<string, number> = {};
 
@@ -258,6 +263,7 @@ export function createAmbience(deps: {
         bed.level = layerLevel(bed.def, weights, night, rain);
         bedLevels[bed.def.id] = bed.level;
         const target = bed.def.gain * bed.level;
+        bed.gate.set(target > GAIN_EPSILON ? target : 0);
         if (Math.abs(target - bed.sent) > GAIN_EPSILON) {
           bed.sent = target;
           bed.gain.gain.setTargetAtTime(target, now, 0.25);
@@ -281,6 +287,7 @@ export function createAmbience(deps: {
       disposed = true;
       offThunder();
       for (const bed of beds) {
+        bed.gate.dispose();
         bed.source.dispose();
         bed.gain.disconnect();
       }

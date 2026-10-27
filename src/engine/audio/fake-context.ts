@@ -58,8 +58,14 @@ export class FakeNode extends EventTarget {
     this.connections.push(target);
     return target;
   }
-  disconnect(): void {
-    this.connections.length = 0;
+  /** Without a target, every connection; with one, just that one. */
+  disconnect(target?: unknown): void {
+    if (target === undefined) {
+      this.connections.length = 0;
+      return;
+    }
+    const i = this.connections.indexOf(target);
+    if (i >= 0) this.connections.splice(i, 1);
   }
   /** At the boundary to code typed against the DOM's `AudioNode` (a structural test double). */
   asNode(): AudioNode {

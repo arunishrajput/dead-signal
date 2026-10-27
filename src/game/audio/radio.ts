@@ -1,5 +1,6 @@
 import { AUDIO_TUNING } from '@content/tuning/audio';
 import { fillNoise } from '@engine/audio/dsp/noise';
+import { createGate } from '@engine/audio/gate';
 import type { ProceduralSource } from '@engine/audio/procedural';
 import type { RadioChain } from '@engine/audio/radio';
 import { createRadioChain } from '@engine/audio/radio';
@@ -57,12 +58,17 @@ export function createGameRadio(deps: {
     deps.noise ? deps.noise.param('crackle') : null,
     AUDIO_TUNING.radio,
   );
-  chain.output.connect(engine.buses.voice);
+  // Off, the set is detached (its noise, filters and oscillators aren't rendered).
+  const gate = createGate(chain.output, engine.buses.voice, AUDIO_TUNING.radio.smoothingS * 5);
   let switchedOn = false;
   let holds = 0;
   let interference = -1;
   const timers = new Set<ReturnType<typeof setTimeout>>();
-  const apply = (): void => chain.setOn(switchedOn || holds > 0);
+  const apply = (): void => {
+    const on = switchedOn || holds > 0;
+    gate.set(on ? 1 : 0);
+    chain.setOn(on);
+  };
 
   return {
     chain,
@@ -97,6 +103,7 @@ export function createGameRadio(deps: {
     },
     dispose: () => {
       for (const timer of timers) clearTimeout(timer);
+      gate.dispose();
       chain.dispose();
       fallback?.stop();
       fallback?.disconnect();

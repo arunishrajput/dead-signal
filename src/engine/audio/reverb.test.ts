@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createAudioEngine } from './engine';
 import type { FakeGain } from './fake-context';
 import { createFakeHost, FakeAudioContext } from './fake-context';
@@ -40,22 +40,41 @@ describe('createReverb', () => {
     expect(ambience.connections.length).toBe(1);
   });
 
-  it('starts in the initial space and crossfades the inputs on select', () => {
+  it('starts in the initial space, crossfades the inputs on select, then stops feeding the old', () => {
+    vi.useFakeTimers();
     const { ctx, reverb } = setup();
+    const input = reverb.input as unknown as FakeGain;
+    // Only the initial space is fed.
+    expect(input.connections.length).toBe(1);
+    const open = input.connections[0] as FakeGain;
     expect(reverb.current).toBe('open');
     expect(reverb.levels).toEqual({ open: 1, room: 0 });
     ctx.currentTime = 4;
     reverb.select('room');
     expect(reverb.current).toBe('room');
     expect(reverb.levels).toEqual({ open: 0, room: 1 });
-    // The input gains (the reverb input's fan-out) ease over crossfadeS / 3 time constants.
+    expect(input.connections.length).toBe(2);
+    const room = input.connections[1] as FakeGain;
+    // The input gains ease over crossfadeS / 3 time constants.
+    expect(open.gain.last('setTargetAtTime')).toEqual(['setTargetAtTime', 0, 4, 0.5]);
+    expect(room.gain.last('setTargetAtTime')).toEqual(['setTargetAtTime', 1, 4, 0.5]);
+    // Five time constants on, the old space is no longer fed (its convolver can idle).
+    vi.advanceTimersByTime(2600);
+    expect(input.connections).toEqual([room]);
+    vi.useRealTimers();
+  });
+
+  it('keeps a space fed when it is chosen again before its fade-out ends', () => {
+    vi.useFakeTimers();
+    const { reverb } = setup();
     const input = reverb.input as unknown as FakeGain;
-    const gains = input.connections as FakeGain[];
-    const calls = gains.map((g) => g.gain.last('setTargetAtTime'));
-    expect(calls).toEqual([
-      ['setTargetAtTime', 0, 4, 0.5],
-      ['setTargetAtTime', 1, 4, 0.5],
-    ]);
+    reverb.select('room');
+    vi.advanceTimersByTime(500);
+    reverb.select('open');
+    vi.advanceTimersByTime(5000);
+    expect(input.connections.length).toBe(1);
+    expect(reverb.current).toBe('open');
+    vi.useRealTimers();
   });
 
   it('marks a space ready when its impulse arrives', () => {

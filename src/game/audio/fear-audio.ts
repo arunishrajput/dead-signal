@@ -1,8 +1,12 @@
 import { AUDIO_TUNING } from '@content/tuning/audio';
 import { POST_TUNING } from '@content/tuning/post';
+import { createGate } from '@engine/audio/gate';
 import { createHeartbeatSource } from '@engine/audio/procedural';
 import type { ScreenFx } from '@game/render/screen-fx';
 import type { GameAudioEngine } from './game-audio';
+
+/** After the heart calms, its last beat's tail rings out this long before it's detached, s. */
+const HEART_RELEASE_S = 1.5;
 
 const smooth = (e0: number, e1: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
@@ -53,7 +57,9 @@ export function createFearAudio(deps: {
   const heartbeat = createHeartbeatSource(context, deps.seed);
   const heartGain = context.createGain();
   heartGain.gain.value = t.heartbeat.gain;
-  heartbeat.node.connect(heartGain).connect(engine.buses.sfx);
+  heartbeat.node.connect(heartGain);
+  // At rest the heart is detached (not rendered); a beat's tail is under a second.
+  const gate = createGate(heartGain, engine.buses.sfx, HEART_RELEASE_S);
 
   let phase = fx.values.phase;
   let heart = 0;
@@ -64,6 +70,7 @@ export function createFearAudio(deps: {
     update: () => {
       const next = fx.values.phase;
       heart = heartbeatStrength(fx.values.bpm, t.heartbeat);
+      gate.set(heart > 0.01 ? heart : 0);
       if (heart > 0.01) {
         const crossed = beatsCrossed(phase, next, dubAt);
         if (crossed.lub) heartbeat.beat('lub', heart);
@@ -72,6 +79,7 @@ export function createFearAudio(deps: {
       phase = next;
     },
     dispose: () => {
+      gate.dispose();
       heartbeat.dispose();
       heartGain.disconnect();
     },

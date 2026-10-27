@@ -21,7 +21,7 @@ Phase 9 builds the game's sound (BUILD_PLAN P9.1–P9.9). What shaped the design
 
 ## Consequences
 - ✅ A full soundscape in 520 KB of recordings; everything else is code that can be tuned in content files and measured in tests (levels per weather, occlusion tilt, radio band, ducking, crossfade smoothness, click-free pauses).
-- ✅ Idle cost is small: all idle beds together are about 1 % of a core on the M4 Pro; the main-thread systems run at 5–20 Hz except the listener and the heartbeat.
+- ✅ Idle cost is small: all idle beds together are about 1 % of a core on the M4 Pro; the main-thread systems run at 5–20 Hz except the listener and the heartbeat. What made it so: **silence must be structural**. A gain eased to 0 still sends zeros Chromium renders (and convolves), so silent layers are detached from their bus (`engine/audio/gate.ts`) and unused reverb spaces stop being fed: the whole tab's audio went from ~25 % of a core to ~3–8 %.
 - ⚠️ Synthesized animals and thunder are recognisable but not field recordings; Sonniss or Freesound recordings can replace layers later through `source: manual` (MANUAL_SETUP M9.1).
 - ⚠️ Road puddles (potholes, ruts) aren't known on the CPU: soaked asphalt splashes in a hashed share of spots (Known Issues).
 - ⚠️ Every page load now renders a few seconds of audio in a worker; on CI's software GL that made near-limit specs time out, so the e2e runs in three shards and those specs are `test.slow` on CI.

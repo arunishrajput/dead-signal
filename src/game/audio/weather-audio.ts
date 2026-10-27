@@ -1,4 +1,5 @@
 import { AUDIO_TUNING } from '@content/tuning/audio';
+import { createGate } from '@engine/audio/gate';
 import type { Level, Meter } from '@engine/audio/meter';
 import { createMeter } from '@engine/audio/meter';
 import type { ProceduralSource } from '@engine/audio/procedural';
@@ -50,7 +51,9 @@ export function createWeatherAudio(deps: {
   hardness.value = t.rain.hardness;
   const rainGain = context.createGain();
   rainGain.gain.value = t.rain.gain;
-  rain.node.connect(rainGain).connect(bus);
+  rain.node.connect(rainGain);
+  // A dry night detaches the rain (not rendered); it eases in from 0 when the rain comes back.
+  const rainGate = createGate(rainGain, bus, t.rain.smoothingS * 5);
 
   const air = createNoiseSource(context, { color: 'pink', seed: deps.seed + 1 });
   const body = context.createBiquadFilter();
@@ -86,6 +89,7 @@ export function createWeatherAudio(deps: {
     update: (listener) => {
       const now = context.currentTime;
       rainNow = clamp01(weather.values.rain);
+      rainGate.set(rainNow);
       intensity.setTargetAtTime(rainNow, now, t.rain.smoothingS);
       const strength = wind ? wind.at(listener.x, listener.z) : weather.values.wind;
       windNow = windLevel(strength, t.wind);
@@ -106,6 +110,7 @@ export function createWeatherAudio(deps: {
       meters.rain?.dispose();
       meters.wind?.dispose();
       windOut.disconnect();
+      rainGate.dispose();
       rain.dispose();
       air.dispose();
       rainGain.disconnect();
