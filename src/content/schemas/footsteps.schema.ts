@@ -23,6 +23,15 @@ const Three = z.tuple([z.number(), z.number(), z.number()]);
 /** Footsteps by surface (P9.5, GDD §7.4): what each walkable surface sounds like underfoot. */
 export const FootstepsSchema = z.object({
   surfaces: z.record(z.enum(SURFACES), z.array(LayerSchema).min(1)),
+  /**
+   * Soaked ground sounds like what it has become (the monsoon turns forest floor to mud): past
+   * `from` wetness, each surface named here is heard as its replacement. Sound only: noise (GDD
+   * §7.4) still follows the ground's own surface.
+   */
+  soaked: z.object({
+    from: z.number().min(0).max(1),
+    becomes: z.partialRecord(z.enum(SURFACES), z.enum(SURFACES)),
+  }),
   /** On these surfaces, a splash joins in once the ground is wet: × (wetness − from) / (1 − from). */
   wet: z.object({
     surfaces: z.array(z.enum(SURFACES)),

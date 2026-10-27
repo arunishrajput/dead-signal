@@ -3,7 +3,15 @@ import { SURFACES } from '@content/world/surfaces';
 import { createAudioRng } from '@engine/audio/dsp/noise';
 import { ASSETS } from '@generated/assets';
 import { describe, expect, it } from 'vitest';
-import { footstepIds, layerIds, pickVariant, roadPuddle, speedGain, wetLevel } from './footsteps';
+import {
+  footstepIds,
+  heardSurface,
+  layerIds,
+  pickVariant,
+  roadPuddle,
+  speedGain,
+  wetLevel,
+} from './footsteps';
 
 describe('speedGain', () => {
   it('is quieter crouching than walking, loudest sprinting, clamped beyond', () => {
@@ -75,5 +83,13 @@ describe('pickVariant', () => {
     }
     expect(seen.size).toBe(5);
     expect(pickVariant(rng, 1, 0)).toBe(0);
+  });
+});
+
+describe('heardSurface', () => {
+  it('hears soaked forest floor as mud, and leaves the rest alone', () => {
+    expect(heardSurface('dirt', 0.3)).toBe('dirt');
+    expect(heardSurface('dirt', 0.8)).toBe('mud');
+    expect(heardSurface('stone', 1)).toBe('stone');
   });
 });

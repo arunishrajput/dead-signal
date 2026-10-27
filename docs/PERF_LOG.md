@@ -9,6 +9,13 @@ What was measured, how, and what changed because of it (ARCHITECTURE §20). Newe
 - **Not GPU timer queries** (P8.1): on Apple GPUs WebGPU sums each pass's begin-to-end timestamps, and Metal samples a pass's start before the pass it reads has finished; a chain of small post passes read 50 ms of "GPU" at a steady 100 fps. WebGL times one query at a time and lumps nested passes. `__DS__.gpuMs()` (stats-gl) is fine for one big pass, not for comparing post effects.
 - **Hitches** in `?debug`: `__DS__.hitches()` and the `[debug] hitch …` warnings name the phase, the slowest systems and the shaders compiled that frame (P8.5).
 
+## 2026-10-27 · Phase 9 (audio), Dev (M4 Pro), Chrome 1920×1080
+- **The perf route at High with the audio running** (`pnpm test:perf`, the schedule's weather): WebGL and WebGPU each 13,370 frames over 223 s, every frame on vsync (frame and paired p95 16.7 ms), 0 hitches, JS systems p95 0.9 ms (budget 4), the `update` phase (where every audio system runs) p95 0.1 ms; draw calls 222 / 226, triangles 1.38 / 1.48 M (audio draws nothing).
+- **Main thread** (`__DS__.systems()`, the slice in a storm, ?debug): `audio.spatial` 0.009 ms, `audio.weather` 0.007, `audio.ambience` 0.010, `audio.reverb` 0.026, `audio.subtitles` 0.009, `audio.fear`, `audio.radio`, `audio.music` ~0: **0.06 ms a frame together** (PRD budget 0.5).
+- **Audio thread DSP** (Node, 128-sample blocks, % of real time at 48 kHz): rain 0.09 % idle / 1.4 % at a storm, insects 0.15 / 0.31 %, frogs 0.13 %, the river 0.6 % (trickle) / 1.4 % (torrent), the tanpura drone 0.7 % (only while the dread bed plays), heartbeat 0.02 % idle, the noise sources 0.1 % each: every idle bed together about 1 % of a core. Native nodes (HRTF panners, one active convolver) come on top; Chromium skips a convolver whose input is silent past its tail, so the six inactive reverb spaces cost nothing.
+- **Bundle:** entry 103 KB gzip (unchanged), game chunk 1.52 MB gzip (+20 KB), the AudioWorklet module 15.5 KB, the synth worker 8 KB; recorded audio 520 KB (Opus).
+- **CI:** every page load now renders a few seconds of audio in the synth worker; on the runner's software GL that pushed the boot and particles specs past 60 s, and the e2e moved to three shards (Known Issues).
+
 ## 2026-10-26 · Phase 8 (P8.1–P8.7), Dev (M4 Pro), Chrome 1920×1080
 
 ### Hotspots found and fixed (P8.7)

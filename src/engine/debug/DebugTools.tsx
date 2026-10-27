@@ -120,6 +120,11 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
         droppedS: scheduler.droppedS,
         paused: scheduler.paused,
       })),
+      // Each system's smoothed cost (ms a frame; 0 without `?debug` profiling): budgets per area
+      // (P9: audio ≤ 0.5 ms, PRD §6).
+      exposeDebug('systems', () =>
+        scheduler.systems().map((s) => ({ id: s.id, ms: s.ms, enabled: s.enabled })),
+      ),
     ];
     return () => {
       for (const remove of removers) remove();

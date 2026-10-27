@@ -20,6 +20,8 @@ An ADR records a significant decision: what was decided, why, and what it costs.
 | [0014](0014-vegetation-rendering.md) | Vegetation: procedural trees, shader instancing, runtime impostors, compile before drawing | Accepted |
 | [0015](0015-time-of-day-and-lighting.md) | Time of day and lighting: a two-part sky, the sky as the environment, budgeted cascades, a fixed lamp pool | Accepted |
 | [0016](0016-weather-and-atmosphere.md) | Weather and atmosphere: real-time blends, analytic fog, stateless particles, lightning on the key light | Accepted |
+| [0017](0017-post-stack-and-vertical-slice.md) | The final post stack: SSAO from depth, bloom from the scene pass, post draws counted apart | Accepted |
+| [0018](0018-audio-engine.md) | The audio engine: procedural first, one graph, fades at every edge | Accepted |
 
 ## Template
 ```markdown

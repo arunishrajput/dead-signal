@@ -30,6 +30,7 @@ export const FOOTSTEPS = FootstepsSchema.parse({
     ],
     carpet: [{ sounds: 'sfx/step-carpet', count: 5, gain: 0.8 }],
   },
+  soaked: { from: 0.6, becomes: { dirt: 'mud' } },
   wet: { surfaces: ['stone', 'dirt', 'gravel', 'wood', 'tin'], from: 0.35, gain: 0.3 },
   roadPuddles: { surface: 'stone', share: 0.12, cellM: 0.8, from: 0.4 },
   speed: { mps: [0.9, 1.6, 5.2], gain: [0.35, 0.6, 1] },

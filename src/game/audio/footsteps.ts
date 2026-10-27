@@ -44,6 +44,15 @@ export function roadPuddle(
   return cell / 2 ** 32 < r.share * wet;
 }
 
+/** What a surface sounds like at a wetness (soaked forest floor squelches like mud). */
+export function heardSurface(
+  surface: SurfaceId,
+  wetness: number,
+  s: FootstepsDef['soaked'] = FOOTSTEPS.soaked,
+): SurfaceId {
+  return wetness >= s.from ? (s.becomes[surface] ?? surface) : surface;
+}
+
 /** The asset ids of a recorded layer: `<sounds>-01` … `<sounds>-NN`. */
 export function layerIds(layer: FootstepLayer): string[] {
   if (!('sounds' in layer)) return [];
@@ -88,7 +97,8 @@ export type Footsteps = {
 /**
  * Footsteps (P9.5, GDD §7.4): `player:footstep` plays its surface's layers (recorded variants,
  * never the same one twice running, plus synthesized squelch and splash), louder with speed
- * (a crouch is quieter), panned a little toward the foot; a splash joins on wet hard ground;
+ * (a crouch is quieter), panned a little toward the foot; soaked forest floor squelches like mud and
+ * a splash joins on wet hard ground;
  * asphalt splashes in a share of its spots once soaked (road puddles aren't known on the CPU yet).
  * Landing plays both feet louder with the fall; jumping off a scuff. Non-spatial (the listener's
  * own feet), on the sfx bus at footstep priority.
@@ -179,7 +189,9 @@ export function createFootsteps(deps: {
     // What the surfaces show (the drawn wetness; `__DS__.weather.wetness(v)` pins it).
     const wetness = weather.uniforms.wetness.value;
     const heard: SurfaceId =
-      surface === t.roadPuddles.surface && roadPuddle(x, z, wetness) ? 'puddle' : surface;
+      surface === t.roadPuddles.surface && roadPuddle(x, z, wetness)
+        ? 'puddle'
+        : heardSurface(surface, wetness, t.soaked);
     const out: string[] = [];
     const output = pans[foot];
     for (const layer of t.surfaces[heard]) {
