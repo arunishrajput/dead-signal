@@ -28,16 +28,30 @@ test('a scare plays a stinger; the music ducks under a voice line', async ({
     }, POLL)
     .toBeGreaterThan(0);
   await expect
-    .poll(() => page.evaluate(() => window.__DS__?.audio.meter('music').peakDb))
+    .poll(() => page.evaluate(() => window.__DS__?.audio.meter('music').peakDb), POLL)
     .toBeGreaterThan(-30);
 
   // The lullaby, then a line over it: music and ambience step back, and return after.
   await page.evaluate(() => window.__DS__?.music.pin('lullaby'));
-  await expect.poll(async () => (await music(page))?.state).toBe('lullaby');
+  await expect.poll(async () => (await music(page))?.state, POLL).toBe('lullaby');
   expect((await music(page))?.ducks).toEqual({ music: 1, ambience: 1 });
-  await page.evaluate(() => window.__DS__?.voice.play('line:test-backup'));
-  await expect.poll(async () => (await music(page))?.ducks.music ?? 1).toBeLessThan(0.4);
-  expect((await music(page))?.ducks.ambience).toBeLessThan(0.65);
+  // Sampled in the page: the line is only ~0.9 s long.
+  const ducks = await page.evaluate(async () => {
+    const ds = window.__DS__;
+    if (!ds) throw new Error('no __DS__');
+    ds.voice.play('line:test-backup');
+    let music = 1;
+    let ambience = 1;
+    for (let i = 0; i < 20; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const d = ds.state().music?.ducks;
+      music = Math.min(music, d?.music ?? 1);
+      ambience = Math.min(ambience, d?.ambience ?? 1);
+    }
+    return { music, ambience };
+  });
+  expect(ducks.music).toBeLessThan(0.4);
+  expect(ducks.ambience).toBeLessThan(0.65);
   // The line ends ~0.9 s in: the duck releases.
   await expect.poll(async () => (await music(page))?.ducks.music ?? 0, POLL).toBeGreaterThan(0.95);
   expect(consoleErrors).toEqual([]);

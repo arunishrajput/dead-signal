@@ -36,12 +36,12 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     # The E2E draws the open world in software (SwiftShader): ~31 min in one job by P7.7, so it
-    # runs in two shards side by side.
+    # runs in shards side by side (three since P9: the audio specs took two to ~36 min each).
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
 
@@ -58,7 +58,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps --only-shell chromium
 
       # Builds its own `--mode test` bundle (playwright.config.ts webServer).
-      - run: pnpm test:e2e --project=webgl --shard=${{ matrix.shard }}/2
+      - run: pnpm test:e2e --project=webgl --shard=${{ matrix.shard }}/3
 
       - if: failure()
         uses: actions/upload-artifact@v7

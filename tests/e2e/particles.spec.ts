@@ -13,6 +13,7 @@ test('drips from the room’s eaves while wet, and fills it with dust the torch 
   renderer,
   consoleErrors,
 }) => {
+  test.slow(CI, 'draws the room in software on CI: ~60 s since P9 added audio to every load');
   await openGame(page, renderer, 'level=greybox&weather=storm');
   await startGame(page);
   await expectPlayer(page, (p) => p.grounded, 10_000);

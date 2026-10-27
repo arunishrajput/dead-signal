@@ -5,6 +5,7 @@ test('boot shows the content warning, then loads, plays, pauses and resumes', as
   renderer,
   consoleErrors,
 }) => {
+  test.slow(!!process.env.CI, 'draws in software on CI: ~60 s since P9 added audio to every load');
   await openGame(page, renderer, 'level=greybox');
   const boot = page.getByTestId('boot-screen');
   await expect(boot).toBeVisible();

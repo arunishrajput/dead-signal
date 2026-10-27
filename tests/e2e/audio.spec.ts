@@ -9,58 +9,80 @@ import {
   test,
 } from './fixtures.ts';
 
+const CI = !!process.env.CI;
+/** CI's software-GL runner answers each evaluate in seconds: polls get a CI budget. */
+const POLL = { timeout: CI ? 60_000 : 10_000 };
 const audioState = (page: Page) => page.evaluate(() => window.__DS__?.state().audio);
-
-/** What the output tap saw (installed by `tapOutput`). */
-type Probe = {
-  /** Peak of each block the tap processed, in order, with markers where the context stopped or started. */
-  blocks: (number | 'suspended' | 'running')[];
-  /** |first sample| of the first block after each restart. */
-  firstAfterResume: number[];
-};
 
 declare global {
   interface Window {
-    __audioProbe?: Probe;
+    /** Every sample the output tap saw, block by block (`tapOutput`). */
+    __audioTap?: Float32Array[];
   }
 }
 
 /**
- * Taps the engine's final output (after the fade) with a script processor: a click is the output
- * stopping or starting mid-waveform, so what matters is the level of the last block before the
- * context suspends and of the first sample after it resumes.
+ * Taps the engine's final output (after the fade) with a script processor, keeping every sample.
+ * A click is the output stopping or starting mid-waveform: in the recording, a suspend shows as
+ * the sound falling into a run of silence and a resume as it rising out of one.
  */
 async function tapOutput(page: Page): Promise<void> {
   await page.evaluate(() => {
     const ds = window.__DS__;
     if (!ds) throw new Error('no __DS__');
     const { context, output } = ds.audio.engine;
-    const probe: Probe = { blocks: [], firstAfterResume: [] };
-    let restarted = false;
+    const blocks: Float32Array[] = [];
     const tap = context.createScriptProcessor(512, 1, 1);
     tap.onaudioprocess = (event) => {
-      const data = event.inputBuffer.getChannelData(0);
-      if (restarted) {
-        probe.firstAfterResume.push(Math.abs(data[0] ?? 0));
-        restarted = false;
-      }
-      let peak = 0;
-      for (const x of data) peak = Math.max(peak, Math.abs(x));
-      probe.blocks.push(peak);
+      blocks.push(new Float32Array(event.inputBuffer.getChannelData(0)));
     };
-    context.addEventListener('statechange', () => {
-      if (context.state === 'suspended') probe.blocks.push('suspended');
-      if (context.state === 'running') {
-        probe.blocks.push('running');
-        restarted = true;
-      }
-    });
     output.connect(tap);
     // A script processor only runs when connected onward; it never writes its output (silence).
     tap.connect(context.destination);
-    window.__audioProbe = probe;
+    window.__audioTap = blocks;
   });
 }
+
+/**
+ * Every edge into and out of silence in the tap's recording (runs of exact zeros at least 256
+ * samples long): the largest |sample| within 64 samples of the edge. A fade leaves it near zero;
+ * a cut leaves the waveform's full level.
+ */
+const silenceEdges = (page: Page) =>
+  page.evaluate(() => {
+    const blocks = window.__audioTap ?? [];
+    const total = blocks.reduce((n, b) => n + b.length, 0);
+    const x = new Float32Array(total);
+    let at = 0;
+    for (const b of blocks) {
+      x.set(b, at);
+      at += b.length;
+    }
+    let peak = 0;
+    for (const v of x) peak = Math.max(peak, Math.abs(v));
+    const edges: { kind: 'in' | 'out'; level: number }[] = [];
+    const near = (from: number, to: number): number => {
+      let m = 0;
+      for (let i = Math.max(0, from); i < Math.min(total, to); i++)
+        m = Math.max(m, Math.abs(x[i] ?? 0));
+      return m;
+    };
+    let i = 0;
+    while (i < total) {
+      if (x[i] !== 0) {
+        i += 1;
+        continue;
+      }
+      let j = i;
+      while (j < total && x[j] === 0) j += 1;
+      if (j - i >= 256) {
+        if (i > 0) edges.push({ kind: 'in', level: near(i - 64, i) });
+        if (j < total) edges.push({ kind: 'out', level: near(j, j + 64) });
+      }
+      i = j;
+    }
+    return { peak, edges };
+  });
 
 test('audio runs while playing and follows the volume settings', async ({
   page,
@@ -77,18 +99,19 @@ test('audio runs while playing and follows the volume settings', async ({
   const begin = page.getByRole('button', { name: /Click to begin/ });
   await begin.waitFor({ timeout: LOAD_TIMEOUT_MS });
   await begin.click();
-  await expect.poll(async () => (await audioState(page))?.context).toBe('running');
+  await simulateOnlyOnCI(page);
+  await expect.poll(async () => (await audioState(page))?.context, POLL).toBe('running');
   expect(await audioState(page)).toMatchObject({ active: true, unlocked: true });
 
   await page.evaluate(() => window.__DS__?.settings.update({ volume: { sfx: 0.5, master: 0.6 } }));
   await expect
-    .poll(() => page.evaluate(() => window.__DS__?.audio.engine.buses.sfx?.gain.value))
+    .poll(() => page.evaluate(() => window.__DS__?.audio.engine.buses.sfx?.gain.value), POLL)
     .toBeCloseTo(0.5, 2);
 
   // A tone on the sfx bus reaches the output.
   await page.evaluate(() => window.__DS__?.audio.tone(true));
   await expect
-    .poll(() => page.evaluate(() => window.__DS__?.audio.meter('output').peakDb))
+    .poll(() => page.evaluate(() => window.__DS__?.audio.meter('output').peakDb), POLL)
     .toBeGreaterThan(-30);
   expect(consoleErrors).toEqual([]);
 });
@@ -101,47 +124,46 @@ test('pause and blur fade the output to silence before suspending, and it fades 
   test.skip(renderer === 'webgpu', 'audio does not depend on the renderer');
   await openGame(page, renderer, 'level=greybox');
   await startGame(page);
-  await expect.poll(async () => (await audioState(page))?.context).toBe('running');
+  await simulateOnlyOnCI(page);
+  await expect.poll(async () => (await audioState(page))?.context, POLL).toBe('running');
   await tapOutput(page);
-  await page.evaluate(() => window.__DS__?.audio.tone(true));
-  await expect
-    .poll(() => page.evaluate(() => window.__DS__?.audio.meter('output').peakDb))
-    .toBeGreaterThan(-30);
-
   const audible = () =>
     expect
-      .poll(() => page.evaluate(() => window.__DS__?.audio.meter('output').peakDb))
+      .poll(() => page.evaluate(() => window.__DS__?.audio.meter('output').peakDb), POLL)
       .toBeGreaterThan(-30);
+  const contextIs = (state: string) =>
+    expect.poll(async () => (await audioState(page))?.context, POLL).toBe(state);
+  await page.evaluate(() => window.__DS__?.audio.tone(true));
+  await audible();
 
   // The game's pause (Esc), then the window losing focus: both stop the output the same way.
   await page.keyboard.press('Escape');
-  await expect.poll(() => flowState(page)).toBe('paused');
-  await expect.poll(async () => (await audioState(page))?.context).toBe('suspended');
+  await expect.poll(() => flowState(page), POLL).toBe('paused');
+  await contextIs('suspended');
   await page.getByRole('button', { name: 'Resume' }).click();
-  await expect.poll(async () => (await audioState(page))?.context).toBe('running');
+  await contextIs('running');
   await audible();
 
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await expect.poll(async () => (await audioState(page))?.context).toBe('suspended');
+  await contextIs('suspended');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect.poll(async () => (await audioState(page))?.context).toBe('running');
+  await contextIs('running');
   await audible();
 
-  // The tap's blocks reach the main thread as events: wait for the one after the last restart.
+  // The tap's blocks reach the main thread late under load: wait for the second rise.
   await expect
-    .poll(() => page.evaluate(() => window.__audioProbe?.firstAfterResume.length))
-    .toBe(2);
-  const probe = await page.evaluate(() => window.__audioProbe);
-  if (!probe) throw new Error('no probe');
-  const stops = probe.blocks.flatMap((b, i) => (b === 'suspended' ? [i] : []));
-  expect(stops.length).toBe(2);
-  for (const at of stops) {
-    const before = probe.blocks.slice(0, at).filter((b): b is number => typeof b === 'number');
-    // The tone was audible during play, and silent by the time the context stopped.
-    expect(Math.max(...before)).toBeGreaterThan(0.05);
-    expect(before.at(-1)).toBeLessThan(0.01);
-  }
-  for (const first of probe.firstAfterResume) expect(first).toBeLessThan(0.01);
+    .poll(async () => (await silenceEdges(page)).edges.filter((e) => e.kind === 'out').length, POLL)
+    .toBeGreaterThanOrEqual(2);
+  const { peak, edges } = await silenceEdges(page);
+  test.info().annotations.push({
+    type: 'edges',
+    description: edges.map((e) => `${e.kind} ${e.level.toFixed(4)}`).join(', '),
+  });
+  // The tone sounded, it fell silent twice (pause, blur) and rose twice, and every edge was a fade.
+  expect(peak).toBeGreaterThan(0.05);
+  expect(edges.filter((e) => e.kind === 'in').length).toBeGreaterThanOrEqual(2);
+  expect(edges.filter((e) => e.kind === 'out').length).toBeGreaterThanOrEqual(2);
+  for (const e of edges) expect(e.level, `${e.kind} edge`).toBeLessThan(0.03);
   expect(consoleErrors).toEqual([]);
 });
 
@@ -170,14 +192,14 @@ test('an emitter behind a wall is muffled, and clear through a doorway', async (
   await openGame(page, renderer, 'level=greybox');
   await startGame(page);
   await simulateOnlyOnCI(page);
-  await expect.poll(async () => (await audioState(page))?.context).toBe('running');
+  await expect.poll(async () => (await audioState(page))?.context, POLL).toBe('running');
 
   // The greybox's dark room: a source in its middle, the listener west of its blind wall.
   await page.evaluate(() => {
     window.__DS__?.teleport([12.5, 0, -7.2], { yawDeg: -90 });
     window.__DS__?.spatial.testEmitter([17.2, 1.5, -7.2]);
   });
-  await expect.poll(async () => (await testSource(page))?.occlusion).toBeGreaterThan(0.95);
+  await expect.poll(async () => (await testSource(page))?.occlusion, POLL).toBeGreaterThan(0.95);
   const blocked = await testSource(page);
   expect(blocked?.cutoffHz).toBeLessThan(1000);
   // Let the analyser's smoothing settle on the muffled sound.
@@ -186,7 +208,7 @@ test('an emitter behind a wall is muffled, and clear through a doorway', async (
 
   // East of the room, facing its doorway: every ray passes through the opening.
   await page.evaluate(() => window.__DS__?.teleport([24, 0, -7.2], { yawDeg: 90 }));
-  await expect.poll(async () => (await testSource(page))?.occlusion).toBeLessThan(0.05);
+  await expect.poll(async () => (await testSource(page))?.occlusion, POLL).toBeLessThan(0.05);
   expect((await testSource(page))?.cutoffHz).toBeGreaterThan(15_000);
   await page.waitForTimeout(400);
   const clearTilt = await tilt(page);
@@ -222,14 +244,14 @@ test('the rain bed follows the weather’s intensity', async ({ page, renderer, 
   await startGame(page);
   await simulateOnlyOnCI(page);
   await expect
-    .poll(async () => (await page.evaluate(() => window.__DS__?.state().procedural))?.loaded)
+    .poll(async () => (await page.evaluate(() => window.__DS__?.state().procedural))?.loaded, POLL)
     .toBe(true);
   const levels: Record<string, number> = { clear: await busLevel(page, 'ambience') };
   const intensity: Record<string, number> = { drizzle: 0.25, rain: 0.7, storm: 1 };
   for (const [id, rain] of Object.entries(intensity)) {
     await page.evaluate((w) => window.__DS__?.weather.override(w, 0), id);
     await expect
-      .poll(async () => (await page.evaluate(() => window.__DS__?.state().procedural))?.rain)
+      .poll(async () => (await page.evaluate(() => window.__DS__?.state().procedural))?.rain, POLL)
       .toBeCloseTo(rain, 1);
     // The worklet eases toward it (0.6 s time constant).
     await page.waitForTimeout(2000);

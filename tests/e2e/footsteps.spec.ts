@@ -123,10 +123,11 @@ test('the open world: asphalt, the verge, and terrain puddles once soaked', asyn
         for (let a = 0; a < 360; a += 10) {
           const x = feet[0] + r * Math.cos((a * Math.PI) / 180);
           const z = feet[2] + r * Math.sin((a * Math.PI) / 180);
-          // Only where the ground 0.6 m ahead (−z, the walk's way) is the same.
+          // Only where the ground up to 1 m ahead (−z, the walk's way) is the same.
           const hit = ds.level.castDown(x, z);
-          const ahead = ds.level.castDown(x, z - 0.6);
-          if (hit?.surface === want && ahead?.surface === want) {
+          const mid = ds.level.castDown(x, z - 0.5);
+          const ahead = ds.level.castDown(x, z - 1);
+          if (hit?.surface === want && mid?.surface === want && ahead?.surface === want) {
             return [x, hit.y, z] as [number, number, number];
           }
         }
@@ -143,7 +144,7 @@ test('the open world: asphalt, the verge, and terrain puddles once soaked', asyn
     const at = await find(surface);
     expect(at, `${surface} near the dhaba`).not.toBeNull();
     if (!at) return;
-    const steps = await walk(page, [at[0], at[1] + 0.05, at[2]], 600, true);
+    const steps = await walk(page, [at[0], at[1] + 0.05, at[2]], 1000, true);
     expect(steps.length).toBeGreaterThan(0);
     expect(steps.every((s) => s.surface === surface && s.layers[0]?.startsWith(sound))).toBe(true);
     expect(steps.some((s) => s.layers.includes('splash'))).toBe(false);
@@ -153,13 +154,14 @@ test('the open world: asphalt, the verge, and terrain puddles once soaked', asyn
   await page.evaluate(() => window.__DS__?.weather.wetness(1));
   const asphalt = await find('stone');
   if (!asphalt) return;
-  const wetSteps = await walk(page, [asphalt[0], asphalt[1] + 0.05, asphalt[2]], 600, true);
+  const wetSteps = await walk(page, [asphalt[0], asphalt[1] + 0.05, asphalt[2]], 1000, true);
   expect(wetSteps.some((s) => s.layers.includes('splash'))).toBe(true);
   const spot = await find('puddle');
   expect(spot, 'a puddle near the dhaba once soaked').not.toBeNull();
   if (!spot) return;
-  // Crouch-walk 0.5 m across it (the spot and 0.6 m ahead are both puddle).
-  const steps = await walk(page, [spot[0], spot[1] + 0.05, spot[2]], 600, true);
+  // Crouch-walk 0.9 m across it (the spot and 1 m ahead are all puddle): a stride or two.
+  const steps = await walk(page, [spot[0], spot[1] + 0.05, spot[2]], 1000, true);
+  expect(steps.length, 'steps in the puddle').toBeGreaterThan(0);
   expect(steps.some((s) => s.surface === 'puddle' && s.layers.includes('splash'))).toBe(true);
   expect(consoleErrors).toEqual([]);
 });
