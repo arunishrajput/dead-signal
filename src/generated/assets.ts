@@ -101,6 +101,46 @@ export const ASSETS = {
       592
     ]
   },
+  "mdl/gas-cylinder-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 10780,
+    "gpuBytes": 0,
+    "url": "assets/models/props/gas-cylinder-01.glb",
+    "lodTris": [
+      856
+    ]
+  },
+  "mdl/glass-tray-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 10892,
+    "gpuBytes": 0,
+    "url": "assets/models/props/glass-tray-01.glb",
+    "lodTris": [
+      580
+    ]
+  },
+  "mdl/kettle-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 9660,
+    "gpuBytes": 0,
+    "url": "assets/models/props/kettle-01.glb",
+    "lodTris": [
+      532
+    ]
+  },
+  "mdl/lantern-hurricane-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 15040,
+    "gpuBytes": 0,
+    "url": "assets/models/props/lantern-hurricane-01.glb",
+    "lodTris": [
+      726
+    ]
+  },
   "mdl/log-01": {
     "type": "model",
     "group": "world-core",
@@ -120,6 +160,26 @@ export const ASSETS = {
     "url": "assets/models/props/oil-drum-01.glb",
     "lodTris": [
       1473
+    ]
+  },
+  "mdl/phone-rotary-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 12692,
+    "gpuBytes": 0,
+    "url": "assets/models/props/phone-rotary-01.glb",
+    "lodTris": [
+      624
+    ]
+  },
+  "mdl/radio-transistor-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 10028,
+    "gpuBytes": 0,
+    "url": "assets/models/props/radio-transistor-01.glb",
+    "lodTris": [
+      408
     ]
   },
   "mdl/rock-01": {
@@ -172,6 +232,16 @@ export const ASSETS = {
     "url": "assets/models/props/stool-wood-01.glb",
     "lodTris": [
       108
+    ]
+  },
+  "mdl/stove-pressure-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 9808,
+    "gpuBytes": 0,
+    "url": "assets/models/props/stove-pressure-01.glb",
+    "lodTris": [
+      514
     ]
   },
   "mdl/stump-01": {

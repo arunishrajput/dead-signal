@@ -2,6 +2,7 @@
 
 One generator for the props library, one `--kind` per model:
   furniture: charpai, bench, table, stool, shelf, tea-counter, almirah, tin-trunk
+  household: phone, radio, lantern, kettle, glass-tray, stove, gas-cylinder
 
 Units are metres. Each prop stands on the origin plane with its footprint centred on the origin and
 faces −Y in Blender, so +Z in glTF (three.js), like the vehicles. Deterministic: fixed names, no
@@ -100,13 +101,9 @@ def rect(a, b):
     return [(a / 2, -b / 2), (a / 2, b / 2), (-a / 2, b / 2), (-a / 2, -b / 2)]
 
 
-def sweep(path, section, closed=False, caps=True, scales=None, up=Z):
-    """Sweeps a 2D `section` along a polyline with parallel-transported frames.
-
-    Section point (u, v) lands at p + N·u + B·v, where N starts as `up` made perpendicular to the
-    first tangent and B = T × N; a counter-clockwise section gives outward normals. `scales` scales
-    (u, v) per path point (tapers); `closed` joins the last ring to the first (a torus).
-    """
+def frames(path, closed=False, up=Z):
+    """(tangent, normal, binormal) per point of a polyline, the normal parallel-transported from
+    `up` made perpendicular to the first tangent (B = T × N)."""
     pts = [Vector(p) for p in path]
     n = len(pts)
     tangents = []
@@ -123,14 +120,26 @@ def sweep(path, section, closed=False, caps=True, scales=None, up=Z):
         hint = Vector((0.0, -1.0, 0.0)) if abs(t0.y) < 0.9 else Vector((1.0, 0.0, 0.0))
         normal = hint - t0 * hint.dot(t0)
     normal.normalize()
-    bm = bmesh.new()
-    rings = []
-    for i in range(n):
-        t = tangents[i]
+    out = []
+    for i, t in enumerate(tangents):
         if i > 0:
             normal = tangents[i - 1].rotation_difference(t) @ normal
             normal = (normal - t * normal.dot(t)).normalized()
-        binormal = t.cross(normal)
+        out.append((t, normal, t.cross(normal)))
+    return out
+
+
+def sweep(path, section, closed=False, caps=True, scales=None, up=Z):
+    """Sweeps a 2D `section` along a polyline (see `frames`).
+
+    Section point (u, v) lands at p + N·u + B·v; a counter-clockwise section gives outward
+    normals. `scales` scales (u, v) per path point (tapers); `closed` joins the last ring to the
+    first (a torus).
+    """
+    pts = [Vector(p) for p in path]
+    bm = bmesh.new()
+    rings = []
+    for i, (_, normal, binormal) in enumerate(frames(pts, closed, up)):
         su, sv = scales[i] if scales else (1.0, 1.0)
         rings.append([bm.verts.new(pts[i] + normal * (u * su) + binormal * (v * sv)) for u, v in section])
     m = len(section)
@@ -147,6 +156,56 @@ def sweep(path, section, closed=False, caps=True, scales=None, up=Z):
     return bm
 
 
+def spline(points, per):
+    """A Catmull-Rom curve through `points`, `per` samples per span."""
+    pts = [Vector(p) for p in points]
+    ext = [pts[0] * 2 - pts[1], *pts, pts[-1] * 2 - pts[-2]]
+    out = []
+    for i in range(1, len(ext) - 2):
+        p0, p1, p2, p3 = ext[i - 1], ext[i], ext[i + 1], ext[i + 2]
+        for s in range(per):
+            t = s / per
+            out.append(
+                0.5
+                * (
+                    2 * p1
+                    + (p2 - p0) * t
+                    + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
+                    + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t
+                )
+            )
+    out.append(pts[-1])
+    return out
+
+
+def coil(points, per, turns, radius):
+    """A helix wound `turns` times round a Catmull-Rom curve (a coiled telephone cord)."""
+    centre = spline(points, per)
+    last = len(centre) - 1
+    out = []
+    for i, (p, (_, normal, binormal)) in enumerate(zip(centre, frames(centre))):
+        a = 2 * math.pi * turns * i / last
+        out.append(p + normal * (radius * math.cos(a)) + binormal * (radius * math.sin(a)))
+    return out
+
+
+def arc(center, radius, a0, a1, n, plane="xz"):
+    """`n` points on a circular arc from angle a0 to a1 (radians) in the `xz` or `yz` plane."""
+    cx, cy, cz = center
+    pts = []
+    for a in linspace(a0, a1, n):
+        c, s = radius * math.cos(a), radius * math.sin(a)
+        pts.append((cx + c, cy, cz + s) if plane == "xz" else (cx, cy + c, cz + s))
+    return pts
+
+
+def disc(r, segs, z=0.0):
+    """A flat polygon facing +Z (a decal-like detail: a finger hole, a label)."""
+    bm = bmesh.new()
+    bm.faces.new([bm.verts.new((x, y, z)) for x, y in circle(r, segs)])
+    return bm
+
+
 def rod(p0, p1, r, segs=6, caps=True):
     """A round bar between two points."""
     return sweep([p0, p1], circle(r, segs), caps=caps)
@@ -157,17 +216,17 @@ def beam(p0, p1, a, b, up=Z):
     return sweep([p0, p1], rect(a, b), up=up)
 
 
-def lathe(profile, segs, closed=False, caps=True, arc=None):
+def lathe(profile, segs, closed=False, caps=True, span=None):
     """A surface of revolution about Z from (r, z) points.
 
     Order the profile bottom → out → up → in (counter-clockwise in the r–z plane) for outward
     normals. A point with r = 0 becomes a single pole; `closed` joins the last point to the first
-    (a ring's section, e.g. a collar); otherwise open ends get flat caps when `caps`. `arc` =
+    (a ring's section, e.g. a collar); otherwise open ends get flat caps when `caps`. `span` =
     (a0, a1) in radians sweeps only part of the turn, capping a closed section at both ends.
     """
     bm = bmesh.new()
-    wrap = arc is None
-    a0, a1 = arc if arc else (0.0, 2 * math.pi)
+    wrap = span is None
+    a0, a1 = span if span else (0.0, 2 * math.pi)
     steps = segs if wrap else segs + 1
     angles = [a0 + (a1 - a0) * j / segs for j in range(steps)]
     rings = []
@@ -204,10 +263,6 @@ def clamp_z(bm, lo, hi):
     for v in bm.verts:
         v.co.z = min(max(v.co.z, lo), hi)
     return bm
-
-
-def lerp3(a, b, t):
-    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 
 
 def linspace(a, b, n):
@@ -461,6 +516,166 @@ def tin_trunk(k):
             k.add(box((0.006, 0.03, 0.03), (xf + s * 0.003, y, 0.25)), "metal", BRASS)
 
 
+# --- Household -------------------------------------------------------------------------------------
+
+
+def phone(k):
+    """A black desk telephone: a sloped front with the dial (cream finger wheel, ten holes, a label
+    and the finger stop), the handset on its cradle, a coiled cord (0.25 × 0.28 × 0.14 m)."""
+    black, cream, label = (0.012, 0.012, 0.013), (0.6, 0.56, 0.46), (0.75, 0.74, 0.7)
+    k.add(box((0.215, 0.235, 0.01), (0.0, 0.0, 0.005)), "plastic", black)
+    k.add(box((0.21, 0.23, 0.07), (0.0, 0.0, 0.045), top_scale=(0.82, 0.55), top_shift=(0.0, 0.045)), "plastic", black)
+    # The front face runs from (y −0.115, z 0.01) up to (y −0.018, z 0.08): the dial sits on it.
+    dial = at(0.0, -0.0665, 0.045, rx=math.atan2(0.07, 0.097))
+    k.add(lathe([(0.014, 0.0), (0.042, 0.0), (0.042, 0.006), (0.014, 0.006)], 14, closed=True), "plastic", cream, smooth=True, matrix=dial)
+    k.add(lathe([(0.0, 0.0), (0.0135, 0.0), (0.0135, 0.008), (0.0, 0.008)], 12), "plastic", label, smooth=True, matrix=dial)
+    for i in range(10):  # finger holes from 1 (by the stop) round to 0
+        a = math.radians(20 + 30 * i)
+        k.add(disc(0.0068, 6, 0.0062), "plastic", black, matrix=dial @ at(0.03 * math.cos(a), 0.03 * math.sin(a)))
+    stop = math.radians(-45)
+    k.add(box((0.012, 0.004, 0.006), (0.0, 0.0, 0.0)), "metal", STEEL, matrix=dial @ at(0.045 * math.cos(stop), 0.045 * math.sin(stop), 0.006, rz=stop))
+    # Cradle prongs, the handset's ear and mouth cups on them, and its handle.
+    y0 = 0.045
+    for s in (-1, 1):
+        k.add(box((0.03, 0.035, 0.022), (s * 0.065, y0, 0.091), top_scale=(0.7, 0.8)), "plastic", black)
+        cup = [(0.0, 0.1), (0.027, 0.1), (0.031, 0.109), (0.024, 0.122), (0.0, 0.124)]
+        k.add(lathe(cup, 8), "plastic", black, smooth=True, matrix=at(s * 0.078, y0))
+    handle = [(-0.085, y0, 0.115), (-0.04, y0, 0.13), (0.04, y0, 0.13), (0.085, y0, 0.115)]
+    k.add(sweep(handle, rect(0.02, 0.03)), "plastic", black)
+    cord = coil([(0.1, 0.06, 0.106), (0.13, 0.085, 0.07), (0.135, 0.12, 0.025), (0.1, 0.15, 0.008), (0.05, 0.145, 0.008), (0.03, 0.118, 0.03)], 8, 8, 0.0045)
+    k.add(sweep(cord, circle(0.0016, 3), caps=False), "plastic", black)
+
+
+def radio(k):
+    """A two-band transistor in a leather case: speaker grille, the tuning scale (`dial`) with its
+    needle, two knobs, a carry strap and a folded telescopic antenna (0.26 × 0.1 × 0.22 m)."""
+    w, d, h = 0.26, 0.08, 0.16
+    leather, knob = (0.1, 0.05, 0.022), (0.02, 0.02, 0.02)
+    front = -d / 2
+    k.add(box((w, d, h), (0.0, 0.0, h / 2)), "plastic", leather)
+    k.add(box((0.15, 0.004, 0.1), (-0.045, front - 0.002, 0.065)), "metal", (0.22, 0.21, 0.19))
+    for z in linspace(0.025, 0.105, 7):
+        k.add(box((0.14, 0.004, 0.005), (-0.045, front - 0.005, z)), "metal", STEEL)
+    k.add(box((0.228, 0.003, 0.038), (0.0, front - 0.0015, 0.135)), "metal", STEEL)
+    k.add(box((0.22, 0.004, 0.03), (0.0, front - 0.003, 0.135)), "dial")
+    k.add(box((0.002, 0.002, 0.026), (0.02, front - 0.006, 0.135)), "plastic", (0.5, 0.03, 0.02))
+    for z in (0.085, 0.04):
+        k.add(rod((0.085, front, z), (0.085, front - 0.016, z), 0.016, 12), "plastic", knob, smooth=True)
+        k.add(rod((0.085, front - 0.016, z), (0.085, front - 0.018, z), 0.011, 8), "metal", STEEL, smooth=True)
+    k.add(box((0.02, 0.012, 0.006), (0.08, -0.01, h + 0.003)), "metal", STEEL)
+    strap = [(0.115 * math.cos(a), 0.0, h - 0.01 + 0.07 * math.sin(a)) for a in linspace(0.0, math.pi, 9)]
+    k.add(sweep(strap, rect(0.022, 0.004), up=(0.0, -1.0, 0.0)), "plastic", leather)
+    k.add(rod((-0.11, 0.025, h + 0.005), (0.11, 0.025, h + 0.005), 0.0035, 6), "metal", STEEL, smooth=True)
+    k.add(rod((-0.118, 0.025, h + 0.005), (-0.104, 0.025, h + 0.005), 0.007, 6), "metal", STEEL, smooth=True)
+
+
+def lantern(k):
+    """A hurricane lantern: painted fount, glass globe (`glass`) round a flame (`flame`), wire
+    guard, the two side air tubes, chimney cap and bail (0.19 × 0.15 × 0.3 m)."""
+    red, tin, wire = (0.3, 0.045, 0.028), (0.4, 0.39, 0.36), (0.3, 0.29, 0.27)
+    k.add(lathe([(0.0, 0.0), (0.068, 0.0), (0.077, 0.012), (0.077, 0.035), (0.055, 0.056), (0.0, 0.062)], 10), "paint", red, smooth=True)
+    k.add(lathe([(0.03, 0.062), (0.047, 0.066), (0.042, 0.08)], 10, caps=False), "metal", tin, smooth=True)
+    k.add(box((0.03, 0.012, 0.012), (0.0, 0.0, 0.085)), "metal", DARK)
+    k.add(lathe([(0.0, 0.09), (0.006, 0.096), (0.0085, 0.106), (0.0055, 0.119), (0.0, 0.132)], 6), "flame", smooth=True)
+    globe = [(0.04, 0.078), (0.054, 0.094), (0.064, 0.122), (0.062, 0.152), (0.05, 0.182), (0.036, 0.2)]
+    k.add(lathe(globe, 10, caps=False), "glass", smooth=True)
+    k.add(lathe([(0.032, 0.198), (0.06, 0.205), (0.058, 0.222), (0.036, 0.236), (0.03, 0.252), (0.0, 0.254)], 10), "paint", red, smooth=True)
+    for s in (-1, 1):
+        tube = [(s * 0.07, 0.0, 0.035), (s * 0.086, 0.0, 0.05), (s * 0.09, 0.0, 0.09), (s * 0.09, 0.0, 0.185), (s * 0.08, 0.0, 0.215), (s * 0.058, 0.0, 0.222)]
+        k.add(sweep(tube, circle(0.0065, 5), caps=False), "paint", red, smooth=True)
+    for i in range(4):
+        a = math.radians(45 + 90 * i)
+        c, sn = math.cos(a), math.sin(a)
+        k.add(sweep([(0.05 * c, 0.05 * sn, 0.08), (0.072 * c, 0.072 * sn, 0.14), (0.05 * c, 0.05 * sn, 0.198)], circle(0.0022, 3), caps=False), "metal", wire)
+    for z, r in ((0.115, 0.068), (0.165, 0.066)):
+        ring = [(r * math.cos(a), r * math.sin(a), z) for a in linspace(0.0, 2 * math.pi, 11)[:-1]]
+        k.add(sweep(ring, circle(0.0022, 3), closed=True), "metal", wire)
+    k.add(sweep(arc((0.0, 0.0, 0.205), 0.09, 0.0, math.pi, 9), circle(0.0025, 4), caps=False), "metal", wire, smooth=True)
+    k.add(rod((0.0, -0.045, 0.07), (0.0, -0.065, 0.07), 0.008, 8), "metal", tin, smooth=True)
+
+
+def kettle(k):
+    """The tea stall's aluminium kettle: sooted base, spout, lid with a knob, a top handle with a
+    grip (0.2 × 0.31 × 0.25 m)."""
+    alu, soot, grip = (0.6, 0.6, 0.58), (0.12, 0.11, 0.1), (0.03, 0.022, 0.016)
+    k.add(lathe([(0.0, 0.0), (0.084, 0.0), (0.094, 0.01), (0.099, 0.04)], 12, caps=False), "metal", soot, smooth=True)
+    k.add(lathe([(0.099, 0.04), (0.097, 0.08), (0.085, 0.115), (0.062, 0.135), (0.05, 0.14)], 12, caps=False), "metal", alu, smooth=True)
+    k.add(lathe([(0.05, 0.14), (0.053, 0.146), (0.04, 0.156), (0.014, 0.16), (0.0, 0.16)], 12, caps=False), "metal", alu, smooth=True)
+    k.add(lathe([(0.0, 0.159), (0.012, 0.159), (0.016, 0.172), (0.01, 0.18), (0.0, 0.181)], 8), "plastic", grip, smooth=True)
+    spout = [(0.0, -0.09, 0.035), (0.0, -0.135, 0.06), (0.0, -0.17, 0.1), (0.0, -0.195, 0.14), (0.0, -0.205, 0.155)]
+    taper = [(1.0, 1.0), (0.8, 0.8), (0.6, 0.6), (0.48, 0.48), (0.42, 0.42)]
+    k.add(sweep(spout, circle(0.017, 8), caps=False, scales=taper), "metal", alu, smooth=True)
+    bow = [(0.0, 0.065 * math.cos(a), 0.128 + 0.11 * math.sin(a)) for a in linspace(0.0, math.pi, 9)]
+    k.add(sweep(bow, circle(0.005, 6), caps=False), "metal", alu, smooth=True)
+    top = [(0.0, 0.065 * math.cos(a), 0.128 + 0.11 * math.sin(a)) for a in linspace(math.radians(60), math.radians(120), 4)]
+    k.add(sweep(top, circle(0.009, 8)), "plastic", grip, smooth=True)
+    for s in (-1, 1):
+        k.add(box((0.012, 0.012, 0.018), (0.0, s * 0.063, 0.128)), "metal", alu)
+
+
+def glass_tray(k):
+    """A wire carrier of six small faceted tea glasses round a loop handle (0.22 × 0.15 × 0.23 m)."""
+    wire = (0.38, 0.37, 0.35)
+    glass = [(0.0, 0.006), (0.025, 0.006), (0.031, 0.09), (0.0285, 0.09), (0.0235, 0.012), (0.0, 0.012)]
+    for x in (-0.07, 0.0, 0.07):
+        for y in (-0.037, 0.037):
+            k.add(lathe(glass, 8), "glass", matrix=at(x, y))
+    # Triangular wire: its lowest edge is r/2 below the path, so the floor wires sit at r/2.
+    w, floor = circle(0.0028, 3), 0.0014
+    for z in (floor, 0.05):
+        frame = [(-0.108, -0.072, z), (0.108, -0.072, z), (0.108, 0.072, z), (-0.108, 0.072, z)]
+        k.add(sweep(frame, w, closed=True), "metal", wire)
+    for y in (-0.037, 0.037):
+        k.add(sweep([(-0.108, y, floor), (0.108, y, floor)], w, caps=False), "metal", wire)
+    for x in (-0.07, 0.0, 0.07):
+        k.add(sweep([(x, -0.072, floor), (x, 0.072, floor)], w, caps=False), "metal", wire)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            k.add(sweep([(sx * 0.108, sy * 0.072, floor), (sx * 0.108, sy * 0.072, 0.05)], w, caps=False), "metal", wire)
+    k.add(sweep([(-0.108, 0.0, 0.05), (0.108, 0.0, 0.05)], w, caps=False), "metal", wire)
+    k.add(sweep([(0.0, 0.0, floor), (0.0, 0.0, 0.17)], circle(0.0035, 4), caps=False), "metal", wire)
+    loop = arc((0.0, 0.0, 0.198), 0.028, -math.pi / 2, 1.5 * math.pi, 11)[:-1]
+    k.add(sweep(loop, circle(0.0035, 4), closed=True), "metal", wire, smooth=True)
+
+
+def stove(k):
+    """A brass kerosene pressure stove: the tank on three bent legs that carry the pot rests, the
+    burner on its riser, the pump knob and filler cap (0.2 × 0.2 × 0.22 m)."""
+    black = (0.04, 0.035, 0.03)
+    tank = [(0.0, 0.03), (0.06, 0.03), (0.088, 0.042), (0.097, 0.065), (0.09, 0.088), (0.062, 0.103), (0.018, 0.108), (0.0, 0.108)]
+    k.add(lathe(tank, 12), "metal", BRASS, smooth=True)
+    leg = [(0.104, 0.0, 0.0), (0.1, 0.0, 0.05), (0.099, 0.0, 0.075), (0.092, 0.0, 0.12), (0.088, 0.0, 0.2), (0.088, 0.0, 0.215), (0.05, 0.0, 0.215)]
+    for i in range(3):
+        strip = clamp_z(sweep(leg, rect(0.016, 0.003), up=(0.0, 1.0, 0.0)), 0.0, 1.0)
+        k.add(strip, "metal", black, matrix=at(rz=math.radians(90 + 120 * i)))
+    k.add(rod((0.0, 0.0, 0.105), (0.0, 0.0, 0.165), 0.008, 6, caps=False), "metal", BRASS, smooth=True)
+    k.add(lathe([(0.008, 0.16), (0.03, 0.168), (0.037, 0.182), (0.034, 0.195), (0.0, 0.195)], 10, caps=False), "metal", black, smooth=True)
+    k.add(lathe([(0.0, 0.198), (0.038, 0.198), (0.038, 0.203), (0.0, 0.203)], 10), "metal", black, smooth=True)
+    k.add(rod((0.055, 0.025, 0.1), (0.055, 0.025, 0.13), 0.007, 6, caps=False), "metal", BRASS, smooth=True)
+    k.add(lathe([(0.0, 0.128), (0.013, 0.128), (0.013, 0.136), (0.0, 0.138)], 8), "plastic", black, smooth=True, matrix=at(0.055, 0.025))
+    k.add(lathe([(0.0, 0.1), (0.013, 0.1), (0.013, 0.114), (0.009, 0.118), (0.0, 0.118)], 8), "metal", BRASS, smooth=True, matrix=at(-0.05, 0.03))
+
+
+def gas_cylinder(k):
+    """A red 14.2 kg domestic LPG cylinder: foot ring, domed body, the guard collar with three
+    handle holes, and the valve (0.32 dia × 0.67 m)."""
+    red, dirty, brass = (0.42, 0.03, 0.022), (0.24, 0.03, 0.02), (0.5, 0.38, 0.16)
+    k.add(lathe([(0.125, 0.0), (0.135, 0.0), (0.135, 0.06), (0.125, 0.06)], 16, closed=True), "paint", dirty, smooth=True)
+    body = [(0.0, 0.035), (0.085, 0.04), (0.13, 0.062), (0.152, 0.095), (0.157, 0.125), (0.157, 0.47), (0.152, 0.5), (0.13, 0.535), (0.085, 0.557), (0.04, 0.566), (0.0, 0.568)]
+    k.add(lathe(body, 16), "paint", red, smooth=True)
+
+    def band(z0, z1):
+        return [(0.092, z0), (0.1, z0), (0.1, z1), (0.092, z1)]
+
+    k.add(lathe(band(0.54, 0.59), 16, closed=True), "paint", red, smooth=True)
+    for i in range(3):
+        a = math.radians(120 * i)
+        k.add(lathe(band(0.59, 0.635), 4, closed=True, span=(a - math.radians(40), a + math.radians(40))), "paint", red, smooth=True)
+    k.add(lathe(band(0.635, 0.665), 16, closed=True), "paint", red, smooth=True)
+    k.add(rod((0.0, 0.0, 0.56), (0.0, 0.0, 0.61), 0.016, 8), "metal", brass, smooth=True)
+    k.add(lathe([(0.0, 0.61), (0.021, 0.61), (0.021, 0.628), (0.012, 0.632), (0.0, 0.632)], 8), "metal", STEEL, smooth=True)
+
+
 KINDS = {
     "charpai": charpai,
     "bench": bench,
@@ -470,6 +685,13 @@ KINDS = {
     "tea-counter": tea_counter,
     "almirah": almirah,
     "tin-trunk": tin_trunk,
+    "phone": phone,
+    "radio": radio,
+    "lantern": lantern,
+    "kettle": kettle,
+    "glass-tray": glass_tray,
+    "stove": stove,
+    "gas-cylinder": gas_cylinder,
 }
 
 

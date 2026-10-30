@@ -68,7 +68,7 @@
     ]
   },
   "mdl/almirah-steel-01": {
-    "key": "663425d23123de6f",
+    "key": "6199a1c721183829",
     "files": [
       {
         "path": "almirah-steel-01.glb",
@@ -79,7 +79,7 @@
     ]
   },
   "mdl/bench-wood-01": {
-    "key": "3f2b02db787208a1",
+    "key": "c3e2b6b9ef6bdfd6",
     "files": [
       {
         "path": "bench-wood-01.glb",
@@ -125,7 +125,7 @@
     ]
   },
   "mdl/charpai-01": {
-    "key": "b328a0ea75d9be5f",
+    "key": "debd13c4a18edcd6",
     "files": [
       {
         "path": "charpai-01.glb",
@@ -143,6 +143,50 @@
         "url": "blender:scripts/blender/electric-pole.py",
         "sha256": "f5058233c532443d73048294bd3615f0738206da6737ad98e2014204ab6efdef",
         "bytes": 40996
+      }
+    ]
+  },
+  "mdl/gas-cylinder-01": {
+    "key": "269f64f635eb21b7",
+    "files": [
+      {
+        "path": "gas-cylinder-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "eed901c7e6b6a5171ea6776ebdaf5052496689ffa27fa0a41cf1dd4a5588a89a",
+        "bytes": 35284
+      }
+    ]
+  },
+  "mdl/glass-tray-01": {
+    "key": "1acd1948767d86d9",
+    "files": [
+      {
+        "path": "glass-tray-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "715a5f08c4679e02694901f6b55064fe437e55feef325e432c667f0aa01955b4",
+        "bytes": 30320
+      }
+    ]
+  },
+  "mdl/kettle-01": {
+    "key": "51e58df5c50321f1",
+    "files": [
+      {
+        "path": "kettle-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "0651c05df042e496e514d177474eb5ea06724404b488be70ea9a93bce05e5de3",
+        "bytes": 25120
+      }
+    ]
+  },
+  "mdl/lantern-hurricane-01": {
+    "key": "c716f4012f574d36",
+    "files": [
+      {
+        "path": "lantern-hurricane-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "7b6d2b469c583374112adc6a0619099307a054c997e56b92c840adf4f71ee932",
+        "bytes": 37860
       }
     ]
   },
@@ -213,6 +257,28 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_03/barrel_03_nor_gl_1k.jpg",
         "sha256": "ade97c52985047858a4f38226a9b8a888e3a766ba0434700b4618fb25424c4b6",
         "bytes": 126707
+      }
+    ]
+  },
+  "mdl/phone-rotary-01": {
+    "key": "9ba810779e164431",
+    "files": [
+      {
+        "path": "phone-rotary-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "f00574107f37ba4445fb0477e0f5e4a35463f4521d0613f33a54a10577fcf6b0",
+        "bytes": 43012
+      }
+    ]
+  },
+  "mdl/radio-transistor-01": {
+    "key": "cb87d2a12deef407",
+    "files": [
+      {
+        "path": "radio-transistor-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "55dfba98c5f533a3be6ba865e2d2ff5b2bc0b33ba78568344cd7081e913e21f9",
+        "bytes": 29664
       }
     ]
   },
@@ -298,7 +364,7 @@
     ]
   },
   "mdl/shelf-wood-01": {
-    "key": "c2882e8e151e5c11",
+    "key": "e631a11126ab5972",
     "files": [
       {
         "path": "shelf-wood-01.glb",
@@ -309,13 +375,24 @@
     ]
   },
   "mdl/stool-wood-01": {
-    "key": "1f2ba8e6a14a2860",
+    "key": "240894560ba77b2e",
     "files": [
       {
         "path": "stool-wood-01.glb",
         "url": "blender:scripts/blender/props.py",
         "sha256": "19d7340320637a2a94f450bdf8669b1a6b68629cc2fc07ced200eb7a29270893",
         "bytes": 9580
+      }
+    ]
+  },
+  "mdl/stove-pressure-01": {
+    "key": "453dec11e92b4dfd",
+    "files": [
+      {
+        "path": "stove-pressure-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "0d72adb9d94044c6f46c7388938636c1b9f31dfdca7faa3c0b801d063e69dcdf",
+        "bytes": 27344
       }
     ]
   },
@@ -355,7 +432,7 @@
     ]
   },
   "mdl/table-wood-01": {
-    "key": "01247a5e21d00aff",
+    "key": "0b7ac292c79f7bf1",
     "files": [
       {
         "path": "table-wood-01.glb",
@@ -366,7 +443,7 @@
     ]
   },
   "mdl/tea-counter-01": {
-    "key": "d5cdd6c05ea4ce9f",
+    "key": "c937282f6cf9f12c",
     "files": [
       {
         "path": "tea-counter-01.glb",
@@ -377,7 +454,7 @@
     ]
   },
   "mdl/tin-trunk-01": {
-    "key": "113c7eb70eb2bfc4",
+    "key": "c1a438afe3e20ffe",
     "files": [
       {
         "path": "tin-trunk-01.glb",
