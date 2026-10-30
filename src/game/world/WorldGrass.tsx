@@ -1,3 +1,4 @@
+import { POI_PREFABS } from '@content/pois';
 import { GRASS_TUNING } from '@content/tuning/grass';
 import { ROAD_TUNING } from '@content/tuning/roads';
 import { log } from '@engine/core/log';
@@ -31,6 +32,7 @@ import type { ChunkHub } from './chunk-hub';
 import { createGrassMaterial } from './grass-material';
 import { BLADE_STRIDE, bladePattern, bladesPerSide, fieldSizeFor, ringFor } from './grass-plan';
 import { createGrassRenderer } from './grass-renderer';
+import { createGroundMask } from './poi-footprints';
 import type { OpenWorld } from './world-level';
 import type { WorldUniforms } from './world-uniforms';
 
@@ -83,11 +85,13 @@ export function WorldGrass(props: WorldGrassProps): null {
       return road.widthM / 2 + ribbon + clearM.road;
     });
     const waterEdges = terrain.channels.map((channel) => channel.widthM / 2 + clearM.water);
+    const buildings = createGroundMask(layout.pois, POI_PREFABS, clearM.building);
     const sampler = (ix: number, iz: number, out: Float32Array, offset: number): void => {
       terrain.sample(ix, iz, sample);
       out[offset] = sample.height;
       let w = 0;
       for (let c = 0; c < 4; c++) w += (sample.ground[c] ?? 0) * (ground[c] ?? 0);
+      if (w > 0 && buildings.inside(ix, iz)) w = 0;
       if (w > 0) {
         terrain.features(ix, iz, features);
         for (let k = 0; k < roadEdges.length && w > 0; k++) {

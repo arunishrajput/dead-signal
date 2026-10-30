@@ -44,9 +44,15 @@ export type GrassTuning = {
   readonly weight: { readonly from: number; readonly full: number };
   /**
    * Kept clear of road ribbons (their paved half-width plus the ribbon's margin) and water: grass
-   * starts this far past the edge, full `fadeM` further.
+   * starts this far past the edge, full `fadeM` further. None grows on a POI's building
+   * footprints and slabs, grown by `building` (P10.3: blades came up through ground floors).
    */
-  readonly clearM: { readonly road: number; readonly water: number; readonly fadeM: number };
+  readonly clearM: {
+    readonly road: number;
+    readonly water: number;
+    readonly fadeM: number;
+    readonly building: number;
+  };
   readonly colors: {
     readonly root: string;
     readonly tip: string;
@@ -82,7 +88,7 @@ export const GRASS_TUNING: GrassTuning = {
   farBelow: 0.13,
   ground: [1, 0.15, 0.35, 0.1],
   weight: { from: 0.15, full: 0.6 },
-  clearM: { road: 0.3, water: 0.8, fadeM: 1 },
+  clearM: { road: 0.3, water: 0.8, fadeM: 1, building: 0.4 },
   colors: { root: '#3a3622', tip: '#8a8a4e', dry: '#a08c5a' },
   patches: { scaleM: 6, height: [0.45, 1.5], dry: [0.55, 0.75] },
   sway: { amplitudeM: 0.12, hz: 1.3 },
