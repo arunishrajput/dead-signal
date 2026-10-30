@@ -47,14 +47,14 @@ Delegation plan: P10.1 (kit) and P10.7 (props) run in parallel worktrees (disjoi
 - [ ] **P10.4 Doors.** Hinged kinematic doors (open, close, slam, locked), physics-blocking, creak events, navmesh link hooks (P13), stable EntityIds. **AC:** E2E: open a door, walk through.
 - [ ] **P10.5 Interior rendering.** Ambient override volumes, light-leak prevention, rain occlusion, reverb link, room-based visibility. **AC:** no sun or rain indoors; interior draw calls culled outside.
 - [ ] **P10.6 First POIs.** Bhola Dhaba (+ PCO booth, back room), the bazaar main street block (8 facades, 2 enterable shops, the chowk), Bhairav Mandir. **AC:** screenshots day, dusk, night; `?spawn=` per POI.
-- [~] **P10.7 Props library.** Charpai, tin trunk, steel almirah, rotary phone, transistor radio, lanterns, bicycle, gas cylinder, tea-stall set, sacks, hand-pump, dhaba furniture (Blender generators). Calendars and posters move to P10.6 (painted at runtime like the sign atlas). **AC:** ledger updated; budgets. Brief `P10-T7-props`.
+- [~] **P10.7 Props library.** _(merged 4d59097: 18 Blender-generated props, 108–2,052 triangles, 189 KB, credits and ASSETS §2/§5 updated; in-game look in `?level=assets` pending while the browser is busy with P10.1)_ Charpai, tin trunk, steel almirah, rotary phone, transistor radio, lanterns, bicycle, gas cylinder, tea-stall set, sacks, hand-pump, dhaba furniture (Blender generators). Calendars and posters move to P10.6 (painted at runtime like the sign atlas). **AC:** ledger updated; budgets. Brief `P10-T7-props`.
 - [ ] **P10.8 Perf and close.** Perf route through the bazaar and dhaba. **AC:** budgets; tag `phase-10-done`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
-| `P10-T1-kit.md` | P10.1 | parallel | `worktree-agent-a5376bbdee3a22973` (`.claude/worktrees/agent-a5376bbdee3a22973`) | in_progress, s1 (resumed after a usage-limit stop) |
-| `P10-T7-props.md` | P10.7 | parallel | `worktree-agent-a9e3257d1c13a8617` (`.claude/worktrees/agent-a9e3257d1c13a8617`) | in_progress, s1 (resumed after a usage-limit stop) |
+| `P10-T1-kit.md` | P10.1 | parallel | `worktree-agent-a5376bbdee3a22973` (`.claude/worktrees/agent-a5376bbdee3a22973`) | in_progress |
+| `P10-T7-props.md` | P10.7 | parallel | `worktree-agent-a9e3257d1c13a8617` (merged, removed) | done |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
