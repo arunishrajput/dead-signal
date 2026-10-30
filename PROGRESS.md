@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 10 (Buildings & interiors)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** —
-- **Next action:** Start Phase 10 (Buildings & interiors) with P10.1, the modular kit (1 m-grid walls with door and window cut-outs, floors, ceilings, stairs, slate/tin/RCC roofs, balconies, shutters; TSL grime, moss, peeling and wetness; a kit showcase level, batched draws). Audio hooks waiting for it: interiors register an `AmbientVolume` (the ambience's `interior` zone, the reverb's room) and replace the dhaba's placeholder reverb box (`content/audio/reverb.ts`); doors play Kenney's door sounds (`sfx/door-*`, P10.4) and emit creaks; rain under roofs (shelters) wants a tin/slate-roof layer.
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P10.1 (kit) and P10.7 (props), delegated in parallel
+- **Next action:** Merge the P10.1 kit and P10.7 props worktree branches when their workers finish, review, then P10.2 (prefab format and builder) on the kit's API. Audio hooks waiting for buildings: interiors register an `AmbientVolume` (the ambience's `interior` zone, the reverb's room) and replace the dhaba's placeholder reverb box (`content/audio/reverb.ts`); doors play Kenney's door sounds (`sfx/door-*`, P10.4) and emit creaks; rain under roofs (shelters) wants a tin/slate-roof layer.
 - **Waiting on user:** Optional, nothing waits on it: **M9.2** (listen to the slice in Safari and Firefox), **M8.1** (look at it there), **M9.1** (richer field recordings from Sonniss/Freesound): `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
-- **Last updated:** 2026-10-30, owner feedback after Phase 9: the rain (glassy, then papery); parked for recorded rain
+- **Last updated:** 2026-10-30, Phase 10 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -24,7 +24,7 @@
 | 7 | Weather & atmosphere | complete | `phase-07-done` |
 | 8 | Post-processing & vertical slice | complete | `phase-08-done` |
 | 9 | Audio engine | complete | `phase-09-done` |
-| 10 | Buildings & interiors | not_started | — |
+| 10 | Buildings & interiors | in_progress | — |
 | 11 | Interaction & inventory | not_started | — |
 | 12 | Game flow, save/load & menus | not_started | — |
 | 13 | AI foundations (Chudail) | not_started | — |
@@ -38,12 +38,23 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 9 complete (tag `phase-09-done`); its tasks and their notes are in the git history (`git log phase-08-done..phase-09-done`). Phase 10 starts next session.
+**Phase 10: Buildings & interiors.** Goal: a modular building kit, a POI prefab format, enterable interiors, doors, interior lighting and culling, and the first three POIs dressed. Exit demo: walk from the forest into the bazaar at night, enter the dhaba through a creaking door; rain stops indoors and the reverb changes.
+Delegation plan: P10.1 (kit) and P10.7 (props) run in parallel worktrees (disjoint files: the kit owns `src/game/buildings/**` and its content/level files, the props own the manifest, Blender scripts and built outputs); the orchestrator does P10.2–P10.5 on the merged kit; P10.6 dressing may be delegated per POI. WebGL Medium's draw-call headroom (196/200, Known Issues) is watched from P10.3 on.
+
+- [~] **P10.1 Modular kit.** 1 m-grid pieces (walls with door/window cut-outs, floors, ceilings, stairs, slate/tin/RCC roofs, balconies, shutters), generated in code; TSL grime, moss, peeling and wetness. **AC:** a kit showcase level; draw calls via batching. Brief `P10-T1-kit`.
+- [ ] **P10.2 Prefab format and builder.** zod `PoiPrefab` (pieces, props, lights, interactables, hide spots, spawn markers, audio zones, triggers, collision); a builder producing batched meshes and simplified colliders. **AC:** schema tests; a test prefab builds within ≤ 2 ms per frame (time-sliced).
+- [ ] **P10.3 POI placement and LOD.** Placed from the layout with terrain flattening; exterior shell far, full interior near; streamed with chunks. **AC:** no pop at the LOD switch; colliders only near.
+- [ ] **P10.4 Doors.** Hinged kinematic doors (open, close, slam, locked), physics-blocking, creak events, navmesh link hooks (P13), stable EntityIds. **AC:** E2E: open a door, walk through.
+- [ ] **P10.5 Interior rendering.** Ambient override volumes, light-leak prevention, rain occlusion, reverb link, room-based visibility. **AC:** no sun or rain indoors; interior draw calls culled outside.
+- [ ] **P10.6 First POIs.** Bhola Dhaba (+ PCO booth, back room), the bazaar main street block (8 facades, 2 enterable shops, the chowk), Bhairav Mandir. **AC:** screenshots day, dusk, night; `?spawn=` per POI.
+- [~] **P10.7 Props library.** Charpai, tin trunk, steel almirah, rotary phone, transistor radio, lanterns, bicycle, gas cylinder, tea-stall set, sacks, hand-pump, dhaba furniture (Blender generators). Calendars and posters move to P10.6 (painted at runtime like the sign atlas). **AC:** ledger updated; budgets. Brief `P10-T7-props`.
+- [ ] **P10.8 Perf and close.** Perf route through the bazaar and dhaba. **AC:** budgets; tag `phase-10-done`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| `P10-T1-kit.md` | P10.1 | parallel | (worktree, set when known) | pending |
+| `P10-T7-props.md` | P10.7 | parallel | (worktree, set when known) | pending |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
@@ -65,7 +76,8 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-- (none yet; Phase 9's are in ADR-0018, ADR-0004 and ARCHITECTURE §16)
+- Building kit pieces are generated in code (not Blender), batched one mesh per material slot with `paint` and `exposure` vertex attributes, using the existing texture sets; props are Blender generators (as the vehicles).
+- Posters and calendars are painted at runtime (a canvas atlas like the signs), in P10.6, not P10.7.
 
 ## Known Issues / Tech Debt
 - **CI after P9.5 (fixed in P9.9b):** shard 1 failed: the new audio specs polled with 5 s defaults and drew in software (each `evaluate` takes 1–4 s there; the meter reached −19 dB just after the poll gave up), and the boot and particles specs ran out of their 60 s (`playing` reached at 59.7 s): every page load now also renders audio in the synth worker. Fixes: CI-length polls and `simulateOnlyOnCI` in the audio specs, the click test reads the recorded stream (not event order), `test.slow` on CI for boot and particles, and **three e2e shards** (two were at 32–36 min of 40). The next run (P9.6–P9.9b) failed worse (ambience, footsteps, grass, lightning): the audio graph cost ~25 % of an M4 core, nearly all native: every reverb space was convolving zeros from an eased-down gain, and silent layers were still rendered. Fixed by feeding only the sounding reverb space and gating silent layers off their buses: ~3–8 % (PERF_LOG).
