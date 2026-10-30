@@ -1,7 +1,7 @@
 ---
 id: P10-T2-prefab
 task: P10.2
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-30
@@ -101,7 +101,7 @@ export function runSliced<T>(job: Generator<void, T, void>, budgetMs: number, no
 - Slice granularity: one piece (build + batch-add) per step at most; `finish()` concatenation may be one step (it's memcpy). If one piece can exceed the budget, report it.
 
 ## Steps
-- [ ] s1. `kit-batcher.ts` (incremental) and `batchKit` on top of it (existing kit-batch tests unchanged and green; one new test: batching in several `add`s equals `batchKit` of all).
+- [x] s1. `kit-batcher.ts` (incremental) and `batchKit` on top of it (existing kit-batch tests unchanged and green; one new test: batching in several `add`s equals `batchKit` of all).
 - [ ] s2. `prefab.schema.ts` with refinements + unit tests (valid prefab parses with defaults; each refinement rejects a bad prefab with a readable message).
 - [ ] s3. `prefab-expand.ts`: buildings → wall/slab/roof/balcony/awning/shutter/stair jobs (corners as kit-showcase: back and front run past the corners, sides fit between; the storey's floor slab; the roof on the top storey), partitions as interior walls, free pieces; rooms, doors and portals in world space with EntityIds. Unit tests on a small prefab: job counts, a door's world hinge and yaw under a 90° POI yaw, room boxes, a 45° enterable building throws.
 - [ ] s4. `prefab-builder.ts`: `buildPoi` generator + `runSliced`; colliders via `placeColliders` plus props' boxes (from the prop's asset size if known? No: a prop collider is a box the prefab gives or, by default, a placeholder 0.5 m cube centred 0.25 m up: P10.3 replaces it with the model's bounds once loaded: document it) and extra boxes; stats. Unit test: building `content/pois/test-prefab.ts` with a 2 ms budget never has a slice over budget by more than one piece's cost (use an injected fake clock to make it deterministic, plus one real-clock smoke test that only checks it completes).
@@ -130,3 +130,4 @@ _(none)_
 
 ## Resume Log
 - 2026-10-30T21:10 created by orchestrator
+- 2026-10-30T21:08 s1 done: kit-batcher.ts (createKitBatcher: add → per-slot chunks, finish → concat + index offset; Paint/PlacedPiece/KIT_ATTRIBUTES moved there, re-exported by kit-batch.ts), batchKit = batcher in one go; verified: vitest src/game/buildings → 5 files, 108 passed; pnpm typecheck → clean
