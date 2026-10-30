@@ -82,7 +82,7 @@ const RAW = {
       // Lime plaster drinks rain (darker, little shine).
       wet: { porosity: 0.5 },
       peel: { scaleM: 0.28, edgeShadow: 0.5, max: 0.85 },
-      under: { plaster: LOOKS.plaster, brick: 'tex/brick-01', brickShare: 0.4, brickScaleM: 1.6 },
+      under: { plaster: LOOKS.plaster, brick: 'tex/brick-01', brickShare: 0.3, brickScaleM: 1.6 },
       mottle: { amount: 0.18, scaleM: 0.8 },
     },
     masonry: {

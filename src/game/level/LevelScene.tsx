@@ -43,6 +43,7 @@ import { AssetGallery } from './AssetGallery';
 import { AssetViewer } from './AssetViewer';
 import { AtmosphericWalk } from './AtmosphericWalk';
 import { Crates } from './Crates';
+import { KitShowcase } from './KitShowcase';
 import { LevelMeshes } from './LevelMeshes';
 import { LevelPhysics } from './LevelPhysics';
 import type { LevelEnv } from './level-env';
@@ -210,6 +211,9 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
         <Physics paused timeStep="vary">
           <PhysicsStepper />
           <LevelPhysics level={level} surfaces={surfaces} onReady={onPhysicsReady} />
+          {level.showcase === 'kit' && (
+            <KitShowcase markers={level.markers} wetness={uniforms.wetness} surfaces={surfaces} />
+          )}
           {world && (
             <WorldTerrain
               world={world}

@@ -4,30 +4,13 @@ import { KIT_SLOTS } from '@content/schemas/kit.schema';
 import type { LoadedTextureSet } from '@engine/assets';
 import { noiseTex } from '@engine/render/tsl/noise-texture';
 import type { SurfaceNodes } from '@engine/render/tsl/weathering';
-import {
-  coverageMask,
-  moss,
-  peelingPaint,
-  rgb,
-  rust,
-  surface,
-} from '@engine/render/tsl/weathering';
+import { coverageMask, rgb, rust, surface } from '@engine/render/tsl/weathering';
 import { wetMaterial } from '@engine/render/tsl/wetness';
-import {
-  attribute,
-  float,
-  mix,
-  normalMap,
-  normalWorld,
-  smoothstep,
-  texture,
-  uv,
-  vec2,
-  vec4,
-} from 'three/tsl';
+import { attribute, float, mix, normalMap, texture, uv, vec2, vec4 } from 'three/tsl';
 import type { Node, UniformNode } from 'three/webgpu';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import type { KitSlot } from './kit-types';
+import { kitGrime, kitMoss, kitPeel } from './kit-weathering';
 
 /**
  * The building kit's materials (P10.1, ARCHITECTURE §9.1/§10.4): one TSL node material per
@@ -37,9 +20,9 @@ import type { KitSlot } from './kit-types';
  * (the grime band rising from the ground). GDD §13: peeling pastel lime-wash over plaster and
  * brick, wet slate, rusted tin, moss on ledges, grime and streaks.
  *
- * Noise: grime, mottling and the brick patches use the shared noise texture over the metre UVs
- * (one fetch for several masks; walls cover the screen in town); the engine's peeling-paint, moss
- * and rust layers use MaterialX noise (ARCHITECTURE §9.1).
+ * Noise: walls fill the screen in town, so grime, peeling, moss, mottling and the brick patches
+ * use the shared noise texture over the metre UVs (`kit-weathering.ts`); only the metal's rust
+ * (bars and railings: little of the screen) uses the engine's MaterialX layer.
  */
 
 export type KitMaterials = {
@@ -105,36 +88,6 @@ function sampleSet(
   };
 }
 
-type GrimeLook = KitLooks['masonry']['grime'];
-
-/**
- * Grime: dirt patches, a band rising from the ground (splash-back, damp), and rain streaks down
- * outside faces (fading as faces turn up; × exposure).
- */
-function kitGrime(base: SurfaceNodes, g: GrimeLook, exposure: Node<'float'>): SurfaceNodes {
-  const metres = uv();
-  const height = attribute('ground', 'float');
-  const n = noiseTex(metres, g.scaleM, 1);
-  const patches = coverageMask(n.x, 0.4, 0.2);
-  const band = float(1)
-    .sub(smoothstep(0, g.groundM, height))
-    .mul(n.y.add(0.45))
-    .clamp(0, 1);
-  // Streaks: noise stretched 12× along v (down a wall, down a roof's slope).
-  const streak = noiseTex(vec2(metres.x, metres.y.div(12)), g.scaleM * 0.15, 3).z;
-  const streaks = coverageMask(streak, 0.35, 0.12)
-    .mul(float(1).sub(normalWorld.y.abs()))
-    .mul(exposure)
-    .mul(g.streaks);
-  const mask = patches.mul(0.55).max(band).max(streaks.mul(0.75)).clamp(0, 1).mul(g.amount);
-  const dirt = mix(base.color.mul(0.45), rgb(g.color), 0.6);
-  return {
-    color: mix(base.color, dirt, mask),
-    roughness: mix(base.roughness, float(0.95), mask),
-    metalness: mix(base.metalness, float(0), mask),
-  };
-}
-
 function finish(
   slot: KitSlot,
   s: SurfaceNodes,
@@ -176,7 +129,7 @@ export function createKitMaterials(o: KitMaterialOptions): KitMaterials {
       metalness: t.metalness,
     };
     s = kitGrime(s, look.grime, exposure);
-    s = moss(s, { ...look.moss, coverage: exposure.mul(look.moss.coverage) });
+    s = kitMoss(s, look.moss, exposure.mul(look.moss.coverage));
     return finish(slot, s, t, look.wet, o.wetness, exposure);
   };
 
@@ -207,13 +160,13 @@ export function createKitMaterials(o: KitMaterialOptions): KitMaterials {
     };
     // Damp outside faces peel most; rooms keep a little more of their wash.
     const peeled = paintAttr.w.mul(look.peel.max).mul(mix(float(0.7), float(1), exposure));
-    let s = peelingPaint(wash, under, {
+    let s = kitPeel(wash, under, {
       peeled,
       scaleM: look.peel.scaleM,
       edgeShadow: look.peel.edgeShadow,
     });
     s = kitGrime(s, look.grime, exposure);
-    s = moss(s, { ...look.moss, coverage: exposure.mul(look.moss.coverage) });
+    s = kitMoss(s, look.moss, exposure.mul(look.moss.coverage));
     return finish('paint', s, plaster, look.wet, o.wetness, exposure);
   })();
 
