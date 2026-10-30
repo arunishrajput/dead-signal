@@ -31,10 +31,22 @@ describe('createKitMaterials', () => {
         expect(m.name).toBe(`kit:${slot}`);
         expect(m.colorNode).not.toBeNull();
         expect(m.roughnessNode).not.toBeNull();
+        // The shared shell set never discards.
+        expect(m.maskNode).toBeNull();
       }
       const spies = KIT_SLOTS.map((slot) => vi.spyOn(kit.materials[slot], 'dispose'));
       kit.dispose();
       for (const spy of spies) expect(spy).toHaveBeenCalledOnce();
     }
+  });
+
+  it('makes a faded set that dissolves by each mesh’s userData.fade', () => {
+    const kit = createKitMaterials({ textures: new Map(), wetness: null, fade: true });
+    for (const slot of KIT_SLOTS) {
+      const m = kit.materials[slot];
+      expect(m.name).toBe(`kit:${slot} (faded)`);
+      expect(m.maskNode).not.toBeNull();
+    }
+    kit.dispose();
   });
 });

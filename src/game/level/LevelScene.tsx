@@ -22,6 +22,7 @@ import { createChunkHub } from '@game/world/chunk-hub';
 import type { GroundGate } from '@game/world/ground-gate';
 import type { SurfaceMap } from '@game/world/surface-map';
 import { WorldBounds } from '@game/world/WorldBounds';
+import { WorldBuildings } from '@game/world/WorldBuildings';
 import { WorldGrass } from '@game/world/WorldGrass';
 import { WorldLights } from '@game/world/WorldLights';
 import { WorldRoads } from '@game/world/WorldRoads';
@@ -115,6 +116,8 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   const onRoadsideReady = useCallback(() => setRoadsideReady(true), []);
   const [streetlightsReady, setStreetlightsReady] = useState(false);
   const onStreetlightsReady = useCallback(() => setStreetlightsReady(true), []);
+  const [buildingsReady, setBuildingsReady] = useState(false);
+  const onBuildingsReady = useCallback(() => setBuildingsReady(true), []);
   const layersReady =
     worldReady &&
     roadsReady &&
@@ -122,7 +125,8 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
     propsReady &&
     grassReady &&
     roadsideReady &&
-    streetlightsReady;
+    streetlightsReady &&
+    buildingsReady;
   useEffect(() => {
     if (physicsReady && (world === null || layersReady)) onReady();
   }, [physicsReady, layersReady, world, onReady]);
@@ -276,6 +280,16 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               surfaces={surfaces}
               uniforms={uniforms}
               onReady={onRoadsideReady}
+            />
+          )}
+          {world && (
+            <WorldBuildings
+              world={world}
+              pose={pose}
+              quality={quality}
+              surfaces={surfaces}
+              uniforms={uniforms}
+              onReady={onBuildingsReady}
             />
           )}
           {world && (

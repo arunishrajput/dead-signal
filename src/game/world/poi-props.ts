@@ -1,15 +1,21 @@
 import type { PoiPrefab } from '@content/schemas/prefab.schema';
+import type { BuildingsTuning } from '@content/tuning/buildings';
 import type { LoadedModel } from '@engine/assets';
+import { wetMaterial } from '@engine/render/tsl/wetness';
 import type { PlacedCollider } from '@game/buildings/kit-colliders';
+import { objectFadeMask } from '@game/buildings/kit-materials';
 import type { PoiBuild } from '@game/buildings/prefab-builder';
 import type { PrefabProp } from '@game/buildings/prefab-expand';
-import type { Material } from 'three/webgpu';
+import { attribute, float, vec4 } from 'three/tsl';
+import type { Material, UniformNode } from 'three/webgpu';
 import {
   Box3,
   BufferAttribute,
   BufferGeometry,
   Matrix3,
+  MeshBasicNodeMaterial,
   MeshStandardMaterial,
+  MeshStandardNodeMaterial,
   Quaternion,
   Vector3,
 } from 'three/webgpu';
@@ -335,4 +341,63 @@ export function withPropBounds(
     };
   });
   return out;
+}
+
+/** Glass and flames cast no shadows (a lantern shines through its chimney); stand-ins match. */
+export function propCastsShadow(name: string): boolean {
+  return name !== 'glass' && name !== 'flame';
+}
+
+export type PropMaterialOptions = {
+  /** The material name (`wood`, `glass`, `flame`…). */
+  readonly name: string;
+  readonly look: PropLook;
+  readonly tuning: BuildingsTuning['props'];
+  /** Exterior props: the weather's wetness (P7.5); null keeps them dry (interiors). */
+  readonly wetness: UniformNode<'float', number> | null;
+  /** Interior props: dissolve by each mesh's `userData.fade` (`objectFadeMask`). */
+  readonly fade: boolean;
+  /** Flames glow by their colour × this (shared; P10.5 drives it). */
+  readonly flame: UniformNode<'float', number>;
+};
+
+/**
+ * The material of one merged prop mesh: the vertex colour (the glb's `COLOR_0` × its base colour
+ * factor, baked by `mergePoiProps`) with the glb's roughness and metalness, wet outdoors by the
+ * tuning's porosity. `glass` is see-through (the glb's opacity, no depth writes); `flame` is
+ * unlit and glows (an HDR colour, blooms).
+ */
+export function createPropMaterial(
+  o: PropMaterialOptions,
+): MeshStandardNodeMaterial | MeshBasicNodeMaterial {
+  const color = attribute('color', 'vec3');
+  const suffix = o.fade ? ' (faded)' : '';
+  if (o.name === 'flame') {
+    const m = new MeshBasicNodeMaterial();
+    m.name = `prop:flame${suffix}`;
+    m.colorNode = vec4(color.mul(o.flame), 1);
+    if (o.fade) m.maskNode = objectFadeMask();
+    return m;
+  }
+  const m = new MeshStandardNodeMaterial();
+  m.name = `prop:${o.name}${suffix}`;
+  m.colorNode = vec4(color, 1);
+  m.roughness = o.look.roughness;
+  m.metalness = o.look.metalness;
+  if (o.fade) m.maskNode = objectFadeMask();
+  if (o.name === 'glass') {
+    m.transparent = true;
+    m.depthWrite = false;
+    m.opacityNode = float(o.look.opacity * o.tuning.glass.opacity);
+    return m;
+  }
+  if (o.wetness) {
+    const wet = o.tuning.materials[o.name] ?? o.tuning.fallback;
+    wetMaterial(m, {
+      wetness: o.wetness,
+      porosity: wet.porosity,
+      ...(wet.film === undefined ? {} : { film: wet.film }),
+    });
+  }
+  return m;
 }

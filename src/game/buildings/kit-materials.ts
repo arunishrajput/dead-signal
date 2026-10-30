@@ -2,11 +2,12 @@ import { KIT } from '@content/buildings/kit';
 import type { KitLooks } from '@content/schemas/kit.schema';
 import { KIT_SLOTS } from '@content/schemas/kit.schema';
 import type { LoadedTextureSet } from '@engine/assets';
+import { ditherMask } from '@engine/render/tsl/dither';
 import { noiseTex } from '@engine/render/tsl/noise-texture';
 import type { SurfaceNodes } from '@engine/render/tsl/weathering';
 import { coverageMask, rgb, rust, surface } from '@engine/render/tsl/weathering';
 import { wetMaterial } from '@engine/render/tsl/wetness';
-import { attribute, float, mix, normalMap, texture, uv, vec2, vec4 } from 'three/tsl';
+import { attribute, float, mix, normalMap, texture, uniform, uv, vec2, vec4 } from 'three/tsl';
 import type { Node, UniformNode } from 'three/webgpu';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import type { KitSlot } from './kit-types';
@@ -36,7 +37,25 @@ export type KitMaterialOptions = {
   /** The weather's wetness (P7.5); null keeps everything dry. */
   readonly wetness: UniformNode<'float', number> | null;
   readonly looks?: KitLooks;
+  /**
+   * A set that dissolves (`objectFadeMask`: a Bayer dither by each mesh's `userData.fade`, 0 gone
+   * … 1 solid), for interiors fading in near a POI (P10.3). Default off: the shared shell set.
+   */
+  readonly fade?: boolean;
 };
+
+/**
+ * TSL: true where a pixel of the object being drawn survives its `userData.fade` (a number 0 … 1,
+ * default 1) against a 4×4 Bayer pattern; for `material.maskNode`. A per-object uniform
+ * (`onObjectUpdate`), so every mesh sharing the material fades on its own, without a compile.
+ */
+export function objectFadeMask(): Node<'bool'> {
+  const fade = uniform(1).onObjectUpdate(({ object }) => {
+    const value: unknown = object?.userData.fade;
+    return typeof value === 'number' ? value : 1;
+  });
+  return ditherMask(fade);
+}
 
 /** Every texture set the kit's looks name. */
 export function kitTextureIds(looks: KitLooks = KIT.looks): readonly string[] {
@@ -95,9 +114,11 @@ function finish(
   wet: { readonly porosity: number; readonly film?: number | undefined },
   wetness: UniformNode<'float', number> | null,
   exposure: Node<'float'>,
+  mask: Node<'bool'> | null,
 ): MeshStandardNodeMaterial {
   const m = new MeshStandardNodeMaterial();
-  m.name = `kit:${slot}`;
+  m.name = mask ? `kit:${slot} (faded)` : `kit:${slot}`;
+  if (mask) m.maskNode = mask;
   m.colorNode = vec4(s.color, 1);
   m.roughnessNode = s.roughness.clamp(0.04, 1);
   m.metalnessNode = s.metalness.clamp(0, 1);
@@ -119,6 +140,7 @@ export function createKitMaterials(o: KitMaterialOptions): KitMaterials {
   const exposure = attribute('exposure', 'float');
   const paintAttr = attribute('paint', 'vec4');
   const metres = uv();
+  const mask = o.fade ? objectFadeMask() : null;
 
   const textured = (slot: 'masonry' | 'concrete' | 'wood' | 'tin' | 'slate') => {
     const look = looks[slot];
@@ -130,7 +152,7 @@ export function createKitMaterials(o: KitMaterialOptions): KitMaterials {
     };
     s = kitGrime(s, look.grime, exposure);
     s = kitMoss(s, look.moss, exposure.mul(look.moss.coverage));
-    return finish(slot, s, t, look.wet, o.wetness, exposure);
+    return finish(slot, s, t, look.wet, o.wetness, exposure, mask);
   };
 
   // Lime-wash: the vertex colour over the plaster's grain, blotchy, flaking to plaster and brick.
@@ -167,7 +189,7 @@ export function createKitMaterials(o: KitMaterialOptions): KitMaterials {
     });
     s = kitGrime(s, look.grime, exposure);
     s = kitMoss(s, look.moss, exposure.mul(look.moss.coverage));
-    return finish('paint', s, plaster, look.wet, o.wetness, exposure);
+    return finish('paint', s, plaster, look.wet, o.wetness, exposure, mask);
   })();
 
   // Bars, railings, shutter boxes: old enamel rusting through.
@@ -176,7 +198,7 @@ export function createKitMaterials(o: KitMaterialOptions): KitMaterials {
     let s = surface(look.color, look.roughness, look.metalness);
     s = rust(s, look.rust);
     s = kitGrime(s, look.grime, exposure);
-    return finish('metal', s, {}, look.wet, o.wetness, exposure);
+    return finish('metal', s, {}, look.wet, o.wetness, exposure, mask);
   })();
 
   // A dim, dirty pane: no transparency, a dark reflective surface with grime and runs.
@@ -189,7 +211,7 @@ export function createKitMaterials(o: KitMaterialOptions): KitMaterials {
       roughness: mix(float(look.roughness), float(look.dirt.roughness), dirty),
       metalness: float(0),
     };
-    return finish('glass', s, {}, look.wet, o.wetness, exposure);
+    return finish('glass', s, {}, look.wet, o.wetness, exposure, mask);
   })();
 
   const materials: Record<KitSlot, MeshStandardNodeMaterial> = {
