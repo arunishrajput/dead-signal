@@ -50,6 +50,36 @@ export const ASSETS = {
     "gpuBytes": 4194304,
     "url": "assets/hdri/satara-night-01.ktx2"
   },
+  "mdl/almirah-steel-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 7800,
+    "gpuBytes": 0,
+    "url": "assets/models/props/almirah-steel-01.glb",
+    "lodTris": [
+      316
+    ]
+  },
+  "mdl/bench-wood-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 3956,
+    "gpuBytes": 0,
+    "url": "assets/models/props/bench-wood-01.glb",
+    "lodTris": [
+      120
+    ]
+  },
+  "mdl/bicycle-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 28496,
+    "gpuBytes": 0,
+    "url": "assets/models/props/bicycle-01.glb",
+    "lodTris": [
+      2052
+    ]
+  },
   "mdl/boulder-01": {
     "type": "model",
     "group": "world-core",
@@ -61,6 +91,16 @@ export const ASSETS = {
       350
     ]
   },
+  "mdl/charpai-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 26036,
+    "gpuBytes": 0,
+    "url": "assets/models/props/charpai-01.glb",
+    "lodTris": [
+      1880
+    ]
+  },
   "mdl/electric-pole-01": {
     "type": "model",
     "group": "world-core",
@@ -69,6 +109,56 @@ export const ASSETS = {
     "url": "assets/models/props/electric-pole-01.glb",
     "lodTris": [
       592
+    ]
+  },
+  "mdl/gas-cylinder-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 10780,
+    "gpuBytes": 0,
+    "url": "assets/models/props/gas-cylinder-01.glb",
+    "lodTris": [
+      856
+    ]
+  },
+  "mdl/glass-tray-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 10892,
+    "gpuBytes": 0,
+    "url": "assets/models/props/glass-tray-01.glb",
+    "lodTris": [
+      580
+    ]
+  },
+  "mdl/hand-pump-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 8392,
+    "gpuBytes": 0,
+    "url": "assets/models/props/hand-pump-01.glb",
+    "lodTris": [
+      428
+    ]
+  },
+  "mdl/kettle-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 9660,
+    "gpuBytes": 0,
+    "url": "assets/models/props/kettle-01.glb",
+    "lodTris": [
+      532
+    ]
+  },
+  "mdl/lantern-hurricane-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 15040,
+    "gpuBytes": 0,
+    "url": "assets/models/props/lantern-hurricane-01.glb",
+    "lodTris": [
+      726
     ]
   },
   "mdl/log-01": {
@@ -90,6 +180,26 @@ export const ASSETS = {
     "url": "assets/models/props/oil-drum-01.glb",
     "lodTris": [
       1473
+    ]
+  },
+  "mdl/phone-rotary-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 12692,
+    "gpuBytes": 0,
+    "url": "assets/models/props/phone-rotary-01.glb",
+    "lodTris": [
+      624
+    ]
+  },
+  "mdl/radio-transistor-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 10028,
+    "gpuBytes": 0,
+    "url": "assets/models/props/radio-transistor-01.glb",
+    "lodTris": [
+      408
     ]
   },
   "mdl/rock-01": {
@@ -114,6 +224,16 @@ export const ASSETS = {
       867
     ]
   },
+  "mdl/sacks-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 11652,
+    "gpuBytes": 0,
+    "url": "assets/models/props/sacks-01.glb",
+    "lodTris": [
+      1296
+    ]
+  },
   "mdl/sedan-01": {
     "type": "model",
     "group": "world-core",
@@ -122,6 +242,36 @@ export const ASSETS = {
     "url": "assets/models/props/sedan-01.glb",
     "lodTris": [
       416
+    ]
+  },
+  "mdl/shelf-wood-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 4420,
+    "gpuBytes": 0,
+    "url": "assets/models/props/shelf-wood-01.glb",
+    "lodTris": [
+      168
+    ]
+  },
+  "mdl/stool-wood-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 3960,
+    "gpuBytes": 0,
+    "url": "assets/models/props/stool-wood-01.glb",
+    "lodTris": [
+      108
+    ]
+  },
+  "mdl/stove-pressure-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 9808,
+    "gpuBytes": 0,
+    "url": "assets/models/props/stove-pressure-01.glb",
+    "lodTris": [
+      514
     ]
   },
   "mdl/stump-01": {
@@ -133,6 +283,36 @@ export const ASSETS = {
     "lodTris": [
       1500,
       525
+    ]
+  },
+  "mdl/table-wood-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 4512,
+    "gpuBytes": 0,
+    "url": "assets/models/props/table-wood-01.glb",
+    "lodTris": [
+      180
+    ]
+  },
+  "mdl/tea-counter-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 6520,
+    "gpuBytes": 0,
+    "url": "assets/models/props/tea-counter-01.glb",
+    "lodTris": [
+      204
+    ]
+  },
+  "mdl/tin-trunk-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 8504,
+    "gpuBytes": 0,
+    "url": "assets/models/props/tin-trunk-01.glb",
+    "lodTris": [
+      344
     ]
   },
   "mdl/truck-01": {

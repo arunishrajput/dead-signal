@@ -40,6 +40,8 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 
 **Roadside (P5.7):** fonts Mukta Bold (road signs) and Kalam Bold (hand-painted boards), OFL 1.1, Latin + Devanagari subsets (`font/mukta-bold-01`, `font/kalam-bold-01`, ~128 KB each); Blender generators for a goods truck and a sedan (`scripts/blender/vehicle.py --kind truck|sedan`: `mdl/truck-01`, 1.3k triangles, "HORN OK PLEASE" on the tailgate; `mdl/sedan-01`, 0.4k), fictional makes; the P3.7 electric pole (`mdl/electric-pole-01`) now stands along the roads.
 
+**Props (P10.7):** 18 period props (GDD §13, no brands) from one Blender generator, `scripts/blender/props.py --kind <kind>`, all `category: props`, preset `prop`, group `world-core`. Real-world metres, standing on y = 0, front +Z, pivot at the footprint's centre. Each part's colour rides in a `Col` attribute and the parts join by surface, so a prop is one mesh (one draw) per material: `wood`, `rope`, `paint`, `metal`, `plastic`, `jute`, `concrete`; plus the plain materials the runtime finds by name: `glass` (alpha 0.3, blended, double-sided: the lantern's globe, the tea glasses), `flame` (the lantern's wick flame, for P10.5) and `dial` (the radio's tuning scale). No textures. Furniture: `mdl/charpai-01` (1,880 tris), `mdl/bench-wood-01` (120), `mdl/table-wood-01` (180), `mdl/stool-wood-01` (108), `mdl/shelf-wood-01` (168), `mdl/tea-counter-01` (204), `mdl/almirah-steel-01` (316), `mdl/tin-trunk-01` (344). Household: `mdl/phone-rotary-01` (624), `mdl/radio-transistor-01` (408), `mdl/lantern-hurricane-01` (726), `mdl/kettle-01` (532), `mdl/glass-tray-01` (580), `mdl/stove-pressure-01` (514), `mdl/gas-cylinder-01` (856). Street: `mdl/bicycle-01` (2,052), `mdl/sacks-01` (1,296), `mdl/hand-pump-01` (428). 4–28 KB each after meshopt, 189 KB for all 18.
+
 **Scans for scatter (P5.4):** Poly Haven `rock_07`, `boulder_01`, `dead_tree_trunk`, `tree_stump_01` and `root_cluster_01` (CC0) as `mdl/rock-01`, `mdl/boulder-01`, `mdl/log-01`, `mdl/stump-01`, `mdl/roots-01`, simplified from 28k–225k to 0.9–2.5k triangles (`maxTris`) with a 35% LOD1 (`scan-lod`). Their fern and shrub scans are thousands of alpha-cut leaves (52k triangles for `shrub_02`) that don't survive simplification, so ferns and bushes are procedural like the trees.
 
 **Procedural (P5):** the trees (deodar, chir pine, banj oak) and the ferns and bushes are generated in code (`engine/procgen/tree.ts`; Poly Haven's scanned trees are 0.4–17 M triangles, ADR-0014), their foliage atlas is drawn on a canvas at load and their impostors are baked at load: no files. The bark uses `tex/bark-pine-01`. Road and vegetation noise comes from a texture baked at startup (`engine/render/tsl/noise-texture.ts`).
@@ -116,6 +118,8 @@ Outputs besides the assets: `src/generated/assets.ts` (`ASSETS`: per id `type`, 
 | Texture memory per tier | PRD §6.1 |
 | Initial download before play | ≤ 60 MB |
 | Total shipped `public/assets` | ≤ 400 MB (GitHub-friendly: no single file > 50 MB) |
+
+Measured (P10.7): the generated period props are 108–2,052 triangles each (the bicycle's spoked wheels and the charpai's rope weave are the most), hand-held items (phone, radio, lantern, kettle, glasses, stove) stay ≤ 800, and a prop costs 4–28 KB.
 
 ## 6. Layout and naming
 ```

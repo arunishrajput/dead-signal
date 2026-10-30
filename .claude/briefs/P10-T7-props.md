@@ -1,9 +1,9 @@
 ---
 id: P10-T7-props
 task: P10.7
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: done         # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"
+branch: worktree-agent-a9e3257d1c13a8617
 created: 2026-10-30
 ---
 
@@ -36,16 +36,16 @@ Do NOT touch anything under `src/` except `src/generated/assets.ts`, nor `PROGRE
 - The lantern's glass and flame: give the globe its own material named `glass` and a small flame mesh with a material named `flame` (P10.5 lights it); likewise the radio's dial `dial`.
 
 ## Steps
-- [ ] s1. Generator script(s) for the furniture family (charpai, bench, table, stool, shelf, tea counter, almirah, tin trunk) + manifest entries; `pnpm assets:fetch --only …` then `pnpm assets:build --only …`; check triangle counts in the size report.
-- [ ] s2. Household family (rotary phone, transistor radio, hurricane lantern, kettle, glass tray, pressure stove, gas cylinder) + entries; fetch, build.
-- [ ] s3. Street family (bicycle, sacks, hand-pump) + entries; fetch, build.
-- [ ] s4. `pnpm assets:validate`, a full `pnpm assets:build --only <all your ids>` second run is a no-op (cache), `public/credits.json` lists them (source `blender`, license `Own`), `docs/ASSETS.md` paragraph (ids, triangle counts, total bytes). `pnpm check` green (generated registry typechecks).
-- [ ] s5. Verify each glb: load it in a quick node script with gltf-transform (already a dependency of the build) to print bounds, triangles and material names; sizes plausible (charpai ~1.9 × 0.9 × 0.45 m, almirah ~0.9 × 0.5 × 1.8 m, hand-pump ~1.2 m tall, bicycle ~1.75 m long). Report the table. (No browser screenshots needed; the orchestrator views them in `?level=assets`.)
+- [x] s1. Generator script(s) for the furniture family (charpai, bench, table, stool, shelf, tea counter, almirah, tin trunk) + manifest entries; `pnpm assets:fetch --only …` then `pnpm assets:build --only …`; check triangle counts in the size report.
+- [x] s2. Household family (rotary phone, transistor radio, hurricane lantern, kettle, glass tray, pressure stove, gas cylinder) + entries; fetch, build.
+- [x] s3. Street family (bicycle, sacks, hand-pump) + entries; fetch, build.
+- [x] s4. `pnpm assets:validate`, a full `pnpm assets:build --only <all your ids>` second run is a no-op (cache), `public/credits.json` lists them (source `blender`, license `Own`), `docs/ASSETS.md` paragraph (ids, triangle counts, total bytes). `pnpm check` green (generated registry typechecks).
+- [x] s5. Verify each glb: load it in a quick node script with gltf-transform (already a dependency of the build) to print bounds, triangles and material names; sizes plausible (charpai ~1.9 × 0.9 × 0.45 m, almirah ~0.9 × 0.5 × 1.8 m, hand-pump ~1.2 m tall, bicycle ~1.75 m long). Report the table. (No browser screenshots needed; the orchestrator views them in `?level=assets`.)
 
 ## Acceptance criteria
-- [ ] 18 models built into `public/assets/models/props/`, each within its triangle budget, sized in metres, standing on the origin, front +Z.
-- [ ] Manifest entries validate; credits updated; re-running the build is a no-op.
-- [ ] `pnpm check` passes; only owned files changed.
+- [x] 18 models built into `public/assets/models/props/`, each within its triangle budget, sized in metres, standing on the origin, front +Z.
+- [x] Manifest entries validate; credits updated; re-running the build is a no-op.
+- [x] `pnpm check` passes; only owned files changed.
 
 ## Verification commands
 ```bash
@@ -59,8 +59,37 @@ pnpm check
 - Posters and calendars (painted at runtime in P10.6), textures, audio, any `src/` code.
 - Dependency changes; editing existing manifest entries.
 
+### s5 results (built glbs read with gltf-transform; glTF axes, metres: width x height x depth)
+| id | size (x × y × z) | tris | materials |
+|---|---|---|---|
+| charpai-01 | 1.90 × 0.45 × 0.90 | 1880 | rope, wood |
+| bench-wood-01 | 1.50 × 0.45 × 0.32 | 120 | wood |
+| table-wood-01 | 1.20 × 0.75 × 0.70 | 180 | wood |
+| stool-wood-01 | 0.35 × 0.45 × 0.35 | 108 | wood |
+| shelf-wood-01 | 1.23 × 1.80 × 0.37 | 168 | wood |
+| tea-counter-01 | 1.46 × 0.90 × 0.66 | 204 | metal, wood |
+| almirah-steel-01 | 0.92 × 1.80 × 0.55 | 316 | metal, paint |
+| tin-trunk-01 | 0.81 × 0.40 × 0.49 | 344 | metal, paint |
+| phone-rotary-01 | 0.25 × 0.14 × 0.28 | 624 | metal, plastic |
+| radio-transistor-01 | 0.26 × 0.22 × 0.10 | 408 | dial, metal, plastic |
+| lantern-hurricane-01 | 0.19 × 0.30 × 0.15 | 726 | flame, glass, metal, paint |
+| kettle-01 | 0.20 × 0.25 × 0.31 | 532 | metal, plastic |
+| glass-tray-01 | 0.22 × 0.23 × 0.15 | 580 | glass, metal |
+| stove-pressure-01 | 0.19 × 0.22 × 0.20 | 514 | metal, plastic |
+| gas-cylinder-01 | 0.31 × 0.67 × 0.31 | 856 | metal, paint |
+| bicycle-01 | 0.62 × 1.01 × 1.75 | 2052 | metal, paint |
+| sacks-01 | 1.12 × 0.41 × 0.90 | 1296 | jute |
+| hand-pump-01 | 0.90 × 1.18 × 1.40 | 428 | concrete, paint |
+
+Every model's min y is 0 (within quantization). The footprint centre is the origin: x is 0 for all of them; parts that stick out (handles, spout, cord, lever) shift the bounds' z centre by up to 0.06 m, and the hand-pump's rear lever by 0.25 m. `glass` is BLEND with alpha 0.3 and double-sided; every other material is opaque and single-sided. Vertex-coloured materials carry COLOR_0.
+
 ## Blockers
 _(none)_
 
 ## Resume Log
 - 2026-10-30T17:30 created by orchestrator
+- 2026-10-30T20:22 s1 done: scripts/blender/props.py (one script, `--kind`; parts carry colour in `Col`, joined per surface `wood`/`rope`/`paint`/`metal`) + 8 furniture entries (charpai 1880 tris, almirah 316, tin trunk 344, tea counter 204, table 180, shelf 168, bench 120, stool 108); verified: assets:validate → 95 entries valid, assets:build --only (8) → 8 built, no budget errors, typecheck → clean, vitest → 801 passed. Note: in the worktree `pnpm <script>` fails (pnpm 11 deps check refuses the symlinked node_modules); use `pnpm --config.verify-deps-before-run=false <script>`.
+- 2026-10-30T20:45 s2 done: 7 household props (phone 624 tris, radio 408 with `dial`, lantern 726 with `glass` (BLEND, alpha 0.3, double-sided) and `flame`, kettle 532, glass tray 580 with `glass`, stove 514, gas cylinder 856); toolkit gained frames/spline/coil/arc/disc (furniture sources regenerated byte-identical, builds cached); verified: assets:validate → 102 valid, assets:build --only (15) → 7 built 95 cached, no budget errors, typecheck → clean, vitest → 801 passed.
+- 2026-10-30T21:05 s3 done: bicycle 2052 tris (1.75 m roadster, carrier, rod brakes, rear stand), sacks 1296 (three pillow-mapped subdivided cubes), hand-pump 428 (on a 0.9 m apron, 1.18 m tall); verified: assets:validate → 105 valid, assets:fetch --only (18) → regenerated, assets:build --only (18) → 0 built 105 cached (sources byte-identical), typecheck → clean, vitest → 801 passed.
+- 2026-10-30T21:15 s4 done: docs/ASSETS.md §2 "Props (P10.7)" paragraph (ids, tris, 189 KB total) + a §5 measured note; credits.json lists all 18 (source blender, license Own); verified: assets:validate → 105 valid, assets:fetch --only (18) → 0 fetched 18 up to date, assets:build --only (18) → 0 built 105 cached, pnpm check → typecheck clean, biome 536 files clean, layers passed, vitest 801 passed.
+- 2026-10-30T21:25 s5 done: all 18 built glbs read back (table above): sizes match the brief (charpai 1.90×0.90×0.45, almirah 0.92×0.55×1.80, hand-pump 1.18 tall, bicycle 1.75 long), min y 0, materials as specified; front +Z confirmed by the protrusions (almirah handle +z, kettle spout +z, hand-pump lever −z). Status done.
