@@ -57,6 +57,19 @@ describe('createKitBatcher', () => {
     }
   });
 
+  it('finishes slot by slot as it does in one go', () => {
+    const whole = batchKit(placed);
+    const batcher = createKitBatcher();
+    for (const p of placed) batcher.add(p);
+    expect(batcher.slots()).toEqual(Object.keys(whole));
+    for (const slot of batcher.slots()) {
+      expect(arrays(batcher.finishSlot(slot)), slot).toEqual(arrays(whole[slot]));
+    }
+    expect(batcher.slots()).toEqual([]);
+    expect(batcher.finishSlot('paint')).toBeUndefined();
+    expect(() => batcher.add(placed[0] as PlacedPiece)).toThrow(/finished/);
+  });
+
   it('is spent once finished', () => {
     const batcher = createKitBatcher();
     batcher.add(placed[0] as PlacedPiece);

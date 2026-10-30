@@ -62,6 +62,8 @@ export const PREFAB_DEFAULTS = z
     stairs: z.object({ widthM: Positive, runPerRise: Positive }),
     /** A prop's collider until its model's bounds are known (P10.3): a cube on the floor. */
     propBoxM: Positive,
+    /** The POI builder's main-thread time per frame (PRD §6: streaming's hard cap). */
+    buildBudgetMs: Positive,
   })
   .parse({
     groundFloorM: 0.02,
@@ -69,6 +71,7 @@ export const PREFAB_DEFAULTS = z
     awning: { sideM: 0.25, gapM: 0.08, depthM: 0.5, shopM: 0.7 },
     stairs: { widthM: 1, runPerRise: 1.5 },
     propBoxM: 0.5,
+    buildBudgetMs: 2,
   });
 
 /** What hangs in a door opening (P10.4 hangs the leaf); `none` leaves an open doorway. */

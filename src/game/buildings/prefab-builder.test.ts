@@ -69,16 +69,17 @@ describe('buildPoi', () => {
     if (!build) throw new Error('the build never finished');
 
     const jobs = expandPrefab(TEST_PREFAB, ORIGIN).jobs.length;
-    // One piece per step at most: the expansion, a step per piece, the two concatenations.
+    // One piece per step at most: the expansion, a step per piece, one per slot concatenated.
     expect(stats.pieces).toBe(jobs);
-    expect(stats.steps).toBe(jobs + 3);
+    const slots = Object.keys(build.shell).length + Object.keys(build.interior).length;
+    expect(stats.steps).toBe(1 + jobs + slots);
     expect(stats.slices).toBe(slices.length);
     expect(slices.length).toBeGreaterThan(Math.ceil(timed.clock.t / BUDGET_MS) - 1);
     // Everything before a slice's last step fitted the budget: a slice overruns by one step.
     for (const s of slices) expect(s.ms - s.last).toBeLessThanOrEqual(BUDGET_MS + 1e-9);
     const over = slices.filter((s) => s.ms > BUDGET_MS + 1e-9);
-    // Only a step dearer than the slice's earlier ones overruns: the 2.6 ms one, and a 1.6 ms
-    // one after cheap steps can.
+    // Only a step dearer than guessed (the slice's longest so far, or half the last slice's)
+    // overruns: the 2.6 ms one, and a 1.6 ms one after cheap steps can.
     for (const s of over) expect(s.last).toBeGreaterThanOrEqual(1.6);
     expect(over.some((s) => s.last === 2.6)).toBe(true);
     expect(stats.maxStepMs).toBeCloseTo(2.6, 9);

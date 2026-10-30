@@ -45,6 +45,13 @@ export type KitBatcher = {
   add(placed: PlacedPiece): void;
   /** Vertices added so far, over every slot. */
   readonly vertices: number;
+  /** The slots that have pieces, in `KIT_SLOTS` order (what `finishSlot` can make). */
+  slots(): KitSlot[];
+  /**
+   * One slot's geometry (pieces in the order added), or undefined if it has no triangles; its
+   * chunks are released. A step of a sliced `finish`: no more `add`s after the first.
+   */
+  finishSlot(slot: KitSlot): BufferGeometry | undefined;
   /**
    * One geometry per slot that has triangles (in `KIT_SLOTS` order), pieces in the order added.
    * Once: the batcher is spent afterwards (its chunks are released).
@@ -134,55 +141,61 @@ export function createKitBatcher(): KitBatcher {
     }
   };
 
+  const finishSlot = (slot: KitSlot): BufferGeometry | undefined => {
+    spent = true;
+    const list = chunks.get(slot);
+    chunks.delete(slot);
+    if (!list) return undefined;
+    let vertexCount = 0;
+    let indexCount = 0;
+    for (const c of list) {
+      vertexCount += c.count;
+      indexCount += c.index.length;
+    }
+    if (indexCount === 0) return undefined;
+    const position = new Float32Array(vertexCount * 3);
+    const normal = new Float32Array(vertexCount * 3);
+    const uv = new Float32Array(vertexCount * 2);
+    const exposure = new Float32Array(vertexCount);
+    const paint = new Float32Array(vertexCount * 4);
+    const ground = new Float32Array(vertexCount);
+    const index = vertexCount > 65535 ? new Uint32Array(indexCount) : new Uint16Array(indexCount);
+    let v = 0;
+    let k = 0;
+    for (const c of list) {
+      position.set(c.position, v * 3);
+      normal.set(c.normal, v * 3);
+      uv.set(c.uv, v * 2);
+      exposure.set(c.exposure, v);
+      paint.set(c.paint, v * 4);
+      ground.set(c.ground, v);
+      const src = c.index;
+      for (let i = 0; i < src.length; i++) index[k + i] = (src[i] ?? 0) + v;
+      v += c.count;
+      k += src.length;
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(position, 3));
+    geometry.setAttribute('normal', new BufferAttribute(normal, 3));
+    geometry.setAttribute('uv', new BufferAttribute(uv, 2));
+    geometry.setAttribute('exposure', new BufferAttribute(exposure, KIT_ATTRIBUTES.exposure));
+    geometry.setAttribute('paint', new BufferAttribute(paint, KIT_ATTRIBUTES.paint));
+    geometry.setAttribute('ground', new BufferAttribute(ground, KIT_ATTRIBUTES.ground));
+    geometry.setIndex(new BufferAttribute(index, 1));
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    geometry.name = `kit:${slot}`;
+    return geometry;
+  };
+
   const finish = (): Partial<Record<KitSlot, BufferGeometry>> => {
     if (spent) throw new Error('[kit] the batcher has finished');
-    spent = true;
     const out: Partial<Record<KitSlot, BufferGeometry>> = {};
     for (const slot of KIT_SLOTS) {
-      const list = chunks.get(slot);
-      if (!list) continue;
-      let vertexCount = 0;
-      let indexCount = 0;
-      for (const c of list) {
-        vertexCount += c.count;
-        indexCount += c.index.length;
-      }
-      if (indexCount === 0) continue;
-      const position = new Float32Array(vertexCount * 3);
-      const normal = new Float32Array(vertexCount * 3);
-      const uv = new Float32Array(vertexCount * 2);
-      const exposure = new Float32Array(vertexCount);
-      const paint = new Float32Array(vertexCount * 4);
-      const ground = new Float32Array(vertexCount);
-      const index = vertexCount > 65535 ? new Uint32Array(indexCount) : new Uint16Array(indexCount);
-      let v = 0;
-      let k = 0;
-      for (const c of list) {
-        position.set(c.position, v * 3);
-        normal.set(c.normal, v * 3);
-        uv.set(c.uv, v * 2);
-        exposure.set(c.exposure, v);
-        paint.set(c.paint, v * 4);
-        ground.set(c.ground, v);
-        const src = c.index;
-        for (let i = 0; i < src.length; i++) index[k + i] = (src[i] ?? 0) + v;
-        v += c.count;
-        k += src.length;
-      }
-      const geometry = new BufferGeometry();
-      geometry.setAttribute('position', new BufferAttribute(position, 3));
-      geometry.setAttribute('normal', new BufferAttribute(normal, 3));
-      geometry.setAttribute('uv', new BufferAttribute(uv, 2));
-      geometry.setAttribute('exposure', new BufferAttribute(exposure, KIT_ATTRIBUTES.exposure));
-      geometry.setAttribute('paint', new BufferAttribute(paint, KIT_ATTRIBUTES.paint));
-      geometry.setAttribute('ground', new BufferAttribute(ground, KIT_ATTRIBUTES.ground));
-      geometry.setIndex(new BufferAttribute(index, 1));
-      geometry.computeBoundingBox();
-      geometry.computeBoundingSphere();
-      geometry.name = `kit:${slot}`;
-      out[slot] = geometry;
+      const geometry = finishSlot(slot);
+      if (geometry) out[slot] = geometry;
     }
-    chunks.clear();
+    spent = true;
     return out;
   };
 
@@ -191,6 +204,8 @@ export function createKitBatcher(): KitBatcher {
     get vertices() {
       return vertices;
     },
+    slots: () => KIT_SLOTS.filter((slot) => chunks.has(slot)),
+    finishSlot,
     finish,
   };
 }

@@ -15,7 +15,7 @@ import { expandPrefab } from './prefab-expand';
  * The POI builder (P10.2, ARCHITECTURE §10.4): a prefab at a world origin → a `PoiBuild` (batched
  * shell and interior geometry per kit slot, world colliders, rooms, doors, props, lights and the
  * rest), as a generator that does one bounded step per `next()`: the expansion, then one kit piece
- * built and batched per step, then one step per batch's concatenation. `runSliced` drives any such
+ * built and batched per step, then one slot's concatenation per step. `runSliced` drives any such
  * job within a frame budget. Pure: no scene, no physics; P10.3 places the result.
  */
 
@@ -27,8 +27,12 @@ export type SliceStats = {
   /** The longest call and the longest single step. */
   maxSliceMs: number;
   maxStepMs: number;
+  /** Which step (0-based, over the whole job) was the longest. */
+  maxStepAt: number;
   /** Sum of the calls' times. */
   totalMs: number;
+  /** `runSliced`'s guess at a step's cost when a call starts: half the last call's longest. */
+  stepGuessMs: number;
 };
 
 export type PoiBuildStats = SliceStats & {
@@ -55,7 +59,9 @@ export const createBuildStats = (): PoiBuildStats => ({
   steps: 0,
   maxSliceMs: 0,
   maxStepMs: 0,
+  maxStepAt: 0,
   totalMs: 0,
+  stepGuessMs: 0,
   pieces: 0,
   triangles: 0,
   colliders: 0,
@@ -110,9 +116,18 @@ export function* buildPoi(
   }
   for (const c of e.colliders) colliders.push(c);
   stats.colliders = colliders.length;
-  const shellGeometry = shell.finish();
-  yield;
-  const interiorGeometry = interior.finish();
+  // One slot's concatenation per step (the paint slot is the biggest).
+  const shellGeometry: Partial<Record<KitSlot, BufferGeometry>> = {};
+  const interiorGeometry: Partial<Record<KitSlot, BufferGeometry>> = {};
+  const finishes = [
+    ...shell.slots().map((slot) => [shell, shellGeometry, slot] as const),
+    ...interior.slots().map((slot) => [interior, interiorGeometry, slot] as const),
+  ];
+  for (const [i, [batcher, out, slot]] of finishes.entries()) {
+    const geometry = batcher.finishSlot(slot);
+    if (geometry) out[slot] = geometry;
+    if (i < finishes.length - 1) yield;
+  }
 
   const bounds = new Box3();
   for (const g of Object.values(shellGeometry)) {
@@ -140,9 +155,10 @@ const defaultNow = (): number => performance.now();
 
 /**
  * Runs a job's steps until it finishes or this call has used `budgetMs`. It always takes one step,
- * and takes another only while the time spent plus this call's longest step so far fits the
- * budget, so a call overruns only when a step costs more than the ones before it, by at most that
- * step. Records into `stats` when given.
+ * and takes another only while the time spent plus the next step's guessed cost fits the budget:
+ * the longest step of this call so far, or (with `stats`) of recent calls, the guess halving each
+ * call so one slow step doesn't hold every later call to a single step. So a call overruns only
+ * when a step costs more than guessed, by at most that step. Records into `stats` when given.
  */
 export function runSliced<T>(
   job: Generator<void, T, void>,
@@ -152,7 +168,7 @@ export function runSliced<T>(
 ): { done: true; value: T } | { done: false } {
   const start = now();
   let last = start;
-  let longest = 0;
+  let longest = stats ? stats.stepGuessMs : 0;
   for (;;) {
     const r = job.next();
     const t = now();
@@ -160,12 +176,16 @@ export function runSliced<T>(
     last = t;
     longest = Math.max(longest, step);
     if (stats) {
+      if (step > stats.maxStepMs) {
+        stats.maxStepMs = step;
+        stats.maxStepAt = stats.steps;
+      }
       stats.steps++;
-      stats.maxStepMs = Math.max(stats.maxStepMs, step);
     }
     const spent = t - start;
     if (r.done || spent + longest > budgetMs) {
       if (stats) {
+        stats.stepGuessMs = longest / 2;
         stats.slices++;
         stats.totalMs += spent;
         stats.maxSliceMs = Math.max(stats.maxSliceMs, spent);

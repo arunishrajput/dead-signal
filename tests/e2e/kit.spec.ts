@@ -93,3 +93,58 @@ test('stops the player at a kit wall', async ({ page, renderer, consoleErrors })
   expect(x).toBeLessThan(face + 0.45);
   expect(consoleErrors).toEqual([]);
 });
+
+/** `__DS__.prefab.stats()` (game/level/KitShowcase.tsx): the P10.2 test prefab's build. */
+type PrefabStats = {
+  done: boolean;
+  shown: boolean;
+  slices: number;
+  steps: number;
+  maxSliceMs: number;
+  maxStepMs: number;
+  totalMs: number;
+  pieces: number;
+  triangles: number;
+  colliders: number;
+  rooms: number;
+  doors: number;
+  props: number;
+  draws: number;
+  bounds: { min: number[]; max: number[] } | null;
+};
+
+const prefabStats = (page: Page): Promise<PrefabStats | undefined> =>
+  page.evaluate(() =>
+    (
+      window.__DS__ as unknown as { prefab?: { stats(): PrefabStats } } | undefined
+    )?.prefab?.stats(),
+  );
+
+/** The 2 ms frame budget plus one piece: CI's software runner is several times slower. */
+const MAX_SLICE_MS = process.env.CI ? 4 : 2.5;
+
+test('builds the test prefab in 2 ms slices', async ({ page, renderer, consoleErrors }) => {
+  test.slow(!!process.env.CI, 'software GL: textures and eight slot materials compile in play');
+  await openGame(page, renderer, 'level=kit');
+  await startGame(page);
+  await expect.poll(async () => (await prefabStats(page))?.done, { timeout: READY_MS }).toBe(true);
+  const stats = await prefabStats(page);
+  expect(stats?.pieces).toBeGreaterThan(30);
+  // Sliced: more than one frame, none over the budget by more than a piece.
+  expect(stats?.slices).toBeGreaterThan(1);
+  expect(stats?.maxSliceMs, JSON.stringify(stats)).toBeLessThanOrEqual(MAX_SLICE_MS);
+  expect(stats?.rooms).toBeGreaterThanOrEqual(2);
+  expect(stats?.doors).toBeGreaterThanOrEqual(2);
+  expect(stats?.colliders).toBeGreaterThan(100);
+
+  // Shown with the kit materials once they compile, and its colliders on the world: a ray lands
+  // on the house's slate roof (POI x 3.5, z 2.5 at the marker, turned −90°: world x − 2.5,
+  // z + 3.5).
+  await expect.poll(async () => (await prefabStats(page))?.shown, { timeout: READY_MS }).toBe(true);
+  const m = await markers(page);
+  const [px = 0, , pz = 0] = m.prefab ?? [];
+  // Rapier's queries see new colliders after the next physics step.
+  await expect.poll(async () => (await castDown(page, px - 2.5, pz + 3.5))?.y).toBeGreaterThan(6.5);
+  expect((await castDown(page, px - 2.5, pz + 3.5))?.surface).toBe('stone');
+  expect(consoleErrors).toEqual([]);
+});
