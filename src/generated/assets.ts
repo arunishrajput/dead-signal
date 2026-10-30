@@ -50,6 +50,26 @@ export const ASSETS = {
     "gpuBytes": 4194304,
     "url": "assets/hdri/satara-night-01.ktx2"
   },
+  "mdl/almirah-steel-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 7800,
+    "gpuBytes": 0,
+    "url": "assets/models/props/almirah-steel-01.glb",
+    "lodTris": [
+      316
+    ]
+  },
+  "mdl/bench-wood-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 3956,
+    "gpuBytes": 0,
+    "url": "assets/models/props/bench-wood-01.glb",
+    "lodTris": [
+      120
+    ]
+  },
   "mdl/boulder-01": {
     "type": "model",
     "group": "world-core",
@@ -59,6 +79,16 @@ export const ASSETS = {
     "lodTris": [
       1000,
       350
+    ]
+  },
+  "mdl/charpai-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 26036,
+    "gpuBytes": 0,
+    "url": "assets/models/props/charpai-01.glb",
+    "lodTris": [
+      1880
     ]
   },
   "mdl/electric-pole-01": {
@@ -124,6 +154,26 @@ export const ASSETS = {
       416
     ]
   },
+  "mdl/shelf-wood-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 4420,
+    "gpuBytes": 0,
+    "url": "assets/models/props/shelf-wood-01.glb",
+    "lodTris": [
+      168
+    ]
+  },
+  "mdl/stool-wood-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 3960,
+    "gpuBytes": 0,
+    "url": "assets/models/props/stool-wood-01.glb",
+    "lodTris": [
+      108
+    ]
+  },
   "mdl/stump-01": {
     "type": "model",
     "group": "world-core",
@@ -133,6 +183,36 @@ export const ASSETS = {
     "lodTris": [
       1500,
       525
+    ]
+  },
+  "mdl/table-wood-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 4512,
+    "gpuBytes": 0,
+    "url": "assets/models/props/table-wood-01.glb",
+    "lodTris": [
+      180
+    ]
+  },
+  "mdl/tea-counter-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 6520,
+    "gpuBytes": 0,
+    "url": "assets/models/props/tea-counter-01.glb",
+    "lodTris": [
+      204
+    ]
+  },
+  "mdl/tin-trunk-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 8504,
+    "gpuBytes": 0,
+    "url": "assets/models/props/tin-trunk-01.glb",
+    "lodTris": [
+      344
     ]
   },
   "mdl/truck-01": {

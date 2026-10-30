@@ -1,9 +1,9 @@
 ---
 id: P10-T7-props
 task: P10.7
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"
+branch: worktree-agent-a9e3257d1c13a8617
 created: 2026-10-30
 ---
 
@@ -36,7 +36,7 @@ Do NOT touch anything under `src/` except `src/generated/assets.ts`, nor `PROGRE
 - The lantern's glass and flame: give the globe its own material named `glass` and a small flame mesh with a material named `flame` (P10.5 lights it); likewise the radio's dial `dial`.
 
 ## Steps
-- [ ] s1. Generator script(s) for the furniture family (charpai, bench, table, stool, shelf, tea counter, almirah, tin trunk) + manifest entries; `pnpm assets:fetch --only …` then `pnpm assets:build --only …`; check triangle counts in the size report.
+- [x] s1. Generator script(s) for the furniture family (charpai, bench, table, stool, shelf, tea counter, almirah, tin trunk) + manifest entries; `pnpm assets:fetch --only …` then `pnpm assets:build --only …`; check triangle counts in the size report.
 - [ ] s2. Household family (rotary phone, transistor radio, hurricane lantern, kettle, glass tray, pressure stove, gas cylinder) + entries; fetch, build.
 - [ ] s3. Street family (bicycle, sacks, hand-pump) + entries; fetch, build.
 - [ ] s4. `pnpm assets:validate`, a full `pnpm assets:build --only <all your ids>` second run is a no-op (cache), `public/credits.json` lists them (source `blender`, license `Own`), `docs/ASSETS.md` paragraph (ids, triangle counts, total bytes). `pnpm check` green (generated registry typechecks).
@@ -64,3 +64,4 @@ _(none)_
 
 ## Resume Log
 - 2026-10-30T17:30 created by orchestrator
+- 2026-10-30T20:22 s1 done: scripts/blender/props.py (one script, `--kind`; parts carry colour in `Col`, joined per surface `wood`/`rope`/`paint`/`metal`) + 8 furniture entries (charpai 1880 tris, almirah 316, tin trunk 344, tea counter 204, table 180, shelf 168, bench 120, stool 108); verified: assets:validate → 95 entries valid, assets:build --only (8) → 8 built, no budget errors, typecheck → clean, vitest → 801 passed. Note: in the worktree `pnpm <script>` fails (pnpm 11 deps check refuses the symlinked node_modules); use `pnpm --config.verify-deps-before-run=false <script>`.
