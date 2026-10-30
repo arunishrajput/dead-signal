@@ -22,6 +22,23 @@ const peakOf = (x: Float32Array): number => {
   return p;
 };
 
+/** Power per bin (0 … N/2) of `frame` under a Hann window: a plain DFT, test-sized. */
+function powerSpectrum(frame: Float32Array): Float64Array {
+  const n = frame.length;
+  const power = new Float64Array(n / 2 + 1);
+  for (let k = 0; k <= n / 2; k++) {
+    let re = 0;
+    let im = 0;
+    for (let i = 0; i < n; i++) {
+      const x = (frame[i] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+      re += x * Math.cos((2 * Math.PI * k * i) / n);
+      im -= x * Math.sin((2 * Math.PI * k * i) / n);
+    }
+    power[k] = re * re + im * im;
+  }
+  return power;
+}
+
 /** Runs a stereo block processor for `seconds` and returns the left channel. */
 function render(
   seconds: number,
@@ -83,15 +100,82 @@ describe('processRain', () => {
     expect(Math.abs(corr)).toBeLessThan(0.8);
   });
 
-  it('rings longer on tin than on leaves (drops decay slower)', () => {
-    // A sparse rain (the bed far under the floor): how long drops stay above the floor.
-    const sustain = (hardness: number) => {
-      const s = createRainState(3, SR);
-      const { left } = render(1, (l, r) => processRain(s, l, r, BLOCK, 0.05, hardness));
-      const floor = 0.002;
-      return left.filter((v) => Math.abs(v) > floor).length;
+  // A sparse rain: the wash far under the drops, one drop at a time.
+  const sparse = (hardness: number, seconds = 1) => {
+    const s = createRainState(3, SR);
+    return render(seconds, (l, r) => processRain(s, l, r, BLOCK, 0.05, hardness)).left;
+  };
+  const FRAME = 1024;
+  const dropFrames = (x: Float32Array): Float32Array[] => {
+    const frames: Float32Array[] = [];
+    for (let o = 0; o + FRAME <= x.length; o += FRAME) frames.push(x.subarray(o, o + FRAME));
+    const loudest = Math.max(...frames.map(rms));
+    return frames.filter((f) => rms(f) > loudest * 0.05);
+  };
+
+  it('drops are taps of noise, not pitched rings (they rang like glass)', () => {
+    // A ring's energy sits in a third of an octave round its peak; a broad tap spreads it out.
+    const concentration = (frame: Float32Array): number => {
+      const p = powerSpectrum(frame);
+      let peak = 1;
+      for (let k = 1; k < p.length; k++) if ((p[k] ?? 0) > (p[peak] ?? 0)) peak = k;
+      let near = 0;
+      let all = 0;
+      for (let k = 1; k < p.length; k++) {
+        all += p[k] ?? 0;
+        if (k >= peak / 2 ** (1 / 6) && k <= peak * 2 ** (1 / 6)) near += p[k] ?? 0;
+      }
+      return near / all;
     };
-    expect(sustain(1)).toBeGreaterThan(sustain(0) * 1.5);
+    for (const hardness of [0, 1]) {
+      const c = dropFrames(sparse(hardness, 2))
+        .map(concentration)
+        .sort((a, b) => a - b);
+      // Measured: the old rings held 0.96 of their energy there, the taps 0.23 (leaves) to 0.30 (tin).
+      expect(c.length).toBeGreaterThanOrEqual(3);
+      expect(c[c.length >> 1]).toBeLessThan(0.45);
+    }
+  });
+
+  it('a steady rain is a broad wash: no octave from 500 Hz to 4 kHz stands out', () => {
+    const s = createRainState(4, SR);
+    const { left } = render(0.25, (l, r) => processRain(s, l, r, BLOCK, 0.6, 0.15));
+    const power = new Float64Array(FRAME / 2 + 1);
+    for (let o = 0; o + FRAME <= left.length; o += FRAME) {
+      const p = powerSpectrum(left.subarray(o, o + FRAME));
+      for (let k = 0; k < p.length; k++) power[k] = (power[k] ?? 0) + (p[k] ?? 0);
+    }
+    const octave = (hz: number): number => {
+      let sum = 0;
+      for (let k = 0; k < power.length; k++) {
+        const f = (k * SR) / FRAME;
+        if (f >= hz / Math.SQRT2 && f < hz * Math.SQRT2) sum += power[k] ?? 0;
+      }
+      return 10 * Math.log10(sum);
+    };
+    const bands = [500, 1000, 2000, 4000].map(octave);
+    expect(Math.max(...bands) - Math.min(...bands)).toBeLessThan(10);
+  });
+
+  it('tin taps are brighter and last longer than leaves', () => {
+    const centroid = (x: Float32Array): number => {
+      let num = 0;
+      let den = 0;
+      for (const f of dropFrames(x)) {
+        const p = powerSpectrum(f);
+        for (let k = 1; k < p.length; k++) {
+          num += k * (p[k] ?? 0);
+          den += p[k] ?? 0;
+        }
+      }
+      return ((num / den) * SR) / FRAME;
+    };
+    // How long drops stay above a floor (the wash far under it).
+    const sustain = (x: Float32Array) => x.filter((v) => Math.abs(v) > 0.002).length;
+    const leaves = sparse(0);
+    const tin = sparse(1);
+    expect(centroid(tin)).toBeGreaterThan(centroid(leaves) * 1.4);
+    expect(sustain(tin)).toBeGreaterThan(sustain(leaves) * 1.5);
   });
 });
 

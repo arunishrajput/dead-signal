@@ -1,70 +1,124 @@
 /**
- * Procedural rain (P9.3, GDD §12 "rain on leaves, tin and slate"): a stereo bed of filtered noise
+ * Procedural rain (P9.3, GDD §12 "rain on leaves, tin and slate"): a stereo wash of filtered noise
  * plus individual drops. Drops arrive as a Poisson process whose rate climbs with the intensity;
- * each one is a damped resonator struck once (a sine that starts at zero and rings down), with a
- * random pitch, level and pan. `hardness` moves the drops from soft leaves (short, low ticks) to
- * tin (bright, ringing pings). Pure and allocation-free per block: the worklet calls `processRain`.
+ * each one is a tap of noise: white noise under a fast-decaying envelope through a broad bandpass
+ * (a state-variable filter, Q ≤ 2.5), with a random centre, level and pan, plus a short splat at
+ * the strike. No drop has a pitch: a struck resonator rings, and thousands of rings a second sound
+ * like glass. `hardness` moves the taps from soft leaves and ground (dull, short, broad) to tin
+ * (bright, snappy, a little longer) and brightens the wash. Pure and allocation-free per block:
+ * the worklet calls `processRain`.
  */
 import type { NoiseState } from './noise';
 import { createAudioRng, createNoiseState, nextPink, nextUnit, nextWhite } from './noise';
 
-/** Drops ringing at once (the loudest storm needs ~40; a new drop takes the quietest slot). */
+/** Drops sounding at once (a storm fills them all; a new drop takes the quietest slot). */
 export const RAIN_VOICES = 48;
+/**
+ * The taps read white noise from a table, each from its own random start (far cheaper than a
+ * generator call per voice per sample); a tap is over long before the table's 170 ms repeat.
+ */
+const NOISE_TABLE = 8192;
+const NOISE_MASK = NOISE_TABLE - 1;
 
 export const RAIN_DSP = {
   /** Drops per second at full intensity (rate ∝ intensity²: a drizzle ~12 dB under a storm). */
   maxDropsPerS: 3200,
   /** Heavier rain falls in bigger drops: level × (1 − `dropGrowth` + `dropGrowth` × intensity). */
   dropGrowth: 0.5,
-  /** The bed's level at full intensity, and its exponent (a drizzle is mostly drops). */
-  bedGain: 0.22,
-  bedCurve: 2.2,
-  /** The bed's lowpass opens with intensity, Hz. */
-  bedLowHz: 1800,
-  bedHighHz: 7500,
-  /** Removes rumble from the bed, Hz. */
-  bedHighpassHz: 250,
+  /** The wash's level at full intensity, and its exponent (a drizzle is mostly drops). */
+  bedGain: 2,
+  bedCurve: 1.8,
+  /** The wash's lowpass opens with intensity, Hz; tin brightens it by `bedHardHz`. */
+  bedLowHz: 2000,
+  bedHighHz: 6500,
+  bedHardHz: 3000,
+  /** Removes rumble from the wash, Hz. */
+  bedHighpassHz: 280,
   /** Peak drop level (most drops are far quieter: level = peak × u³). */
-  dropPeak: 0.5,
+  dropPeak: 2.75,
   /**
-   * Soft (leaves) → hard (tin): pitch range, Hz (a triangular spread in log pitch, so the band
-   * has no hard edges), ring time constant, s, and the impact: a broadband splat at the strike,
-   * its level relative to the ring and its decay, s (leaves are mostly splat, tin mostly ping).
+   * Soft (leaves, ground) → hard (tin): the tap's band centre, Hz (a triangular spread in log
+   * frequency, so the band has no hard edges), its Q, and its envelope's time constant, s; the
+   * splat at the strike, its level relative to the tap and its decay, s; and the drop's level
+   * (tin is louder than leaves).
    */
   soft: {
-    lowHz: 900,
-    highHz: 4800,
-    ringLowS: 0.0015,
-    ringHighS: 0.005,
-    impact: 0.9,
-    impactS: 0.0007,
+    lowHz: 400,
+    highHz: 3000,
+    qLow: 0.7,
+    qHigh: 1.3,
+    tapLowS: 0.0012,
+    tapHighS: 0.004,
+    impact: 0.5,
+    impactS: 0.0006,
+    gain: 1,
   },
   hard: {
-    lowHz: 1600,
-    highHz: 7600,
-    ringLowS: 0.012,
-    ringHighS: 0.045,
+    lowHz: 1400,
+    highHz: 7000,
+    qLow: 1.2,
+    qHigh: 2.4,
+    tapLowS: 0.002,
+    tapHighS: 0.008,
     impact: 0.35,
     impactS: 0.0003,
+    gain: 1.4,
   },
+  /** The splats pass a lowpass (raw white noise up to Nyquist only hisses), Hz. */
+  impactHz: 6000,
+  /** A tap stops once its envelope is this quiet (long under the wash). */
+  silence: 3e-4,
 } as const;
+
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/**
+ * A drop's tap for `hardness` and three draws in [0, 1): its band's centre, Hz, its Q and its
+ * envelope's time constant, s.
+ */
+export function dropTap(
+  hardness: number,
+  pitch: number,
+  breadth: number,
+  length: number,
+): { readonly hz: number; readonly q: number; readonly tapS: number } {
+  const { soft, hard } = RAIN_DSP;
+  const lowHz = lerp(soft.lowHz, hard.lowHz, hardness);
+  const highHz = lerp(soft.highHz, hard.highHz, hardness);
+  return {
+    hz: lowHz * (highHz / lowHz) ** pitch,
+    q: lerp(lerp(soft.qLow, soft.qHigh, breadth), lerp(hard.qLow, hard.qHigh, breadth), hardness),
+    tapS: lerp(
+      lerp(soft.tapLowS, soft.tapHighS, length),
+      lerp(hard.tapLowS, hard.tapHighS, length),
+      hardness,
+    ),
+  };
+}
 
 export type RainState = {
   readonly sampleRate: number;
   readonly rng: ReturnType<typeof createAudioRng>;
   readonly noiseL: NoiseState;
   readonly noiseR: NoiseState;
-  /** Resonator coefficients and memory per voice: y = c1·y1 − c2·y2. */
-  readonly c1: Float32Array;
-  readonly c2: Float32Array;
-  readonly y1: Float32Array;
-  readonly y2: Float32Array;
-  /** Per voice: its level now (for picking the quietest slot) and pan gains. */
+  readonly table: Float32Array;
+  /** Samples rendered (wrapping): where every tap is in the table, past its own start. */
+  clock: number;
+  /** Per voice: where its noise starts in the table. */
+  readonly start: Int32Array;
+  /** Per voice: the bandpass's coefficients and memory (a trapezoidal state-variable filter). */
+  readonly a1: Float32Array;
+  readonly a2: Float32Array;
+  readonly a3: Float32Array;
+  readonly k: Float32Array;
+  readonly ic1: Float32Array;
+  readonly ic2: Float32Array;
+  /** Per voice: the envelope now (also picks the quietest slot), its decay, and pan gains. */
   readonly level: Float32Array;
   readonly decay: Float32Array;
   readonly panL: Float32Array;
   readonly panR: Float32Array;
-  /** Per voice: the impact's level now and its decay per sample. */
+  /** Per voice: the splat's level now and its decay per sample. */
   readonly impact: Float32Array;
   readonly impactDecay: Float32Array;
   /**
@@ -72,7 +126,10 @@ export type RainState = {
    * process with a time-varying rate, so a rain fading in from nothing starts dropping at once.
    */
   untilDrop: number;
-  /** Bed filter memory: lowpass (2 one-poles) and highpass, per channel. */
+  /** The splats' lowpass memory, per channel. */
+  impL: number;
+  impR: number;
+  /** Wash filter memory: lowpass (2 one-poles) and highpass, per channel. */
   lpL1: number;
   lpL2: number;
   lpR1: number;
@@ -89,10 +146,15 @@ export function createRainState(seed: number, sampleRate: number): RainState {
     rng: createAudioRng(seed),
     noiseL: createNoiseState(seed ^ 0x51ed),
     noiseR: createNoiseState(seed ^ 0xa3c9),
-    c1: new Float32Array(RAIN_VOICES),
-    c2: new Float32Array(RAIN_VOICES),
-    y1: new Float32Array(RAIN_VOICES),
-    y2: new Float32Array(RAIN_VOICES),
+    table: whiteTable(seed ^ 0x7f4a),
+    clock: 0,
+    start: new Int32Array(RAIN_VOICES),
+    a1: new Float32Array(RAIN_VOICES),
+    a2: new Float32Array(RAIN_VOICES),
+    a3: new Float32Array(RAIN_VOICES),
+    k: new Float32Array(RAIN_VOICES),
+    ic1: new Float32Array(RAIN_VOICES),
+    ic2: new Float32Array(RAIN_VOICES),
     level: new Float32Array(RAIN_VOICES),
     decay: new Float32Array(RAIN_VOICES),
     panL: new Float32Array(RAIN_VOICES),
@@ -100,6 +162,8 @@ export function createRainState(seed: number, sampleRate: number): RainState {
     impact: new Float32Array(RAIN_VOICES),
     impactDecay: new Float32Array(RAIN_VOICES),
     untilDrop: 0,
+    impL: 0,
+    impR: 0,
     lpL1: 0,
     lpL2: 0,
     lpR1: 0,
@@ -111,7 +175,12 @@ export function createRainState(seed: number, sampleRate: number): RainState {
   };
 }
 
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+function whiteTable(seed: number): Float32Array {
+  const rng = createAudioRng(seed);
+  const table = new Float32Array(NOISE_TABLE);
+  for (let i = 0; i < NOISE_TABLE; i++) table[i] = nextWhite(rng);
+  return table;
+}
 
 /** Starts a drop in the quietest voice. */
 function strike(s: RainState, hardness: number, scale: number): void {
@@ -119,31 +188,29 @@ function strike(s: RainState, hardness: number, scale: number): void {
   for (let i = 1; i < RAIN_VOICES; i++) {
     if ((s.level[i] ?? 0) < (s.level[slot] ?? 0)) slot = i;
   }
-  const { soft, hard } = RAIN_DSP;
   const u = nextUnit(s.rng);
-  // Pitches spread geometrically across the range; a few drops ring lower and louder.
-  const lowHz = lerp(soft.lowHz, hard.lowHz, hardness);
-  const highHz = lerp(soft.highHz, hard.highHz, hardness);
-  const hz = lowHz * (highHz / lowHz) ** ((nextUnit(s.rng) + nextUnit(s.rng)) / 2);
-  const ringS = lerp(
-    lerp(soft.ringLowS, soft.ringHighS, u),
-    lerp(hard.ringLowS, hard.ringHighS, u),
-    hardness,
-  );
-  const w = (2 * Math.PI * hz) / s.sampleRate;
-  const r = Math.exp(-1 / (ringS * s.sampleRate));
-  const amp = RAIN_DSP.dropPeak * scale * nextUnit(s.rng) ** 3;
-  const pan = nextUnit(s.rng);
-  s.c1[slot] = 2 * r * Math.cos(w);
-  s.c2[slot] = r * r;
-  // y[−1] = 0, y[0] = a·sin(w): the ring starts at zero, so a drop never clicks.
-  s.y2[slot] = 0;
-  s.y1[slot] = amp * Math.sin(w);
+  const tap = dropTap(hardness, (nextUnit(s.rng) + nextUnit(s.rng)) / 2, nextUnit(s.rng), u);
+  // The bandpass (Simper's trapezoidal SVF): its band output times k peaks at unity.
+  const g = Math.tan((Math.PI * Math.min(tap.hz, 0.45 * s.sampleRate)) / s.sampleRate);
+  const k = 1 / tap.q;
+  const a1 = 1 / (1 + g * (g + k));
+  s.a1[slot] = a1;
+  s.a2[slot] = g * a1;
+  s.a3[slot] = g * g * a1;
+  s.k[slot] = k;
+  s.ic1[slot] = 0;
+  s.ic2[slot] = 0;
+  s.start[slot] = Math.floor(nextUnit(s.rng) * NOISE_TABLE);
+  const { soft, hard } = RAIN_DSP;
+  const amp =
+    RAIN_DSP.dropPeak * lerp(soft.gain, hard.gain, hardness) * scale * nextUnit(s.rng) ** 3;
   s.level[slot] = amp;
-  s.decay[slot] = r;
-  s.impact[slot] = amp * lerp(soft.impact, hard.impact, hardness);
+  s.decay[slot] = Math.exp(-1 / (tap.tapS * s.sampleRate));
+  // The splat is scaled to the tap's band (a broad band carries more of the noise's power).
+  s.impact[slot] = amp * lerp(soft.impact, hard.impact, hardness) * 0.25;
   s.impactDecay[slot] = Math.exp(-1 / (lerp(soft.impactS, hard.impactS, hardness) * s.sampleRate));
   // Constant-power pan.
+  const pan = nextUnit(s.rng);
   s.panL[slot] = Math.cos(pan * Math.PI * 0.5);
   s.panR[slot] = Math.sin(pan * Math.PI * 0.5);
 }
@@ -166,10 +233,15 @@ export function processRain(
   const rate = RAIN_DSP.maxDropsPerS * i01 * i01;
   const dropScale = 1 - RAIN_DSP.dropGrowth + RAIN_DSP.dropGrowth * i01;
   const bed = RAIN_DSP.bedGain * i01 ** RAIN_DSP.bedCurve;
-  const lpHz = lerp(RAIN_DSP.bedLowHz, RAIN_DSP.bedHighHz, i01);
+  const lpHz = lerp(RAIN_DSP.bedLowHz, RAIN_DSP.bedHighHz, i01) + RAIN_DSP.bedHardHz * h01;
   const lpA = 1 - Math.exp((-2 * Math.PI * lpHz) / sr);
   const hpA = Math.exp((-2 * Math.PI * RAIN_DSP.bedHighpassHz) / sr);
+  const impA = 1 - Math.exp((-2 * Math.PI * RAIN_DSP.impactHz) / sr);
+  const silence = RAIN_DSP.silence;
+  const table = s.table;
   for (let n = 0; n < frames; n++) {
+    s.clock = (s.clock + 1) & NOISE_MASK;
+    const clock = s.clock;
     if (rate > 0) {
       s.untilDrop -= rate / sr;
       while (s.untilDrop <= 0) {
@@ -192,30 +264,34 @@ export function processRain(
       l = s.hpL * bed;
       r = s.hpR * bed;
     }
-    // The impacts share one noise sample per channel, each voice adding its envelope.
+    // The splats share one noise sample per channel, each voice adding its envelope.
     let impactL = 0;
     let impactR = 0;
     for (let v = 0; v < RAIN_VOICES; v++) {
       const level = s.level[v] ?? 0;
-      if (level < 1e-5) continue;
+      if (level < silence) continue;
       const impact = s.impact[v] ?? 0;
-      if (impact > 1e-5) {
+      if (impact > silence) {
         impactL += impact * (s.panL[v] ?? 0);
         impactR += impact * (s.panR[v] ?? 0);
         s.impact[v] = impact * (s.impactDecay[v] ?? 0);
       }
-      const y = (s.c1[v] ?? 0) * (s.y1[v] ?? 0) - (s.c2[v] ?? 0) * (s.y2[v] ?? 0);
-      s.y2[v] = s.y1[v] ?? 0;
-      s.y1[v] = y;
+      // The tap: enveloped white noise through the voice's bandpass.
+      const ic1 = s.ic1[v] ?? 0;
+      const ic2 = s.ic2[v] ?? 0;
+      const v3 = level * (table[(clock + (s.start[v] ?? 0)) & NOISE_MASK] ?? 0) - ic2;
+      const v1 = (s.a1[v] ?? 0) * ic1 + (s.a2[v] ?? 0) * v3;
+      const v2 = ic2 + (s.a2[v] ?? 0) * ic1 + (s.a3[v] ?? 0) * v3;
+      s.ic1[v] = 2 * v1 - ic1;
+      s.ic2[v] = 2 * v2 - ic2;
       s.level[v] = level * (s.decay[v] ?? 0);
+      const y = (s.k[v] ?? 0) * v1;
       l += y * (s.panL[v] ?? 0);
       r += y * (s.panR[v] ?? 0);
     }
-    if (impactL > 0 || impactR > 0) {
-      l += impactL * nextWhite(s.rng);
-      r += impactR * nextWhite(s.rng);
-    }
-    outL[n] = l;
-    outR[n] = r;
+    s.impL += impA * (impactL * nextWhite(s.rng) - s.impL);
+    s.impR += impA * (impactR * nextWhite(s.rng) - s.impR);
+    outL[n] = l + s.impL;
+    outR[n] = r + s.impR;
   }
 }
