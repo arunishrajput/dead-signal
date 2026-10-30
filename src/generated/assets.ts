@@ -70,6 +70,16 @@ export const ASSETS = {
       120
     ]
   },
+  "mdl/bicycle-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 28496,
+    "gpuBytes": 0,
+    "url": "assets/models/props/bicycle-01.glb",
+    "lodTris": [
+      2052
+    ]
+  },
   "mdl/boulder-01": {
     "type": "model",
     "group": "world-core",
@@ -119,6 +129,16 @@ export const ASSETS = {
     "url": "assets/models/props/glass-tray-01.glb",
     "lodTris": [
       580
+    ]
+  },
+  "mdl/hand-pump-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 8392,
+    "gpuBytes": 0,
+    "url": "assets/models/props/hand-pump-01.glb",
+    "lodTris": [
+      428
     ]
   },
   "mdl/kettle-01": {
@@ -202,6 +222,16 @@ export const ASSETS = {
     "lodTris": [
       2484,
       867
+    ]
+  },
+  "mdl/sacks-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 11652,
+    "gpuBytes": 0,
+    "url": "assets/models/props/sacks-01.glb",
+    "lodTris": [
+      1296
     ]
   },
   "mdl/sedan-01": {

@@ -68,7 +68,7 @@
     ]
   },
   "mdl/almirah-steel-01": {
-    "key": "6199a1c721183829",
+    "key": "3027f29c248a7bc0",
     "files": [
       {
         "path": "almirah-steel-01.glb",
@@ -79,13 +79,24 @@
     ]
   },
   "mdl/bench-wood-01": {
-    "key": "c3e2b6b9ef6bdfd6",
+    "key": "e60ec7d68666a309",
     "files": [
       {
         "path": "bench-wood-01.glb",
         "url": "blender:scripts/blender/props.py",
         "sha256": "5bed5830580436338c559ade8b337b504e70c3ba5666149f9668ea39d24c781e",
         "bytes": 10484
+      }
+    ]
+  },
+  "mdl/bicycle-01": {
+    "key": "127b786dcbe1f128",
+    "files": [
+      {
+        "path": "bicycle-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "f5f2d5f6db712b78b0503f83eb7e61c1f5baca4e7a4108e8f3944e503171b75a",
+        "bytes": 119848
       }
     ]
   },
@@ -125,7 +136,7 @@
     ]
   },
   "mdl/charpai-01": {
-    "key": "debd13c4a18edcd6",
+    "key": "433e2e9c7f6d1a60",
     "files": [
       {
         "path": "charpai-01.glb",
@@ -147,7 +158,7 @@
     ]
   },
   "mdl/gas-cylinder-01": {
-    "key": "269f64f635eb21b7",
+    "key": "212dca5c406da99e",
     "files": [
       {
         "path": "gas-cylinder-01.glb",
@@ -158,7 +169,7 @@
     ]
   },
   "mdl/glass-tray-01": {
-    "key": "1acd1948767d86d9",
+    "key": "d6c70f87ed288867",
     "files": [
       {
         "path": "glass-tray-01.glb",
@@ -168,8 +179,19 @@
       }
     ]
   },
+  "mdl/hand-pump-01": {
+    "key": "b3887e7358a91f4a",
+    "files": [
+      {
+        "path": "hand-pump-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "6c24c0eeaaaeee09fb56292eafd6c6375170e1d5349e080b422572bfac6a2508",
+        "bytes": 22916
+      }
+    ]
+  },
   "mdl/kettle-01": {
-    "key": "51e58df5c50321f1",
+    "key": "41ff400d1547c005",
     "files": [
       {
         "path": "kettle-01.glb",
@@ -180,7 +202,7 @@
     ]
   },
   "mdl/lantern-hurricane-01": {
-    "key": "c716f4012f574d36",
+    "key": "4e8db28eb26ff1bc",
     "files": [
       {
         "path": "lantern-hurricane-01.glb",
@@ -261,7 +283,7 @@
     ]
   },
   "mdl/phone-rotary-01": {
-    "key": "9ba810779e164431",
+    "key": "452194a51058ee0b",
     "files": [
       {
         "path": "phone-rotary-01.glb",
@@ -272,7 +294,7 @@
     ]
   },
   "mdl/radio-transistor-01": {
-    "key": "cb87d2a12deef407",
+    "key": "a26b576e2b2c927e",
     "files": [
       {
         "path": "radio-transistor-01.glb",
@@ -352,6 +374,17 @@
       }
     ]
   },
+  "mdl/sacks-01": {
+    "key": "fc4df5b1694d7c71",
+    "files": [
+      {
+        "path": "sacks-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "636375ab0528a021dfcc4a238f297afb1c49658bc19e54b420460e233bec16cf",
+        "bytes": 37368
+      }
+    ]
+  },
   "mdl/sedan-01": {
     "key": "a1f673991012d8c1",
     "files": [
@@ -364,7 +397,7 @@
     ]
   },
   "mdl/shelf-wood-01": {
-    "key": "e631a11126ab5972",
+    "key": "de0523603ba062ac",
     "files": [
       {
         "path": "shelf-wood-01.glb",
@@ -375,7 +408,7 @@
     ]
   },
   "mdl/stool-wood-01": {
-    "key": "240894560ba77b2e",
+    "key": "b2a9be76f6337e49",
     "files": [
       {
         "path": "stool-wood-01.glb",
@@ -386,7 +419,7 @@
     ]
   },
   "mdl/stove-pressure-01": {
-    "key": "453dec11e92b4dfd",
+    "key": "6dd603d6c44f63c0",
     "files": [
       {
         "path": "stove-pressure-01.glb",
@@ -432,7 +465,7 @@
     ]
   },
   "mdl/table-wood-01": {
-    "key": "0b7ac292c79f7bf1",
+    "key": "8451b6bbafef8940",
     "files": [
       {
         "path": "table-wood-01.glb",
@@ -443,7 +476,7 @@
     ]
   },
   "mdl/tea-counter-01": {
-    "key": "c937282f6cf9f12c",
+    "key": "47793346d858cff8",
     "files": [
       {
         "path": "tea-counter-01.glb",
@@ -454,7 +487,7 @@
     ]
   },
   "mdl/tin-trunk-01": {
-    "key": "c1a438afe3e20ffe",
+    "key": "ddadb33190848578",
     "files": [
       {
         "path": "tin-trunk-01.glb",

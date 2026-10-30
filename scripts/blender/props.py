@@ -3,6 +3,7 @@
 One generator for the props library, one `--kind` per model:
   furniture: charpai, bench, table, stool, shelf, tea-counter, almirah, tin-trunk
   household: phone, radio, lantern, kettle, glass-tray, stove, gas-cylinder
+  street: bicycle, sacks, hand-pump
 
 Units are metres. Each prop stands on the origin plane with its footprint centred on the origin and
 faces −Y in Blender, so +Z in glTF (three.js), like the vehicles. Deterministic: fixed names, no
@@ -99,6 +100,11 @@ def circle(r, segs, phase=0.0):
 def rect(a, b):
     """A cross-section `a` along the sweep's normal (its `up` hint) by `b` across, counter-clockwise."""
     return [(a / 2, -b / 2), (a / 2, b / 2), (-a / 2, b / 2), (-a / 2, -b / 2)]
+
+
+def ellipse(a, b, segs):
+    """A cross-section: an ellipse, `a` along the sweep's normal and `b` across."""
+    return [(a * u, b * v) for u, v in circle(1.0, segs)]
 
 
 def frames(path, closed=False, up=Z):
@@ -676,6 +682,129 @@ def gas_cylinder(k):
     k.add(lathe([(0.0, 0.61), (0.021, 0.61), (0.021, 0.628), (0.012, 0.632), (0.0, 0.632)], 8), "metal", STEEL, smooth=True)
 
 
+# --- Street ----------------------------------------------------------------------------------------
+
+
+def bicycle(k):
+    """A black roadster: diamond frame, swept-back bar with a bell, sprung saddle, rod brakes,
+    mudguards, a chain guard, the rear carrier and the rear stand it stands on; 28-inch wheels
+    (1.75 m long, 0.6 m wide at the bar)."""
+    black, rubber, leather = (0.012, 0.012, 0.013), (0.025, 0.025, 0.025), (0.06, 0.03, 0.015)
+    chrome, chain = STEEL, (0.08, 0.075, 0.07)
+    zc, yf, yr = 0.355, -0.515, 0.515
+    for y in (yf, yr):
+        tyre = [(0.0, y + 0.337 * math.cos(a), zc + 0.337 * math.sin(a)) for a in linspace(0.0, 2 * math.pi, 19)[:-1]]
+        k.add(sweep(tyre, circle(0.018, 6), closed=True), "paint", rubber, smooth=True)
+        rim = [(0.0, y + 0.318 * math.cos(a), zc + 0.318 * math.sin(a)) for a in linspace(0.0, 2 * math.pi, 19)[:-1]]
+        k.add(sweep(rim, circle(0.008, 4), closed=True), "metal", chrome, smooth=True)
+        for i in range(16):
+            a = 2 * math.pi * i / 16
+            hub = (0.03 if i % 2 else -0.03, y + 0.025 * math.cos(a), zc + 0.025 * math.sin(a))
+            k.add(rod(hub, (0.0, y + 0.31 * math.cos(a + 0.2), zc + 0.31 * math.sin(a + 0.2)), 0.0012, 3, caps=False), "metal", chrome)
+        k.add(rod((-0.05, y, zc), (0.05, y, zc), 0.02, 8), "metal", chrome, smooth=True)
+    # The diamond frame and the fork.
+    bb, ht_bot, ht_top = (0.0, 0.04, 0.285), (0.0, -0.345, 0.72), (0.0, -0.295, 0.86)
+    tube = circle(0.016, 6)
+    k.add(rod(ht_bot, ht_top, 0.018, 8), "paint", black, smooth=True)
+    k.add(sweep([(0.0, 0.27, 0.83), (0.0, -0.3, 0.835)], tube, caps=False), "paint", black, smooth=True)
+    k.add(sweep([(0.0, -0.335, 0.75), bb], tube, caps=False), "paint", black, smooth=True)
+    k.add(sweep([bb, (0.0, 0.275, 0.855)], tube, caps=False), "paint", black, smooth=True)
+    k.add(rod((-0.04, 0.04, 0.285), (0.04, 0.04, 0.285), 0.02, 8), "paint", black, smooth=True)
+    k.add(box((0.09, 0.03, 0.025), (0.0, -0.345, 0.715)), "paint", black)
+    for s in (-1, 1):
+        k.add(rod((s * 0.02, 0.27, 0.82), (s * 0.05, yr, zc), 0.009, 6, caps=False), "paint", black, smooth=True)
+        k.add(rod((s * 0.025, 0.04, 0.285), (s * 0.05, yr, zc), 0.01, 6, caps=False), "paint", black, smooth=True)
+        blade = [(s * 0.03, -0.345, 0.72), (s * 0.045, -0.42, 0.53), (s * 0.05, -0.48, 0.42), (s * 0.05, yf, zc)]
+        k.add(sweep(blade, circle(0.011, 6), caps=False), "paint", black, smooth=True)
+    # Stem, swept-back bar with grips and a bell; seat post and the sprung saddle.
+    k.add(rod(ht_top, (0.0, -0.285, 0.975), 0.012, 6), "metal", chrome, smooth=True)
+    k.add(rod((0.0, -0.285, 0.975), (0.0, -0.31, 0.975), 0.012, 6), "metal", chrome, smooth=True)
+    bar = [(-0.29, -0.17, 0.98), (-0.25, -0.24, 0.985), (-0.14, -0.3, 0.98), (0.0, -0.31, 0.975), (0.14, -0.3, 0.98), (0.25, -0.24, 0.985), (0.29, -0.17, 0.98)]
+    k.add(sweep(bar, circle(0.011, 6)), "metal", chrome, smooth=True)
+    for s in (-1, 1):
+        k.add(rod((s * 0.25, -0.24, 0.985), (s * 0.295, -0.165, 0.98), 0.015, 8), "paint", rubber, smooth=True)
+    k.add(lathe([(0.0, 0.0), (0.026, 0.0), (0.024, 0.012), (0.012, 0.02), (0.0, 0.022)], 8), "metal", chrome, smooth=True, matrix=at(-0.18, -0.3, 0.99))
+    k.add(rod((0.0, 0.275, 0.84), (0.0, 0.305, 0.93), 0.012, 6), "metal", chrome, smooth=True)
+    saddle = [(0.0, 0.4, 0.955), (0.0, 0.33, 0.962), (0.0, 0.24, 0.957), (0.0, 0.17, 0.95)]
+    k.add(sweep(saddle, ellipse(0.025, 0.1, 8), scales=[(1.0, 1.0), (1.0, 0.85), (0.8, 0.35), (0.6, 0.22)]), "paint", leather, smooth=True)
+    for s in (-1, 1):
+        k.add(rod((s * 0.06, 0.37, 0.895), (s * 0.06, 0.37, 0.94), 0.011, 6), "metal", chrome, smooth=True)
+    k.add(rod((-0.06, 0.37, 0.9), (0.06, 0.37, 0.9), 0.004, 4), "metal", chrome)
+    k.add(rod((0.0, 0.305, 0.93), (0.0, 0.37, 0.9), 0.006, 4), "metal", chrome)
+    # Rod brakes: down beside the head tube to the front, under the top tube to the rear.
+    k.add(rod((0.03, -0.3, 0.96), (0.03, -0.37, 0.7), 0.003, 3, caps=False), "metal", chrome)
+    k.add(sweep([(-0.03, -0.3, 0.96), (-0.025, -0.27, 0.8), (-0.02, 0.25, 0.79), (-0.03, 0.47, 0.72)], circle(0.003, 3), caps=False), "metal", chrome)
+    # Rear carrier on its struts.
+    rack = 0.79
+    k.add(sweep([(-0.075, 0.3, rack), (0.075, 0.3, rack), (0.075, 0.74, rack), (-0.075, 0.74, rack)], circle(0.005, 4), closed=True), "paint", black)
+    for s in (-1, 1):
+        k.add(rod((s * 0.025, 0.3, rack), (s * 0.025, 0.74, rack), 0.004, 4, caps=False), "paint", black)
+        k.add(rod((s * 0.055, yr, zc), (s * 0.075, 0.72, rack), 0.005, 4, caps=False), "paint", black)
+        k.add(rod((s * 0.075, 0.3, rack), (s * 0.022, 0.2865, rack), 0.005, 4, caps=False), "paint", black)
+    # Mudguards: flat strips round the tyres.
+    strip = rect(0.05, 0.003)
+    k.add(sweep(arc((0.0, yr, zc), 0.375, math.radians(15), math.radians(115), 9, "yz"), strip, up=(1.0, 0.0, 0.0)), "paint", black)
+    k.add(sweep(arc((0.0, yf, zc), 0.375, math.radians(55), math.radians(160), 9, "yz"), strip, up=(1.0, 0.0, 0.0)), "paint", black)
+    # Drive: chainring, sprocket, chain runs under a chain guard; cranks and pedals.
+    k.add(lathe([(0.0, 0.0), (0.1, 0.0), (0.1, 0.004), (0.0, 0.004)], 16), "metal", chrome, smooth=True, matrix=at(0.061, 0.04, 0.285, ry=math.pi / 2))
+    k.add(lathe([(0.0, 0.0), (0.035, 0.0), (0.035, 0.004), (0.0, 0.004)], 10), "metal", chain, smooth=True, matrix=at(0.058, yr, zc, ry=math.pi / 2))
+    k.add(rod((0.063, 0.04, 0.385), (0.06, yr, 0.39), 0.004, 3, caps=False), "metal", chain)
+    k.add(rod((0.063, 0.04, 0.185), (0.06, yr, 0.32), 0.004, 3, caps=False), "metal", chain)
+    k.add(sweep([(0.085, -0.03, 0.37), (0.085, 0.47, 0.385)], rect(0.003, 0.09), scales=[(1.0, 1.0), (1.0, 0.55)], up=(1.0, 0.0, 0.0)), "paint", black)
+    for s, end in ((1, (0.075, -0.107, 0.2)), (-1, (-0.075, 0.187, 0.37))):
+        k.add(rod((s * 0.075, 0.04, 0.285), end, 0.009, 6), "metal", chrome, smooth=True)
+        k.add(box((0.09, 0.035, 0.022), (s * 0.125, end[1], end[2])), "paint", rubber)
+    # The rear stand, down on the ground.
+    for s in (-1, 1):
+        k.add(clamp_z(rod((s * 0.06, yr, zc), (s * 0.085, 0.64, 0.007), 0.007, 6), 0.0, 1.0), "metal", chrome, smooth=True)
+    k.add(rod((-0.085, 0.64, 0.007), (0.085, 0.64, 0.007), 0.007, 6), "metal", chrome, smooth=True)
+
+
+def sack(length, width, thick, bend=0.0, cuts=5):
+    """A filled jute sack lying down: a pillow with sewn, flattened ends, rounded sides and a
+    flat bottom on z = 0; `bend` sags its middle (a sack lying across two others)."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=2.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
+    for v in bm.verts:
+        s, u, w = v.co.x, v.co.y, v.co.z
+        # The square cross-section rounded to a disc, then squashed: settled on the ground.
+        sr = s * math.sqrt(max(0.0, 1 - w * w / 2))
+        wr = w * math.sqrt(max(0.0, 1 - s * s / 2))
+        end = abs(u) ** 3
+        g = max(0.15, (1 - end) ** 0.6)
+        half = thick / 2 * g
+        z = wr * half * (0.7 if wr < 0 else 1.0) + 0.7 * half - bend * (1 - u * u)
+        v.co = Vector((sr * width / 2 * (1 + 0.12 * end), u * length / 2, z))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
+
+
+def sacks(k):
+    """Three filled jute sacks: two side by side, one across them (1.1 × 0.9 × 0.4 m)."""
+    tones = ((0.36, 0.26, 0.13), (0.32, 0.235, 0.12), (0.39, 0.29, 0.155))
+    k.add(sack(0.85, 0.5, 0.32), "jute", tones[0], smooth=True, matrix=at(-0.255, 0.0, 0.0, rz=math.radians(3)))
+    k.add(sack(0.85, 0.5, 0.32), "jute", tones[1], smooth=True, matrix=at(0.255, 0.02, 0.0, rz=math.radians(-4)))
+    k.add(sack(0.85, 0.48, 0.3, bend=0.05), "jute", tones[2], smooth=True, matrix=at(0.0, 0.0, 0.2, rz=math.radians(95)))
+
+
+def hand_pump(k):
+    """A village hand-pump on its concrete apron: pedestal and water chamber, the head with the
+    lever handle pointing back and the spout to the front (0.9 × 0.9 apron, 1.2 m tall)."""
+    blue, dark, concrete = (0.06, 0.11, 0.17), (0.03, 0.04, 0.05), (0.3, 0.29, 0.27)
+    k.add(box((0.9, 0.9, 0.08), (0.0, 0.0, 0.04), top_scale=(0.97, 0.97)), "concrete", concrete)
+    column = [(0.0, 0.08), (0.105, 0.08), (0.105, 0.096), (0.056, 0.1), (0.056, 0.6), (0.09, 0.605), (0.09, 0.625), (0.075, 0.63), (0.075, 0.9), (0.09, 0.905), (0.09, 0.925), (0.0, 0.925)]
+    k.add(lathe(column, 12), "paint", blue, smooth=True)
+    k.add(box((0.17, 0.26, 0.13), (0.0, 0.02, 0.99), top_scale=(0.9, 0.92)), "paint", blue)
+    k.add(box((0.19, 0.28, 0.012), (0.0, 0.02, 1.061)), "paint", blue)
+    k.add(rod((-0.1, 0.07, 1.0), (0.1, 0.07, 1.0), 0.02, 8), "paint", dark, smooth=True)
+    lever = [(0.0, 0.0, 1.0), (0.0, 0.15, 1.02), (0.0, 0.5, 1.08), (0.0, 0.85, 1.14), (0.0, 0.95, 1.155)]
+    k.add(sweep(lever, rect(0.05, 0.035)), "paint", blue)
+    k.add(rod((-0.07, 0.93, 1.155), (0.07, 0.93, 1.155), 0.018, 8), "paint", dark, smooth=True)
+    spout = [(0.0, -0.06, 0.72), (0.0, -0.16, 0.72), (0.0, -0.23, 0.69), (0.0, -0.25, 0.64)]
+    k.add(sweep(spout, circle(0.024, 10), caps=False), "paint", blue, smooth=True)
+
+
 KINDS = {
     "charpai": charpai,
     "bench": bench,
@@ -692,6 +821,9 @@ KINDS = {
     "glass-tray": glass_tray,
     "stove": stove,
     "gas-cylinder": gas_cylinder,
+    "bicycle": bicycle,
+    "sacks": sacks,
+    "hand-pump": hand_pump,
 }
 
 
