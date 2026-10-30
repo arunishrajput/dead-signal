@@ -44,7 +44,7 @@ The prefabs in `POI_PREFABS` stand in the streamed open world at their layout PO
 
 ## Steps
 - [x] s1. `content/tuning/buildings.ts`; `buildings-streamer.ts` (pure: tiers with hysteresis, when to build, fades, collider wanted) + unit tests.
-- [ ] s2. `poi-colliders.ts` (create/park/unpark/remove, surfaces) + tests (headless Rapier if the existing `*.rapier.test.ts` setup allows; else pure tests of the parking bookkeeping).
+- [x] s2. `poi-colliders.ts` (create/park/unpark/remove, surfaces) + tests (headless Rapier if the existing `*.rapier.test.ts` setup allows; else pure tests of the parking bookkeeping).
 - [ ] s3. `poi-props.ts`: load, bake per material, exterior/interior split, bounds colliders + unit test on a fake model.
 - [ ] s4. Kit materials' faded interior variant; `WorldBuildings.tsx` wiring (system, meshes, colliders, props, warm-up, `onReady`, debug hooks); the test prefab at `poi:phc-hostel`; `LevelScene` mount.
 - [ ] s5. `tests/e2e/buildings.spec.ts` (state-only, `test.slow`, both renderers; CI-capable): spawn at `?spawn=phc-hostel`, the POI is built and `near` with active colliders and a ray down inside a room hits a floor; teleport ~400 m away: `shell` or `hidden`, colliders parked; back: unparked; no console errors.
@@ -74,3 +74,4 @@ _(none)_
 ## Resume Log
 - 2026-10-31T01:40 created by orchestrator
 - 2026-10-31T01:36 s1 done: BUILDINGS_TUNING (zod) + pure buildings-streamer (tiers via selectLod with ±8 m hysteresis, linear interior fade over 15 m inside 120 m, build at view + 48 m, nearest-first, everyWithin for the spawn wait); verified: pnpm test buildings-streamer → 8 passed; pnpm typecheck → clean; biome + check:layers clean
+- 2026-10-31T01:37 s2 done: poi-colliders (cuboids on first activate with surfaces, park = translate parkDropM down, unpark, owns(handle), removal only in dispose) + headless Rapier test on a real test-prefab build (floors under every room, 20 park/unpark round trips, collider count constant); verified: pnpm test poi-colliders → 4 passed; pnpm typecheck + lint clean
