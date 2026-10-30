@@ -1,0 +1,256 @@
+import type { KitDef } from '../schemas/kit.schema';
+import { KitSchema } from '../schemas/kit.schema';
+import { WETNESS_TUNING } from '../tuning/wetness';
+import { LOOKS } from '../world/looks';
+
+/**
+ * The modular building kit (P10.1, ARCHITECTURE §10.4): Kalaghat's houses, shops and shacks are
+ * put together from these pieces on a 1 m grid (GDD §6.2). Dimensions follow small-town Indian
+ * building practice: a 3 m storey, a nine-inch brick wall (0.23 m) under lime plaster, a 0.15 m RCC
+ * slab, 1.0 × 2.1 m doors, 1.0 × 1.2 m windows on a 0.9 m sill, a 0.45 m plinth. The looks are
+ * GDD §13's: peeling pastel lime-wash over plaster and brick, wet slate, rusted tin, moss on ledges,
+ * grime rising from the ground.
+ */
+const RAW = {
+  dims: {
+    storeyM: 3,
+    wallM: 0.23,
+    slabM: 0.15,
+    plinthM: 0.45,
+    plinthProjectM: 0.04,
+    door: { width: 1, height: 2.1 },
+    window: { width: 1, height: 1.2, sill: 0.9 },
+    shopfront: { height: 2.4 },
+    frame: { faceM: 0.07, depthM: 0.1, projectM: 0.02 },
+    sill: { projectM: 0.07, overhangM: 0.06, heightM: 0.06 },
+    glassInsetM: 0.085,
+    bars: { spacingM: 0.13, sizeM: 0.016, rails: 2 },
+    shutterLeaf: { depthM: 0.035, gapM: 0.01 },
+    doorLeaf: { depthM: 0.045, battenM: 0.12, battens: 3 },
+    roof: {
+      // Kumaoni slate roofs are low (heavy stone slips slide off steep ones); tin goes steeper.
+      slatePitchDeg: 24,
+      tinPitchDeg: 18,
+      leanToPitchDeg: 12,
+      overhangM: 0.45,
+      slateM: 0.1,
+      tinM: 0.03,
+      ridgeM: 0.18,
+    },
+    parapet: { heightM: 0.9, thicknessM: 0.115, dripM: 0.06 },
+    stairs: { riserM: 0.17, waistM: 0.15 },
+    balcony: {
+      slabM: 0.12,
+      railingM: 1,
+      insetM: 0.04,
+      postM: 0.06,
+      railM: 0.05,
+      postSpacingM: 1.6,
+      metal: { spacingM: 0.2, barM: 0.018 },
+      wood: { spacingM: 0.24, barM: 0.05 },
+    },
+    rolling: {
+      guideM: 0.05,
+      guideDepthM: 0.06,
+      housingM: 0.32,
+      housingDepthM: 0.36,
+      bottomBarM: 0.05,
+    },
+    pillar: { sizeM: 0.3, baseM: 0.45, bevelM: 0.025 },
+    awning: { rootM: 0.1, edgeM: 0.06 },
+    exposure: { reveal: 0.5, soffit: 0.25 },
+  },
+  palette: {
+    skyBlue: LOOKS.limewash.skyBlue,
+    mint: LOOKS.limewash.mint,
+    pink: LOOKS.limewash.pink,
+    white: LOOKS.limewash.white,
+    ochre: '#c9a35e',
+    fadedGreen: '#8c9c74',
+  },
+  interior: '#cfd2c4',
+  looks: {
+    paint: {
+      texture: 'tex/plaster-white-01',
+      tint: '#ffffff',
+      // The plaster albedo is light grey: lift it so the vertex paint colour reads at its value.
+      gain: 1.35,
+      roughness: 1,
+      normal: 1,
+      grime: { amount: 0.85, color: LOOKS.grime, scaleM: 0.9, groundM: 0.9, streaks: 0.75 },
+      moss: { coverage: 0.35, upBias: 3, scaleM: 0.5, ...LOOKS.moss },
+      // Lime plaster drinks rain (darker, little shine).
+      wet: { porosity: 0.5 },
+      peel: { scaleM: 0.28, edgeShadow: 0.5, max: 0.85 },
+      under: { plaster: LOOKS.plaster, brick: 'tex/brick-01', brickShare: 0.4, brickScaleM: 1.6 },
+      mottle: { amount: 0.18, scaleM: 0.8 },
+    },
+    masonry: {
+      texture: 'tex/brick-01',
+      tint: '#ffffff',
+      gain: 1,
+      roughness: 1,
+      normal: 1,
+      grime: { amount: 0.8, color: LOOKS.grime, scaleM: 0.9, groundM: 0.6, streaks: 0.6 },
+      moss: { coverage: 0.5, upBias: 2.5, scaleM: 0.45, ...LOOKS.moss },
+      wet: { porosity: 0.45 },
+    },
+    concrete: {
+      // Cement render: the plaster texture, grey.
+      texture: 'tex/plaster-white-01',
+      tint: '#9d9a93',
+      gain: 1.1,
+      roughness: 1,
+      normal: 0.8,
+      grime: { amount: 0.9, color: LOOKS.grime, scaleM: 0.7, groundM: 0.5, streaks: 0.9 },
+      moss: { coverage: 0.55, upBias: 2.5, scaleM: 0.4, ...LOOKS.moss },
+      wet: { porosity: 0.35 },
+    },
+    wood: {
+      texture: 'tex/planks-01',
+      tint: '#c7b39a',
+      gain: 0.9,
+      roughness: 1,
+      normal: 1,
+      grime: { amount: 0.6, color: LOOKS.grime, scaleM: 0.6, groundM: 0.4, streaks: 0.4 },
+      moss: { coverage: 0.25, upBias: 3, scaleM: 0.35, ...LOOKS.moss },
+      wet: WETNESS_TUNING.materials.wood,
+    },
+    tin: {
+      texture: 'tex/tin-rusted-01',
+      tint: '#ffffff',
+      gain: 1,
+      roughness: 1,
+      normal: 1,
+      grime: { amount: 0.5, color: LOOKS.grime, scaleM: 0.8, groundM: 0.5, streaks: 0.5 },
+      moss: { coverage: 0.1, upBias: 4, scaleM: 0.5, ...LOOKS.moss },
+      wet: { porosity: 0.05 },
+    },
+    slate: {
+      texture: 'tex/slate-01',
+      tint: '#d6dade',
+      gain: 1,
+      roughness: 1,
+      normal: 1,
+      grime: { amount: 0.4, color: LOOKS.grime, scaleM: 1.2, groundM: 0.3, streaks: 0.3 },
+      // Monsoon slate roofs grow moss along the courses.
+      moss: { coverage: 0.42, upBias: 1.5, scaleM: 0.6, ...LOOKS.moss },
+      wet: { porosity: 0.15 },
+    },
+    metal: {
+      // Window bars, railings and shutter boxes: old dark-green enamel, rusting through.
+      color: '#26302b',
+      roughness: 0.55,
+      metalness: 0.6,
+      rust: { coverage: 0.5, scaleM: 0.3, ...LOOKS.rust },
+      grime: { amount: 0.5, color: LOOKS.grime, scaleM: 0.5, groundM: 0.4, streaks: 0.3 },
+      wet: WETNESS_TUNING.materials.metal,
+    },
+    glass: {
+      color: '#0d1214',
+      roughness: 0.06,
+      dirt: { color: '#4a4436', roughness: 0.65, coverage: 0.45, scaleM: 0.25 },
+      wet: { porosity: 0 },
+    },
+  },
+  surfaces: {
+    paint: 'stone',
+    masonry: 'stone',
+    concrete: 'stone',
+    wood: 'wood',
+    metal: 'tin',
+    tin: 'tin',
+    slate: 'stone',
+    glass: 'glass',
+  },
+  catalogue: {
+    'wall-plain': { kind: 'wall', width: 4, plinth: true },
+    'wall-door': {
+      kind: 'wall',
+      width: 3,
+      plinth: true,
+      openings: [{ kind: 'door', x: 1, width: 1 }],
+    },
+    'wall-window': {
+      kind: 'wall',
+      width: 3,
+      plinth: true,
+      openings: [{ kind: 'window', x: 1, width: 1 }],
+    },
+    'wall-window-barred': {
+      kind: 'wall',
+      width: 3,
+      plinth: true,
+      openings: [{ kind: 'window', x: 1, width: 1, bars: true, shutters: 'open' }],
+    },
+    'wall-window-shuttered': {
+      kind: 'wall',
+      width: 3,
+      openings: [{ kind: 'window', x: 1, width: 1, shutters: 'closed', glass: false }],
+    },
+    'wall-two-windows': {
+      kind: 'wall',
+      width: 4,
+      plinth: true,
+      openings: [
+        { kind: 'window', x: 0.5, width: 1.2, bars: true, shutters: 'open' },
+        { kind: 'window', x: 2.3, width: 1.2, bars: true, shutters: 'open' },
+      ],
+    },
+    'wall-door-window': {
+      kind: 'wall',
+      width: 4,
+      plinth: true,
+      openings: [
+        { kind: 'door', x: 0.5, width: 1 },
+        { kind: 'window', x: 2.5, width: 1, bars: true, shutters: 'closed' },
+      ],
+    },
+    'wall-shopfront': {
+      kind: 'wall',
+      width: 4,
+      plinth: true,
+      openings: [{ kind: 'shopfront', x: 0.5, width: 3 }],
+    },
+    'wall-masonry': {
+      kind: 'wall',
+      width: 4,
+      outside: 'masonry',
+      openings: [{ kind: 'window', x: 1.5, width: 1, frame: true, glass: false, bars: true }],
+    },
+    'wall-tin': {
+      kind: 'wall',
+      width: 4,
+      height: 2.4,
+      thickness: 0.03,
+      outside: 'tin',
+      inside: 'tin',
+      openings: [{ kind: 'door', x: 1.5, width: 0.9, height: 2 }],
+    },
+    'wall-planks': {
+      kind: 'wall',
+      width: 4,
+      height: 2.4,
+      thickness: 0.05,
+      outside: 'wood',
+      inside: 'wood',
+    },
+    slab: { kind: 'slab', width: 6, depth: 6 },
+    'slab-wood': { kind: 'slab', width: 6, depth: 6, top: 'wood', bottom: 'wood', thickness: 0.08 },
+    'slab-terrace': { kind: 'slab', width: 6, depth: 6, outdoor: true },
+    stairs: { kind: 'stairs', width: 1, rise: 3, run: 4.5 },
+    'roof-slate-gable': { kind: 'roof', style: 'slate', shape: 'gable', width: 10, depth: 8 },
+    'roof-slate-lean-to': { kind: 'roof', style: 'slate', shape: 'lean-to', width: 8, depth: 5 },
+    'roof-tin-gable': { kind: 'roof', style: 'tin', shape: 'gable', width: 10, depth: 8 },
+    'roof-tin-lean-to': { kind: 'roof', style: 'tin', shape: 'lean-to', width: 8, depth: 5 },
+    'roof-rcc': { kind: 'roof', style: 'rcc', width: 10, depth: 10 },
+    'balcony-metal': { kind: 'balcony', width: 4, depth: 1.5, railing: 'metal' },
+    'balcony-wood': { kind: 'balcony', width: 4, depth: 1.5, railing: 'wood' },
+    'shutter-closed': { kind: 'shutter', width: 3, height: 2.4, open: 0 },
+    'shutter-half': { kind: 'shutter', width: 3, height: 2.4, open: 0.5 },
+    pillar: { kind: 'pillar', height: 3 },
+    awning: { kind: 'awning', width: 3, depth: 0.6 },
+  },
+} satisfies KitDef;
+
+export const KIT: KitDef = KitSchema.parse(RAW);

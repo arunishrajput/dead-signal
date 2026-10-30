@@ -1,7 +1,7 @@
 ---
 id: P10-T1-kit
 task: P10.1
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-30
@@ -102,7 +102,7 @@ export function createKitMaterials(o: { textures: …; wetness: UniformNode<'flo
 - Colliders: simplified boxes only (wall segments split around openings, slabs, a ramp box per flight, roof planes). Doors: no collider in the opening (the leaf will have one).
 
 ## Steps
-- [ ] s1. `kit.ts` pieces: walls with openings (door, window with frame, sill, optional bars and wooden shutters, shopfront), slabs, stairs, roofs (slate gable/lean-to, tin gable/lean-to, RCC flat with parapet), balcony, rolling shutter, pillar, awning; colliders and openings per piece; `doorLeafGeometry`. Content: `content/buildings/kit.ts` + schema (dims: storey 3 m, wall 0.23 m, slab 0.15 m, door 1.0 × 2.1 m, window 1.0 × 1.2 m on a 0.9 m sill, plinth 0.45 m; palette; looks). Unit tests: every catalogue piece within budget, finite, consistent winding (outward normals), colliders cover the wall minus its openings (a point in a door opening is in no collider), openings reported where cut.
+- [x] s1. `kit.ts` pieces: walls with openings (door, window with frame, sill, optional bars and wooden shutters, shopfront), slabs, stairs, roofs (slate gable/lean-to, tin gable/lean-to, RCC flat with parapet), balcony, rolling shutter, pillar, awning; colliders and openings per piece; `doorLeafGeometry`. Content: `content/buildings/kit.ts` + schema (dims: storey 3 m, wall 0.23 m, slab 0.15 m, door 1.0 × 2.1 m, window 1.0 × 1.2 m on a 0.9 m sill, plinth 0.45 m; palette; looks). Unit tests: every catalogue piece within budget, finite, consistent winding (outward normals), colliders cover the wall minus its openings (a point in a door opening is in no collider), openings reported where cut.
 - [ ] s2. `kit-batch.ts`: merge by slot with world box UVs, `exposure`, `paint`; Uint32 indices when needed. Unit tests (attribute lengths, UV continuity across two adjacent walls, slot grouping).
 - [ ] s3. `kit-materials.ts`: the eight slot materials with weathering and wetness as above; dispose.
 - [ ] s4. `?level=kit` showcase (`content/levels/kit.ts`, `KitShowcase.tsx`): a row of every piece kind and variant on a flat ground, and three assembled samples (a two-storey lime-washed house with a slate roof, a balcony and a chhajja; a shop with a half-open rolling shutter and a tin lean-to; a tin-roofed shack with a door and a barred window), with their colliders (walk into them). Everything batched: the whole showcase is about one draw call per slot (count with `__DS__` / the debug overlay). Lighting: the level's own moonlight and ambient, plus whatever the greybox/material levels use; add a `__DS__.kit` debug hook (`stats()` → draws, triangles per slot, piece count). Dispose geometries and materials on unmount.
@@ -133,3 +133,4 @@ _(none)_
 
 ## Resume Log
 - 2026-10-30T17:30 created by orchestrator
+- 2026-10-30T20:25 s1 done: kit pieces (walls with door/window/shopfront cuts on a T-junction-free grid, slabs, stairs, slate/tin gable+lean-to and RCC roofs, balcony, rolling shutter, pillar, awning), colliders, openings, doorLeafGeometry, onWallFace; content kit + schema; catalogue max 404 tris (balcony-metal), walls max 398; verified: `./node_modules/.bin/vitest run src/game/buildings` → 91 passed; tsc app clean; biome clean; layer check passed. Note: `pnpm <script>` refuses to run in this worktree (pnpm deps check vs the symlinked node_modules), so run `./node_modules/.bin/<tool>` directly.
