@@ -53,8 +53,8 @@ Delegation plan: P10.1 (kit) and P10.7 (props) run in parallel worktrees (disjoi
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
-| `P10-T1-kit.md` | P10.1 | parallel | (worktree, set when known) | pending |
-| `P10-T7-props.md` | P10.7 | parallel | (worktree, set when known) | pending |
+| `P10-T1-kit.md` | P10.1 | parallel | `worktree-agent-a5376bbdee3a22973` (`.claude/worktrees/agent-a5376bbdee3a22973`) | in_progress, s1 (resumed after a usage-limit stop) |
+| `P10-T7-props.md` | P10.7 | parallel | `worktree-agent-a9e3257d1c13a8617` (`.claude/worktrees/agent-a9e3257d1c13a8617`) | in_progress, s1 (resumed after a usage-limit stop) |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
