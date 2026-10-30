@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 10 (Buildings & interiors)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P10.1 (kit) and P10.7 (props), delegated in parallel
-- **Next action:** Merge the P10.1 kit and P10.7 props worktree branches when their workers finish, review, then P10.2 (prefab format and builder) on the kit's API. Audio hooks waiting for buildings: interiors register an `AmbientVolume` (the ambience's `interior` zone, the reverb's room) and replace the dhaba's placeholder reverb box (`content/audio/reverb.ts`); doors play Kenney's door sounds (`sfx/door-*`, P10.4) and emit creaks; rain under roofs (shelters) wants a tin/slate-roof layer.
+- **Current task:** P10.2 (prefab format and builder)
+- **Next action:** P10.2: the `PoiPrefab` schema (buildings from footprints → kit pieces, props, lights, rooms, doors, markers, triggers) and a time-sliced builder on the kit's API (ARCHITECTURE §10.4 "Kit"). Audio hooks waiting for buildings: interiors register an `AmbientVolume` (the ambience's `interior` zone, the reverb's room) and replace the dhaba's placeholder reverb box (`content/audio/reverb.ts`); doors play Kenney's door sounds (`sfx/door-*`, P10.4) and emit creaks; rain under roofs (shelters) wants a tin/slate-roof layer.
 - **Waiting on user:** Optional, nothing waits on it: **M9.2** (listen to the slice in Safari and Firefox), **M8.1** (look at it there), **M9.1** (richer field recordings from Sonniss/Freesound): `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-10-30, Phase 10 started
 
@@ -41,19 +41,19 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 **Phase 10: Buildings & interiors.** Goal: a modular building kit, a POI prefab format, enterable interiors, doors, interior lighting and culling, and the first three POIs dressed. Exit demo: walk from the forest into the bazaar at night, enter the dhaba through a creaking door; rain stops indoors and the reverb changes.
 Delegation plan: P10.1 (kit) and P10.7 (props) run in parallel worktrees (disjoint files: the kit owns `src/game/buildings/**` and its content/level files, the props own the manifest, Blender scripts and built outputs); the orchestrator does P10.2–P10.5 on the merged kit; P10.6 dressing may be delegated per POI. WebGL Medium's draw-call headroom (196/200, Known Issues) is watched from P10.3 on.
 
-- [~] **P10.1 Modular kit.** 1 m-grid pieces (walls with door/window cut-outs, floors, ceilings, stairs, slate/tin/RCC roofs, balconies, shutters), generated in code; TSL grime, moss, peeling and wetness. **AC:** a kit showcase level; draw calls via batching. Brief `P10-T1-kit`.
+- [x] **P10.1 Modular kit.** Pieces generated in code (`game/buildings/kit*.ts`: walls with door/window/shopfront cuts, frames, sills, glass, bars, shutters, plinth; slabs; stairs; slate/tin gable and lean-to, flat RCC with parapet; balcony; rolling shutter; pillar; chhajja), colliders and openings per piece, `doorLeafGeometry`; `batchKit` one geometry per slot with placed-space UVs, `paint` and `exposure`; eight slot materials (weathering masks from the baked noise texture: MaterialX layers cost ~12 octaves a pixel on full-screen walls), wetness × exposure. `?level=kit`: 53 pieces, 5.9k triangles, 176 colliders, 8 draw calls; largest piece 404 triangles. Unit 906 ✔, e2e 88/88 locally ✔ (incl. `kit`, both renderers), screenshots both renderers. Merged 213ad9a.
 - [ ] **P10.2 Prefab format and builder.** zod `PoiPrefab` (pieces, props, lights, interactables, hide spots, spawn markers, audio zones, triggers, collision); a builder producing batched meshes and simplified colliders. **AC:** schema tests; a test prefab builds within ≤ 2 ms per frame (time-sliced).
 - [ ] **P10.3 POI placement and LOD.** Placed from the layout with terrain flattening; exterior shell far, full interior near; streamed with chunks. **AC:** no pop at the LOD switch; colliders only near.
 - [ ] **P10.4 Doors.** Hinged kinematic doors (open, close, slam, locked), physics-blocking, creak events, navmesh link hooks (P13), stable EntityIds. **AC:** E2E: open a door, walk through.
 - [ ] **P10.5 Interior rendering.** Ambient override volumes, light-leak prevention, rain occlusion, reverb link, room-based visibility. **AC:** no sun or rain indoors; interior draw calls culled outside.
 - [ ] **P10.6 First POIs.** Bhola Dhaba (+ PCO booth, back room), the bazaar main street block (8 facades, 2 enterable shops, the chowk), Bhairav Mandir. **AC:** screenshots day, dusk, night; `?spawn=` per POI.
-- [~] **P10.7 Props library.** _(merged 4d59097: 18 Blender-generated props, 108–2,052 triangles, 189 KB, credits and ASSETS §2/§5 updated; in-game look in `?level=assets` pending while the browser is busy with P10.1)_ Charpai, tin trunk, steel almirah, rotary phone, transistor radio, lanterns, bicycle, gas cylinder, tea-stall set, sacks, hand-pump, dhaba furniture (Blender generators). Calendars and posters move to P10.6 (painted at runtime like the sign atlas). **AC:** ledger updated; budgets. Brief `P10-T7-props`.
+- [x] **P10.7 Props library.** 18 Blender-generated props (`scripts/blender/props.py`): charpai, bench, table, stool, shelf, tea counter, almirah, tin trunk, rotary phone, transistor radio, hurricane lantern, kettle, glass tray, pressure stove, LPG cylinder, bicycle, sacks, hand-pump; 108–2,052 triangles, 189 KB, `world-core`; one mesh per material with vertex colours; `glass`, `flame`, `dial` materials named for P10.5. Credits and ASSETS §2/§5 updated; seen in `?level=assets` (WebGPU, no console errors). Calendars and posters: P10.6 (runtime atlas). Merged 4d59097.
 - [ ] **P10.8 Perf and close.** Perf route through the bazaar and dhaba. **AC:** budgets; tag `phase-10-done`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
-| `P10-T1-kit.md` | P10.1 | parallel | `worktree-agent-a5376bbdee3a22973` (`.claude/worktrees/agent-a5376bbdee3a22973`) | in_progress |
+| `P10-T1-kit.md` | P10.1 | parallel | `worktree-agent-a5376bbdee3a22973` (merged, removed) | done |
 | `P10-T7-props.md` | P10.7 | parallel | `worktree-agent-a9e3257d1c13a8617` (merged, removed) | done |
 
 ## Environment
