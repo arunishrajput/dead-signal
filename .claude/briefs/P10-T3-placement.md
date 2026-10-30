@@ -1,0 +1,75 @@
+---
+id: P10-T3-placement
+task: P10.3
+status: pending      # pending | in_progress | done | blocked | abandoned
+mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
+branch: "-"
+created: 2026-10-31
+---
+
+# Brief: POIs in the open world: placement, streaming, LOD, near colliders, props
+
+## Goal
+The prefabs in `POI_PREFABS` stand in the streamed open world at their layout POIs, on their pads. Each is **built time-sliced** (`buildPoi` + `runSliced`, P10.2) as the player comes within view distance, shows its **shell** (`PoiBuild.shell`) from there in, and within ~120 m adds its **interior and props** with a dithered fade (no pop), and its **colliders** (only near; parked when far, never removed in play, because Rapier 0.19.2 corrupts its state on removal: ARCHITECTURE §12). Props from P10.7 are drawn merged: one mesh per prop material across a POI. Until P10.6 adds the real dhaba, bazaar and mandir, the test prefab stands in at the PHC's pad so this can be tested in the world.
+
+## Read first
+- `CLAUDE.md`
+- `docs/ARCHITECTURE.md` §6 (Scheduler phases; `streaming` runs while paused), §9.1 (materials), §10.2 (chunks, streaming budgets, the roadside's static colliders and `warmInPlace`), §10.4 (Kit and Prefabs paragraphs: the API you consume), §12 (terrain colliders: **pooled and parked, never removed in play**; `removeColliders`), §18 (assets at runtime, default-camera rule), §19 (debug hooks, e2e conventions)
+- `src/game/buildings/prefab-builder.ts`, `prefab-expand.ts`, `kit-materials.ts`, `kit-colliders.ts`, `src/content/pois/index.ts`, `src/content/pois/test-prefab.ts`
+- `src/game/level/KitShowcase.tsx` (how P10.2 drives the sliced build from a scheduler system and makes meshes and colliders: reuse its patterns)
+- `src/game/world/WorldRoadside.tsx` (a world layer: assets, static colliders, surfaces, `warmInPlace`, `onReady`), `src/game/world/terrain-colliders.ts` (parking), `src/game/level/LevelScene.tsx` (where world layers mount and gate `onReady`)
+- `src/engine/render/tsl/dither.ts` (Bayer dither), `src/game/world/terrain-material.ts` (a per-object uniform via `onObjectUpdate`)
+- `src/content/world/layout.ts` (POIs, pads), `src/engine/render/quality.ts` (`viewDistanceRings`)
+- `tests/e2e/fixtures.ts` and one open-world spec, e.g. `tests/e2e/roadside.spec.ts` (state-only world specs, CI polls, `test.slow`)
+- Memory note: CI's software GL draws the world at ~0.6 fps; world specs are `test.slow`, poll state, and must not read pixels.
+
+## Files owned (ONLY these may be created or modified)
+- `src/game/world/WorldBuildings.tsx` (new), `src/game/world/buildings-streamer.ts` (new, the pure distance/state logic) and its test, `src/game/world/poi-props.ts` (new: prop loading and merging) and its test, `src/game/world/poi-colliders.ts` (new: create, park, unpark) and, if headless-testable, a `*.rapier.test.ts`
+- `src/game/buildings/kit-materials.ts` (only: an optional dithered fade for the interior set, e.g. `createKitMaterials({ …, fade: true })` reading a per-object `userData.fade`; the default set unchanged) and its test
+- `src/content/tuning/buildings.ts` (new: near distance, fade band, hysteresis, per-frame build budgets in play and while loading, collider park offset; zod-validated like the other tuning files)
+- `src/content/pois/index.ts` (only: map the test prefab to `poi:phc-hostel` as a stand-in, commented "until P10.6/P15 build the PHC", without changing the `?level=kit` use of it)
+- `src/game/level/LevelScene.tsx` (only: mount `WorldBuildings` for worlds and add its ready flag to `layersReady`)
+- `tests/e2e/buildings.spec.ts` (new)
+- `docs/ARCHITECTURE.md` §10.4 (a "Placement and streaming (P10.3)" paragraph) and §12 (one sentence: building colliders are parked like terrain colliders)
+
+## Interfaces / contracts to honor
+- Origin per POI: `{ x: poi.position[0], z: poi.position[1], y: terrain.height(x, z) (the pad's flattened height), yawDeg: poi.yawDeg }`.
+- Distances from the player's feet (`PlayerPose`) to the POI's shell bounds (nearest point of `PoiBuild.bounds`; before it's built, the prefab's footprint estimate or the pad radius). Tiers with ±hysteresis: `hidden` (beyond the tier's view distance, `viewDistanceRings × 64 m`), `shell` (within it), `near` (≤ ~120 m: interior and props fade in over ~15 m, colliders active). A build starts once the POI is within view distance + a margin; a built POI stays built until unmount (they're few and small; measure memory and report it).
+- Budgets: the build runs in a `world.buildings` system in the `streaming` phase with `runSliced(job, budget)`: ≤ 1 ms per frame in play, more while loading (like terrain's 12 ms). The level's `onReady` waits until every POI within view distance of the spawn is built and its near colliders exist.
+- Colliders: Rapier `cuboid`s from `PoiBuild.colliders` (with rotations) on the static world, `COLLISION.worldStatic`, surfaces registered in the `SurfaceMap` from each collider's `surface`; created when a POI first goes near; **parked** (translated 10 km down) when it leaves near; unparked on return; removed only on unmount (`removeColliders`). Prop colliders: the model's bounds × its matrix (replacing P10.2's 0.5 m placeholder) unless the prefab gives a box.
+- Props: load each distinct `mdl/…` via the asset system (release on unmount); bake each placed prop's meshes into per-material merged geometry (P10.7 props carry colour in a `Col`/`COLOR_0` vertex attribute and are one mesh per material named `wood`, `rope`, `paint`, `metal`, `plastic`, `jute`, `concrete`, `glass`, `flame`, `dial`): one `MeshStandardNodeMaterial` per material name (vertex colours × the glb's factors; `glass` dim and transparent or a dark reflective opaque, your call, measured; `flame` emissive warm so P10.5 can drive it) → about one draw call per material per POI, split into exterior props (shown with the shell) and interior props (near, faded with the interior). Interior props stay dry; exterior props get `wetMaterial`.
+- No shader compiles during play: everything a POI draws must compile behind the loading screen (shared kit materials, the faded interior set, each prop material); `warmInPlace` or a warm mesh per material. Verify with the `?debug` hitch detector (no `programs +N` after `loading → playing` when walking to the POI).
+- Ground: buildings must not float over the pad's blend or show gaps under their plinths. If they do, add an automatic masonry foundation under each building's footprint down to the lowest terrain sample under it (a kit `wall` with `outside: 'masonry'`, or a slab skirt) and say what you did.
+- Debug: `__DS__.buildings.stats()` → per POI `{ poi, tier, built, slices, maxSliceMs, triangles, draws, colliders: { active, parked } }`; `__DS__.state().buildings`.
+
+## Steps
+- [ ] s1. `content/tuning/buildings.ts`; `buildings-streamer.ts` (pure: tiers with hysteresis, when to build, fades, collider wanted) + unit tests.
+- [ ] s2. `poi-colliders.ts` (create/park/unpark/remove, surfaces) + tests (headless Rapier if the existing `*.rapier.test.ts` setup allows; else pure tests of the parking bookkeeping).
+- [ ] s3. `poi-props.ts`: load, bake per material, exterior/interior split, bounds colliders + unit test on a fake model.
+- [ ] s4. Kit materials' faded interior variant; `WorldBuildings.tsx` wiring (system, meshes, colliders, props, warm-up, `onReady`, debug hooks); the test prefab at `poi:phc-hostel`; `LevelScene` mount.
+- [ ] s5. `tests/e2e/buildings.spec.ts` (state-only, `test.slow`, both renderers; CI-capable): spawn at `?spawn=phc-hostel`, the POI is built and `near` with active colliders and a ray down inside a room hits a floor; teleport ~400 m away: `shell` or `hidden`, colliders parked; back: unparked; no console errors.
+- [ ] s6. Runtime check with Playwright MCP (`pnpm dev --port 5180`, new tab): walk from ~200 m to the PHC stand-in on WebGPU and WebGL at High, then WebGL **Medium**: screenshots at 150 m and 20 m, the hitch detector clean after loading, draw calls at both distances (overlay `calls`) — report them against PRD §6.1 (WebGL Medium ≤ 200). Docs paragraphs. `pnpm check` green.
+
+## Acceptance criteria
+- [ ] The test prefab stands on the PHC pad in the world on both renderers, no floating or gaps, no console errors.
+- [ ] No pop at the near switch (dithered fade over the band; screenshots or a recorded fade value), colliders only near (e2e), no shader compile during play.
+- [ ] Measured: build slices ≤ budget in play, draw calls at 150 m and 20 m per renderer and tier, memory of a built POI.
+- [ ] `pnpm check` and `pnpm test:e2e -- tests/e2e/buildings.spec.ts tests/e2e/kit.spec.ts` pass.
+
+## Verification commands
+```bash
+pnpm check
+pnpm test -- buildings poi-props poi-colliders kit
+pnpm test:e2e -- tests/e2e/buildings.spec.ts tests/e2e/kit.spec.ts
+```
+
+## Out of scope
+- Doors (P10.4), ambient volumes, shelters, reverb, interior lights, room culling (P10.5), real POIs (P10.6).
+- Draw-call reductions elsewhere (roads, grass, trees): if WebGL Medium goes over budget near the stand-in, report the numbers; the orchestrator decides.
+- Dependency changes; `PROGRESS.md`.
+
+## Blockers
+_(none)_
+
+## Resume Log
+- 2026-10-31T01:40 created by orchestrator
