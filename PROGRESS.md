@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 10 (Buildings & interiors)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P10.2 (prefab format and builder)
-- **Next action:** P10.2: the `PoiPrefab` schema (buildings from footprints → kit pieces, props, lights, rooms, doors, markers, triggers) and a time-sliced builder on the kit's API (ARCHITECTURE §10.4 "Kit"). Audio hooks waiting for buildings: interiors register an `AmbientVolume` (the ambience's `interior` zone, the reverb's room) and replace the dhaba's placeholder reverb box (`content/audio/reverb.ts`); doors play Kenney's door sounds (`sfx/door-*`, P10.4) and emit creaks; rain under roofs (shelters) wants a tin/slate-roof layer.
+- **Current task:** P10.3 (POI placement and LOD)
+- **Next action:** P10.3: place the prefabs of `POI_PREFABS` in the open world at their layout POIs (pad height, yaw), build them time-sliced while streaming, shell far / interior and props near with a dithered fade, colliders near (parked, never removed: Rapier 0.19.2), props merged per material; measure WebGL Medium draw calls at the dhaba (196/200 before buildings).
 - **Waiting on user:** Optional, nothing waits on it: **M9.2** (listen to the slice in Safari and Firefox), **M8.1** (look at it there), **M9.1** (richer field recordings from Sonniss/Freesound): `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-10-30, Phase 10 started
 
@@ -42,7 +42,7 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 Delegation plan: P10.1 (kit) and P10.7 (props) run in parallel worktrees (disjoint files: the kit owns `src/game/buildings/**` and its content/level files, the props own the manifest, Blender scripts and built outputs); the orchestrator does P10.2–P10.5 on the merged kit; P10.6 dressing may be delegated per POI. WebGL Medium's draw-call headroom (196/200, Known Issues) is watched from P10.3 on.
 
 - [x] **P10.1 Modular kit.** Pieces generated in code (`game/buildings/kit*.ts`: walls with door/window/shopfront cuts, frames, sills, glass, bars, shutters, plinth; slabs; stairs; slate/tin gable and lean-to, flat RCC with parapet; balcony; rolling shutter; pillar; chhajja), colliders and openings per piece, `doorLeafGeometry`; `batchKit` one geometry per slot with placed-space UVs, `paint` and `exposure`; eight slot materials (weathering masks from the baked noise texture: MaterialX layers cost ~12 octaves a pixel on full-screen walls), wetness × exposure. `?level=kit`: 53 pieces, 5.9k triangles, 176 colliders, 8 draw calls; largest piece 404 triangles. Unit 906 ✔, e2e 88/88 locally ✔ (incl. `kit`, both renderers), screenshots both renderers. Merged 213ad9a.
-- [~] **P10.2 Prefab format and builder.** Brief `P10-T2-prefab` (sequential). zod `PoiPrefab` (pieces, props, lights, interactables, hide spots, spawn markers, audio zones, triggers, collision); a builder producing batched meshes and simplified colliders. **AC:** schema tests; a test prefab builds within ≤ 2 ms per frame (time-sliced).
+- [x] **P10.2 Prefab format and builder.** `PoiPrefabSchema` (`content/schemas/prefab.schema.ts`: buildings by footprint and storeys with per-edge openings, doors, rolling shutters, awnings, partitions, balconies, stairs, roofs; free pieces, props, lights, markers, hide spots, interactables, triggers, audio zones, colliders; cross-field refinements), `expandPrefab` → world-space kit jobs, rooms, doors and portals with EntityIds (enterable buildings must sit at a world yaw multiple of 90°), `buildPoi` generator + `runSliced` (one piece or one finished slot per step, a step-cost guess carried across calls), the incremental `createKitBatcher`. `prefab:test` in `?level=kit`: 33 pieces, 3 rooms, 5 doors, 6 props, built in 3–5 slices, slice max 1.7–2.3 ms over ten e2e runs (1.8 ms in the browser on both renderers). Unit 951 ✔, `kit.spec` 6/6 ✔.
 - [ ] **P10.3 POI placement and LOD.** Placed from the layout with terrain flattening; exterior shell far, full interior near; streamed with chunks. **AC:** no pop at the LOD switch; colliders only near.
 - [ ] **P10.4 Doors.** Hinged kinematic doors (open, close, slam, locked), physics-blocking, creak events, navmesh link hooks (P13), stable EntityIds. **AC:** E2E: open a door, walk through.
 - [ ] **P10.5 Interior rendering.** Ambient override volumes, light-leak prevention, rain occlusion, reverb link, room-based visibility. **AC:** no sun or rain indoors; interior draw calls culled outside.
@@ -54,7 +54,7 @@ Delegation plan: P10.1 (kit) and P10.7 (props) run in parallel worktrees (disjoi
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
 | `P10-T1-kit.md` | P10.1 | parallel | `worktree-agent-a5376bbdee3a22973` (merged, removed) | done |
-| `P10-T2-prefab.md` | P10.2 | sequential | main | pending |
+| `P10-T2-prefab.md` | P10.2 | sequential | main | done |
 | `P10-T7-props.md` | P10.7 | parallel | `worktree-agent-a9e3257d1c13a8617` (merged, removed) | done |
 
 ## Environment
