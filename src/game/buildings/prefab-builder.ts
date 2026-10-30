@@ -1,0 +1,176 @@
+import { KIT } from '@content/buildings/kit';
+import type { KitDef } from '@content/schemas/kit.schema';
+import type { PoiPrefab } from '@content/schemas/prefab.schema';
+import type { BufferGeometry } from 'three/webgpu';
+import { Box3 } from 'three/webgpu';
+import { buildKitPiece, pieceTriangles } from './kit';
+import { createKitBatcher } from './kit-batcher';
+import type { PlacedCollider } from './kit-colliders';
+import { placeColliders } from './kit-colliders';
+import type { KitGeometry, KitPiece, KitSlot, V3 } from './kit-types';
+import type { PoiOrigin, PrefabExpansion } from './prefab-expand';
+import { expandPrefab } from './prefab-expand';
+
+/**
+ * The POI builder (P10.2, ARCHITECTURE §10.4): a prefab at a world origin → a `PoiBuild` (batched
+ * shell and interior geometry per kit slot, world colliders, rooms, doors, props, lights and the
+ * rest), as a generator that does one bounded step per `next()`: the expansion, then one kit piece
+ * built and batched per step, then one step per batch's concatenation. `runSliced` drives any such
+ * job within a frame budget. Pure: no scene, no physics; P10.3 places the result.
+ */
+
+/** Timing of a sliced job, kept by `runSliced` (milliseconds). */
+export type SliceStats = {
+  /** `runSliced` calls (frames) the job took. */
+  slices: number;
+  steps: number;
+  /** The longest call and the longest single step. */
+  maxSliceMs: number;
+  maxStepMs: number;
+  /** Sum of the calls' times. */
+  totalMs: number;
+};
+
+export type PoiBuildStats = SliceStats & {
+  pieces: number;
+  triangles: number;
+  colliders: number;
+};
+
+export type PoiBuild = Omit<PrefabExpansion, 'jobs' | 'colliders'> & {
+  /** Walls, floors, roofs, balconies, awnings, shutters, stairs, exterior free pieces. */
+  readonly shell: Partial<Record<KitSlot, BufferGeometry>>;
+  /** Partitions and interior free pieces (P10.3 shows them near only). */
+  readonly interior: Partial<Record<KitSlot, BufferGeometry>>;
+  /** World frame: every piece's boxes, props' boxes, the prefab's extra boxes. */
+  readonly colliders: readonly PlacedCollider[];
+  /** The shell's world AABB. */
+  readonly bounds: { readonly min: V3; readonly max: V3 };
+  /** Live: `runSliced` given the same object finishes filling in the timing. */
+  readonly stats: PoiBuildStats;
+};
+
+export const createBuildStats = (): PoiBuildStats => ({
+  slices: 0,
+  steps: 0,
+  maxSliceMs: 0,
+  maxStepMs: 0,
+  totalMs: 0,
+  pieces: 0,
+  triangles: 0,
+  colliders: 0,
+});
+
+/** A piece moved indoors: every face exposure 0 (no rain, moss or streaks; the rooms' wash). */
+function indoors(piece: KitPiece): KitPiece {
+  const parts: Partial<Record<KitSlot, KitGeometry>> = {};
+  for (const [slot, g] of Object.entries(piece.parts) as [KitSlot, KitGeometry][]) {
+    parts[slot] = { ...g, exposure: new Float32Array(g.exposure.length) };
+  }
+  return { ...piece, parts };
+}
+
+const _box = new Box3();
+
+/**
+ * Builds a prefab one step at a time. `stats` collects the build's counts (pass the same object
+ * to `runSliced` for the timing); it is the build's `stats`. Throws (from the step that hits it)
+ * on a building the kit can't make, naming the prefab and the piece.
+ */
+export function* buildPoi(
+  prefab: PoiPrefab,
+  origin: PoiOrigin,
+  kit: KitDef = KIT,
+  stats: PoiBuildStats = createBuildStats(),
+): Generator<void, PoiBuild, void> {
+  const e = expandPrefab(prefab, origin, kit);
+  yield;
+  const shell = createKitBatcher();
+  const interior = createKitBatcher();
+  const colliders: PlacedCollider[] = [];
+  for (const job of e.jobs) {
+    let piece: KitPiece;
+    try {
+      piece = buildKitPiece(job.spec, kit.dims, kit.surfaces);
+    } catch (error) {
+      const why = error instanceof Error ? error.message : String(error);
+      throw new Error(`[prefab] ${prefab.id} ${job.label}: ${why}`);
+    }
+    if (job.layer === 'interior') piece = indoors(piece);
+    (job.layer === 'interior' ? interior : shell).add({
+      piece,
+      matrix: job.matrix,
+      groundY: job.groundY,
+      ...(job.paint ? { paint: job.paint } : {}),
+    });
+    for (const c of placeColliders([{ piece, matrix: job.matrix }])) colliders.push(c);
+    stats.pieces++;
+    stats.triangles += pieceTriangles(piece);
+    yield;
+  }
+  for (const c of e.colliders) colliders.push(c);
+  stats.colliders = colliders.length;
+  const shellGeometry = shell.finish();
+  yield;
+  const interiorGeometry = interior.finish();
+
+  const bounds = new Box3();
+  for (const g of Object.values(shellGeometry)) {
+    if (g.boundingBox) bounds.union(_box.copy(g.boundingBox));
+  }
+  if (bounds.isEmpty()) bounds.min.copy(bounds.max.set(origin.x, origin.y, origin.z));
+  const { jobs: _jobs, colliders: _extra, ...rest } = e;
+  return {
+    ...rest,
+    shell: shellGeometry,
+    interior: interiorGeometry,
+    colliders,
+    bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() },
+    stats,
+  };
+}
+
+/** Frees a build's geometries (the shell's and the interior's). */
+export function disposePoiBuild(build: PoiBuild): void {
+  for (const g of Object.values(build.shell)) g.dispose();
+  for (const g of Object.values(build.interior)) g.dispose();
+}
+
+const defaultNow = (): number => performance.now();
+
+/**
+ * Runs a job's steps until it finishes or this call has used `budgetMs`. It always takes one step,
+ * and takes another only while the time spent plus this call's longest step so far fits the
+ * budget, so a call overruns only when a step costs more than the ones before it, by at most that
+ * step. Records into `stats` when given.
+ */
+export function runSliced<T>(
+  job: Generator<void, T, void>,
+  budgetMs: number,
+  now: () => number = defaultNow,
+  stats?: SliceStats,
+): { done: true; value: T } | { done: false } {
+  const start = now();
+  let last = start;
+  let longest = 0;
+  for (;;) {
+    const r = job.next();
+    const t = now();
+    const step = t - last;
+    last = t;
+    longest = Math.max(longest, step);
+    if (stats) {
+      stats.steps++;
+      stats.maxStepMs = Math.max(stats.maxStepMs, step);
+    }
+    const spent = t - start;
+    if (r.done || spent + longest > budgetMs) {
+      if (stats) {
+        stats.slices++;
+        stats.totalMs += spent;
+        stats.maxSliceMs = Math.max(stats.maxSliceMs, spent);
+      }
+      return r.done ? { done: true, value: r.value } : { done: false };
+    }
+  }
+}
