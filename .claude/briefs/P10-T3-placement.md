@@ -1,7 +1,7 @@
 ---
 id: P10-T3-placement
 task: P10.3
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-31
@@ -43,7 +43,7 @@ The prefabs in `POI_PREFABS` stand in the streamed open world at their layout PO
 - Debug: `__DS__.buildings.stats()` → per POI `{ poi, tier, built, slices, maxSliceMs, triangles, draws, colliders: { active, parked } }`; `__DS__.state().buildings`.
 
 ## Steps
-- [ ] s1. `content/tuning/buildings.ts`; `buildings-streamer.ts` (pure: tiers with hysteresis, when to build, fades, collider wanted) + unit tests.
+- [x] s1. `content/tuning/buildings.ts`; `buildings-streamer.ts` (pure: tiers with hysteresis, when to build, fades, collider wanted) + unit tests.
 - [ ] s2. `poi-colliders.ts` (create/park/unpark/remove, surfaces) + tests (headless Rapier if the existing `*.rapier.test.ts` setup allows; else pure tests of the parking bookkeeping).
 - [ ] s3. `poi-props.ts`: load, bake per material, exterior/interior split, bounds colliders + unit test on a fake model.
 - [ ] s4. Kit materials' faded interior variant; `WorldBuildings.tsx` wiring (system, meshes, colliders, props, warm-up, `onReady`, debug hooks); the test prefab at `poi:phc-hostel`; `LevelScene` mount.
@@ -73,3 +73,4 @@ _(none)_
 
 ## Resume Log
 - 2026-10-31T01:40 created by orchestrator
+- 2026-10-31T01:36 s1 done: BUILDINGS_TUNING (zod) + pure buildings-streamer (tiers via selectLod with ±8 m hysteresis, linear interior fade over 15 m inside 120 m, build at view + 48 m, nearest-first, everyWithin for the spawn wait); verified: pnpm test buildings-streamer → 8 passed; pnpm typecheck → clean; biome + check:layers clean
