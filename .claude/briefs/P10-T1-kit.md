@@ -1,7 +1,7 @@
 ---
 id: P10-T1-kit
 task: P10.1
-status: in_progress  # pending | in_progress | done | blocked | abandoned
+status: done         # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-30
@@ -108,13 +108,13 @@ export function createKitMaterials(o: { textures: …; wetness: UniformNode<'flo
 - [x] s4. `?level=kit` showcase (`content/levels/kit.ts`, `KitShowcase.tsx`): a row of every piece kind and variant on a flat ground, and three assembled samples (a two-storey lime-washed house with a slate roof, a balcony and a chhajja; a shop with a half-open rolling shutter and a tin lean-to; a tin-roofed shack with a door and a barred window), with their colliders (walk into them). Everything batched: the whole showcase is about one draw call per slot (count with `__DS__` / the debug overlay). Lighting: the level's own moonlight and ambient, plus whatever the greybox/material levels use; add a `__DS__.kit` debug hook (`stats()` → draws, triangles per slot, piece count). Dispose geometries and materials on unmount.
 - [x] s5. `tests/e2e/kit.spec.ts` (state-only, both renderers, CI-capable: no pixel reads): the level loads with no console errors, `__DS__.kit.stats()` reports all eight slots and draw calls within the bound, the player walking into a wall stops (or a ray cast hits a kit collider).
 - [x] s6. Runtime check with Playwright MCP: start `pnpm dev --port 5180` in the background, open **a new tab** (another worker may share the browser), screenshot `http://localhost:5180/?debug&level=kit&renderer=webgpu` and `…&renderer=webgl` close up on the samples (walls, peeling paint, moss, slate, tin, shutters), check the console. Fix what looks wrong. Attach the screenshot paths in your final report.
-- [ ] s7. Docs: ARCHITECTURE §10.4 "Kit (P10.1)" paragraph (API, frame convention, slots, attributes, measured triangles and draw calls); CLAUDE.md `?level` list gets `kit`. `pnpm check` green.
+- [x] s7. Docs: ARCHITECTURE §10.4 "Kit (P10.1)" paragraph (API, frame convention, slots, attributes, measured triangles and draw calls); CLAUDE.md `?level` list gets `kit`. `pnpm check` green.
 
 ## Acceptance criteria
-- [ ] `?level=kit` shows every piece and three assembled samples on both renderers, no console errors; materials read as GDD §13 (pastel lime-wash peeling to plaster/brick, wet slate, rusted tin, moss on ledges, grime at the base).
-- [ ] Batching: the showcase draws ≤ ~1 call per slot (+ shadows), measured and written in the ARCHITECTURE paragraph.
-- [ ] Every catalogue piece ≤ 500 triangles (unit test); colliders exclude door openings (unit test).
-- [ ] `pnpm check` passes (typecheck, Biome, layer check, unit tests); `pnpm test:e2e -- kit` passes on both projects.
+- [x] `?level=kit` shows every piece and three assembled samples on both renderers, no console errors; materials read as GDD §13 (pastel lime-wash peeling to plaster/brick, wet slate, rusted tin, moss on ledges, grime at the base).
+- [x] Batching: the showcase draws ≤ ~1 call per slot (+ shadows), measured and written in the ARCHITECTURE paragraph.
+- [x] Every catalogue piece ≤ 500 triangles (unit test); colliders exclude door openings (unit test).
+- [x] `pnpm check` passes (typecheck, Biome, layer check, unit tests); `pnpm test:e2e -- kit` passes on both projects.
 
 ## Verification commands
 ```bash
@@ -139,3 +139,4 @@ _(none)_
 - 2026-10-30T20:44 s4 done: `?level=kit` (content/levels/kit.ts, showcase enum, LEVELS), kit-showcase.ts (house/shop/shack + 3 catalogue rows, 53 pieces), kit-colliders.ts (placeColliders, composes piece + placement rotation), KitShowcase.tsx (textures -> materials, batchKit, colliders on Rapier with surfaces, `__DS__.kit.{stats,visible}` + state), mounted in LevelScene inside Physics; peel/moss/grime moved to texture noise (kit-weathering.ts) after measuring MaterialX cost; verified in browser (WebGPU + WebGL, no console errors): 8 draws (main pass; +16 for shadow/depth passes), 5,933 tris, 176 colliders; walk into house side wall stops at x=-6.565 (face -6.885 + capsule); castDown slate roof 7.11 stone, shack roof tin; WebGL gpuMs hidden 7.2 / flat 6.9 / kit 7.6 ms at 2877x1940 with the house filling half the view; full unit suite 906 passed, tsc (app/node/e2e) + biome + layers clean. Dev server here needs a throwaway config allowing the main checkout's node_modules (fs.allow), kept in the session scratchpad, not the repo.
 - 2026-10-30T20:52 s5 done: tests/e2e/kit.spec.ts (state only): all 8 slots drawn with 8 draws, >40 pieces, >100 colliders, castDown lands on the slate ridge (>6.5 m) and the shack's tin roof (surface tin), no console errors; walking 2 sim-seconds into the house's +x wall stops a capsule radius off its face. Verified: `playwright test -c <scratch config: own port 4187 + own dist-test build> kit` → 4 passed (webgl + webgpu, 12.4 s); `CI=1 … --project=webgl` (SwiftShader, Low) → 2 passed (~25 s each). `pnpm test:e2e` itself can't run in this worktree (pnpm deps check) and would reuse another worker's server on 4173.
 - 2026-10-30T20:58 s6 done: Playwright MCP on :5180 (own tab, closed after), both renderers, 0 console errors. Fixed what looked wrong: sample peel too heavy (house 0.55 -> 0.35, shop 0.7 -> 0.5, brickShare 0.4 -> 0.3; in s4's commit) and MaterialX weathering cost on screen-filling walls (moved to texture noise, kit-weathering.ts). Screenshots (main checkout's gitignored .playwright-mcp/): kit-webgpu-house-final.png, kit-webgpu-shop.png, kit-webgpu-shop-wet.png, kit-webgpu-shack.png, kit-webgpu-roofs.png, kit-webgl-house-final.png, kit-webgl-shack.png, kit-webgl-pieces.png.
+- 2026-10-30T21:02 s7 done: ARCHITECTURE §10.4 "Kit (P10.1)" paragraphs (API, frame convention, slots, attributes, colliders, budget, materials and measured cost, showcase: 53 pieces, 5,933 tris, 176 colliders, 8 draws); CLAUDE.md `?level` list gets `kit`. Verified (pnpm check's steps run directly): tsc app/node/e2e OK; biome check . clean (557 files); layer check passed (450 files); vitest 113 files / 906 tests passed. Brief done.
