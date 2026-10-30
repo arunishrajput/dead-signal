@@ -44,7 +44,7 @@ import {
 } from './buildings-streamer';
 import type { PoiColliders } from './poi-colliders';
 import { createPoiColliders } from './poi-colliders';
-import type { MergedProps, PropLayer, PropLook } from './poi-props';
+import type { MergedProps, PropLook } from './poi-props';
 import {
   createPropMaterial,
   disposeMergedProps,
@@ -224,22 +224,14 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     const modelsReady = (): boolean =>
       models.settled || performance.now() - started > T.waitMs.models;
 
-    // Prop materials by layer and name, shared by every POI.
+    // Prop materials by name, shared by every POI and both layers (one compile each).
     const flame = uniform(T.props.flame.intensity);
     const propMaterials = new Map<string, Material>();
-    const propMaterial = (name: string, layer: PropLayer, look: PropLook): Material => {
-      const key = `${layer}:${name}`;
-      let m = propMaterials.get(key);
+    const propMaterial = (name: string, look: PropLook): Material => {
+      let m = propMaterials.get(name);
       if (!m) {
-        m = createPropMaterial({
-          name,
-          look,
-          tuning: T.props,
-          wetness: layer === 'exterior' ? uniforms.wetness : null,
-          fade: layer === 'interior',
-          flame,
-        });
-        propMaterials.set(key, m);
+        m = createPropMaterial({ name, look, tuning: T.props, wetness: uniforms.wetness, flame });
+        propMaterials.set(name, m);
       }
       return m;
     };
@@ -277,16 +269,10 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       const warmed = new Set<string>();
       for (const e of entries) {
         for (const p of e.prefab.props) {
-          const layer: PropLayer = p.interior ? 'interior' : 'exterior';
           for (const part of models.models.get(p.asset)?.parts ?? []) {
-            const key = `${layer}:${part.name}`;
-            if (warmed.has(key)) continue;
-            warmed.add(key);
-            add(
-              propGeometry,
-              propMaterial(part.name, layer, part.look),
-              propCastsShadow(part.name),
-            );
+            if (warmed.has(part.name)) continue;
+            warmed.add(part.name);
+            add(propGeometry, propMaterial(part.name, part.look), propCastsShadow(part.name));
           }
         }
       }
@@ -325,13 +311,15 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       for (const m of b.props.meshes) {
         const look = b.props.looks.get(m.name);
         if (!look) continue;
-        const material = propMaterial(m.name, m.layer, look);
+        const material = propMaterial(m.name, look);
         const mesh = hang(
           m.layer === 'interior' ? interior : shell,
           m.geometry,
           material,
           propCastsShadow(m.name),
         );
+        // Interior props stay dry and fade with the interior; exterior ones keep fade 1.
+        mesh.userData.wet = m.layer === 'interior' ? 0 : 1;
         if (m.layer === 'interior') e.faded.push(mesh);
       }
       shell.visible = false;

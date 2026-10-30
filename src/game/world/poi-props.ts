@@ -6,8 +6,8 @@ import type { PlacedCollider } from '@game/buildings/kit-colliders';
 import { objectFadeMask } from '@game/buildings/kit-materials';
 import type { PoiBuild } from '@game/buildings/prefab-builder';
 import type { PrefabProp } from '@game/buildings/prefab-expand';
-import { attribute, float, vec4 } from 'three/tsl';
-import type { Material, UniformNode } from 'three/webgpu';
+import { attribute, float, uniform, vec4 } from 'three/tsl';
+import type { Material, Node, UniformNode } from 'three/webgpu';
 import {
   Box3,
   BufferAttribute,
@@ -353,38 +353,48 @@ export type PropMaterialOptions = {
   readonly name: string;
   readonly look: PropLook;
   readonly tuning: BuildingsTuning['props'];
-  /** Exterior props: the weather's wetness (P7.5); null keeps them dry (interiors). */
+  /**
+   * The weather's wetness (P7.5), × each mesh's `userData.wet` (1 outdoors, the default; 0 for
+   * interior props, which stay dry); null keeps every mesh dry.
+   */
   readonly wetness: UniformNode<'float', number> | null;
-  /** Interior props: dissolve by each mesh's `userData.fade` (`objectFadeMask`). */
-  readonly fade: boolean;
   /** Flames glow by their colour × this (shared; P10.5 drives it). */
   readonly flame: UniformNode<'float', number>;
 };
 
+/** TSL: a mesh's `userData.wet` (default 1), per object, for the exterior/interior split. */
+function objectWet(): Node<'float'> {
+  return uniform(1).onObjectUpdate(({ object }) => {
+    const value: unknown = object?.userData.wet;
+    return typeof value === 'number' ? value : 1;
+  });
+}
+
 /**
- * The material of one merged prop mesh: the vertex colour (the glb's `COLOR_0` × its base colour
- * factor, baked by `mergePoiProps`) with the glb's roughness and metalness, wet outdoors by the
- * tuning's porosity. `glass` is see-through (the glb's opacity, no depth writes); `flame` is
- * unlit and glows (an HDR colour, blooms).
+ * The material of the merged prop meshes of one material name, exterior and interior alike (one
+ * shader per name to compile at load): the vertex colour (the glb's `COLOR_0` × its base colour
+ * factor, baked by `mergePoiProps`) with the glb's roughness and metalness; wet by the tuning's
+ * porosity × the mesh's `userData.wet`; dissolving by its `userData.fade` (`objectFadeMask`:
+ * interior props fade in near, exterior ones keep 1). `glass` is see-through (the glb's opacity,
+ * no depth writes, dry); `flame` is unlit and glows (an HDR colour, blooms).
  */
 export function createPropMaterial(
   o: PropMaterialOptions,
 ): MeshStandardNodeMaterial | MeshBasicNodeMaterial {
   const color = attribute('color', 'vec3');
-  const suffix = o.fade ? ' (faded)' : '';
   if (o.name === 'flame') {
     const m = new MeshBasicNodeMaterial();
-    m.name = `prop:flame${suffix}`;
+    m.name = 'prop:flame';
     m.colorNode = vec4(color.mul(o.flame), 1);
-    if (o.fade) m.maskNode = objectFadeMask();
+    m.maskNode = objectFadeMask();
     return m;
   }
   const m = new MeshStandardNodeMaterial();
-  m.name = `prop:${o.name}${suffix}`;
+  m.name = `prop:${o.name}`;
   m.colorNode = vec4(color, 1);
   m.roughness = o.look.roughness;
   m.metalness = o.look.metalness;
-  if (o.fade) m.maskNode = objectFadeMask();
+  m.maskNode = objectFadeMask();
   if (o.name === 'glass') {
     m.transparent = true;
     m.depthWrite = false;
@@ -394,7 +404,7 @@ export function createPropMaterial(
   if (o.wetness) {
     const wet = o.tuning.materials[o.name] ?? o.tuning.fallback;
     wetMaterial(m, {
-      wetness: o.wetness,
+      wetness: o.wetness.mul(objectWet()),
       porosity: wet.porosity,
       ...(wet.film === undefined ? {} : { film: wet.film }),
     });

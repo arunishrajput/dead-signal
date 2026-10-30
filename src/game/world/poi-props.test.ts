@@ -253,25 +253,23 @@ describe('poi props', () => {
     expect(load.models.size).toBe(0);
   });
 
-  it('makes wet exterior, faded dry interior, see-through glass and glowing flame materials', () => {
+  it('makes one material per name for both layers: wet by userData.wet, faded by userData.fade', () => {
     const look = { color: [1, 1, 1] as const, opacity: 0.3, roughness: 0.5, metalness: 0 };
     const flame = uniform(6);
-    const base = { look, tuning: BUILDINGS_TUNING.props, flame };
-    const wet = createPropMaterial({ ...base, name: 'wood', wetness: uniform(0.5), fade: false });
-    expect(wet.name).toBe('prop:wood');
-    expect(wet.maskNode).toBeNull();
-    expect(wet.colorNode).not.toBeNull();
-    const faded = createPropMaterial({ ...base, name: 'wood', wetness: null, fade: true });
-    expect(faded.name).toBe('prop:wood (faded)');
-    expect(faded.maskNode).not.toBeNull();
-    const glass = createPropMaterial({ ...base, name: 'glass', wetness: null, fade: true });
+    const base = { look, tuning: BUILDINGS_TUNING.props, flame, wetness: uniform(0.5) };
+    const wood = createPropMaterial({ ...base, name: 'wood' });
+    expect(wood.name).toBe('prop:wood');
+    expect(wood.maskNode).not.toBeNull();
+    expect(wood.colorNode).not.toBeNull();
+    const glass = createPropMaterial({ ...base, name: 'glass' });
     expect(glass.transparent).toBe(true);
     expect(glass.depthWrite).toBe(false);
     expect(propCastsShadow('glass')).toBe(false);
-    const fire = createPropMaterial({ ...base, name: 'flame', wetness: null, fade: true });
+    const fire = createPropMaterial({ ...base, name: 'flame' });
     expect(fire.type).toBe('MeshBasicNodeMaterial');
+    expect(fire.maskNode).not.toBeNull();
     expect(propCastsShadow('flame')).toBe(false);
     expect(propCastsShadow('wood')).toBe(true);
-    for (const m of [wet, faded, glass, fire]) m.dispose();
+    for (const m of [wood, glass, fire]) m.dispose();
   });
 });
