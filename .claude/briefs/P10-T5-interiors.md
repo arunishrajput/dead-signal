@@ -1,0 +1,70 @@
+---
+id: P10-T5-interiors
+task: P10.5
+status: pending      # pending | in_progress | done | blocked | abandoned
+mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
+branch: "-"
+created: 2026-10-31
+---
+
+# Brief: interiors: ambient override, no leaks, roofs keep the rain off, room reverb, lights, culling
+
+## Goal
+Stepping into a built POI's room (`PoiBuild.rooms`, P10.2) must feel like being **indoors**: the sky's fill and environment fade out (ambient volumes, P6.4), no moon/sun or rain leaks in, the reverb becomes the room's (P9.6), the ambience goes `interior` (P9.4, automatic from the ambient volumes), interior lamps (`PoiBuild.lights`: bulbs, tube lights, lanterns, oil lamps) light it through the shared local light pool (P6.6) with their bulbs/flames glowing, and the rest of the time the **interior meshes and interior props aren't drawn** unless the camera is inside or looking in through a nearby door or window (portal-lite room visibility). Roofs (kit roofs and free roof pieces, verandahs included) become **shelters** (P7.4: no rain, motes inside, eave drips).
+
+## Read first
+- `CLAUDE.md`
+- `docs/ARCHITECTURE.md` §9.3 (ambient volumes, light manager, flicker profiles, shadow budget), §9.4 (shelters: rain, motes, drips; fog), §9.2 (AO: `POST_TUNING.ao`, "subtle outdoors at night, retune for interiors"), §10.4 (Kit, Prefabs, Placement and streaming, Doors), §16 (ambience zones, reverb zones and how volumes choose a space)
+- `src/game/atmosphere/ambient-volumes.ts`, `src/game/atmosphere/WorldAtmosphere.tsx` (how the camera's ambient scale dims the fill and environment), `src/engine/render/shelters.ts`, `src/engine/render/light-manager.ts`, `src/engine/render/flicker.ts`, `src/content/tuning/lights.ts`, `src/game/world/WorldStreetlights.tsx` (a lamp user: bulbs' glow from `LocalLight.level`)
+- `src/game/audio/reverb-zones.ts`, `src/content/audio/reverb.ts` (the dhaba's placeholder volume stays until P10.6 builds the dhaba), `src/game/audio/ambience-zones.ts`
+- `src/game/world/WorldBuildings.tsx`, `poi-props.ts` (the `flame`/`dial` materials), `buildings-streamer.ts`, `src/game/level/LevelScene.tsx` (`ambientVolumes`, `shelters`, `lights` live here)
+- `src/content/tuning/post.ts` (AO)
+
+## Files owned (ONLY these may be created or modified)
+- `src/game/world/poi-interiors.ts` (new: rooms → ambient volumes + reverb spaces, roofs → shelters, lights → light manager, portal visibility) and its test
+- `src/game/world/WorldBuildings.tsx`, `poi-props.ts`, `buildings-streamer.ts` (only to wire the above: register/unregister with the POI's near tier, glow, visibility toggles)
+- `src/game/buildings/prefab-expand.ts` / `prefab-builder.ts` (only: emit shelter boxes for every roof piece, kit and free, if they don't yet)
+- `src/game/atmosphere/ambient-volumes.ts` (only: an optional `reverb?: string` space on a volume, and a way to read the innermost volume's space) and its test
+- `src/game/audio/reverb-zones.ts` (only: prefer the reverb space of the ambient volume the listener is inside over the generic `interior → room`) and its test
+- `src/game/level/LevelScene.tsx` (only: hand `WorldBuildings` the ambient volumes, shelters and light manager)
+- `src/content/tuning/buildings.ts` (interior ambient/environment scales, fade, portal visibility distance, lamp presets per kind: colour temperature, candela, range, cone, flicker profile, shadow wish) and `src/content/tuning/post.ts` (only `ao`, if the indoor look needs it; measure the cost)
+- `tests/e2e/interiors.spec.ts` (new)
+- `docs/ARCHITECTURE.md` §9.3, §9.4, §10.4 (an "Interiors (P10.5)" paragraph), §16 (rooms choose the reverb)
+
+## Interfaces / contracts to honor
+- Rooms → `AmbientVolume`s (`{ min, max, ambient, environment, fadeM, reverb }` from tuning; a room's door/window openings don't change the box) registered when a POI goes near, removed when it leaves (they're plain data: removal is fine). Rooms are axis-aligned (P10.2 guarantees a world yaw multiple of 90° for enterable buildings).
+- Shelters: one `ShelterBox` per roof piece (its world AABB footprint including overhang, top at the roof's highest point), registered with the POI (near or shell tier: rain must stop under any visible roof), removed when hidden.
+- No leaks: walls, slabs and roofs cast moon/sun shadows (check `castShadow`/`receiveShadow` on the shell meshes and the cascade layers they're in); confirm indoors at noon and under a full moon that no key light falls on an interior floor away from windows (screenshot + a `__DS__` luminance probe if one exists, else the `gpu` probe pattern used by `time-of-day.spec`). If the cascades can't keep it dark (e.g. far cascades too coarse), scale the key light's contribution by `1 − inside` for interior surfaces only (the kit's `exposure` 0 faces) and document it.
+- Lights: each `PrefabLight` → `lights.add(def)` with the kind's preset (bulb ~2700 K, tube ~5000 K slightly green, lantern/oil-lamp ~1900 K with a flame flicker; point-like spots facing down, ranges 4–8 m, low priority vs streetlights unless the player is inside) when near; `remove()` when far. Lamps that hang from a prop (lantern) drive that prop's `flame` emissive by `LocalLight.level`; bare bulbs get a small emissive glow mesh (one instanced mesh per POI is fine).
+- Shadows: interior meshes and interior props cast no moon/sun shadows (the roof and walls already shade the room; P10.3 measured ~⅔ of a near POI's +73 draw calls as shadow passes); measure the saving.
+- Portal-lite visibility (a system, ≥ 5 Hz, no allocation): a POI's interior meshes and interior props are visible iff the camera is inside one of its rooms (+ a margin), or the POI is near, within `portalM` (~25 m), and at least one portal (door or window opening, `PrefabRoom.portals`; an open or missing door counts, a closed door doesn't) is inside the camera frustum and faces the camera. Interior lights stay registered when near regardless (light spills out of windows).
+- Debug: `__DS__.interiors.{stats(), inside(), visible(poi)}` → rooms, volumes, shelters, lights, visible interiors, camera's room; `__DS__.state().interiors`.
+
+## Steps
+- [ ] s1. `poi-interiors.ts` (pure parts: volumes from rooms, shelters from roofs, portal visibility test, lamp defs from presets) + unit tests; ambient volume `reverb` + reverb-zones preference + tests.
+- [ ] s2. Wiring in `WorldBuildings` (register/unregister by tier; glow; visibility system); shelter boxes from the builder if missing.
+- [ ] s3. Light-leak check at noon and under a full moon; fix if needed; AO retune if the room reads flat (measure cost with `pnpm perf:post` or the overlay).
+- [ ] s4. `tests/e2e/interiors.spec.ts` (state-only, `test.slow`, both renderers): at the test prefab inside a room: `__DS__.state()` shows the ambient scale < 0.5, the reverb space is the room's, rain doesn't reach the camera (`weather=rain`, the rain's sheltered flag), the interior is visible; outside facing away from it at 30 m the interior meshes are hidden (draw calls drop); a room light is registered when near and gone when far; no console errors.
+- [ ] s5. Runtime check with Playwright MCP (`pnpm dev --port 5180`, new tab), both renderers: screenshots inside at night with the lamps on, inside at noon, and from outside looking in through a door at night in rain; draw calls inside vs outside. Docs; `pnpm check` green.
+
+## Acceptance criteria
+- [ ] No sun or rain leaking indoors (screenshots + e2e), the room reverb and `interior` ambience inside, interior lamps lighting the rooms.
+- [ ] Interior draw calls culled when outside (numbers in the report and ARCHITECTURE).
+- [ ] `pnpm check` and `pnpm test:e2e -- tests/e2e/interiors.spec.ts tests/e2e/buildings.spec.ts tests/e2e/doors.spec.ts` pass.
+
+## Verification commands
+```bash
+pnpm check
+pnpm test -- interiors ambient reverb
+pnpm test:e2e -- tests/e2e/interiors.spec.ts tests/e2e/buildings.spec.ts tests/e2e/doors.spec.ts
+```
+
+## Out of scope
+- Rain-on-roof sound (parked by the owner until recorded rain); real POIs (P10.6); new light-manager features beyond presets; doors (P10.4, done before this).
+- Dependency changes; `PROGRESS.md`.
+
+## Blockers
+_(none)_
+
+## Resume Log
+- 2026-10-31T02:10 created by orchestrator
