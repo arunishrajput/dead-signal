@@ -10,6 +10,7 @@ const POLL = { timeout: CI ? 60_000 : 5_000 };
 const rain = (page: Page) => page.evaluate(() => window.__DS__?.state().rain);
 
 test('rains outside and never in the greybox room', async ({ page, renderer, consoleErrors }) => {
+  test.slow(CI, '45–60 s on CI’s software GL: past 60 s on a slow runner (P9 close)');
   await openGame(page, renderer, 'level=greybox&weather=storm');
   await startGame(page);
   await expectPlayer(page, (p) => p.grounded, 10_000);

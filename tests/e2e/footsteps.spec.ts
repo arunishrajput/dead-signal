@@ -61,6 +61,7 @@ test('the greybox’s surfaces each sound their own, and a crouch is quieter', a
   consoleErrors,
 }) => {
   test.skip(renderer === 'webgpu', 'audio does not depend on the renderer');
+  test.slow(CI, '45–60 s on CI’s software GL: past 60 s on a slow runner (P9 close)');
   await openGame(page, renderer, 'level=greybox&weather=clear');
   await startGame(page);
   await simulateOnlyOnCI(page);

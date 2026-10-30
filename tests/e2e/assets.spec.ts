@@ -32,6 +32,7 @@ test('loads and shows the built assets in the asset viewer', async ({
 // The material balls (P3.5b): every TSL node of engine/render/tsl compiles and draws on both
 // backends (a broken node graph fails the warm-up compile or logs an error).
 test('compiles and draws every material ball', async ({ page, renderer, consoleErrors }) => {
+  test.slow(!!process.env.CI, '45–60 s on CI’s software GL: past 60 s on a slow runner (P9 close)');
   await openGame(page, renderer, 'level=materials');
   await startGame(page);
   // Seven balls (one shadow-casting draw each, plus their shadow passes) on top of the yard; the
