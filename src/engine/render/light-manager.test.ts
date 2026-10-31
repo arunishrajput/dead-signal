@@ -147,6 +147,31 @@ describe('light manager', () => {
     expect(shadowed()[0]?.shadow?.autoUpdate).toBe(true);
     m.dispose();
   });
+
+  it('carries a lamp’s haze flag to its slot every frame, and clears it on release', () => {
+    const m = createLightManager({ ...SETTINGS, slots: 1, shadowSlots: 0 });
+    let inRoom = false;
+    // A getter (spreading one into `lamp()` would read it once).
+    const def = lamp(0);
+    Object.defineProperty(def, 'haze', { get: () => inRoom });
+    const handle = m.add(def);
+    const slot = m.group.children.find((o) => o.name === 'local-light-0');
+    m.update(0, 0, 0, 0, 1 / 60);
+    expect(slot?.userData.haze).toBe(false);
+    inRoom = true;
+    m.update(0, 0, 0, 1 / 60, 1 / 60);
+    expect(slot?.userData.haze).toBe(true);
+    inRoom = false;
+    m.update(0, 0, 0, 2 / 60, 1 / 60);
+    expect(slot?.userData.haze).toBe(false);
+    // Released, the slot hazes again for whichever lamp takes it next.
+    handle.remove();
+    expect(slot?.userData.haze).toBe(true);
+    // A lamp that says nothing lights the haze.
+    m.add(lamp(0));
+    m.update(0, 0, 0, 3 / 60, 1 / 60);
+    expect(slot?.userData.haze).toBe(true);
+  });
 });
 
 describe('flicker', () => {

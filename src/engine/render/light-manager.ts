@@ -31,6 +31,13 @@ export type LocalLightDef = {
   readonly priority?: number;
   /** Wants one of the shadowed slots. */
   readonly shadow: boolean;
+  /**
+   * Lights the fog's haze (the volumetric pass, default true); read every frame, so a getter may
+   * change it. P10.5b: an interior lamp only while the camera is in its room (the volume has no
+   * shadows, so from outside its haze would glow through the walls). Copied to its slot as
+   * `userData.haze` (`post/volumetric.ts` reads it).
+   */
+  readonly haze?: boolean;
   readonly flicker: FlickerProfile;
   /** Per-lamp variation of its flicker. */
   readonly seed: number;
@@ -215,6 +222,7 @@ export function createLightManager(
   const release = (lamp: Lamp): void => {
     if (!lamp.slot) return;
     lamp.slot.intensity = 0;
+    lamp.slot.userData.haze = true;
     lamp.slot.shadow.autoUpdate = false;
     holders.delete(lamp.slot);
     lamp.slot = null;
@@ -353,6 +361,7 @@ export function createLightManager(
         }
         const far = smooth((pool.maxDistanceM - l.distanceM) / pool.fadeM);
         l.slot.intensity = l.def.intensity * l.level * l.presence * far;
+        l.slot.userData.haze = l.def.haze !== false;
       }
     },
     stats() {

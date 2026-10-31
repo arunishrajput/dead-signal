@@ -248,6 +248,8 @@ export function registerVolumetricMedium(
     }),
     exposeDebugState('volumetric', () => ({
       lights: volumetrics.packed,
+      // Of those, lighting the haze (P10.5b: interior lamps only from inside their room).
+      hazed: volumetrics.hazed,
       density: medium.density.value,
       layer: medium.layer.value,
       inside,

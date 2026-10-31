@@ -225,6 +225,27 @@ describe('lamps', () => {
     expect(def.priority).toBe(T.priority.inside);
   });
 
+  it('light the haze from inside their room only, outdoor lamps always (P10.5b)', () => {
+    let inRoom = false;
+    const def = lampDef(
+      bulb,
+      T,
+      () => false,
+      () => inRoom,
+    );
+    expect(bulb.interior).toBe(true);
+    expect(def.haze).toBe(false);
+    inRoom = true;
+    expect(def.haze).toBe(true);
+    const verandah = lampDef(
+      { ...bulb, interior: false },
+      T,
+      () => false,
+      () => false,
+    );
+    expect(verandah.haze).toBe(true);
+  });
+
   it('flicker as much as the prefab says', () => {
     expect(lampFlicker(T.lamps.bulb, 0)).toEqual({ kind: 'steady' });
     const tubeFlicker = lampFlicker(T.lamps.tube, tube.flicker);
@@ -379,6 +400,41 @@ describe('createPoiInterior', () => {
     interior.switchLamps(null);
     lights.update(2, 2, 2.5, 3, 1 / 60);
     expect(interior.stats().lit).toBe(1);
+    interior.dispose();
+  });
+
+  it('lets a lamp haze the fog only while the camera is in its room', () => {
+    const { lights, interior } = setup();
+    interior.setTier('near');
+    const slotHaze = (): boolean | undefined => {
+      lights.update(2, 2, 2.5, 1, 1 / 60);
+      const lit = lights.group.children.filter(
+        (o) => (o as unknown as { intensity: number }).intensity > 0,
+      );
+      expect(lit).toHaveLength(1);
+      return lit[0]?.userData.haze as boolean | undefined;
+    };
+    lights.setPool({
+      slots: 2,
+      shadowSlots: 0,
+      maxDistanceM: 70,
+      fadeM: 10,
+      slotFadeS: 0,
+      shadowMapSize: 64,
+    });
+    // Outside, before the front: the house's bulb lights the particles, not the haze.
+    const front = view([3.5, 1.6, 15], [3.5, 1.5, 5]);
+    interior.view(front.eye, front.frustum);
+    expect(slotHaze()).toBe(false);
+    // In the house's ground floor, the bulb's room: it does.
+    const inside = view([2, 1.6, 2.5], [6, 1.6, 2.5]);
+    interior.view(inside.eye, inside.frustum);
+    expect(slotHaze()).toBe(true);
+    // Upstairs (another of the POI's rooms): not again.
+    const upstairs = view([2, 4.6, 2.5], [6, 4.6, 2.5]);
+    interior.view(upstairs.eye, upstairs.frustum);
+    expect(interior.room).toBe('poi:test/room:house-1');
+    expect(slotHaze()).toBe(false);
     interior.dispose();
   });
 

@@ -37,7 +37,7 @@ P10.5 made rooms work but exposed five weather/lighting systems that assumed no 
 ## Steps
 - [x] s1. Shelter packing nearest-first + `eaveY` (shelters, drips, builder) + tests.
 - [x] s2. Motes retune (and the beam weighting/clamps if tuning alone can't) + tests where pure.
-- [ ] s3. Interior lamps out of the haze (except while the camera is in their room) + tests.
+- [x] s3. Interior lamps out of the haze (except while the camera is in their room) + tests.
 - [ ] s4. Unshadowed lamp leak mitigation + light-manager tests.
 - [ ] s5. Runtime check with Playwright MCP (`pnpm dev --port 5180`, new tab), both renderers, at the PHC stand-in: inside at night with lamps on (motes fine, no orbs), outside at night (no warm haze bleeding past walls; outdoor streetlights' haze unchanged at the junction, `?spawn=dhaba`), rain at a gable's eaves (drips from the eave line), Medium tier inside and outside. Screenshots before/after in the report. Docs; `pnpm check` green.
 
@@ -62,3 +62,4 @@ _(none)_
 - 2026-10-31T09:20 created by orchestrator
 - 2026-10-31T11:31 s1 done: `Shelters.nearest` (k-nearest insertion, no alloc) + `version`; `createShelterNodes.pack` and `planDripSpots` nearest-first; `ShelterBox.eaveY` + `eaves` side mask (builder: piece min y, sides from spec shape × matrix); drips at eaveY on eave sides, skip spots under another roof, replan on version; verified: `pnpm typecheck` ok, `pnpm lint` ok, `pnpm test` 124 files / 1028 tests pass
 - 2026-10-31T11:58 s2 done: `packedLightAt(…, beam?)` (opt-in: near each light's axis, wide cones × wideShare; CPU twin `beamShare`); motes `beam`, `maxLight` (peak cap, hue kept), `density` (`moteCount`); dust 1.2 mm, 1.5 px, gain 4, cap 3, ×0.75, lamps ×0.05; NOTE: HMR re-creation reuses the compiled mote program, tune with full reloads; verified: `pnpm typecheck` ok, `vitest particles` 8/8, `playwright particles.spec` 4/4 (both renderers); screenshots p105b-inside-night-{bulb,torch}-webgl.png (no orbs)
+- 2026-10-31T12:01 s3 done: `LocalLightDef.haze?` (getter, read each frame) → slot `userData.haze`; volumetric packs hazing lights first, scatter loop to `hazeCount` (particles still read all; no new variant); `lampDef` haze = !interior || camera in its room (`state.roomIndex`); `state().volumetric.hazed`; verified: `pnpm typecheck` ok, `pnpm lint` ok, vitest light-manager/volumetric/poi-interiors 33/33; runtime webgl outside at 22:00 rain: hazed 0, no warm haze before the house (p105b-front-night-rain-webgl.png vs p105-front-night-rain.png)

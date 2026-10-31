@@ -11,7 +11,8 @@
  * inline at full resolution: no render target.
  * The game registers light sources (`register(object)`: a SpotLight or a group of them, e.g. the
  * light pool) and sets the medium; the visible lit ones are packed into uniform arrays once a
- * frame. The camera's matrices are uniforms of their own: inside the render-to-texture quad,
+ * frame, those that light the haze first (a SpotLight with `userData.haze === false` lights only
+ * the particles that read the packed lights: P10.5b's interior lamps seen from outside). The camera's matrices are uniforms of their own: inside the render-to-texture quad,
  * three's camera nodes would be the quad's camera.
  */
 import {
@@ -101,7 +102,7 @@ export type VolumetricLightNodes = {
 
 export type Volumetrics = {
   readonly effect: PostEffect;
-  /** The lights packed this frame (the same the volume scatters). */
+  /** The lights packed this frame: the volume scatters the first `hazed`, particles read all. */
   readonly lights: VolumetricLightNodes;
   readonly medium: VolumetricMedium;
   /** Live tuning (debug). */
@@ -113,7 +114,12 @@ export type Volumetrics = {
   register(object: Object3D, source?: VolumetricSource): () => void;
   /** Lights packed for the last frame. */
   readonly packed: number;
+  /** Of those, the ones lighting the haze (packed first). */
+  readonly hazed: number;
 };
+
+/** Whether a SpotLight lights the haze (`userData.haze`, default true; set by the light pool). */
+export const lightsHaze = (light: SpotLight): boolean => light.userData.haze !== false;
 
 type Entry = {
   readonly object: Object3D;
@@ -141,9 +147,10 @@ export function createVolumetrics(settings: VolumetricSettings): Volumetrics {
   const lightShare = uniformArray(shares, 'float');
   const entries: Entry[] = [];
   let packed = 0;
+  let hazed = 0;
 
-  const writeLight = (light: SpotLight, entry: Entry): void => {
-    if (packed >= n || !light.visible || light.intensity <= 0) return;
+  const writeLight = (light: SpotLight, entry: Entry, haze: boolean): void => {
+    if (packed >= n || !light.visible || light.intensity <= 0 || lightsHaze(light) !== haze) return;
     light.updateWorldMatrix(true, false);
     light.target.updateWorldMatrix(true, false);
     _pos.setFromMatrixPosition(light.matrixWorld);
@@ -163,18 +170,25 @@ export function createVolumetrics(settings: VolumetricSettings): Volumetrics {
     packed++;
   };
   const count = uniform(0, 'int');
-  // Once a frame before the pipeline draws (`PostEffect.beforeRender`).
-  const pack = (): void => {
-    packed = 0;
+  const hazeCount = uniform(0, 'int');
+  const packPass = (haze: boolean): void => {
     for (const entry of entries) {
       const { object } = entry;
       if (!object.visible || !object.parent) continue;
-      if (object instanceof SpotLight) writeLight(object, entry);
+      if (object instanceof SpotLight) writeLight(object, entry, haze);
       else
         for (const child of object.children)
-          if (child instanceof SpotLight) writeLight(child, entry);
+          if (child instanceof SpotLight) writeLight(child, entry, haze);
     }
+  };
+  // Once a frame before the pipeline draws (`PostEffect.beforeRender`): the haze's lights first.
+  const pack = (): void => {
+    packed = 0;
+    packPass(true);
+    hazed = packed;
+    packPass(false);
     count.value = packed;
+    hazeCount.value = hazed;
   };
 
   const medium: VolumetricMedium = {
@@ -244,7 +258,8 @@ export function createVolumetrics(settings: VolumetricSettings): Volumetrics {
         const tMax = min(dist, settings.maxDistanceM).toVar();
         const jitter = interleavedGradientNoise(screenCoordinate.xy).toVar();
         const sum = vec3(0).toVar();
-        Loop({ start: int(0), end: count, type: 'int', condition: '<' }, ({ i }) => {
+        // Only the lights packed for the haze (the first `hazeCount`).
+        Loop({ start: int(0), end: hazeCount, type: 'int', condition: '<' }, ({ i }) => {
           // Copied out here: TSL names every loop's index `i`, so inside the sample loop an
           // `element(i)` would read the lights by sample number.
           const pr = (lightPos.element(i) as unknown as Node<'vec4'>).toVar();
@@ -336,6 +351,9 @@ export function createVolumetrics(settings: VolumetricSettings): Volumetrics {
     },
     get packed() {
       return packed;
+    },
+    get hazed() {
+      return hazed;
     },
   };
 }

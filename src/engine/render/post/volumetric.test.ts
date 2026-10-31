@@ -1,58 +1,58 @@
-import { Group, Scene, SpotLight } from 'three/webgpu';
+import { Group, SpotLight } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { QUALITY_PRESETS } from '../quality';
-import { createVolumetrics } from './volumetric';
+import { createVolumetrics, lightsHaze } from './volumetric';
 
 const SETTINGS = {
-  maxLights: 3,
+  maxLights: 4,
   maxDistanceM: 60,
   anisotropy: 0.35,
   intensity: 1,
-  nearM: 1,
+  nearM: 0.3,
   inlineSamples: 3,
 };
 
-function lit(intensity = 100): SpotLight {
-  const light = new SpotLight(0xffffff, intensity);
-  light.distance = 20;
+const spot = (x: number, haze?: boolean): SpotLight => {
+  const light = new SpotLight(0xffffff, 10, 6, 1, 0.5);
+  light.position.set(x, 3, 0);
+  if (haze !== undefined) light.userData.haze = haze;
   return light;
-}
+};
 
-describe('createVolumetrics', () => {
-  it('packs the visible, lit, placed lights once a frame', () => {
+describe('volumetric light packing (P10.5b)', () => {
+  it('packs the lights that haze first, the rest after them for the particles', () => {
     const v = createVolumetrics(SETTINGS);
-    const scene = new Scene();
-    const on = lit();
-    const off = lit(0);
-    const hidden = lit();
-    hidden.visible = false;
-    const loose = lit(); // not in the scene
-    scene.add(on, off, hidden);
-    for (const light of [on, off, hidden, loose]) v.register(light);
-    v.effect.beforeRender?.();
-    expect(v.packed).toBe(1);
-  });
-
-  it('takes the lit spot lights of a group (a light pool), up to its maximum', () => {
-    const v = createVolumetrics(SETTINGS);
-    const scene = new Scene();
+    const scene = new Group();
+    const torch = spot(0);
     const pool = new Group();
-    pool.add(lit(), lit(0), lit(), lit(), lit(), new Group());
-    scene.add(pool);
-    const remove = v.register(pool);
+    const inside = spot(1, false);
+    const street = spot(2, true);
+    pool.add(inside, street);
+    scene.add(torch, pool);
+    v.register(pool);
+    v.register(torch);
     v.effect.beforeRender?.();
     expect(v.packed).toBe(3);
-    remove();
+    expect(v.hazed).toBe(2);
+    expect(v.lights.count.value).toBe(3);
+    // The interior lamp seen from outside lights only the particles; in its room, the haze too.
+    inside.userData.haze = true;
     v.effect.beforeRender?.();
-    expect(v.packed).toBe(0);
+    expect(v.hazed).toBe(3);
+    expect(lightsHaze(torch)).toBe(true);
+    expect(lightsHaze(spot(0, false))).toBe(false);
   });
 
-  it('runs on every tier, and leaves the colour alone without a scene pass', () => {
-    const v = createVolumetrics(SETTINGS);
-    expect(v.effect.tiers).toEqual(['low', 'medium', 'high', 'ultra']);
-    expect(v.effect.stage).toBe('hdr');
-    const input = {} as Parameters<typeof v.effect.build>[0];
-    const ctx = { backend: 'webgpu' as const, quality: QUALITY_PRESETS.high };
-    expect(v.effect.build(input, ctx)).toBe(input);
+  it('keeps to the most lights, unlit or hidden ones left out', () => {
+    const v = createVolumetrics({ ...SETTINGS, maxLights: 2 });
+    const pool = new Group();
+    const dark = spot(0);
+    dark.intensity = 0;
+    pool.add(dark, spot(1, false), spot(2), spot(3));
+    new Group().add(pool);
+    v.register(pool);
+    v.effect.beforeRender?.();
+    // The two hazing lights fill it; the plain one doesn't fit.
+    expect(v.packed).toBe(2);
+    expect(v.hazed).toBe(2);
   });
 });

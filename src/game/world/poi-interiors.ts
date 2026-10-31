@@ -240,12 +240,15 @@ export function lampColor(light: Pick<PrefabLight, 'color'>, preset: LampPreset)
 /**
  * A prefab light as a light pool lamp: a downward spot from its kind's preset, the prefab's
  * colour, intensity, range and flicker winning. Its `priority` is read at every selection:
- * below the streetlights' unless `inside()` (the player is in one of the POI's rooms).
+ * below the streetlights' unless `inside()` (the player is in one of the POI's rooms). Its `haze`
+ * every frame (P10.5b): an interior lamp lights the volumetric haze only while `inRoom()` (the
+ * camera is in its room): the volume has no shadows, so from outside it glowed through the walls.
  */
 export function lampDef(
   light: PrefabLight,
   t: Pick<InteriorTuning, 'lamps' | 'priority'>,
   inside: () => boolean,
+  inRoom: () => boolean = inside,
 ): LocalLightDef {
   const preset = t.lamps[light.kind];
   const { priority } = t;
@@ -259,6 +262,9 @@ export function lampDef(
     penumbra: preset.penumbra,
     get priority() {
       return inside() ? priority.inside : priority.outside;
+    },
+    get haze() {
+      return !light.interior || inRoom();
     },
     shadow: preset.shadow,
     flicker: lampFlicker(preset, light.flicker),
@@ -440,15 +446,22 @@ export function createPoiInterior(
   const glow = lampGlowGeometry(build.lights, yawRad, t);
   const state = {
     inside: false,
+    /** The camera's room's index in `rooms` (-1: none). */
+    roomIndex: -1,
     room: null as string | null,
     viewFade: 0,
     seenM: Infinity,
     pinned: null as boolean | null,
   };
   const isInside = (): boolean => state.inside;
+  // A lamp's room: the one its position is in (none: any of the POI's rooms counts).
+  const lampRoomTest = (light: PrefabLight): (() => boolean) => {
+    const own = roomAt(rooms, light.position[0], light.position[1], light.position[2], 0);
+    return own < 0 ? isInside : () => state.roomIndex === own;
+  };
   const lamps: Lamp[] = build.lights.map((light, i) => ({
     light,
-    def: lampDef(light, t, isInside),
+    def: lampDef(light, t, isInside, lampRoomTest(light)),
     glow: glow?.ranges[i] ?? null,
     flame: t.lamps[light.kind].glow === 'flame',
     handle: null,
@@ -500,6 +513,7 @@ export function createPoiInterior(
     view(eye, frustum) {
       const i = roomAt(rooms, eye.x, eye.y, eye.z, t.insideMarginM);
       state.inside = i >= 0;
+      state.roomIndex = i;
       state.room = rooms[i]?.id ?? null;
       if (state.inside) {
         state.seenM = 0;
