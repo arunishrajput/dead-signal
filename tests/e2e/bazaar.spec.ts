@@ -36,7 +36,10 @@ type Hook = {
   buildings?: {
     stats(): PoiStats[];
     decals(): DecalStats;
-    poi(id: string): { markers: Record<string, [number, number, number]> } | null;
+    poi(id: string): {
+      markers: Record<string, [number, number, number]>;
+      rooms: readonly { id: string }[];
+    } | null;
   };
   doors?: { state(id: string): string | null };
 };
@@ -97,12 +100,18 @@ test('the bazaar: built at ?spawn=bazaar; the tea stall and the radio shop are r
     meshes: 2,
   });
 
-  // Its rooms and lamps (the dhaba and the PHC stand-in are far off: these are the bazaar's).
+  // Its rooms and lamps. Lamps and volumes register for near POIs only (the bazaar here); the
+  // interiors' room count spans every built POI (the mandir builds at the shell tier from the
+  // chowk), so the bazaar's own rooms come from its build.
   await expect
     .poll(async () => (await interiors(page))?.lights ?? 0, { timeout: STATE_MS })
     .toBe(4);
   const near = await interiors(page);
-  expect(near?.rooms).toBe(2);
+  const rooms = await page.evaluate(
+    (id) => (window.__DS__ as unknown as Hook).buildings?.poi(id)?.rooms.length ?? null,
+    POI,
+  );
+  expect(rooms).toBe(2);
   expect(near?.volumes).toBe(2);
   expect(near?.lit).toBe(2);
   expect(await doorState(page, `${POI}/door:tea-stall`)).toBe('open');
