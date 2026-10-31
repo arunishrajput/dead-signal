@@ -392,7 +392,7 @@ export const BAZAAR_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
       spec: {
         kind: 'slab',
         width: 7.1,
-        depth: 25,
+        depth: 23.2,
         thickness: 0.12,
         top: 'slate',
         outdoor: true,
