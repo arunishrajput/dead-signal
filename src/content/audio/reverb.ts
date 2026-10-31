@@ -160,11 +160,6 @@ export const REVERB = ReverbSchema.parse({
     'level:greybox': [
       { id: 'dark-room', space: 'room', min: [14.1, 0, -10.3], max: [20.3, 3.1, -4.1], fadeM: 0.5 },
     ],
-    // Bhola's dhaba, behind its sign at the junction (a placeholder box until P10 builds the dhaba
-    // and registers its interiors).
-    'world:kalaghat': [
-      { id: 'dhaba', space: 'room', min: [-861, 42, -706], max: [-850, 47, -697], fadeM: 1 },
-    ],
   },
   sends: { sfx: 0.7, voice: 0.5 },
   oneShotSend: 0.6,

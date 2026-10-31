@@ -157,6 +157,8 @@ export const KALAGHAT = WorldLayoutSchema.parse({
       id: 'poi:dhaba',
       name: 'Bhola Dhaba & junction',
       position: [-860, -720],
+      // The prefab's fronts (local +z) face the road, south of the dhaba (P10.6).
+      yawDeg: 180,
       pad: { radiusM: 40, blendM: 30, ground: { gravel: 0.6, mud: 0.4 } },
     },
   ],
