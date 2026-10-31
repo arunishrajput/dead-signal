@@ -177,6 +177,10 @@ export const BAZAAR_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
           height: 3.4,
           enterable: true,
           reverb: 'room',
+          // Rendered to the ground, no stone band: the lit shop's bulb leaked a line along a
+          // plinth's ledge outside (lamp shadows store back faces: the band's outer face lies
+          // past the ledge; P10.8).
+          plinth: false,
           openings: {
             // x from the street end.
             front: [

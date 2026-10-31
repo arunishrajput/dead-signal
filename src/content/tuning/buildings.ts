@@ -182,13 +182,16 @@ export const BUILDINGS_TUNING: BuildingsTuning = BuildingsTuningSchema.parse({
     // goes dark past ~1.8 m from it, not 5.4.
     bareRangeShare: 0.55,
     lamps: {
-      // A 60 W incandescent (~800 lm, ~65 cd): a warm room-sized pool.
+      // A 60 W incandescent (~800 lm, ~65 cd): a warm room-sized pool. 80°, not 85: a spot's
+      // shadow map spans its whole cone, and at 170° its texels at a wall's foot 3 m off were
+      // ~10 cm, so light leaked in a line along the outside of a lit room's walls (P10.8:
+      // tan 80° is half tan 85°).
       bulb: {
         kelvin: 2700,
         tint: [1, 1, 1],
         candela: 65,
         rangeM: 6,
-        angleDeg: 85,
+        angleDeg: 80,
         penumbra: 0.8,
         flicker: { depth: [0, 0.3], hz: 9 },
         shadow: true,
