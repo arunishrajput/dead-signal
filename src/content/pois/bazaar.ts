@@ -393,11 +393,11 @@ export const BAZAAR_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
         kind: 'slab',
         width: 7.1,
         depth: 23.2,
-        thickness: 0.12,
+        thickness: 0.1,
         top: 'slate',
         outdoor: true,
       },
-      position: [1.1, 0.06, 11],
+      position: [1.1, 0.04, 11],
     },
     // The tea stall's tin awning on three wooden posts, low edge to the chowk, over a concrete
     // apron.
@@ -596,7 +596,7 @@ export const BAZAAR_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     { asset: 'mdl/stool-wood-01', position: inKiosk(0.3, 0, 1.2), yawDeg: 15 },
   ].map((p) => ({ ...p, interior: isInside(p.position) })),
   lights: [
-    { id: 'radio-bulb', kind: 'bulb', position: inLot(RADIO, 3.9, 3.0, 2.8), flicker: 0.15 },
+    { id: 'radio-bulb', kind: 'bulb', position: inLot(RADIO, 2.9, 2.95, 2.9), flicker: 0.15 },
     { id: 'tea-lantern', kind: 'lantern', position: inLot(TEA, 4.4, 1.12, 4.0), flicker: 0.4 },
     // Dead since 1986: the tea stall's tube light, the radio shop's over its shutter.
     { id: 'tea-tube', kind: 'tube', position: inLot(TEA, 3, 3.3, 0.3), on: false },
@@ -611,7 +611,7 @@ export const BAZAAR_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
   markers: {
     // The chowk before the street's mouth, looking up the street.
     chowk: { position: [3, 0, 3], yawDeg: 180 },
-    street: { position: [4.4, 0.06, 22], yawDeg: 180 },
+    street: { position: [4.4, 0.04, 22], yawDeg: 180 },
     'tea-stall': { position: inLot(TEA, 2.8, 0.02, 3.6), yawDeg: 0 },
     'radio-shop': { position: inLot(RADIO, 2.2, 0.02, 3.2), yawDeg: 0 },
     // Before the fuse box, facing it.
