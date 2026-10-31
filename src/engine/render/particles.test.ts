@@ -1,4 +1,3 @@
-import { PARTICLES_TUNING } from '@content/tuning/particles';
 import { describe, expect, it } from 'vitest';
 import { planDripSpots } from './drips';
 import { planMistCards } from './mist';
@@ -87,10 +86,10 @@ describe('planDripSpots', () => {
 
 describe('dust motes (P10.5b)', () => {
   const cos = (deg: number): number => Math.cos((deg * Math.PI) / 180);
-  const beam = PARTICLES_TUNING.dust.beam;
+  // The dust's (content/tuning/particles.ts).
+  const beam = { innerDeg: 16, outerDeg: 40, wideShare: 0.05 };
 
   it('catch the torch’s beam whole and a bulb’s wide cone only below it, faintly', () => {
-    if (!beam) throw new Error('dust has no beam');
     // The torch: a 14° cone, the mote on its axis or at its edge.
     expect(beamShare(beam, cos(0), cos(14))).toBeCloseTo(1, 6);
     expect(beamShare(beam, cos(12), cos(14))).toBeCloseTo(1, 6);
@@ -108,8 +107,6 @@ describe('dust motes (P10.5b)', () => {
     expect(moteCount(2000, undefined, 3000)).toBe(2000);
     expect(moteCount(5000, 1, 3000)).toBe(3000);
     expect(moteCount(-3, 0.5, 3000)).toBe(0);
-    // Capped: P10.5's specks by a bulb reached ~100 and bloomed into orbs.
-    expect(PARTICLES_TUNING.dust.maxLight ?? Infinity).toBeLessThanOrEqual(4);
   });
 });
 

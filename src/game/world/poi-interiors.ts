@@ -240,31 +240,39 @@ export function lampColor(light: Pick<PrefabLight, 'color'>, preset: LampPreset)
 /**
  * A prefab light as a light pool lamp: a downward spot from its kind's preset, the prefab's
  * colour, intensity, range and flicker winning. Its `priority` is read at every selection:
- * below the streetlights' unless `inside()` (the player is in one of the POI's rooms). Its `haze`
- * every frame (P10.5b): an interior lamp lights the volumetric haze only while `inRoom()` (the
- * camera is in its room): the volume has no shadows, so from outside it glowed through the walls.
+ * below the streetlights' unless `inside()` (the player is in one of the POI's rooms), highest
+ * `inRoom()` (in the lamp's own room: P10.5b, so it takes a shadowed slot first). Read every frame
+ * (P10.5b), for an interior lamp seen from outside its room: no `haze` (the volume has no shadows,
+ * so it glowed through the walls) and, in an unshadowed slot, `bareRangeM` × `bareRangeShare`.
  */
 export function lampDef(
   light: PrefabLight,
-  t: Pick<InteriorTuning, 'lamps' | 'priority'>,
+  t: Pick<InteriorTuning, 'lamps' | 'priority' | 'bareRangeShare'>,
   inside: () => boolean,
   inRoom: () => boolean = inside,
 ): LocalLightDef {
   const preset = t.lamps[light.kind];
   const { priority } = t;
+  const rangeM = light.rangeM ?? preset.rangeM;
+  // Seen from its room (or an outdoor lamp): as it is.
+  const whole = (): boolean => !light.interior || inRoom();
   return {
     position: light.position,
     direction: DOWN,
     color: lampColor(light, preset),
     intensity: light.intensity ?? preset.candela,
-    rangeM: light.rangeM ?? preset.rangeM,
+    rangeM,
     angle: Math.min(preset.angleDeg, 90) * DEG,
     penumbra: preset.penumbra,
     get priority() {
+      if (light.interior && inRoom()) return priority.room;
       return inside() ? priority.inside : priority.outside;
     },
     get haze() {
-      return !light.interior || inRoom();
+      return whole();
+    },
+    get bareRangeM() {
+      return whole() ? rangeM : rangeM * t.bareRangeShare;
     },
     shadow: preset.shadow,
     flicker: lampFlicker(preset, light.flicker),

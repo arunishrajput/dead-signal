@@ -1,3 +1,4 @@
+import type { SpotLight } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import type { FlickerProfile } from './flicker';
 import { flickerAt, hash01 } from './flicker';
@@ -171,6 +172,90 @@ describe('light manager', () => {
     m.add(lamp(0));
     m.update(0, 0, 0, 3 / 60, 1 / 60);
     expect(slot?.userData.haze).toBe(true);
+  });
+});
+
+describe('light manager: interiors (P10.5b)', () => {
+  const slotOf = (m: ReturnType<typeof createLightManager>, shadowed: boolean) =>
+    m.group.children.find(
+      (o) => o.name.startsWith('local-light') && (o as SpotLight).castShadow === shadowed,
+    ) as SpotLight;
+
+  it('eases an unshadowed lamp’s range to its bare range and back', () => {
+    const m = createLightManager({ ...SETTINGS, slots: 1, shadowSlots: 0 });
+    let outside = true;
+    const def = lamp(0);
+    Object.defineProperty(def, 'bareRangeM', { get: () => (outside ? 6 : 15) });
+    m.add(def);
+    const slot = slotOf(m, false);
+    m.update(0, 0, 0, 0, 1 / 60);
+    // Placed at its bare range at once.
+    expect(slot.distance).toBe(6);
+    outside = false;
+    let prev = slot.distance;
+    for (let i = 1; i <= 60; i++) {
+      m.update(0, 0, 0, i / 60, 1 / 60);
+      // Eased: a whole range over the slot fade at most.
+      expect(slot.distance - prev).toBeLessThanOrEqual(15 * (1 / 60 / SETTINGS.slotFadeS) + 1e-9);
+      prev = slot.distance;
+    }
+    expect(slot.distance).toBe(15);
+  });
+
+  it('keeps a shadowed slot’s range whole', () => {
+    const m = createLightManager({ ...SETTINGS, slots: 1, shadowSlots: 1 });
+    const def = lamp(0, { shadow: true });
+    Object.defineProperty(def, 'bareRangeM', { get: () => 6 });
+    m.add(def);
+    m.update(0, 0, 0, 0, 1 / 60);
+    expect(slotOf(m, true).distance).toBe(15);
+  });
+
+  it('hands the shadowed slot to a lamp whose priority rises, both staying lit', () => {
+    const m = createLightManager({ ...SETTINGS, slots: 2, shadowSlots: 1 });
+    let roomPriority = 1;
+    const room = lamp(4, { shadow: true });
+    Object.defineProperty(room, 'priority', { get: () => roomPriority });
+    const near = m.add(lamp(2, { shadow: true }));
+    const inRoom = m.add(room);
+    for (let i = 0; i < 30; i++) m.update(0, 0, 0, i / 60, 1 / 60);
+    const shadowed = slotOf(m, true);
+    const plain = slotOf(m, false);
+    // The nearer lamp ranks first: the shadowed slot is its.
+    expect(shadowed.position.x).toBe(2);
+    expect(plain.position.x).toBe(4);
+    // The camera walks into the far lamp's room: its priority rises above the other's.
+    roomPriority = 6;
+    let minLit = Infinity;
+    for (let i = 30; i < 60; i++) {
+      m.update(0, 0, 0, i / 60, 1 / 60);
+      minLit = Math.min(minLit, shadowed.intensity + plain.intensity);
+    }
+    expect(shadowed.position.x).toBe(4);
+    expect(plain.position.x).toBe(2);
+    // Swapped at once: the two lamps' light never dipped.
+    expect(minLit).toBeCloseTo(80, 6);
+    expect(m.stats()).toEqual({ lamps: 2, lit: 2, shadowed: 1 });
+    near.remove();
+    inRoom.remove();
+  });
+
+  it('moves a lamp out of the shadowed slot into a free plain one for a new shadow-wanter', () => {
+    const m = createLightManager({ ...SETTINGS, slots: 2, shadowSlots: 1 });
+    // Wants no shadow but got the spare shadowed slot (plain one taken)...
+    const plainLamp = m.add(lamp(2));
+    const first = m.add(lamp(3));
+    for (let i = 0; i < 30; i++) m.update(0, 0, 0, i / 60, 1 / 60);
+    expect(m.stats().shadowed).toBe(1);
+    // ...the plain one is let go, and a lamp wanting a shadow arrives nearer.
+    first.remove();
+    const wants = m.add(lamp(1, { shadow: true }));
+    for (let i = 30; i < 60; i++) m.update(0, 0, 0, i / 60, 1 / 60);
+    expect(slotOf(m, true).position.x).toBe(1);
+    expect(slotOf(m, false).position.x).toBe(2);
+    expect(m.stats()).toEqual({ lamps: 2, lit: 2, shadowed: 1 });
+    plainLamp.remove();
+    wants.remove();
   });
 });
 

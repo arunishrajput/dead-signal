@@ -207,7 +207,13 @@ describe('lamps', () => {
 
   it('take their preset, the prefab’s values winning', () => {
     let inside = false;
-    const def = lampDef(bulb, T, () => inside);
+    let inRoom = false;
+    const def = lampDef(
+      bulb,
+      T,
+      () => inside,
+      () => inRoom,
+    );
     // The prefab's colour (#ffd9a0) and range, the preset's candela, a downward spot.
     expect(def.color[0]).toBeCloseTo(1, 6);
     expect(def.color[2]).toBeLessThan(def.color[1]);
@@ -223,6 +229,32 @@ describe('lamps', () => {
     expect(T.priority.outside).toBeLessThan(1);
     inside = true;
     expect(def.priority).toBe(T.priority.inside);
+    // In its own room: above the POI's other rooms' lamps (P10.5b: the shadowed slots first).
+    inRoom = true;
+    expect(def.priority).toBe(T.priority.room);
+    expect(T.priority.room).toBeGreaterThan(T.priority.inside);
+  });
+
+  it('reach less far unshadowed while the camera is out of their room (P10.5b)', () => {
+    let inRoom = false;
+    const def = lampDef(
+      bulb,
+      T,
+      () => false,
+      () => inRoom,
+    );
+    expect(def.bareRangeM).toBeCloseTo(def.rangeM * T.bareRangeShare, 9);
+    inRoom = true;
+    expect(def.bareRangeM).toBe(def.rangeM);
+    // An outdoor lamp keeps its range and the outside priority.
+    const verandah = lampDef(
+      { ...bulb, interior: false },
+      T,
+      () => false,
+      () => false,
+    );
+    expect(verandah.bareRangeM).toBe(verandah.rangeM);
+    expect(verandah.priority).toBe(T.priority.outside);
   });
 
   it('light the haze from inside their room only, outdoor lamps always (P10.5b)', () => {

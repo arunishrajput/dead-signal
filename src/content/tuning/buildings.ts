@@ -109,8 +109,17 @@ export const BuildingsTuningSchema = z.object({
     visibilityHz: Positive,
     /** A door hangs in a portal when its leaf's middle is this close to the opening's. */
     doorMatchM: Positive,
-    /** Light pool priority of interior lamps (streetlights' is 1): outside, and the player in. */
-    priority: z.object({ outside: Positive, inside: Positive }),
+    /**
+     * Light pool priority of interior lamps (streetlights' is 1): outside, the player in one of the
+     * POI's rooms, and (P10.5b) in the lamp's own room, so its lamps take the shadowed slots first.
+     */
+    priority: z.object({ outside: Positive, inside: Positive, room: Positive }),
+    /**
+     * P10.5b: an interior lamp in an unshadowed slot (Low, Medium, or the shadowed ones taken)
+     * lights through its walls, so while the camera isn't in its room its range is × this share
+     * (eased over the pool's slot fade): its pool stays round its feet, the leak outside shrinks.
+     */
+    bareRangeShare: Fraction,
     /** Presets by `PrefabLight.kind`. */
     lamps: z.object({
       bulb: LampPresetSchema,
@@ -168,7 +177,10 @@ export const BUILDINGS_TUNING: BuildingsTuning = BuildingsTuningSchema.parse({
     portalMarginM: 0.75,
     visibilityHz: 20,
     doorMatchM: 0.3,
-    priority: { outside: 0.4, inside: 3 },
+    priority: { outside: 0.4, inside: 3, room: 6 },
+    // A 6 m bulb 2.7 m up keeps ~45% on the floor below it at 3.3 m; the ground outside its walls
+    // goes dark past ~1.8 m from it, not 5.4.
+    bareRangeShare: 0.55,
     lamps: {
       // A 60 W incandescent (~800 lm, ~65 cd): a warm room-sized pool.
       bulb: {

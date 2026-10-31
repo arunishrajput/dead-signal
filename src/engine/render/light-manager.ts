@@ -38,6 +38,12 @@ export type LocalLightDef = {
    * `userData.haze` (`post/volumetric.ts` reads it).
    */
   readonly haze?: boolean;
+  /**
+   * Its range while it holds an unshadowed slot, m (default `rangeM`); read every frame and eased
+   * over the pool's `slotFadeS`. P10.5b: an unshadowed interior lamp lights through its walls, so
+   * seen from outside its room it reaches less far. Selection still ranks by `rangeM`.
+   */
+  readonly bareRangeM?: number;
   readonly flicker: FlickerProfile;
   /** Per-lamp variation of its flicker. */
   readonly seed: number;
@@ -247,30 +253,83 @@ export function createLightManager(
     });
   };
 
-  // Gives free slots to the selected lamps without one (shadowed slots to those picked for them).
+  /** A slot of the kind asked for that no lamp holds, or null (no allocation). */
+  const freeSlot = (shadowed: boolean): SpotLight | null => {
+    for (const s of slots) if (!holders.has(s) && s.castShadow === shadowed) return s;
+    return null;
+  };
+  /** A holder of a slot of the kind asked for that is picked for the other kind, or null. */
+  const misplacedIn = (shadowed: boolean): Lamp | null => {
+    for (const [s, l] of holders) {
+      if (
+        s.castShadow === shadowed &&
+        l.wantsShadowSlot >= 0 &&
+        (l.wantsShadowSlot === 1) !== shadowed
+      ) {
+        return l;
+      }
+    }
+    return null;
+  };
+  /** Puts a lamp in a slot at `presence`; `distance` (a moved lamp's) eases to its range. */
+  const place = (l: Lamp, slot: SpotLight, presence: number, distance?: number): void => {
+    holders.set(slot, l);
+    l.slot = slot;
+    l.presence = presence;
+    const [px, py, pz] = l.def.position;
+    const [dx, dy, dz] = l.def.direction ?? [0, -1, 0];
+    slot.position.set(px, py, pz);
+    slot.target.position.set(px + dx, py + dy, pz + dz);
+    slot.updateMatrixWorld();
+    slot.target.updateMatrixWorld();
+    slot.color.setRGB(l.def.color[0], l.def.color[1], l.def.color[2]);
+    const range = slot.castShadow ? l.def.rangeM : (l.def.bareRangeM ?? l.def.rangeM);
+    slot.distance = slot.castShadow ? range : (distance ?? range);
+    slot.angle = l.def.angle;
+    slot.penumbra = l.def.penumbra;
+    if (slot.castShadow) {
+      slot.shadow.camera.far = l.def.rangeM;
+      slot.shadow.autoUpdate = true;
+    }
+  };
+  /**
+   * Moves a holder whose pick changed kind (a shadowed slot ↔ a plain one: P10.5b, the lamps in
+   * the camera's room take the shadowed slots first) to a free slot of its new kind, or swaps it
+   * with a holder misplaced the other way; at once, its light continuous (presence kept, range
+   * eased). Otherwise it waits for a slot to be let go.
+   */
+  const move = (l: Lamp): void => {
+    const from = l.slot;
+    if (!from || l.wantsShadowSlot < 0) return;
+    const wantShadow = l.wantsShadowSlot === 1;
+    if (from.castShadow === wantShadow) return;
+    const presence = l.presence;
+    const distance = from.distance;
+    const free = freeSlot(wantShadow);
+    if (free) {
+      release(l);
+      place(l, free, presence, distance);
+      return;
+    }
+    const other = misplacedIn(wantShadow);
+    const to = other?.slot;
+    if (!other || !to) return;
+    const otherPresence = other.presence;
+    const otherDistance = to.distance;
+    release(l);
+    release(other);
+    place(l, to, presence, distance);
+    place(other, from, otherPresence, otherDistance);
+  };
+
+  // Moves holders picked for the other kind of slot, then gives free slots to the selected lamps
+  // without one (shadowed slots to those picked for them).
   const assign = (): void => {
+    for (const l of lamps) move(l);
     for (const l of lamps) {
       if (l.wantsShadowSlot < 0 || l.slot) continue;
-      const wantShadow = l.wantsShadowSlot === 1;
-      const free = slots.find((s) => !holders.has(s) && s.castShadow === wantShadow);
-      if (!free) continue;
-      holders.set(free, l);
-      l.slot = free;
-      l.presence = 0;
-      const [px, py, pz] = l.def.position;
-      const [dx, dy, dz] = l.def.direction ?? [0, -1, 0];
-      free.position.set(px, py, pz);
-      free.target.position.set(px + dx, py + dy, pz + dz);
-      free.updateMatrixWorld();
-      free.target.updateMatrixWorld();
-      free.color.setRGB(l.def.color[0], l.def.color[1], l.def.color[2]);
-      free.distance = l.def.rangeM;
-      free.angle = l.def.angle;
-      free.penumbra = l.def.penumbra;
-      if (free.castShadow) {
-        free.shadow.camera.far = l.def.rangeM;
-        free.shadow.autoUpdate = true;
-      }
+      const free = freeSlot(l.wantsShadowSlot === 1);
+      if (free) place(l, free, 0);
     }
   };
 
@@ -362,6 +421,12 @@ export function createLightManager(
         const far = smooth((pool.maxDistanceM - l.distanceM) / pool.fadeM);
         l.slot.intensity = l.def.intensity * l.level * l.presence * far;
         l.slot.userData.haze = l.def.haze !== false;
+        if (!l.slot.castShadow) {
+          const target = l.def.bareRangeM ?? l.def.rangeM;
+          // A whole range over a slot fade, at most.
+          const step = l.def.rangeM * Math.min(1, fade);
+          l.slot.distance += Math.max(-step, Math.min(step, target - l.slot.distance));
+        }
       }
     },
     stats() {
