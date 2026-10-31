@@ -513,8 +513,9 @@ const input: PoiPrefabInput = {
   ],
   // Four lamps, so every quality tier from Medium (four pool slots) keeps them all lit without
   // swapping as the player walks; the other diyas burn as flames only. A lamp's pool is a
-  // downward cone, so the cella's and the door's stand 2 m over their diyas (brighter, to make up
-  // the distance) to light the room and the doorway as a flame on the floor would.
+  // downward cone, so the cella's and the door's stand ~2 m over their diyas (brighter, to make up
+  // the distance; the door's 0.9 m out from the wall, or it burns a hot spot on the stone) to light
+  // the room and the doorway as a flame on the floor would.
   lights: [
     {
       id: 'shrine-diya',
@@ -526,7 +527,7 @@ const input: PoiPrefabInput = {
     {
       id: 'door-diya',
       kind: 'oil-lamp',
-      position: [r4(DIYA_DOOR_S[0] + 0.07), r4(PLATFORM.top + 2), DIYA_DOOR_S[2]],
+      position: [r4(FRONT_X + 0.9), r4(PLATFORM.top + 1.9), DIYA_DOOR_S[2]],
       intensity: 6,
       interior: false,
     },
