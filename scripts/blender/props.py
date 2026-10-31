@@ -5,12 +5,15 @@ One generator for the props library, one `--kind` per model:
   household: phone, radio, lantern, kettle, glass-tray, stove, gas-cylinder
   street: bicycle, sacks, hand-pump
   bazaar (P10.6): transformer, radio-parts, radio-valve
+  mandir (P10.6): temple-bell, diya, donation-box, brass-vessels, sindoor-stone, garland,
+    temple-doorway, temple-finial, peepal
 
 Units are metres. Each prop stands on the origin plane with its footprint centred on the origin and
-faces −Y in Blender, so +Z in glTF (three.js), like the vehicles. Deterministic: fixed names, no
-randomness. Parts carry their colour in a `Col` attribute and are joined by surface, so a prop is
-one mesh (one draw) per material: `wood`, `rope`, `paint`, `metal`, `plastic`, `jute`, `concrete`
-(base colour from `Col`), plus the plain `glass`, `flame` and `dial` the runtime finds by name
+faces −Y in Blender, so +Z in glTF (three.js), like the vehicles; hanging props (the temple bell,
+the garland) hang from the origin instead, down from z = 0. Deterministic: fixed names, no
+randomness (the peepal's scatter of leaves comes from a fixed integer hash). Parts carry their colour in a `Col` attribute and are joined by surface, so a prop is
+one mesh (one draw) per material: `wood`, `rope`, `paint`, `metal`, `plastic`, `jute`, `concrete`,
+`leaf` (base colour from `Col`), plus the plain `glass`, `flame` and `dial` the runtime finds by name
 (P10.5 lights them). No textures: the game's TSL materials add wear.
 
 Run: scripts/blender/run.sh scripts/blender/props.py out.glb --kind charpai
@@ -33,6 +36,9 @@ SURFACES = {
     "plastic": (0.38, 0.0),
     "jute": (0.95, 0.0),
     "concrete": (0.93, 0.0),
+    # Leaves, double-sided by geometry (a front and a back face each): glossy, like peepal and
+    # mango leaves.
+    "leaf": (0.62, 0.0),
 }
 # Plain surfaces the runtime looks up by name: (linear base colour, roughness, alpha).
 PLAIN = {
@@ -964,6 +970,384 @@ def radio_valve(k):
         k.add(lathe(knob, 8), "plastic", (0.05, 0.03, 0.02), smooth=True, matrix=at(x, front - 0.005, 0.06, rx=math.pi / 2))
 
 
+# --- Mandir (P10.6) --------------------------------------------------------------------------------
+# The Bhairav Mandir's furnishings (GDD §6.2, §7.6, §14): everything aniconic and cared for; no
+# deity's image or likeness anywhere.
+
+MARIGOLD = ((0.8, 0.21, 0.005), (0.85, 0.42, 0.01), (0.7, 0.13, 0.004))
+SINDOOR = (0.58, 0.095, 0.012)
+STONE = (0.1, 0.095, 0.085)
+
+
+class Hash:
+    """A fixed integer hash as a stream of numbers in [0, 1): the same leaves on every run."""
+
+    def __init__(self, seed):
+        self.state = seed & 0xFFFFFFFF
+
+    def next(self):
+        self.state = (self.state * 1664525 + 1013904223) & 0xFFFFFFFF
+        x = self.state
+        x = ((x ^ (x >> 15)) * 0x2C1B3C6D) & 0xFFFFFFFF
+        x = ((x ^ (x >> 12)) * 0x297A2D39) & 0xFFFFFFFF
+        return ((x ^ (x >> 15)) & 0xFFFFFF) / 0x1000000
+
+    def range(self, a, b):
+        return a + (b - a) * self.next()
+
+
+def bead(r, segs=6):
+    """A small faceted ball (a marigold head): 4 rings, poles top and bottom."""
+    c = math.cos(math.radians(30))
+    return lathe([(0.0, -r), (r * c, -r * 0.5), (r * c, r * 0.5), (0.0, r)], segs)
+
+
+def warp_xy(bm, fn):
+    """Moves each vertex in plan: (x, y) ← fn(x, y, z)."""
+    for v in bm.verts:
+        v.co.x, v.co.y = fn(v.co.x, v.co.y, v.co.z)
+    return bm
+
+
+def leaf_card(base, up, normal, length, width, bm=None):
+    """A leaf as a kite (stem, two lobes, a drawn-out tip) seen from both sides: a front and a
+    back face on their own vertices, added to `bm` (or a new bmesh). `up` runs stem → tip."""
+    up = Vector(up).normalized()
+    side = Vector(normal).cross(up).normalized()
+    p0 = Vector(base)
+    pts = [p0, p0 + up * (length * 0.38) + side * (width / 2), p0 + up * length, p0 + up * (length * 0.38) - side * (width / 2)]
+    bm = bm if bm is not None else bmesh.new()
+    bm.faces.new([bm.verts.new(p) for p in pts])
+    bm.faces.new([bm.verts.new(p) for p in reversed(pts)])
+    return bm
+
+
+def temple_bell(k):
+    """A brass temple bell (ghanta) hanging from the origin: an iron plate and eye under the beam,
+    three chain links, the crown loop, the flared bell with a bead at its lip and two cast bands,
+    and the clapper hanging 3 cm below the lip, to be pulled (0.24 dia × 0.45 m, down from z = 0)."""
+    iron = (0.05, 0.045, 0.04)
+    k.add(box((0.07, 0.07, 0.012), (0.0, 0.0, -0.006)), "metal", iron)
+    z = -0.012
+    for i in range(3):
+        cz = z - 0.018
+        ring = [(0.011 * math.cos(a), 0.0, cz + 0.02 * math.sin(a)) for a in linspace(0.0, 2 * math.pi, 11)[:-1]]
+        k.add(sweep(ring, circle(0.0035, 4), closed=True), "metal", iron, matrix=at(rz=(math.pi / 2) * (i % 2)))
+        z -= 0.031
+    # The bell's crown loop, then the bell: inner pole → down the inside → lip → up the outside.
+    zl, H = -0.385, 0.24
+    loop = [(0.0, 0.013 * math.cos(a), zl + H + 0.016 + 0.018 * math.sin(a)) for a in linspace(0.0, 2 * math.pi, 11)[:-1]]
+    k.add(sweep(loop, circle(0.0055, 5), closed=True), "metal", BRASS, smooth=True)
+    profile = [
+        (0.0, H - 0.02), (0.034, H - 0.025), (0.05, H - 0.045), (0.058, H - 0.085), (0.068, H - 0.145),
+        (0.084, H - 0.195), (0.098, 0.03), (0.105, 0.0),
+        (0.118, 0.0), (0.121, 0.011), (0.115, 0.024),
+        (0.104, 0.045), (0.09, 0.09), (0.077, 0.14), (0.069, 0.18), (0.063, 0.205), (0.05, 0.226), (0.03, 0.237), (0.0, H),
+    ]
+    k.add(lathe([(r, zl + dz) for r, dz in profile], 18), "metal", BRASS, smooth=True)
+    for dz, r in ((0.068, 0.096), (0.158, 0.074)):
+        band = [(r - 0.002, zl + dz), (r + 0.0045, zl + dz), (r + 0.0045, zl + dz + 0.009), (r - 0.002, zl + dz + 0.009)]
+        k.add(lathe(band, 18, closed=True), "metal", (0.44, 0.3, 0.1), smooth=True)
+    # The clapper on its rod, its bulb just below the lip.
+    k.add(rod((0.0, 0.0, zl + H - 0.03), (0.0, 0.0, zl - 0.01), 0.005, 6), "metal", iron, smooth=True)
+    bulb = [(0.0, zl - 0.052), (0.013, zl - 0.046), (0.019, zl - 0.032), (0.015, zl - 0.017), (0.006, zl - 0.005), (0.0, zl - 0.002)]
+    k.add(lathe(bulb, 10), "metal", (0.4, 0.29, 0.11), smooth=True)
+
+
+def diya(k):
+    """A clay oil lamp (diya): a terracotta bowl drawn out to a spout at the front, oil, a cotton
+    wick lying in the spout and its flame (`flame`; P10.5 lights it) (0.1 × 0.14 × 0.075 m; the
+    flame's centre at (0, 0.05, 0.068) in three.js)."""
+    clay, soot = (0.34, 0.085, 0.028), (0.05, 0.03, 0.02)
+
+    def spout(x, y, z):
+        a = math.atan2(y, x)
+        w = max(0.0, math.cos(a + math.pi / 2)) ** 6
+        return x * (1 + 0.5 * w), y * (1 + 0.62 * w)
+
+    bowl = [(0.0, 0.0), (0.024, 0.0), (0.029, 0.006), (0.041, 0.018), (0.046, 0.029), (0.044, 0.033), (0.039, 0.028), (0.027, 0.017), (0.0, 0.013)]
+    k.add(warp_xy(lathe(bowl, 16), spout), "concrete", clay, smooth=True)
+    k.add(warp_xy(disc(0.033, 16, 0.021), spout), "paint", (0.16, 0.08, 0.012))
+    wick = [(0.0, -0.012, 0.02), (0.0, -0.045, 0.023), (0.0, -0.062, 0.029), (0.0, -0.068, 0.035)]
+    k.add(sweep(wick, circle(0.003, 4)), "concrete", (0.55, 0.5, 0.4))
+    k.add(rod((0.0, -0.066, 0.033), (0.0, -0.069, 0.038), 0.0032, 4), "concrete", soot)
+    flame = [(0.0, 0.035), (0.0055, 0.041), (0.0075, 0.05), (0.0052, 0.062), (0.0, 0.078)]
+    k.add(lathe(flame, 8), "flame", smooth=True, matrix=at(0.0, -0.068))
+
+
+def donation_box(k):
+    """The temple's tin donation box (daan patra): a red-painted steel box on stub feet, a coin
+    slot in its lid, a door panel with a hasp and brass padlock on the front (0.36 × 0.28 × 0.42 m;
+    the painted plate on its front is a decal)."""
+    red, panel = (0.28, 0.022, 0.016), (0.24, 0.018, 0.013)
+    w, d = 0.34, 0.26
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            k.add(box((0.035, 0.035, 0.03), (sx * (w / 2 - 0.03), sy * (d / 2 - 0.03), 0.015)), "metal", DARK)
+    k.add(box((w, d, 0.36), (0.0, 0.0, 0.21)), "paint", red)
+    k.add(box((w + 0.02, d + 0.02, 0.03), (0.0, 0.0, 0.405), top_scale=(0.9, 0.86)), "paint", red)
+    k.add(box((0.12, 0.012, 0.004), (0.0, 0.0, 0.4215)), "metal", DARK)
+    front = -d / 2
+    k.add(box((0.27, 0.006, 0.27), (0.0, front - 0.003, 0.2)), "paint", panel)
+    for z in (0.08, 0.3):
+        k.add(rod((0.142, front - 0.004, z - 0.02), (0.142, front - 0.004, z + 0.02), 0.006, 6), "metal", STEEL, smooth=True)
+    k.add(box((0.026, 0.008, 0.08), (-0.1, front - 0.01, 0.275)), "metal", STEEL)
+    k.add(box((0.045, 0.02, 0.04), (-0.1, front - 0.022, 0.22)), "metal", BRASS)
+    shackle = [(-0.1 + 0.014 * math.cos(a), front - 0.022, 0.24 + 0.016 * math.sin(a)) for a in linspace(0.0, math.pi, 6)]
+    k.add(sweep(shackle, circle(0.003, 4), caps=False), "metal", STEEL)
+
+
+def brass_vessels(k):
+    """The puja things before the stone: a brass thali with rice, kumkum and marigolds, a small
+    katori, a lota, a kalash with five mango leaves and a coconut tied with red thread, a hand bell
+    and an incense stand with three sticks (0.65 × 0.4 m, on the floor)."""
+    bright = (0.6, 0.43, 0.16)
+    thali = [(0.0, 0.0), (0.15, 0.0), (0.17, 0.018), (0.166, 0.021), (0.146, 0.005), (0.0, 0.005)]
+    k.add(lathe(thali, 18), "metal", bright, smooth=True)
+    k.add(lathe([(0.0, 0.005), (0.05, 0.005), (0.0, 0.04)], 10), "jute", (0.62, 0.6, 0.52), matrix=at(0.065, 0.035))
+    k.add(lathe([(0.0, 0.005), (0.032, 0.005), (0.0, 0.025)], 8), "jute", (0.55, 0.02, 0.015), matrix=at(-0.07, 0.06))
+    katori = [(0.0, 0.005), (0.025, 0.005), (0.038, 0.03), (0.035, 0.031), (0.022, 0.009), (0.0, 0.009)]
+    k.add(lathe(katori, 12), "metal", BRASS, smooth=True, matrix=at(0.0, -0.085))
+    for i, (x, y) in enumerate(((-0.02, 0.03), (0.1, -0.03), (-0.1, -0.02), (0.05, 0.1), (-0.06, 0.12))):
+        k.add(bead(0.017), "jute", MARIGOLD[i % 3], matrix=at(x, y, 0.02))
+    lota = [(0.0, 0.0), (0.035, 0.0), (0.04, 0.008), (0.06, 0.035), (0.064, 0.058), (0.055, 0.083), (0.035, 0.1), (0.03, 0.114), (0.043, 0.127), (0.041, 0.131), (0.027, 0.12), (0.0, 0.108)]
+    k.add(lathe(lota, 16), "metal", BRASS, smooth=True, matrix=at(0.26, 0.06))
+    kx, ky = -0.26, 0.05
+    kalash = [(0.0, 0.0), (0.05, 0.0), (0.056, 0.01), (0.086, 0.055), (0.09, 0.09), (0.077, 0.128), (0.046, 0.153), (0.04, 0.168), (0.056, 0.183), (0.052, 0.189), (0.035, 0.178), (0.0, 0.172)]
+    k.add(lathe(kalash, 16), "metal", (0.45, 0.2, 0.08), smooth=True, matrix=at(kx, ky))
+    for i in range(5):
+        a = math.radians(90 + 72 * i)
+        out = Vector((math.cos(a), math.sin(a), 0.0))
+        base = Vector((kx, ky, 0.18)) + out * 0.03
+        up = out * math.cos(math.radians(35)) + Vector((0.0, 0.0, math.sin(math.radians(35))))
+        normal = Vector((0.0, 0.0, 1.0)) - up * up.z
+        k.add(leaf_card(base, up, normal, 0.14, 0.04), "jute", (0.03, 0.1 + 0.015 * (i % 2), 0.018))
+    k.add(lathe([(0.0, 0.0), (0.035, 0.008), (0.048, 0.04), (0.042, 0.075), (0.02, 0.095), (0.0, 0.1)], 12), "jute", (0.17, 0.09, 0.04), smooth=True, matrix=at(kx, ky, 0.172))
+    ring = [(kx + 0.047 * math.cos(a), ky + 0.047 * math.sin(a), 0.21) for a in linspace(0.0, 2 * math.pi, 13)[:-1]]
+    k.add(sweep(ring, circle(0.004, 4), closed=True), "jute", (0.5, 0.02, 0.012))
+    bx, by = 0.17, -0.14
+    bell = [(0.0, 0.0), (0.034, 0.0), (0.036, 0.006), (0.028, 0.03), (0.02, 0.052), (0.0, 0.058)]
+    k.add(lathe(bell, 12), "metal", BRASS, smooth=True, matrix=at(bx, by))
+    k.add(rod((bx, by, 0.056), (bx, by, 0.12), 0.006, 6), "metal", BRASS, smooth=True)
+    k.add(lathe([(0.0, 0.118), (0.012, 0.122), (0.014, 0.132), (0.0, 0.142)], 8), "metal", BRASS, smooth=True, matrix=at(bx, by))
+    ix, iy = -0.08, -0.15
+    k.add(lathe([(0.0, 0.0), (0.04, 0.0), (0.04, 0.008), (0.012, 0.016), (0.008, 0.035), (0.0, 0.037)], 10), "metal", BRASS, smooth=True, matrix=at(ix, iy))
+    for a in (60, 90, 120):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        top = (ix + 0.06 * c, iy + 0.06 * s, 0.22)
+        k.add(rod((ix, iy, 0.03), top, 0.0018, 3), "concrete", (0.06, 0.03, 0.02))
+        k.add(rod(top, (ix + 0.066 * c, iy + 0.066 * s, 0.24), 0.0022, 3), "concrete", (0.32, 0.3, 0.28))
+
+
+def sindoor_stone(k):
+    """The shrine's aniconic stones: a rough, broad field stone smeared with sindoor (an oily
+    vermilion sheen) between two small ones on a plain two-step stone pedestal, a marigold garland
+    round it sagging at the front, loose marigolds and hibiscus at its foot, a sindoor smear on the
+    step. No face, no eyes, no likeness (GDD §14) (0.8 × 0.62 × 0.67 m)."""
+    k.add(box((0.8, 0.62, 0.14), (0.0, 0.0, 0.07), top_scale=(0.98, 0.97)), "concrete", STONE)
+    k.add(box((0.62, 0.46, 0.14), (0.0, 0.03, 0.21), top_scale=(0.97, 0.96)), "concrete", (0.12, 0.112, 0.1))
+
+    def rough(x, y, z):
+        a = math.atan2(y, x)
+        f = 1 + 0.1 * math.sin(2 * a + 4 * z) + 0.07 * math.cos(3 * a - 7 * z + 1) + 0.035 * math.sin(7 * a)
+        return x * f + 0.03 * (z - 0.28), y * f * 0.72 + 0.03
+
+    stone = [(0.0, 0.28), (0.16, 0.28), (0.198, 0.33), (0.21, 0.41), (0.192, 0.5), (0.152, 0.58), (0.09, 0.64), (0.03, 0.664), (0.0, 0.666)]
+    k.add(warp_xy(lathe(stone, 16), rough), "paint", SINDOOR, smooth=True)
+    for sx in (-1, 1):
+        small = [(0.0, 0.28), (0.05, 0.28), (0.058, 0.31), (0.048, 0.36), (0.02, 0.385), (0.0, 0.388)]
+        pebble = warp_xy(lathe(small, 8), lambda x, y, z: (x * (1 + 0.15 * math.sin(3 * math.atan2(y, x))), y * 0.8))
+        k.add(pebble, "paint", (0.5, 0.08, 0.01), smooth=True, matrix=at(sx * 0.27, -0.09))
+    smear = warp_xy(disc(0.09, 10, 0.2805), lambda x, y, z: (x * 1.6 + 0.01 * math.sin(9 * y), y * 0.5 - 0.15))
+    k.add(smear, "paint", (0.45, 0.04, 0.015))
+    # The garland: round the stone at 0.53 m, sagging to 0.42 m at the front (−Y).
+    n = 26
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        front = max(0.0, -math.sin(a)) ** 2
+        z = 0.53 - 0.11 * front
+        r = 0.225 + 0.02 * front
+        k.add(bead(0.021), "jute", MARIGOLD[i % 3], matrix=at(r * math.cos(a), 0.03 + 0.75 * r * math.sin(a), z))
+    for i, (x, y, z) in enumerate(((-0.22, -0.16, 0.29), (-0.17, -0.19, 0.29), (0.2, -0.15, 0.29), (0.25, -0.2, 0.15), (-0.3, -0.27, 0.15), (0.05, -0.27, 0.15))):
+        k.add(bead(0.02), "jute", MARIGOLD[(i + 1) % 3], matrix=at(x, y, z))
+    for x, y, z in ((0.12, -0.19, 0.282), (-0.06, -0.2, 0.282), (0.3, -0.26, 0.142)):
+        petals = [(0.035 * math.cos(a) * (1 if j % 2 == 0 else 0.45), 0.035 * math.sin(a) * (1 if j % 2 == 0 else 0.45)) for j, a in enumerate(linspace(0.0, 2 * math.pi, 11)[:-1])]
+        bm = bmesh.new()
+        bm.faces.new([bm.verts.new((px, py, 0.0)) for px, py in petals])
+        k.add(bm, "jute", (0.55, 0.012, 0.02), matrix=at(x, y, z))
+
+
+def garland(k):
+    """A marigold garland swag hung from two points 1.2 m apart (its ends at x = ±0.6, z = 0),
+    sagging 0.22 m, with a tassel at each end and one at the middle (1.2 × 0.05 × 0.42 m, down
+    from z = 0)."""
+    half, sag, r, step = 0.6, 0.22, 0.021, 0.036
+
+    def z_at(x):
+        return -sag * (1 - (x / half) ** 2)
+
+    pts = []
+    x = -half
+    while x <= half + 1e-6:
+        pts.append((x, z_at(x)))
+        slope = 2 * sag * x / half**2
+        x += step / math.sqrt(1 + slope * slope)
+    for i, (x, z) in enumerate(pts):
+        k.add(bead(r), "jute", MARIGOLD[(i // 3) % 2], matrix=at(x, 0.0, z))
+    for x0, n in ((-half, 5), (half, 5), (0.0, 4)):
+        z0 = z_at(x0) - step
+        for j in range(n):
+            k.add(bead(r * (0.95 - 0.05 * j)), "jute", MARIGOLD[2 if j == n - 1 else j % 2], matrix=at(x0, 0.0, z0 - j * step * 0.92))
+    k.add(sweep([(-half, 0.0, 0.0), (-half, 0.0, -0.02)], circle(0.0025, 3), caps=False), "jute", (0.6, 0.55, 0.45))
+    k.add(sweep([(half, 0.0, 0.0), (half, 0.0, -0.02)], circle(0.0025, 3), caps=False), "jute", (0.6, 0.55, 0.45))
+
+
+def temple_doorway(k):
+    """The shrine's carved wooden doorway (P10.6): three carved bands stepping back round a 1 × 2 m
+    opening (its x ∈ ±0.5, z ∈ [0, 2]), dentils and rosettes on the middle band, a cornice over a
+    lotus medallion, a worn stone threshold before it. Mounted on the wall's outside face (y = 0,
+    standing out toward −Y) (1.64 × 0.3 × 2.32 m). Lotus and floral work only: no figures (GDD §14)."""
+    teak, light, deep = (0.12, 0.06, 0.026), (0.22, 0.12, 0.055), (0.06, 0.03, 0.013)
+    ow, oh = 0.5, 2.0
+    # Three bands stepping back from the opening, each wider, taller and less proud than the last:
+    # (width, proud, the lintel's bottom and top above the opening).
+    bands = ((0.1, 0.09, 0.0, 0.1, teak), (0.09, 0.065, 0.06, 0.17, light), (0.08, 0.04, 0.12, 0.24, teak))
+    x = ow
+    for width, proud, lo, hi, col in bands:
+        for s in (-1, 1):
+            k.add(box((width, proud, oh + lo), (s * (x + width / 2), -proud / 2, (oh + lo) / 2)), "wood", col)
+        k.add(box((2 * (x + width), proud, hi - lo), (0.0, -proud / 2, oh + (lo + hi) / 2)), "wood", col)
+        x += width
+    # Carving on the middle band: dentil blocks and small rosettes up both jambs.
+    mx = ow + 0.1 + 0.045
+    for s in (-1, 1):
+        for i, z in enumerate(linspace(0.2, 1.9, 14)):
+            if i % 3 == 1:
+                k.add(lathe([(0.0, 0.0), (0.03, 0.0), (0.025, 0.014), (0.0, 0.02)], 8), "wood", deep, smooth=True, matrix=at(s * mx, -0.065, z, rx=math.pi / 2))
+            else:
+                k.add(box((0.05, 0.014, 0.05), (s * mx, -0.072, z)), "wood", deep)
+    # The cornice over the bands, dentils under it, the lotus medallion over the opening.
+    zt = oh + 0.24
+    W = 2 * x + 0.08
+    k.add(box((W, 0.16, 0.08), (0.0, -0.08, zt + 0.04), top_scale=(1.0, 0.7), top_shift=(0.0, 0.024)), "wood", teak)
+    for xi in linspace(-W / 2 + 0.05, W / 2 - 0.05, 15):
+        k.add(box((0.035, 0.03, 0.03), (xi, -0.135, zt - 0.015)), "wood", deep)
+    cz = oh + 0.12
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        k.add(leaf_card((0.0, -0.095, cz), (math.cos(a), 0.0, math.sin(a)), (0.0, -1.0, 0.0), 0.09, 0.05), "wood", light)
+    k.add(lathe([(0.0, 0.0), (0.035, 0.0), (0.03, 0.014), (0.0, 0.02)], 10), "wood", deep, smooth=True, matrix=at(0.0, -0.095, cz, rx=math.pi / 2))
+    # A worn stone threshold (udumbara) before the opening.
+    k.add(box((1.64, 0.3, 0.07), (0.0, -0.15, 0.035), top_scale=(0.99, 0.94)), "concrete", (0.13, 0.12, 0.105))
+
+
+def temple_finial(k):
+    """The shrine roof's crown: a stone neck, the ribbed amalaka, and a brass kalash with a red
+    thread at its neck and a pointed top (0.76 dia × 0.8 m)."""
+    k.add(lathe([(0.0, 0.0), (0.22, 0.0), (0.22, 0.05), (0.17, 0.075), (0.17, 0.13), (0.0, 0.13)], 16), "concrete", STONE)
+
+    def ribs(x, y, z):
+        r = math.hypot(x, y)
+        if r < 0.05:
+            return x, y
+        f = 1 + 0.06 * math.cos(16 * math.atan2(y, x))
+        return x * f, y * f
+
+    amalaka = [(0.0, 0.13), (0.21, 0.135), (0.31, 0.16), (0.36, 0.2), (0.375, 0.25), (0.36, 0.3), (0.31, 0.34), (0.21, 0.365), (0.0, 0.37)]
+    k.add(warp_xy(lathe(amalaka, 64), ribs), "concrete", (0.24, 0.225, 0.2), smooth=True)
+    k.add(lathe([(0.0, 0.37), (0.11, 0.37), (0.085, 0.41), (0.0, 0.41)], 16), "concrete", STONE)
+    kalash = [(0.0, 0.41), (0.06, 0.41), (0.11, 0.46), (0.122, 0.5), (0.1, 0.55), (0.052, 0.58), (0.042, 0.605), (0.068, 0.625), (0.0, 0.635)]
+    k.add(lathe(kalash, 16), "metal", BRASS, smooth=True)
+    k.add(lathe([(0.0, 0.625), (0.036, 0.635), (0.03, 0.69), (0.012, 0.75), (0.0, 0.8)], 12), "metal", BRASS, smooth=True)
+    ring = [(0.046 * math.cos(a), 0.046 * math.sin(a), 0.596) for a in linspace(0.0, 2 * math.pi, 13)[:-1]]
+    k.add(sweep(ring, circle(0.006, 4), closed=True), "jute", (0.5, 0.02, 0.012))
+
+
+def peepal(k):
+    """A sacred peepal (Ficus religiosa) beside the shrine: a grey, fluted trunk on buttress roots,
+    red and yellow kalava threads wound round it, four great limbs from 2.3 m splitting twice into
+    a broad, low crown of drooping heart-shaped leaves, some in coppery new leaf (≈ 11 × 11 m
+    crown, ≈ 9 m tall; leaves drawn ~2.5× life so 1,500 cards fill it; ≤ 8k triangles)."""
+    bark, bark_dark = (0.085, 0.08, 0.07), (0.062, 0.057, 0.05)
+    h = Hash(1986)
+
+    def fluted_section(r, n=10):
+        out = []
+        for j in range(n):
+            a = 2 * math.pi * j / n
+            f = r * (1 + 0.11 * math.cos(5 * a))
+            out.append((f * math.cos(a), f * math.sin(a)))
+        return out
+
+    trunk = [(0.0, 0.0, -0.2), (0.0, 0.0, 0.0), (0.03, 0.0, 0.5), (0.05, 0.02, 1.2), (0.04, 0.03, 1.8), (0.0, 0.02, 2.3), (-0.02, 0.0, 2.6)]
+    k.add(sweep(trunk, fluted_section(0.4), scales=[(1.45, 1.45), (1.35, 1.35), (1.08, 1.08), (1.0, 1.0), (0.98, 0.98), (1.02, 1.02), (1.1, 1.1)]), "wood", bark, smooth=True)
+    # Buttress roots running out over the platform.
+    for i in range(5):
+        a = math.radians(20 + 72 * i)
+        c, s = math.cos(a), math.sin(a)
+        root = [(0.28 * c, 0.28 * s, 0.6), (0.6 * c, 0.6 * s, 0.12), (0.9 * c, 0.9 * s, 0.0), (1.1 * c, 1.1 * s, -0.08)]
+        k.add(sweep(root, ellipse(0.17, 0.08, 5), scales=[(1.0, 1.0), (0.8, 0.9), (0.5, 0.7), (0.3, 0.4)]), "wood", bark_dark, smooth=True)
+    # Kalava: red and yellow threads wound round the trunk at chest height.
+    for z, col in ((1.02, (0.5, 0.02, 0.012)), (1.07, (0.62, 0.38, 0.02)), (1.12, (0.5, 0.02, 0.012)), (1.22, (0.5, 0.02, 0.012)), (1.27, (0.62, 0.38, 0.02))):
+        r = 0.4 * 1.12 + 0.012
+        ring = [(0.05 + r * math.cos(a), 0.02 + r * math.sin(a), z + 0.015 * math.sin(3 * a)) for a in linspace(0.0, 2 * math.pi, 15)[:-1]]
+        k.add(sweep(ring, circle(0.006, 3), closed=True), "jute", col)
+
+    tips = []
+
+    def branch(p0, d, length, r, depth, segs):
+        d = Vector(d).normalized()
+        lift = Vector((0.0, 0.0, 1.0 if depth == 0 else (0.3 if depth == 1 else -0.5)))
+        p1 = Vector(p0) + d * (length * 0.5) + lift * (length * 0.06)
+        p2 = Vector(p0) + d * length + lift * (length * 0.1)
+        k.add(sweep([Vector(p0), p1, p2], circle(r, segs), scales=[(1.0, 1.0), (0.8, 0.8), (0.58, 0.58)]), "wood", bark if depth == 0 else bark_dark, smooth=True)
+        if depth == 2:
+            tips.append((p2, (p2 - p1).normalized(), 1.0))
+            return
+        if depth == 1:
+            tips.append((p1, d, 0.75))
+        side = d.cross(Vector((0.0, 0.0, 1.0)))
+        if side.length < 1e-3:
+            side = Vector((1.0, 0.0, 0.0))
+        side.normalize()
+        up = side.cross(d).normalized()
+        for j in range(3):
+            spin = 2 * math.pi * (j / 3 + h.range(-0.08, 0.08))
+            tilt = math.radians(h.range(30, 45))
+            nd = d * math.cos(tilt) + (side * math.cos(spin) + up * math.sin(spin)) * math.sin(tilt)
+            if depth == 0:
+                nd.z = max(nd.z, 0.05)
+            start = p2 if j == 0 else Vector(p0) + (p2 - Vector(p0)) * h.range(0.6, 0.85)
+            branch(start, nd, length * h.range(0.58, 0.7), r * 0.55, depth + 1, max(segs - 2, 4))
+
+    for i in range(4):
+        a = math.radians(45 + 90 * i + h.range(-15, 15))
+        elev = math.radians(h.range(30, 42))
+        d = (math.cos(a) * math.cos(elev), math.sin(a) * math.cos(elev), math.sin(elev))
+        branch((0.0, 0.02, 2.3), d, h.range(3.3, 3.8), 0.24, 0, 6)
+
+    # Leaf clusters round the branch ends: drooping heart-shaped cards, darker deep inside.
+    greens = ((0.035, 0.085, 0.016), (0.045, 0.1, 0.02), (0.028, 0.072, 0.014), (0.05, 0.11, 0.024))
+    weight = sum(w for _, _, w in tips)
+    for t, (tip, d, w) in enumerate(tips):
+        centre = tip + d * 0.3
+        rc = 1.15 * w
+        col = (0.13, 0.055, 0.025) if t % 13 == 6 else greens[t % 4]
+        bm = bmesh.new()
+        for _ in range(int(round(1500 * w / weight))):
+            # On the cluster's outer shell, where leaves are seen; few deep inside.
+            while True:
+                q = Vector((h.range(-1, 1), h.range(-1, 1), h.range(-0.8, 0.9)))
+                if 0.5 <= q.length <= 1.0:
+                    break
+            p = centre + q * rc
+            out = q.normalized() if q.length > 0.05 else Vector((0.0, 0.0, -1.0))
+            up = (out * 0.6 + Vector((h.range(-0.4, 0.4), h.range(-0.4, 0.4), -0.7))).normalized()
+            n = Vector((h.range(-1, 1), h.range(-1, 1), h.range(0.3, 1.0)))
+            n = (n - up * n.dot(up)).normalized()
+            leaf_card(p, up, n, h.range(0.38, 0.48), h.range(0.3, 0.37), bm)
+        k.add(bm, "leaf", col)
+
 KINDS = {
     "charpai": charpai,
     "bench": bench,
@@ -986,6 +1370,15 @@ KINDS = {
     "transformer": transformer,
     "radio-parts": radio_parts,
     "radio-valve": radio_valve,
+    "temple-bell": temple_bell,
+    "diya": diya,
+    "donation-box": donation_box,
+    "brass-vessels": brass_vessels,
+    "sindoor-stone": sindoor_stone,
+    "garland": garland,
+    "temple-doorway": temple_doorway,
+    "temple-finial": temple_finial,
+    "peepal": peepal,
 }
 
 

@@ -68,7 +68,7 @@
     ]
   },
   "mdl/almirah-steel-01": {
-    "key": "bff3f69e487406f0",
+    "key": "8d190789171c8992",
     "files": [
       {
         "path": "almirah-steel-01.glb",
@@ -79,7 +79,7 @@
     ]
   },
   "mdl/bench-wood-01": {
-    "key": "260417062476d053",
+    "key": "08a1788910b1d43f",
     "files": [
       {
         "path": "bench-wood-01.glb",
@@ -90,7 +90,7 @@
     ]
   },
   "mdl/bicycle-01": {
-    "key": "a63c58d8c3be44d7",
+    "key": "8249bf28132e11dd",
     "files": [
       {
         "path": "bicycle-01.glb",
@@ -135,14 +135,47 @@
       }
     ]
   },
+  "mdl/brass-vessels-01": {
+    "key": "e324b15e5f5ab3ee",
+    "files": [
+      {
+        "path": "brass-vessels-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "bbab8567ffc0d283ee9a3bb12bb079ce4e5739cfde2a097ec7db95b28b7fb0b5",
+        "bytes": 73212
+      }
+    ]
+  },
   "mdl/charpai-01": {
-    "key": "749e9e64540d660b",
+    "key": "b201e29180b3950e",
     "files": [
       {
         "path": "charpai-01.glb",
         "url": "blender:scripts/blender/props.py",
         "sha256": "475aae174e3902c4e8f17f8a93c54819a218102b8d465a85f4faa4fd25f744c5",
         "bytes": 118616
+      }
+    ]
+  },
+  "mdl/diya-01": {
+    "key": "6869117df4d5dd42",
+    "files": [
+      {
+        "path": "diya-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "284471f33bbb6df1b2803eeb1f152947b9012815ea3b598092bb5b77f1f834de",
+        "bytes": 15396
+      }
+    ]
+  },
+  "mdl/donation-box-01": {
+    "key": "4877c6deb83adfd4",
+    "files": [
+      {
+        "path": "donation-box-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "beaf9a07b439322cdd0c0ed9e15445b510ea0863af9f28f7eb91c3000da53588",
+        "bytes": 17368
       }
     ]
   },
@@ -157,8 +190,19 @@
       }
     ]
   },
+  "mdl/garland-01": {
+    "key": "87e67a33050d6902",
+    "files": [
+      {
+        "path": "garland-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "2e390e2b11d905d1d6f504168f182ac6d39e2578e0bab0ec992c5f6d40cb9f50",
+        "bytes": 119632
+      }
+    ]
+  },
   "mdl/gas-cylinder-01": {
-    "key": "efba79dc22a5c1f8",
+    "key": "21e4904dda859c8e",
     "files": [
       {
         "path": "gas-cylinder-01.glb",
@@ -169,7 +213,7 @@
     ]
   },
   "mdl/glass-tray-01": {
-    "key": "8330b451d16c2947",
+    "key": "ad166ebd018d198b",
     "files": [
       {
         "path": "glass-tray-01.glb",
@@ -180,7 +224,7 @@
     ]
   },
   "mdl/hand-pump-01": {
-    "key": "37e94c0b736b1dbd",
+    "key": "e2586812d084b8ef",
     "files": [
       {
         "path": "hand-pump-01.glb",
@@ -191,7 +235,7 @@
     ]
   },
   "mdl/kettle-01": {
-    "key": "ba5a954f683ecf25",
+    "key": "f4d5c51ab557a23d",
     "files": [
       {
         "path": "kettle-01.glb",
@@ -202,7 +246,7 @@
     ]
   },
   "mdl/lantern-hurricane-01": {
-    "key": "481ecb24f1fb931b",
+    "key": "c1470e70728cdc7c",
     "files": [
       {
         "path": "lantern-hurricane-01.glb",
@@ -282,8 +326,19 @@
       }
     ]
   },
+  "mdl/peepal-01": {
+    "key": "dcac1d4b995f6b96",
+    "files": [
+      {
+        "path": "peepal-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "e9795994c1a0c34f41ef9588837006987d4a022fcb12b3783fc390f6256b0f94",
+        "bytes": 584144
+      }
+    ]
+  },
   "mdl/phone-rotary-01": {
-    "key": "67f0f6c1dad5d3d8",
+    "key": "652caff9a8c8a9a3",
     "files": [
       {
         "path": "phone-rotary-01.glb",
@@ -294,7 +349,7 @@
     ]
   },
   "mdl/radio-parts-01": {
-    "key": "e656d9d089d4b39c",
+    "key": "6723568860e2bfe2",
     "files": [
       {
         "path": "radio-parts-01.glb",
@@ -305,7 +360,7 @@
     ]
   },
   "mdl/radio-transistor-01": {
-    "key": "76f2512157996d05",
+    "key": "f699ae8e8b14dfa9",
     "files": [
       {
         "path": "radio-transistor-01.glb",
@@ -316,7 +371,7 @@
     ]
   },
   "mdl/radio-valve-01": {
-    "key": "d62bac075ffcb247",
+    "key": "89c84f569997c124",
     "files": [
       {
         "path": "radio-valve-01.glb",
@@ -397,7 +452,7 @@
     ]
   },
   "mdl/sacks-01": {
-    "key": "587628b5b955377d",
+    "key": "fea75c6bc3239447",
     "files": [
       {
         "path": "sacks-01.glb",
@@ -419,7 +474,7 @@
     ]
   },
   "mdl/shelf-wood-01": {
-    "key": "a554e68ac1d62e1d",
+    "key": "1a5baf7b0d90cdce",
     "files": [
       {
         "path": "shelf-wood-01.glb",
@@ -429,8 +484,19 @@
       }
     ]
   },
+  "mdl/sindoor-stone-01": {
+    "key": "daaa7b9fad5a7e3a",
+    "files": [
+      {
+        "path": "sindoor-stone-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "9b7f47044e007a5bf541f6e041e5ada853643b6788e9f314b861c24eb1dc6e8d",
+        "bytes": 90876
+      }
+    ]
+  },
   "mdl/stool-wood-01": {
-    "key": "cd36a5bf379b3544",
+    "key": "5f2f136655583e86",
     "files": [
       {
         "path": "stool-wood-01.glb",
@@ -441,7 +507,7 @@
     ]
   },
   "mdl/stove-pressure-01": {
-    "key": "21b4cfc4b9b2bcd9",
+    "key": "4414e4182f44d1a2",
     "files": [
       {
         "path": "stove-pressure-01.glb",
@@ -487,7 +553,7 @@
     ]
   },
   "mdl/table-wood-01": {
-    "key": "6ebb164f6fb087ef",
+    "key": "f9cebcd233af7e2d",
     "files": [
       {
         "path": "table-wood-01.glb",
@@ -498,7 +564,7 @@
     ]
   },
   "mdl/tea-counter-01": {
-    "key": "5a34a4991050a9eb",
+    "key": "4bc351d162353aa5",
     "files": [
       {
         "path": "tea-counter-01.glb",
@@ -508,8 +574,41 @@
       }
     ]
   },
+  "mdl/temple-bell-01": {
+    "key": "981e02813dde774c",
+    "files": [
+      {
+        "path": "temple-bell-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "786db68209cdc5207f2b1fbde88590f9774999afe9f3a10d6318fdfb25cdb16f",
+        "bytes": 57884
+      }
+    ]
+  },
+  "mdl/temple-doorway-01": {
+    "key": "85842735838e13a4",
+    "files": [
+      {
+        "path": "temple-doorway-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "c02df6a856e860d458ec6aa5f68257fa342ef22d09aa521be176406885e8b439",
+        "bytes": 67396
+      }
+    ]
+  },
+  "mdl/temple-finial-01": {
+    "key": "920ab95ddcade7e3",
+    "files": [
+      {
+        "path": "temple-finial-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "9110b343e2f2a0c0011171f6c2d14fde756dd6cba2fb650d2b5e36c8403bbcbf",
+        "bytes": 57764
+      }
+    ]
+  },
   "mdl/tin-trunk-01": {
-    "key": "0a51734d58e55561",
+    "key": "131626f1b19029d6",
     "files": [
       {
         "path": "tin-trunk-01.glb",
@@ -520,7 +619,7 @@
     ]
   },
   "mdl/transformer-01": {
-    "key": "8223790c860aa1ca",
+    "key": "3741f627f8c99128",
     "files": [
       {
         "path": "transformer-01.glb",

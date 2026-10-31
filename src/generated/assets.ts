@@ -91,6 +91,16 @@ export const ASSETS = {
       350
     ]
   },
+  "mdl/brass-vessels-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 21644,
+    "gpuBytes": 0,
+    "url": "assets/models/props/brass-vessels-01.glb",
+    "lodTris": [
+      1524
+    ]
+  },
   "mdl/charpai-01": {
     "type": "model",
     "group": "world-core",
@@ -101,6 +111,26 @@ export const ASSETS = {
       1880
     ]
   },
+  "mdl/diya-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 8584,
+    "gpuBytes": 0,
+    "url": "assets/models/props/diya-01.glb",
+    "lodTris": [
+      326
+    ]
+  },
+  "mdl/donation-box-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 6600,
+    "gpuBytes": 0,
+    "url": "assets/models/props/donation-box-01.glb",
+    "lodTris": [
+      200
+    ]
+  },
   "mdl/electric-pole-01": {
     "type": "model",
     "group": "world-core",
@@ -109,6 +139,16 @@ export const ASSETS = {
     "url": "assets/models/props/electric-pole-01.glb",
     "lodTris": [
       592
+    ]
+  },
+  "mdl/garland-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 25624,
+    "gpuBytes": 0,
+    "url": "assets/models/props/garland-01.glb",
+    "lodTris": [
+      1236
     ]
   },
   "mdl/gas-cylinder-01": {
@@ -180,6 +220,16 @@ export const ASSETS = {
     "url": "assets/models/props/oil-drum-01.glb",
     "lodTris": [
       1473
+    ]
+  },
+  "mdl/peepal-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 135204,
+    "gpuBytes": 0,
+    "url": "assets/models/trees/peepal-01.glb",
+    "lodTris": [
+      7776
     ]
   },
   "mdl/phone-rotary-01": {
@@ -274,6 +324,16 @@ export const ASSETS = {
       168
     ]
   },
+  "mdl/sindoor-stone-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 24232,
+    "gpuBytes": 0,
+    "url": "assets/models/props/sindoor-stone-01.glb",
+    "lodTris": [
+      1176
+    ]
+  },
   "mdl/stool-wood-01": {
     "type": "model",
     "group": "world-core",
@@ -323,6 +383,36 @@ export const ASSETS = {
     "url": "assets/models/props/tea-counter-01.glb",
     "lodTris": [
       204
+    ]
+  },
+  "mdl/temple-bell-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 14364,
+    "gpuBytes": 0,
+    "url": "assets/models/props/temple-bell-01.glb",
+    "lodTris": [
+      1352
+    ]
+  },
+  "mdl/temple-doorway-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 14744,
+    "gpuBytes": 0,
+    "url": "assets/models/props/temple-doorway-01.glb",
+    "lodTris": [
+      920
+    ]
+  },
+  "mdl/temple-finial-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 19940,
+    "gpuBytes": 0,
+    "url": "assets/models/props/temple-finial-01.glb",
+    "lodTris": [
+      1480
     ]
   },
   "mdl/tin-trunk-01": {
