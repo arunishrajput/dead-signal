@@ -1,7 +1,7 @@
 ---
 id: P10-T8a-specs-perf
 task: P10.8
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-31
@@ -26,7 +26,7 @@ Phase 10 closes with real POIs (the dhaba, the bazaar, the mandir) in the world.
 - `docs/ARCHITECTURE.md` §10.4 (the bazaar and mandir in `POI_PREFABS`, the decal atlas's size, the stand-in gone), §19 (the perf route's new stretch), `docs/PERF_LOG.md` (a P10 entry with your numbers)
 
 ## Steps
-- [ ] s1. Retarget `buildings`, `doors`, `interiors` specs to the real POIs (the dhaba for doors/interiors/streaming; the bazaar's shops where a second POI helps); choose spots with comfortable margins from every POI's near ring (the bazaar's `interiors.spec` spot was 114.6 m with near at < 112 m); remove the stand-in; run them on both renderers and with `CI=1 --project=webgl`.
+- [x] s1. Retarget `buildings`, `doors`, `interiors` specs to the real POIs (the dhaba for doors/interiors/streaming; the bazaar's shops where a second POI helps); choose spots with comfortable margins from every POI's near ring (the bazaar's `interiors.spec` spot was 114.6 m with near at < 112 m); remove the stand-in; run them on both renderers and with `CI=1 --project=webgl`.
 - [ ] s2. The radio shop's plinth light line (fix or reduce; screenshot before/after).
 - [ ] s3. Perf route: add the dhaba hall and the bazaar street at ground level with a short look into a lit interior (the tea stall); run `pnpm test:perf` at High on both renderers, then `PERF_TIERS=low,medium,high,ultra` (local; nothing else running: stop your dev server first). Report paired p95, hitches, draw calls (scene pass) per tier and renderer against PRD §6.1, and where the peaks are. If WebGL Medium goes over 200 anywhere, report where and by what (the overlay's per-source draw counts) and stop: the orchestrator decides the fix.
 - [ ] s4. Docs (ARCHITECTURE §10.4/§19, PERF_LOG); `pnpm check` green; the full `pnpm exec playwright test` suite green locally (re-run a load-timeout flake once; report any that repeats).
@@ -53,3 +53,4 @@ _(none)_
 
 ## Resume Log
 - 2026-10-31T22:30 created by orchestrator
+- 2026-11-01T02:40 s1 done: buildings/doors/interiors specs on the dhaba (default spawn: CI's PHC spawn timed out in Click to begin); the PHC stand-in gone from `POI_PREFABS` (`?level=kit` keeps `poi:test`); doors use the back room's door (blocked 0.342 m, through to −1.61 m) and lock it with `doors.lock` (the dhaba has no locked door; the bazaar's chemist starts locked, asserted in `bazaar.spec`), no content change; buildings also asserts the bazaar and mandir unbuilt; spots: 30 m and 400 m from the dhaba, > 500 m from any other POI; verified: `pnpm exec playwright test buildings doors interiors` → 6 passed (both renderers), `CI=1 … --project=webgl` → 3 passed, `pnpm typecheck` ✔, `pnpm test` 1051 ✔

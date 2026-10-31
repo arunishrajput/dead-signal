@@ -1,15 +1,15 @@
 import type { Page } from '@playwright/test';
 import { expect, expectPlayer, openGame, simulateOnlyOnCI, startGame, test } from './fixtures.ts';
 
-// Interiors (P10.5) at the PHC stand-in (the P10.2 test prefab), at night in the rain: inside the
-// house's ground floor the sky's fill fades out, the reverb is the room's, the ambience goes
-// interior, the rain stops at the camera and the interior is drawn; 30 m out, looking away or at
-// the house past the portal range, the interior isn't drawn (fewer draw calls than with it shown
-// and casting, as before P10.5); a room's lamps are in the light pool while the POI is near and
-// leave it far away. State only (draw calls compared only where the page draws: not on CI).
+// Interiors (P10.5) at Bhola Dhaba (P10.6), the default spawn, at night in the rain: inside the
+// back room the sky's fill fades out, the reverb is the room's, the ambience goes interior, the
+// rain stops at the camera and the interior is drawn; 30 m out on the road, looking away or at the
+// dhaba past the portal range, the interior isn't drawn (fewer draw calls than with it shown and
+// casting, as before P10.5); its lamps are in the light pool while the POI is near and leave it
+// far away. State only (draw calls compared only where the page draws: not on CI).
 
 const CI = !!process.env.CI;
-const POI = 'poi:phc-hostel';
+const POI = 'poi:dhaba';
 /** Teleports and their colliders on software GL take a while (the world draws at < 1 FPS). */
 const STATE_MS = CI ? 90_000 : 20_000;
 
@@ -88,29 +88,30 @@ test('inside a room: no sky fill or rain, the room’s reverb, the interior draw
   consoleErrors,
 }) => {
   test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
-  await openGame(page, renderer, 'level=world&spawn=phc-hostel&time=22:00&weather=rain');
+  await openGame(page, renderer, 'level=world&spawn=dhaba&time=22:00&weather=rain');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, STATE_MS);
   await page.evaluate(() => window.__DS__?.time.scale(0));
 
-  // Near: three rooms, the roofs' shelters, the house's bulb and the shop's tube in the pool.
+  // Near: three rooms (the hall, the back room, the booth), the roofs' shelters (three roofs and
+  // the verandah's), the hall's two bulbs and tube, the back room's lantern, the booth's bulb.
   await expect
     .poll(async () => (await interiors(page))?.lights ?? 0, { timeout: STATE_MS })
-    .toBe(2);
+    .toBe(5);
   const near = await interiors(page);
   expect(near?.rooms).toBe(3);
   expect(near?.volumes).toBe(3);
-  expect(near?.shelters).toBeGreaterThanOrEqual(6);
+  expect(near?.shelters).toBeGreaterThanOrEqual(4);
   const marker = await page.evaluate(
     (id) => (window.__DS__ as unknown as Hook).buildings?.poi(id)?.markers ?? null,
     POI,
   );
-  const inside = marker?.inside;
+  const inside = marker?.['back-room'];
   const front = marker?.front;
-  if (!inside || !front) throw new Error('no inside/front markers');
+  if (!inside || !front) throw new Error('no back-room/front markers');
 
-  // Inside the house's ground floor, by the bulb.
+  // Inside the back room (its door shut), by the lantern.
   await page.evaluate(
     (at) => window.__DS__?.teleport(at as [number, number, number], { yawDeg: 0, pitchDeg: 0 }),
     inside,
@@ -118,7 +119,7 @@ test('inside a room: no sky fill or rain, the room’s reverb, the interior draw
   await expectPlayer(page, (p) => p.grounded && !p.held, STATE_MS);
   await expect
     .poll(async () => (await interiors(page))?.room ?? null, { timeout: STATE_MS })
-    .toBe(`${POI}/room:house-0`);
+    .toBe(`${POI}/room:back-room-0`);
   const room = await interiors(page);
   expect(room?.ambient).toBeLessThan(0.5);
   expect(room?.environment).toBeLessThan(0.5);
@@ -140,9 +141,10 @@ test('inside a room: no sky fill or rain, the room’s reverb, the interior draw
     .toBeGreaterThan(0.9);
   const insideMeshes = await meshes(page);
 
-  // 30 m out from the front wall, looking away: the interior isn't drawn, the rain is back.
-  const awayZ = (front[2] ?? 0) + 25;
-  await standAt(page, front[0] ?? 0, awayZ, 180);
+  // 30 m out from the front wall (the POI is turned 180°: its fronts face world −z, the road's
+  // side), looking away: the interior isn't drawn, the rain is back.
+  const awayZ = (front[2] ?? 0) - 25;
+  await standAt(page, front[0] ?? 0, awayZ, 0);
   await expectPlayer(page, (p) => p.grounded && !p.held, STATE_MS);
   await expect.poll(() => visible(page), { timeout: STATE_MS }).toBe(false);
   expect((await interiors(page))?.room).toBeNull();
@@ -150,9 +152,9 @@ test('inside a room: no sky fill or rain, the room’s reverb, the interior draw
   expect(await page.evaluate(() => window.__DS__?.state().rain?.sheltered)).toBe(false);
   expect((await interiors(page))?.ambient).toBe(1);
 
-  // Turned to face the house from there (past the portal range): still culled, and fewer draw
+  // Turned to face the dhaba from there (past the portal range): still culled, and fewer draw
   // calls than with the interior shown and casting (P10.3's way).
-  await standAt(page, front[0] ?? 0, awayZ, 0);
+  await standAt(page, front[0] ?? 0, awayZ, 180);
   await expect.poll(() => visible(page), { timeout: STATE_MS }).toBe(false);
   if (!CI) {
     const culled = await drawCalls(page);
@@ -174,7 +176,8 @@ test('inside a room: no sky fill or rain, the room’s reverb, the interior draw
     expect(culled).toBeLessThan(shown);
   }
 
-  // ~400 m away the POI isn't near: its lamps leave the pool and its rooms their volumes.
+  // ~400 m away (and over 500 m from any other POI) the POI isn't near: its lamps leave the pool
+  // and its rooms their volumes.
   await standAt(page, (front[0] ?? 0) + 400, front[2] ?? 0, 90);
   await expect
     .poll(async () => (await interiors(page))?.lights ?? -1, { timeout: STATE_MS })

@@ -1,16 +1,18 @@
 import type { Page } from '@playwright/test';
 import { expect, expectPlayer, openGame, simulateOnlyOnCI, startGame, test } from './fixtures.ts';
 
-// Hinged doors (P10.4) at the PHC stand-in (the P10.2 test prefab): a shut door stops the player,
-// `interact` while facing it opens it (the use ray), it swings away and the player walks through;
-// used from inside it swings shut; a locked door rattles and stays shut; the events arrive in
-// order and the sounds play. State only (no pixel reads), so it runs on CI's software GL too.
+// Hinged doors (P10.4) at Bhola Dhaba (P10.6), the default spawn: the back room's shut door stops
+// the player in the hall, `interact` while facing it opens it (the use ray), it swings away and the
+// player walks through; used from inside it swings shut; locked (`lock`), it rattles and stays
+// shut; the PCO booth's stands open; the events arrive in order and the sounds play (the back
+// room's door always creaks). The bazaar's chemist starts locked (`bazaar.spec`). State only (no
+// pixel reads), so it runs on CI's software GL too.
 
 const CI = !!process.env.CI;
 /** Teleports, colliders and walks on software GL take a while (the world draws at < 1 FPS). */
 const STATE_MS = CI ? 90_000 : 20_000;
-const FRONT = 'poi:phc-hostel/door:house-front';
-const LOCKED = 'poi:phc-hostel/door:shop-back';
+const FRONT = 'poi:dhaba/door:back-room';
+const OPEN = 'poi:dhaba/door:pco';
 
 /** `__DS__.doors.list()` (game/world/door-system.ts); not in the fixtures' hook type. */
 type DoorInfo = {
@@ -26,6 +28,7 @@ type DoorsHook = {
   list(): DoorInfo[];
   state(id: string): DoorInfo['state'] | null;
   use(id: string): string | null;
+  lock(id: string, on: boolean): void;
   aimed(): string | null;
 };
 type DoorsState = { bodies: number; log: string[]; uses: number };
@@ -70,7 +73,8 @@ async function standBefore(page: Page, d: DoorInfo, m: number): Promise<void> {
       const ds = window.__DS__ as unknown as Hook & NonNullable<typeof window.__DS__>;
       const x = c[0] + o[0] * dist;
       const z = c[2] + o[2] * dist;
-      const floor = ds.buildings?.castDown(x, z, c[1] + 2.5)?.y ?? c[1];
+      // The door's middle is on its floor: cast from 1.5 m up, under every ceiling.
+      const floor = ds.buildings?.castDown(x, z, c[1] + 1.5)?.y ?? c[1];
       // Yaw 0 faces −z, positive turns left: facing (−sin yaw, −cos yaw) = −outward × sign(dist).
       const s = Math.sign(dist);
       const yawDeg = (Math.atan2(o[0] * s, o[2] * s) * 180) / Math.PI;
@@ -106,33 +110,32 @@ async function walk(
   return { min: Math.min(...distances), last: distances.at(-1) ?? Number.NaN };
 }
 
-test('a shut door blocks, interact opens it, the player walks through; a locked one stays shut', async ({
+test('a shut door blocks, interact opens it, the player walks through; locked it stays shut', async ({
   page,
   renderer,
   consoleErrors,
 }) => {
   test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
-  await openGame(page, renderer, 'level=world&spawn=phc-hostel');
+  await openGame(page, renderer, 'level=world&spawn=dhaba');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, STATE_MS);
-  // Every door of the POI has its body (the POI is near).
+  // Every door of the POI has its body (the POI is near; nothing else is built).
   await expect
     .poll(async () => (await doorsState(page))?.bodies ?? 0, { timeout: STATE_MS })
-    .toBe(5);
+    .toBe(2);
   const front = await door(page, FRONT);
   expect(front.state).toBe('closed');
-  expect((await door(page, LOCKED)).state).toBe('locked');
-  expect((await door(page, 'poi:phc-hostel/door:house-0-p0-0')).state).toBe('open');
+  expect((await door(page, OPEN)).state).toBe('open');
 
-  // Walking into the shut door: the feet stop short of its plane.
+  // Walking at the shut door from the hall: the feet stop short of its plane.
   await standBefore(page, front, 1.5);
   await expectPlayer(page, (p) => p.grounded && !p.held, STATE_MS);
   const blocked = await walk(page, front, CI ? 6 : 2.5);
   expect(blocked.last).toBeLessThan(0.6);
   expect(blocked.min).toBeGreaterThan(0.25);
 
-  // Facing it within reach, `interact` (the use ray) opens it: away from the player, inward.
+  // Facing it within reach, `interact` (the use ray) opens it: away from the player, into the room.
   await standBefore(page, front, 1.4);
   await expect
     .poll(() => page.evaluate(() => (window.__DS__ as unknown as Hook).doors?.aimed() ?? null), {
@@ -145,7 +148,7 @@ test('a shut door blocks, interact opens it, the player walks through; a locked 
     .toBe('open');
   expect((await doorsState(page))?.uses).toBe(1);
 
-  // Through it, well inside (clear of the leaf's sweep).
+  // Through it, well inside (clear of the leaf's sweep; the charpai stops the walk).
   await standBefore(page, front, 1.2);
   await expectPlayer(page, (p) => p.grounded && !p.held, STATE_MS);
   const through = await walk(page, front, CI ? 8 : 2.2);
@@ -157,23 +160,27 @@ test('a shut door blocks, interact opens it, the player walks through; a locked 
     .poll(async () => (await door(page, FRONT)).state, { timeout: STATE_MS })
     .toBe('closed');
 
-  // The locked door rattles and stays shut.
+  // Locked while shut, it rattles and stays shut; the booth's door still stands open.
+  await page.evaluate((id) => (window.__DS__ as unknown as Hook).doors?.lock(id, true), FRONT);
+  expect((await door(page, FRONT)).state).toBe('locked');
   expect(
-    await page.evaluate((id) => (window.__DS__ as unknown as Hook).doors?.use(id), LOCKED),
+    await page.evaluate((id) => (window.__DS__ as unknown as Hook).doors?.use(id), FRONT),
   ).toBe('locked');
   await page.waitForTimeout(1000);
-  expect((await door(page, LOCKED)).state).toBe('locked');
-  expect((await door(page, LOCKED)).angleDeg).toBe(0);
+  expect((await door(page, FRONT)).state).toBe('locked');
+  expect((await door(page, FRONT)).angleDeg).toBe(0);
+  expect((await door(page, OPEN)).state).toBe('open');
 
   // The events, in order; and the sounds they played (when the page has audio).
   expect((await doorsState(page))?.log).toEqual([
     `door:opened ${FRONT}`,
     `door:closed ${FRONT}`,
-    `door:locked ${LOCKED}`,
+    `door:locked ${FRONT}`,
   ]);
   const audio = await doorAudio(page);
   if (audio?.ready) {
     expect(audio.played.open).toBe(1);
+    expect(audio.played.creak).toBe(1);
     expect(audio.played.close).toBe(1);
     expect(audio.played.locked).toBe(1);
   }
