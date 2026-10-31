@@ -6,7 +6,8 @@ import { REVERB_SPACES } from './reverb.schema';
 
 /**
  * POI prefabs (P10.2, ARCHITECTURE §10.4): a POI's buildings, free kit pieces, props, lights,
- * markers, hide spots, interactables, triggers, audio zones and extra colliders as plain data.
+ * markers, hide spots, interactables, triggers, audio zones, extra colliders and (P10.6) painted
+ * decals (boards, posters, calendars) as plain data.
  * `game/buildings/prefab-expand.ts` turns buildings (a footprint and storeys) into P10.1 kit
  * pieces; `prefab-builder.ts` builds and batches them a piece per frame slice.
  *
@@ -64,6 +65,17 @@ export const PREFAB_DEFAULTS = z
     propBoxM: Positive,
     /** The POI builder's main-thread time per frame (PRD §6: streaming's hard cap). */
     buildBudgetMs: Positive,
+    /**
+     * Decals (P10.6, `game/world/poi-decals.ts`): paper stands `gapM` off its wall, a board is a
+     * plank `boardDepthM` thick against it; each kind is painted into the atlas at `pxPerM`, the
+     * atlas growing in powers of two up to `atlasMaxPx`.
+     */
+    decals: z.object({
+      gapM: Positive,
+      boardDepthM: Positive,
+      pxPerM: z.object({ board: Positive, poster: Positive, calendar: Positive }),
+      atlasMaxPx: z.number().int().positive(),
+    }),
   })
   .parse({
     groundFloorM: 0.02,
@@ -72,7 +84,26 @@ export const PREFAB_DEFAULTS = z
     stairs: { widthM: 1, runPerRise: 1.5 },
     propBoxM: 0.5,
     buildBudgetMs: 2,
+    // Boards carry big letters; calendars' day grids and posters' credits are small print.
+    decals: {
+      gapM: 0.004,
+      boardDepthM: 0.025,
+      pxPerM: { board: 200, poster: 300, calendar: 400 },
+      atlasMaxPx: 4096,
+    },
   });
+
+/**
+ * The generic motifs a decal can carry (P10.6, GDD §13–14): devotional-style art without any
+ * deity's likeness (a lotus, a sun, a lamp), and plain pictures for film posters and boards.
+ * `game/world/poi-decals.ts` draws each with canvas paths.
+ */
+export const DECAL_MOTIFS = ['lotus', 'sun', 'lamp', 'moon', 'rose', 'tea'] as const;
+export type DecalMotif = (typeof DECAL_MOTIFS)[number];
+
+/** Painted surfaces on walls: shop boards, film posters, wall calendars. */
+export const DECAL_KINDS = ['board', 'poster', 'calendar'] as const;
+export type DecalKind = (typeof DECAL_KINDS)[number];
 
 /** What hangs in a door opening (P10.4 hangs the leaf); `none` leaves an open doorway. */
 const DoorSpecSchema = z.object({
@@ -282,6 +313,37 @@ export const PoiPrefabSchema = z
     colliders: z
       .array(BoxSchema.extend({ surface: z.enum(SURFACES).default('stone') }))
       .default([]),
+    /**
+     * Painted surfaces on walls (P10.6): hand-painted boards (Kalam), printed film posters and
+     * wall calendars (Mukta), painted at load into one atlas. `position` is on the wall's face at
+     * the decal's centre; the decal looks along +z turned by `yawDeg` (as a prop's front).
+     */
+    decals: z
+      .array(
+        z.object({
+          id: LocalId.optional(),
+          kind: z.enum(DECAL_KINDS),
+          position: Vec3,
+          yawDeg: z.number().default(0),
+          /** Width and height, metres. */
+          sizeM: z.tuple([Positive, Positive]),
+          /** Top down; `size` is the line's share of the height. Devanagari or Latin. */
+          lines: z
+            .array(z.object({ text: z.string().min(1), size: z.number().gt(0).max(1) }))
+            .default([]),
+          art: z.enum(DECAL_MOTIFS).optional(),
+          /** The ground colour (a calendar's picture panel). Default: the kind's. */
+          paint: Hex.optional(),
+          /** Calendars: the month on the sheet, `YYYY-MM` (its name and day grid). */
+          month: z
+            .string()
+            .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'YYYY-MM')
+            .optional(),
+          /** Drawn with the interior (fades and culls with it, stays dry). */
+          interior: z.boolean().default(false),
+        }),
+      )
+      .default([]),
   })
   .superRefine((prefab, ctx) => checkPrefab(prefab, ctx));
 
@@ -292,6 +354,7 @@ export type PrefabStorey = PrefabBuilding['storeys'][number];
 export type PrefabOpening = z.output<typeof PrefabOpeningSchema>;
 export type PrefabRoof = PrefabBuilding['roof'];
 export type PrefabPaint = PrefabBuilding['paint'];
+export type PrefabDecalSpec = PoiPrefab['decals'][number];
 
 // ── EntityIds (ARCHITECTURE §10.5) ─────────────────────────────────────────────────────────
 
@@ -415,6 +478,16 @@ function checkPrefab(prefab: PoiPrefab, ctx: z.RefinementCtx): void {
     ['audioZones'],
     'audio zone',
   );
+  unique(
+    prefab.decals.map((d) => d.id),
+    ['decals'],
+    'decal',
+  );
+  prefab.decals.forEach((d, i) => {
+    if (d.month !== undefined && d.kind !== 'calendar') {
+      issue(`a ${d.kind} can't show a month (calendars only)`, ['decals', i, 'month']);
+    }
+  });
 
   /** Every door's id, generated or given, against every other. */
   const doors = new Map<string, string>();

@@ -26,6 +26,7 @@ function standIn(prefab: PoiPrefab, poi: PoiId, dx: number, dz: number): PoiPref
     triggers: prefab.triggers.map((t) => ({ ...t, center: at(t.center) })),
     audioZones: prefab.audioZones.map((t) => ({ ...t, center: at(t.center) })),
     colliders: prefab.colliders.map((c) => ({ ...c, center: at(c.center) })),
+    decals: prefab.decals.map((d) => ({ ...d, position: at(d.position) })),
   };
   return PoiPrefabSchema.parse(input);
 }

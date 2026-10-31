@@ -27,7 +27,7 @@ import {
   runSliced,
 } from '@game/buildings/prefab-builder';
 import type { PoiOrigin } from '@game/buildings/prefab-expand';
-import { expandPrefab } from '@game/buildings/prefab-expand';
+import { decalKey, expandPrefab } from '@game/buildings/prefab-expand';
 import type { GameEventBus } from '@game/events';
 import type { GameInput } from '@game/input/game-input';
 import type { PlayerPose } from '@game/player/pose';
@@ -58,6 +58,8 @@ import {
 import { createDoorRegistry, registerDoorSystems } from './door-system';
 import type { PoiColliders } from './poi-colliders';
 import { createPoiColliders } from './poi-colliders';
+import type { DecalAtlas, DecalFace, DecalFonts } from './poi-decals';
+import { createDecalAtlas, createDecalMaterial, DECAL_FONTS, decalGeometry } from './poi-decals';
 import type { PoiInterior } from './poi-interiors';
 import { createGlowMaterial, createPoiInterior } from './poi-interiors';
 import type { MergedProps, PropLook } from './poi-props';
@@ -143,6 +145,8 @@ type Entry = {
   glow: Mesh | null;
   /** The merged flame props per layer (their lamp drives them). */
   flames: { interior: Mesh | null; exterior: Mesh | null };
+  /** Its decals' meshes' geometry (P10.6), one per layer at most. */
+  decals: BufferGeometry[];
   colliders: PoiColliders | null;
   /** Last fade written to the interior meshes. */
   fade: number;
@@ -248,6 +252,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         view: null,
         glow: null,
         flames: { interior: null, exterior: null },
+        decals: [],
         colliders: null,
         fade: -1,
         bytes: 0,
@@ -308,6 +313,54 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     const modelsReady = (): boolean =>
       models.settled || performance.now() - started > T.waitMs.models;
 
+    // Decals (P10.6): every placed prefab's painted into one atlas once the fonts are in (or the
+    // wait ran out: fallback families), then one shared material.
+    const faces: DecalFace[] = entries.flatMap((e) =>
+      e.prefab.decals.map((d, i) => ({ ...d, key: decalKey(e.poi, d.id, i) })),
+    );
+    let decals: {
+      atlas: DecalAtlas;
+      material: ReturnType<typeof createDecalMaterial>;
+      fonts: DecalFonts;
+    } | null = null;
+    const heldFonts: AssetId[] = [];
+    if (faces.length > 0) {
+      const families = new Map<string, string>();
+      const fontIds = Object.values(DECAL_FONTS) as AssetId[];
+      const fontLoads = Promise.allSettled(
+        fontIds.map((id) =>
+          assets.acquireFont(id).then((font) => {
+            if (!live) {
+              assets.release(id);
+              return;
+            }
+            heldFonts.push(id);
+            families.set(id, font.family);
+          }),
+        ),
+      );
+      const fontWait = new Promise<void>((resolve) => setTimeout(resolve, T.waitMs.textures));
+      Promise.race([fontLoads, fontWait]).then(() => {
+        if (!live) return;
+        for (const id of fontIds) {
+          if (!families.has(id))
+            buildingsLog.warn(`${id} missing: decals paint in a fallback font`);
+        }
+        const fonts: DecalFonts = {
+          painted: families.get(DECAL_FONTS.painted) ?? 'serif',
+          print: families.get(DECAL_FONTS.print) ?? 'sans-serif',
+        };
+        const atlas = createDecalAtlas(faces, fonts);
+        decals = {
+          atlas,
+          material: createDecalMaterial({ map: atlas.texture, wetness: uniforms.wetness }),
+          fonts,
+        };
+        buildingsLog.info(`decals: ${faces.length} painted into a ${atlas.size} px atlas`);
+      });
+    }
+    const decalsReady = (): boolean => faces.length === 0 || decals !== null;
+
     // The bulbs' and tubes' glow, one mesh per POI with this material (P10.5).
     const glowMaterial = createGlowMaterial();
     // Prop materials by name, shared by every POI and both layers (one compile each).
@@ -340,7 +393,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       });
       const propGeometry = standInGeometry({ position: 3, normal: 3, color: 3 });
       const glowGeometry = standInGeometry({ position: 3, color: 3 });
-      standIns.push(kitGeometry, propGeometry, glowGeometry);
+      const decalStandIn = standInGeometry({ position: 3, normal: 3, uv: 2 });
+      standIns.push(kitGeometry, propGeometry, glowGeometry, decalStandIn);
       const meshes: Mesh[] = [];
       const add = (
         geometry: BufferGeometry,
@@ -372,6 +426,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       }
       if (entries.some((e) => e.prefab.lights.length > 0))
         add(glowGeometry, glowMaterial, false, false);
+      if (decals) add(decalStandIn, decals.material, false);
       precompile = createPrecompileGroup(meshes, { onDone: disposeStandIns });
       scene.add(precompile);
       buildingsLog.info(`warming ${meshes.length} materials`);
@@ -427,6 +482,21 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
           if (mesh.castShadow) caster(mesh);
         }
         if (m.name === 'flame') e.flames[m.layer] = mesh;
+      }
+      // Decals: one mesh per layer; interior ones dry and faded with the interior.
+      if (decals) {
+        for (const layer of ['shell', 'interior'] as const) {
+          const g = decalGeometry(
+            b.build.decals.filter((d) => d.interior === (layer === 'interior')),
+            decals.atlas.cells,
+            decals.atlas.back,
+          );
+          if (!g) continue;
+          e.decals.push(g);
+          const mesh = hang(layer === 'interior' ? interior : shell, g, decals.material, false);
+          mesh.userData.wet = layer === 'interior' ? 0 : 1;
+          if (layer === 'interior') e.faded.push(mesh);
+        }
       }
       const leaves = doors.addPoi(e.poi, b.build.doors, b.build.rooms, {
         shell: k.shell.materials.wood,
@@ -585,7 +655,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
           );
           for (const s of streams) updateStreamedPoi(s, pose.x, pose.z, viewM, T);
           const k = kits;
-          if (!k || !modelsReady()) return;
+          if (!k || !modelsReady() || !decalsReady()) return;
           if (!precompile) warm(k);
           if (!building) {
             const next = nextToBuild(streams, isStarted, viewM, T);
@@ -683,6 +753,20 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         visible: (on: boolean) => {
           root.visible = on;
         },
+        /** The decal atlas (P10.6): its size, the families it painted with, decals per POI. */
+        decals: () => ({
+          ready: decals !== null,
+          faces: faces.length,
+          atlasPx: decals?.atlas.size ?? 0,
+          cells: decals?.atlas.cells.size ?? 0,
+          fonts: decals?.fonts ?? null,
+          pois: entries.map((e) => ({
+            poi: e.poi,
+            shell: e.built?.build.decals.filter((d) => !d.interior).length ?? 0,
+            interior: e.built?.build.decals.filter((d) => d.interior).length ?? 0,
+            meshes: e.decals.length,
+          })),
+        }),
         /** The flames' glow (× their lamp's level, P10.5). */
         flame: (v: number) => {
           flame.value = v;
@@ -766,6 +850,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
           disposePoiBuild(e.built.build);
           disposeMergedProps(e.built.props);
         }
+        for (const g of e.decals) g.dispose();
       }
       // An unfinished job holds no GPU resources yet; let it go.
       precompile?.removeFromParent();
@@ -773,6 +858,9 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       kits?.shell.dispose();
       kits?.interior.dispose();
       glowMaterial.dispose();
+      decals?.material.dispose();
+      decals?.atlas.dispose();
+      for (const id of heldFonts) assets.release(id);
       for (const m of propMaterials.values()) m.dispose();
       models.release();
       for (const id of heldTextures) assets.release(id);

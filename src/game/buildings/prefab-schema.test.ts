@@ -360,4 +360,64 @@ describe('PoiPrefabSchema', () => {
         ?.path,
     ).toBe('buildings.0.storeys.0.reverb');
   });
+
+  it('parses decals with their defaults and checks them (P10.6)', () => {
+    const p = PoiPrefabSchema.parse(
+      prefab({
+        decals: [
+          { kind: 'board', position: [1, 2, 0], sizeM: [1.8, 0.5] },
+          {
+            id: 'calendar',
+            kind: 'calendar',
+            position: [0, 1.6, 2],
+            yawDeg: 90,
+            sizeM: [0.4, 0.6],
+            art: 'lotus',
+            month: '1986-08',
+            interior: true,
+            lines: [{ text: 'पंत किराना भंडार', size: 0.8 }],
+          },
+        ],
+      }),
+    );
+    expect(p.decals[0]).toMatchObject({ yawDeg: 0, lines: [], interior: false });
+    expect(p.decals[0]?.art).toBeUndefined();
+    expect(p.decals[1]).toMatchObject({ art: 'lotus', month: '1986-08', interior: true });
+    // No decals: an empty list.
+    expect(PoiPrefabSchema.parse(prefab()).decals).toEqual([]);
+
+    const decal = { kind: 'poster' as const, position: [0, 1, 0] as [number, number, number] };
+    expect(
+      problem(prefab({ decals: [{ ...decal, sizeM: [0.6, 0.8], art: 'deity' as never }] }))?.path,
+    ).toBe('decals.0.art');
+    expect(problem(prefab({ decals: [{ ...decal, sizeM: [0, 0.8] }] }))?.path).toBe(
+      'decals.0.sizeM.0',
+    );
+    expect(
+      problem(prefab({ decals: [{ ...decal, sizeM: [0.6, 0.8], kind: 'mural' as never }] }))?.path,
+    ).toBe('decals.0.kind');
+    expect(
+      problem(
+        prefab({ decals: [{ ...decal, sizeM: [0.6, 0.8], lines: [{ text: 'x', size: 1.5 }] }] }),
+      )?.path,
+    ).toBe('decals.0.lines.0.size');
+    expect(
+      problem(
+        prefab({
+          decals: [
+            { ...decal, id: 'a', sizeM: [0.6, 0.8] },
+            { ...decal, id: 'a', sizeM: [0.6, 0.8] },
+          ],
+        }),
+      )?.message,
+    ).toBe('duplicate decal id "a"');
+    expect(
+      problem(prefab({ decals: [{ ...decal, sizeM: [0.6, 0.8], month: '1997-08' }] }))?.message,
+    ).toBe("a poster can't show a month (calendars only)");
+    expect(
+      problem(
+        prefab({ decals: [{ ...decal, kind: 'calendar', sizeM: [0.4, 0.6], month: '1997-13' }] }),
+      )?.path,
+    ).toBe('decals.0.month');
+  });
 });

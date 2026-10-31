@@ -3,6 +3,7 @@ import type { KitDef } from '@content/schemas/kit.schema';
 import type {
   PoiPrefab,
   PrefabBuilding,
+  PrefabDecalSpec,
   PrefabEdge,
   PrefabOpening,
   PrefabStorey,
@@ -119,6 +120,22 @@ export type PrefabSpot<K extends string = string> = {
   readonly yawDeg: number;
 };
 
+/**
+ * A painted decal (P10.6) in world space: `position` on its wall's face at its centre, looking
+ * along +z turned by `yawRad`. `key` names its atlas cell: the EntityId (`<poi>/decal:<id>`), or
+ * `<poi>/decal:#<index>` for one without an id.
+ */
+export type PrefabDecal = Omit<PrefabDecalSpec, 'id' | 'position' | 'yawDeg'> & {
+  readonly key: string;
+  readonly id?: string;
+  readonly position: V3;
+  readonly yawRad: number;
+};
+
+/** A decal's atlas key: its EntityId, or `<poi>/decal:#<index>` for one without an id. */
+export const decalKey = (poi: string, id: string | undefined, index: number): string =>
+  entityId(poi, 'decal', id ?? `#${index}`);
+
 /** A turned box (triggers, audio zones). */
 export type PrefabVolume = {
   readonly id: string;
@@ -143,6 +160,7 @@ export type PrefabExpansion = {
   readonly interactables: readonly PrefabSpot[];
   readonly triggers: readonly PrefabVolume[];
   readonly audioZones: readonly PrefabVolume[];
+  readonly decals: readonly PrefabDecal[];
 };
 
 const DEG = Math.PI / 180;
@@ -297,6 +315,16 @@ export function expandPrefab(
     ),
     triggers: prefab.triggers.map((t) => volume('trigger', t)),
     audioZones: prefab.audioZones.map((t) => volume('audio', t)),
+    decals: prefab.decals.map(({ id, position, yawDeg, ...rest }, i): PrefabDecal => {
+      const key = decalKey(poi, id, i);
+      return {
+        ...rest,
+        key,
+        ...(id === undefined ? {} : { id: key }),
+        position: at(position),
+        yawRad: normalizeAngle((origin.yawDeg + yawDeg) * DEG),
+      };
+    }),
   };
 }
 
