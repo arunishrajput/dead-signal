@@ -1,7 +1,7 @@
 ---
 id: P10-T6a-dhaba
 task: P10.6
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-31
@@ -41,7 +41,7 @@ The game's hub and first interior (GDD §3 Bhola Kaka, §4 Prologue, §6.2, §13
 - Budgets: the dhaba's shell + interior within ASSETS §5 (a building shell ≤ 20k triangles); report draw calls at 20 m and inside on WebGL Medium (≤ 200 incl. everything else at the junction; it's the spawn area and the tightest place) and WebGPU High.
 
 ## Steps
-- [ ] s1. Look at the site (world preview, a screenshot at the junction); sketch the plan in the brief's Resume Log (footprints, openings, where things go).
+- [x] s1. Look at the site (world preview, a screenshot at the junction); sketch the plan in the brief's Resume Log (footprints, openings, where things go).
 - [ ] s2. Decals: schema, expand, the atlas and meshes (`poi-decals.ts`) + unit tests (atlas packing, motif list, world placement).
 - [ ] s3. `content/pois/dhaba.ts`: buildings, pieces, props (P10.7's), lights, markers, hide spot, decals (the PCO board, a calendar in the back room, a menu board "चाय ₹2 · दाल ₹8 · रोटी ₹1" style, a faded poster on the outside wall); delete the reverb placeholder.
 - [ ] s4. `tests/e2e/dhaba.spec.ts` (state-only, `test.slow`, both renderers): at `?spawn=dhaba` the dhaba is built and near, the back-room door exists closed, opening it and stepping in puts the listener in a room with the room's reverb and the interior ambience; no console errors.
@@ -69,3 +69,10 @@ _(none)_
 
 ## Resume Log
 - 2026-10-31T06:40 created by orchestrator
+- 2026-10-31T07:20 s1 site + plan. Site: the pad is flat at 43.6 m (r 40); highway centreline from C (−860, −720) heading ≈ (0.92, 0.39), 6 m to the shoulder edge; `sign:dhaba` at (−853.2, −706.9), truck at (−835.3, −698.1) (≈ 8 m long along the road); spawn yaw −135° looks at (0.71, 0.71): the road ahead-left, the sign ahead-right. **Plan:** the POI turned `yawDeg: 180` (layout.ts) so prefab-local +z (fronts) faces world −z (the road) and local = (−860 − wx, −720 − wz). Everything north of the sign, west of the truck:
+  - **Hall** `[−12, 0, −25]`, 8 × 6 (world x −856…−848, z −701…−695), mint lime-wash, tin lean-to eaves front 10°; front: two 3.15 m shopfronts (no shutter) round a 0.5 m pier; back wall: a 1.1 m frameless open doorway (bx 2.5) to the back room + a barred window; west wall: barred window; east wall: barred window. Reverb `town` (open-fronted: slap-back, wet 0.18). Inside: the tea counter (stove + kettle, glass tray) behind the east opening, LPG cylinder, a shelf on the east wall with Bhola's radio, sacks in the back corner, three tables with six benches, two bulbs, a tube over the counter.
+  - **Verandah**: a free concrete slab (top 0.05, dry) 8 × 2.5 before the front, a free tin lean-to (yaw 180, low edge over three 0.14 m wooden posts at z −16.65, 2.35 m; meets the wall at 2.75, under the hall's eave), a bench and two stools.
+  - **Back room** `[−10, 0, −28.23]`, 4 × 3, its front wall's outside face touching the hall's back wall (no coplanar visible faces), storey 2.6, tin lean-to eaves back (overhang 0.2: stays inside the hall's wall); door `back-room` 0.9 m closed, right hinge (in the hall doorway, 0.1 m clear each side so the leaf never clips); a stone sill slab fills the 0.23 m between the two walls. Reverb `room`. Charpai (hide spot under it), almirah, tin trunk with the hurricane lantern (lamp), stool, a calendar stuck at August 1986.
+  - **PCO booth** `[−14.1725, 0, −21]`, 2 × 2, half-brick walls (outside faces touch the hall's east wall), ochre, 2.7 m, flat RCC roof with a low parapet; front: a 0.9 m door (open) + glazed window, east side: a 1.4 m glazed window (the kit has no glazed leaf: plank door). Reverb `room`. Table, rotary phone, stool, a bulb, a 1997 calendar; the yellow `STD · ISD · PCO` board over the door.
+  - **Outside**: hand-pump + water drum and a charpai on the west side, a bicycle by the booth; a faded 1986 film poster on the hall's west wall (seen from the spawn), another on the back room's west wall; a `चाय` board on the front pier; a menu board on the hall's back wall (prices as `2/-`: the ₹ sign is from 2010).
+  - Markers `hall`, `back-room`, `pco`, `door-back-room` (hall side, facing the door), `front`; interactables `phone`, `radio`.
