@@ -93,7 +93,10 @@ type WorldBuildingsProps = {
   /** The game's bus and the player's input, for the doors (P10.4). */
   readonly events: GameEventBus;
   readonly input: GameInput;
-  /** Where rooms dim the sky's fill and name their reverb, roofs keep the rain off, lamps light (P10.5). */
+  /**
+   * Where rooms dim the sky's fill and name their reverb, roofs keep the rain off and lamps
+   * light (P10.5).
+   */
   readonly ambient: AmbientVolumes;
   readonly shelters: Shelters;
   readonly lights: LightManager;
@@ -195,8 +198,9 @@ function standInGeometry(attributes: Readonly<Record<string, number>>): BufferGe
  * Interiors (P10.5, `poi-interiors.ts`): near, its rooms are ambient volumes naming their reverb
  * and its lamps are in the light pool (bulbs and tubes glowing, one mesh; lanterns' flames by
  * their level); while its shell shows, its roofs are shelters. The interior itself is drawn only
- * from inside one of its rooms or through a portal in view within `portalM` (`world.interiors.view`,
- * a few times a second), and its meshes and the doors' leaves cast shadows only from inside.
+ * from inside one of its rooms or through a portal in view within `portalM`
+ * (`world.interiors.view`, a few times a second); its meshes cast shadows only from inside, the
+ * outside doors' leaves while near.
  * Everything a POI can draw compiles behind the loading screen (a stand-in mesh per material).
  * Debug: `__DS__.buildings.{stats, poi, castDown, visible}`, `__DS__.state().buildings`, an
  * overlay line; `__DS__.doors`, `__DS__.state().doors`; `__DS__.interiors.{stats(), inside(),

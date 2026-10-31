@@ -205,7 +205,7 @@ export function nearestPortal(
   return best;
 }
 
-/** The interior's opacity seen through a portal `distanceM` away: 1 to `portalM − fadeM`, 0 past `portalM`. */
+/** The interior's opacity through a portal `distanceM` away: 1 to `portalM − fadeM`, 0 past. */
 export function portalFade(distanceM: number, portalM: number, fadeM: number): number {
   return clamp01((portalM - distanceM) / fadeM);
 }
@@ -384,7 +384,7 @@ export type PoiInterior = {
   readonly poi: string;
   /** The glow of its bulbs and tubes (null: none): hang it while near. */
   readonly glow: BufferGeometry | null;
-  /** Registers and unregisters for the POI's tier: volumes and lamps near, shelters unless hidden. */
+  /** Registers for the POI's tier: volumes and lamps near, shelters unless hidden. */
   setTier(tier: BuildingTier): void;
   /** The view test from the camera (`eye`, its frustum this frame). */
   view(eye: Eye, frustum: Frustum): void;

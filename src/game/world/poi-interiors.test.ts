@@ -38,7 +38,7 @@ function drain<R>(job: Generator<void, R, void>): R {
 const BUILD: PoiBuild = drain(buildPoi(TEST_PREFAB, { x: 0, y: 0, z: 0, yawDeg: 0 }));
 afterAll(() => disposePoiBuild(BUILD));
 
-/** A camera at `eye` looking at `at` and its frustum (WebGL clip space, as the tests don't care). */
+/** A camera at `eye` looking at `at`, and its frustum (WebGL clip space: the tests don't care). */
 function view(
   eye: V3,
   at: V3,
