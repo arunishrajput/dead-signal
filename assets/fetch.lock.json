@@ -68,7 +68,7 @@
     ]
   },
   "mdl/almirah-steel-01": {
-    "key": "3027f29c248a7bc0",
+    "key": "bff3f69e487406f0",
     "files": [
       {
         "path": "almirah-steel-01.glb",
@@ -79,7 +79,7 @@
     ]
   },
   "mdl/bench-wood-01": {
-    "key": "e60ec7d68666a309",
+    "key": "260417062476d053",
     "files": [
       {
         "path": "bench-wood-01.glb",
@@ -90,7 +90,7 @@
     ]
   },
   "mdl/bicycle-01": {
-    "key": "127b786dcbe1f128",
+    "key": "a63c58d8c3be44d7",
     "files": [
       {
         "path": "bicycle-01.glb",
@@ -136,7 +136,7 @@
     ]
   },
   "mdl/charpai-01": {
-    "key": "433e2e9c7f6d1a60",
+    "key": "749e9e64540d660b",
     "files": [
       {
         "path": "charpai-01.glb",
@@ -158,7 +158,7 @@
     ]
   },
   "mdl/gas-cylinder-01": {
-    "key": "212dca5c406da99e",
+    "key": "efba79dc22a5c1f8",
     "files": [
       {
         "path": "gas-cylinder-01.glb",
@@ -169,7 +169,7 @@
     ]
   },
   "mdl/glass-tray-01": {
-    "key": "d6c70f87ed288867",
+    "key": "8330b451d16c2947",
     "files": [
       {
         "path": "glass-tray-01.glb",
@@ -180,7 +180,7 @@
     ]
   },
   "mdl/hand-pump-01": {
-    "key": "b3887e7358a91f4a",
+    "key": "37e94c0b736b1dbd",
     "files": [
       {
         "path": "hand-pump-01.glb",
@@ -191,7 +191,7 @@
     ]
   },
   "mdl/kettle-01": {
-    "key": "41ff400d1547c005",
+    "key": "ba5a954f683ecf25",
     "files": [
       {
         "path": "kettle-01.glb",
@@ -202,7 +202,7 @@
     ]
   },
   "mdl/lantern-hurricane-01": {
-    "key": "4e8db28eb26ff1bc",
+    "key": "481ecb24f1fb931b",
     "files": [
       {
         "path": "lantern-hurricane-01.glb",
@@ -283,7 +283,7 @@
     ]
   },
   "mdl/phone-rotary-01": {
-    "key": "452194a51058ee0b",
+    "key": "67f0f6c1dad5d3d8",
     "files": [
       {
         "path": "phone-rotary-01.glb",
@@ -293,14 +293,36 @@
       }
     ]
   },
+  "mdl/radio-parts-01": {
+    "key": "e656d9d089d4b39c",
+    "files": [
+      {
+        "path": "radio-parts-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "e5ea8223b3a2aa6b79156569fcddaad63790321055276c5ec484a0d644e2dd07",
+        "bytes": 87200
+      }
+    ]
+  },
   "mdl/radio-transistor-01": {
-    "key": "a26b576e2b2c927e",
+    "key": "76f2512157996d05",
     "files": [
       {
         "path": "radio-transistor-01.glb",
         "url": "blender:scripts/blender/props.py",
         "sha256": "55dfba98c5f533a3be6ba865e2d2ff5b2bc0b33ba78568344cd7081e913e21f9",
         "bytes": 29664
+      }
+    ]
+  },
+  "mdl/radio-valve-01": {
+    "key": "d62bac075ffcb247",
+    "files": [
+      {
+        "path": "radio-valve-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "3e237fa8737c942d6c51b490a4556fe150d59d0a00eabe5e68ad939517fc511a",
+        "bytes": 18660
       }
     ]
   },
@@ -375,7 +397,7 @@
     ]
   },
   "mdl/sacks-01": {
-    "key": "fc4df5b1694d7c71",
+    "key": "587628b5b955377d",
     "files": [
       {
         "path": "sacks-01.glb",
@@ -397,7 +419,7 @@
     ]
   },
   "mdl/shelf-wood-01": {
-    "key": "de0523603ba062ac",
+    "key": "a554e68ac1d62e1d",
     "files": [
       {
         "path": "shelf-wood-01.glb",
@@ -408,7 +430,7 @@
     ]
   },
   "mdl/stool-wood-01": {
-    "key": "b2a9be76f6337e49",
+    "key": "cd36a5bf379b3544",
     "files": [
       {
         "path": "stool-wood-01.glb",
@@ -419,7 +441,7 @@
     ]
   },
   "mdl/stove-pressure-01": {
-    "key": "6dd603d6c44f63c0",
+    "key": "21b4cfc4b9b2bcd9",
     "files": [
       {
         "path": "stove-pressure-01.glb",
@@ -465,7 +487,7 @@
     ]
   },
   "mdl/table-wood-01": {
-    "key": "8451b6bbafef8940",
+    "key": "6ebb164f6fb087ef",
     "files": [
       {
         "path": "table-wood-01.glb",
@@ -476,7 +498,7 @@
     ]
   },
   "mdl/tea-counter-01": {
-    "key": "47793346d858cff8",
+    "key": "5a34a4991050a9eb",
     "files": [
       {
         "path": "tea-counter-01.glb",
@@ -487,13 +509,24 @@
     ]
   },
   "mdl/tin-trunk-01": {
-    "key": "ddadb33190848578",
+    "key": "0a51734d58e55561",
     "files": [
       {
         "path": "tin-trunk-01.glb",
         "url": "blender:scripts/blender/props.py",
         "sha256": "1150fae42e99774dbd14b0167d5a57ae4b88288d35f583bde546d59b676a63f1",
         "bytes": 27416
+      }
+    ]
+  },
+  "mdl/transformer-01": {
+    "key": "8223790c860aa1ca",
+    "files": [
+      {
+        "path": "transformer-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "b4616e3341b7799c6183cd6fcfd91cf66dcc0468cdd545c81ca9b4e3c0cf0ed1",
+        "bytes": 175396
       }
     ]
   },

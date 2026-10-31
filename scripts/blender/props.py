@@ -4,6 +4,7 @@ One generator for the props library, one `--kind` per model:
   furniture: charpai, bench, table, stool, shelf, tea-counter, almirah, tin-trunk
   household: phone, radio, lantern, kettle, glass-tray, stove, gas-cylinder
   street: bicycle, sacks, hand-pump
+  bazaar (P10.6): transformer, radio-parts, radio-valve
 
 Units are metres. Each prop stands on the origin plane with its footprint centred on the origin and
 faces −Y in Blender, so +Z in glTF (three.js), like the vehicles. Deterministic: fixed names, no
@@ -805,6 +806,164 @@ def hand_pump(k):
     k.add(sweep(spout, circle(0.024, 10), caps=False), "paint", blue, smooth=True)
 
 
+def transformer(k):
+    """The bazaar's distribution transformer on a double-pole (H-frame) structure, as hill towns
+    had them (P10.6, GDD §4 Night 1): two tapered concrete poles on concrete muffs, channel-iron
+    platform at 3.3 m carrying a finned, painted tank with a conservator, three brown porcelain HT
+    bushings fed from the line insulators through drop-out fuses, LT bushings on its side, a cable
+    down the right pole into the LT fuse box at chest height (its door to the front), and coils of
+    barbed wire round both poles against climbers (3.4 × 0.9 × 8.4 m; poles at x = ±1.3)."""
+    concrete, muff = (0.3, 0.295, 0.28), (0.24, 0.235, 0.22)
+    iron, rust = (0.1, 0.07, 0.05), (0.16, 0.085, 0.045)
+    tank, box_grey = (0.11, 0.15, 0.13), (0.2, 0.22, 0.215)
+    porcelain, white = (0.2, 0.075, 0.03), (0.55, 0.55, 0.52)
+    cable, wire = (0.018, 0.018, 0.018), (0.33, 0.32, 0.3)
+    px, h = 1.3, 8.4
+    # Poles and their muffs.
+    for s in (-1, 1):
+        k.add(box((0.2, 0.17, h), (s * px, 0.0, h / 2), top_scale=(0.55, 0.6)), "concrete", concrete)
+        k.add(box((0.42, 0.38, 0.3), (s * px, 0.0, 0.15), top_scale=(0.85, 0.85)), "concrete", muff)
+
+    def pole_y(z):
+        """The poles' half-depth at height z (they taper)."""
+        return 0.085 * (1 - 0.4 * z / h)
+
+    # The platform: channels either side of the poles, cross members under the tank.
+    zp = 3.3
+    for sy in (-1, 1):
+        y = sy * (pole_y(zp) + 0.04)
+        k.add(box((3.0, 0.07, 0.1), (0.0, y, zp)), "metal", iron)
+    for x in (-0.42, 0.42):
+        k.add(box((0.08, 0.5, 0.06), (x, 0.0, zp + 0.08)), "metal", rust)
+    # The tank, its cover, radiator fins front and back, the conservator.
+    z0, z1 = zp + 0.11, zp + 1.15
+    k.add(box((0.92, 0.56, z1 - z0), (0.0, 0.0, (z0 + z1) / 2)), "paint", tank)
+    k.add(box((0.98, 0.62, 0.05), (0.0, 0.0, z1 + 0.025)), "paint", tank)
+    for sy in (-1, 1):
+        for x in linspace(-0.38, 0.38, 9):
+            k.add(box((0.014, 0.15, 0.78), (x, sy * 0.355, (z0 + z1) / 2 - 0.02)), "paint", tank)
+    zc = z1 + 0.26
+    k.add(rod((-0.4, 0.17, zc), (0.4, 0.17, zc), 0.12, 10), "paint", tank, smooth=True)
+    for x in (-0.3, 0.3):
+        k.add(box((0.04, 0.05, 0.16), (x, 0.17, z1 + 0.11)), "metal", iron)
+    k.add(rod((0.4, 0.17, zc), (0.47, 0.17, zc), 0.03, 6), "metal", rust)
+    # HT bushings on the cover, LT bushings on the right side.
+    shed = [(0.0, 0.0), (0.045, 0.0), (0.045, 0.04), (0.07, 0.07), (0.042, 0.1), (0.07, 0.16), (0.04, 0.19), (0.065, 0.25), (0.035, 0.28), (0.03, 0.36), (0.0, 0.37)]
+    bush_x = (-0.3, 0.0, 0.3)
+    for x in bush_x:
+        k.add(lathe(shed, 7), "plastic", porcelain, smooth=True, matrix=at(x, -0.13, z1 + 0.05))
+    small = [(0.0, 0.0), (0.03, 0.0), (0.045, 0.04), (0.028, 0.07), (0.04, 0.1), (0.018, 0.13), (0.0, 0.135)]
+    lt_z = (z0 + 0.62, z0 + 0.82)
+    for z in lt_z:
+        for y in (-0.12, 0.12):
+            k.add(lathe(small, 6), "plastic", porcelain, smooth=True, matrix=at(0.46, y, z, ry=math.pi / 2))
+    # The HT line on its crossarm, the drop-out fuses on a lower one, jumpers to the bushings.
+    for z in (8.05, 6.5):
+        k.add(box((3.3, 0.08, 0.09), (0.0, -pole_y(z) - 0.04, z)), "metal", iron)
+    pin = [(0.0, 0.0), (0.03, 0.0), (0.065, 0.05), (0.04, 0.08), (0.075, 0.12), (0.035, 0.17), (0.0, 0.18)]
+    line_x = (-0.75, 0.0, 0.75)
+    yl = -pole_y(8.05) - 0.04
+    for x in line_x:
+        k.add(lathe(pin, 7), "plastic", white, smooth=True, matrix=at(x, yl, 8.095))
+    yd = -pole_y(6.5) - 0.14
+    for x, xb in zip(line_x, bush_x):
+        k.add(lathe(small, 6), "plastic", white, smooth=True, matrix=at(x, yd + 0.06, 6.545))
+        k.add(rod((x, yd, 6.9), (x + 0.06, yd - 0.04, 6.62), 0.024, 6), "plastic", (0.06, 0.05, 0.045))
+        k.add(sweep(spline([(x, yl, 8.27), (x + 0.02, yd + 0.02, 7.6), (x, yd, 6.92)], 3), circle(0.006, 3), caps=False), "metal", wire)
+        k.add(sweep(spline([(x + 0.06, yd - 0.04, 6.6), (x * 0.7 + xb * 0.3, -0.2, 5.6), (xb, -0.13, z1 + 0.42)], 4), circle(0.006, 3), caps=False), "metal", wire)
+    # The LT cable down the right pole into the fuse box; cables out of its foot into the ground.
+    fy = -pole_y(1.6) - 0.13
+    k.add(sweep(spline([(0.52, 0.0, lt_z[0]), (0.85, -0.05, lt_z[0] - 0.2), (px - 0.13, -pole_y(3) - 0.03, 2.9), (px - 0.13, -pole_y(2.2) - 0.03, 2.2), (px - 0.1, fy, 1.98)], 4), circle(0.02, 6), caps=False), "plastic", cable, smooth=True)
+    for dx in (-0.12, 0.0, 0.12):
+        k.add(sweep(spline([(px + dx, fy, 1.24), (px + dx * 1.3, fy - 0.03, 0.7), (px + dx * 1.6, fy - 0.12, 0.08), (px + dx * 1.8, fy - 0.3, -0.02)], 3), circle(0.016, 5), caps=False), "plastic", cable, smooth=True)
+    # The LT fuse box: a steel box on two bands, a rain hood, its door with a handle and hasp.
+    k.add(box((0.56, 0.22, 0.7), (px, fy, 1.6)), "paint", box_grey)
+    k.add(box((0.62, 0.3, 0.05), (px, fy - 0.02, 1.975), top_scale=(0.96, 0.75), top_shift=(0.0, 0.03)), "paint", box_grey)
+    k.add(box((0.5, 0.012, 0.62), (px, fy - 0.116, 1.6)), "paint", (0.23, 0.25, 0.245))
+    k.add(box((0.025, 0.03, 0.12), (px + 0.2, fy - 0.135, 1.6)), "metal", iron)
+    k.add(box((0.05, 0.02, 0.03), (px - 0.21, fy - 0.13, 1.72)), "metal", rust)
+    for z in (1.35, 1.85):
+        k.add(box((0.24, 0.3, 0.04), (px, (fy + 0.11) / 2, z)), "metal", iron)
+    # Barbed wire wound round the poles above reach.
+    for s in (-1, 1):
+        helix = coil([(s * px, 0.0, 2.45), (s * px, 0.0, 2.95)], 30, 7, 0.17)
+        k.add(sweep(helix, circle(0.004, 3), caps=False), "metal", rust)
+
+
+def radio_parts(k):
+    """A radio repairer's bench clutter (P10.6, the bazaar's radio shop): a valve set's chassis out
+    of its cabinet (valves, IF cans, the tuning gang, its speaker beside it), a soldering iron in its
+    coil stand with a spool of solder, a multimeter with its leads, loose valves, two screwdrivers
+    and a tin of screws (0.9 × 0.5 m, on a tabletop at z = 0)."""
+    steel, alu = (0.3, 0.3, 0.29), (0.5, 0.5, 0.48)
+    black, red = (0.015, 0.015, 0.015), (0.35, 0.02, 0.015)
+    brown, paper = (0.12, 0.06, 0.025), (0.45, 0.38, 0.25)
+    # The chassis: a steel tray on its side flanges, valves in a row, two IF cans, the gang.
+    cx, cy = -0.12, 0.05
+    k.add(box((0.4, 0.22, 0.05), (cx, cy, 0.025)), "metal", steel)
+    valve = [(0.0, 0.0), (0.016, 0.0), (0.017, 0.02), (0.015, 0.075), (0.008, 0.088), (0.0, 0.092)]
+    base = [(0.0, 0.0), (0.019, 0.0), (0.019, 0.016), (0.0, 0.016)]
+    for i, x in enumerate((-0.15, -0.09, -0.03, 0.03)):
+        k.add(lathe(base, 8), "plastic", black, smooth=True, matrix=at(cx + x, cy + 0.06, 0.05))
+        k.add(lathe(valve, 8), "glass", smooth=True, matrix=at(cx + x, cy + 0.06, 0.066))
+        k.add(disc(0.012, 6, 0.074), "metal", (0.25, 0.22, 0.18), matrix=at(cx + x, cy + 0.06, 0.066))
+    for x in (0.1, 0.15):
+        k.add(box((0.032, 0.032, 0.06), (cx + x, cy + 0.06, 0.08)), "metal", alu)
+    k.add(box((0.08, 0.055, 0.05), (cx + 0.06, cy - 0.05, 0.075)), "metal", alu)
+    for x in linspace(-0.15, -0.03, 5):
+        k.add(box((0.02, 0.06, 0.02), (cx + x, cy - 0.05, 0.06)), "plastic", (0.06, 0.12, 0.25))
+    # Its speaker, lying face up beside it.
+    cone = [(0.0, 0.012), (0.02, 0.014), (0.075, 0.04), (0.085, 0.045), (0.085, 0.05), (0.0, 0.05)]
+    k.add(lathe([(0.0, 0.0), (0.03, 0.0), (0.03, 0.014), (0.0, 0.014)], 8), "metal", steel, smooth=True, matrix=at(0.2, 0.12, 0.0))
+    k.add(lathe(cone, 10), "paint", paper, smooth=True, matrix=at(0.2, 0.12, 0.0))
+    # The soldering iron in its coil stand, the solder.
+    sx, sy = 0.25, -0.12
+    k.add(box((0.12, 0.09, 0.012), (sx, sy, 0.006)), "metal", steel)
+    k.add(sweep(coil([(sx - 0.03, sy, 0.03), (sx + 0.05, sy, 0.075)], 10, 4, 0.016), circle(0.0025, 3), caps=False), "metal", steel)
+    k.add(rod((sx - 0.035, sy, 0.012), (sx - 0.03, sy, 0.03), 0.004, 4), "metal", steel)
+    k.add(rod((sx + 0.06, sy, 0.077), (sx + 0.17, sy - 0.01, 0.1), 0.011, 6), "plastic", brown, smooth=True)
+    k.add(rod((sx - 0.07, sy, 0.025), (sx + 0.06, sy, 0.077), 0.0035, 4), "metal", (0.35, 0.28, 0.2))
+    k.add(sweep(spline([(sx + 0.17, sy - 0.01, 0.1), (sx + 0.22, sy - 0.03, 0.07), (sx + 0.2, sy - 0.12, 0.005), (sx + 0.05, sy - 0.15, 0.005)], 3), circle(0.0035, 3), caps=False), "plastic", black)
+    k.add(lathe([(0.008, 0.0), (0.03, 0.0), (0.03, 0.004), (0.022, 0.006), (0.022, 0.02), (0.03, 0.022), (0.03, 0.026), (0.008, 0.026)], 10, closed=True), "metal", (0.45, 0.45, 0.43), smooth=True, matrix=at(0.09, -0.17, 0.0))
+    # The multimeter and its leads.
+    mx, my = -0.36, -0.12
+    k.add(box((0.1, 0.15, 0.035), (mx, my, 0.0175)), "plastic", black)
+    k.add(box((0.075, 0.05, 0.004), (mx, my + 0.035, 0.036)), "dial")
+    k.add(lathe([(0.0, 0.0), (0.016, 0.0), (0.016, 0.008), (0.0, 0.01)], 8), "plastic", (0.08, 0.08, 0.08), smooth=True, matrix=at(mx, my - 0.03, 0.035))
+    for col, dx, end in ((red, 0.025, (-0.18, -0.2, 0.004)), (black, -0.025, (-0.3, -0.22, 0.004))):
+        k.add(sweep(spline([(mx + dx, my - 0.07, 0.02), (mx + dx, my - 0.11, 0.004), (end[0] - 0.04, end[1] + 0.02, 0.004), end], 3), circle(0.0025, 3), caps=False), "plastic", col)
+        k.add(rod(end, (end[0] + 0.07, end[1] - 0.005, 0.006), 0.006, 5), "plastic", col)
+    # Loose valves standing, two screwdrivers, a tin of screws.
+    for x, y in ((-0.38, 0.12), (-0.34, 0.16), (-0.42, 0.17)):
+        k.add(lathe(base, 8), "plastic", black, smooth=True, matrix=at(x, y, 0.0))
+        k.add(lathe(valve, 8), "glass", smooth=True, matrix=at(x, y, 0.016))
+    for (x, y, a), col in (((0.02, -0.16, 0.3), red), ((0.05, -0.2, -0.2), (0.15, 0.12, 0.02))):
+        c, s = math.cos(a), math.sin(a)
+        k.add(rod((x, y, 0.012), (x + 0.08 * c, y + 0.08 * s, 0.012), 0.012, 6), "plastic", col, smooth=True)
+        k.add(rod((x + 0.08 * c, y + 0.08 * s, 0.012), (x + 0.17 * c, y + 0.17 * s, 0.012), 0.003, 4), "metal", steel)
+    k.add(lathe([(0.0, 0.0), (0.04, 0.0), (0.04, 0.035), (0.0, 0.035)], 10), "metal", (0.28, 0.25, 0.2), smooth=True, matrix=at(0.33, 0.15, 0.0))
+
+
+def radio_valve(k):
+    """A 1960s tabletop valve radio: a polished wooden cabinet, the speaker cloth behind wooden
+    slats on the left, the glass tuning scale (`dial`) with its pointer on the right, three knobs
+    on the front of the plinth (0.5 × 0.24 × 0.31 m)."""
+    w, d, h = 0.5, 0.24, 0.31
+    cabinet, cloth = (0.11, 0.055, 0.025), (0.3, 0.22, 0.12)
+    k.add(box((w, d, h - 0.03), (0.0, 0.0, 0.03 + (h - 0.03) / 2), top_scale=(0.96, 0.92)), "wood", cabinet)
+    k.add(box((w + 0.01, d + 0.01, 0.03), (0.0, 0.0, 0.015)), "wood", (0.07, 0.035, 0.016))
+    front = -d / 2
+    k.add(box((0.22, 0.006, 0.17), (-0.11, front - 0.001, 0.17)), "paint", cloth)
+    for z in (0.11, 0.17, 0.23):
+        k.add(box((0.23, 0.012, 0.012), (-0.11, front - 0.005, z)), "wood", TEAK_LIGHT)
+    k.add(box((0.2, 0.006, 0.11), (0.12, front - 0.001, 0.19)), "dial")
+    k.add(box((0.21, 0.01, 0.12), (0.12, front + 0.002, 0.19)), "metal", BRASS)
+    k.add(box((0.003, 0.004, 0.08), (0.09, front - 0.006, 0.19)), "plastic", (0.5, 0.03, 0.02))
+    knob = [(0.0, 0.0), (0.017, 0.0), (0.016, 0.014), (0.012, 0.02), (0.0, 0.021)]
+    for x in (-0.12, 0.05, 0.17):
+        k.add(lathe(knob, 8), "plastic", (0.05, 0.03, 0.02), smooth=True, matrix=at(x, front - 0.005, 0.06, rx=math.pi / 2))
+
+
 KINDS = {
     "charpai": charpai,
     "bench": bench,
@@ -824,6 +983,9 @@ KINDS = {
     "bicycle": bicycle,
     "sacks": sacks,
     "hand-pump": hand_pump,
+    "transformer": transformer,
+    "radio-parts": radio_parts,
+    "radio-valve": radio_valve,
 }
 
 

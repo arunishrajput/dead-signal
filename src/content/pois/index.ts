@@ -1,5 +1,6 @@
 import type { PoiId, PoiPrefab, PoiPrefabInput } from '../schemas/prefab.schema';
 import { PoiPrefabSchema } from '../schemas/prefab.schema';
+import { BAZAAR_PREFAB } from './bazaar';
 import { DHABA_PREFAB } from './dhaba';
 import { TEST_PREFAB } from './test-prefab';
 
@@ -33,12 +34,13 @@ function standIn(prefab: PoiPrefab, poi: PoiId, dx: number, dz: number): PoiPref
 }
 
 /**
- * Every POI's prefab by POI id (P10.2, ARCHITECTURE §10.4): Bhola Dhaba (P10.6) and the test
- * prefab (`?level=kit` builds it as `poi:test`), standing in at the PHC.
+ * Every POI's prefab by POI id (P10.2, ARCHITECTURE §10.4): Bhola Dhaba and the bazaar (P10.6)
+ * and the test prefab (`?level=kit` builds it as `poi:test`), standing in at the PHC.
  */
 export const POI_PREFABS: Readonly<Record<PoiId, PoiPrefab>> = {
   [TEST_PREFAB.poi]: TEST_PREFAB,
   [DHABA_PREFAB.poi]: DHABA_PREFAB,
+  [BAZAAR_PREFAB.poi]: BAZAAR_PREFAB,
   // The test prefab stands in at the PHC until P10.6/P15 build the PHC (P10.3: POIs in the open
   // world). Moved 3.5 m west and 11.5 m south so the POI's centre, where `?spawn=phc-hostel` puts
   // the player and the PHC lane ends, is the yard 6.5 m before the house's front (fronts face the

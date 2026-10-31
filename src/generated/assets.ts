@@ -192,6 +192,16 @@ export const ASSETS = {
       624
     ]
   },
+  "mdl/radio-parts-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 26896,
+    "gpuBytes": 0,
+    "url": "assets/models/props/radio-parts-01.glb",
+    "lodTris": [
+      1538
+    ]
+  },
   "mdl/radio-transistor-01": {
     "type": "model",
     "group": "world-core",
@@ -200,6 +210,16 @@ export const ASSETS = {
     "url": "assets/models/props/radio-transistor-01.glb",
     "lodTris": [
       408
+    ]
+  },
+  "mdl/radio-valve-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 10484,
+    "gpuBytes": 0,
+    "url": "assets/models/props/radio-valve-01.glb",
+    "lodTris": [
+      252
     ]
   },
   "mdl/rock-01": {
@@ -313,6 +333,16 @@ export const ASSETS = {
     "url": "assets/models/props/tin-trunk-01.glb",
     "lodTris": [
       344
+    ]
+  },
+  "mdl/transformer-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 40432,
+    "gpuBytes": 0,
+    "url": "assets/models/props/transformer-01.glb",
+    "lodTris": [
+      2666
     ]
   },
   "mdl/truck-01": {
