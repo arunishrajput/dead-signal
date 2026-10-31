@@ -372,7 +372,7 @@ const paintPoster: Painter = (ctx, face, r, fonts, rng) => {
     { jitter: 0.02, outline: '#3a0e0e' },
   );
   ctx.restore();
-  weatherPaper(ctx, r, rng, { fade: 0.3, specks: 1.4, wrinkles: 6 });
+  weatherPaper(ctx, r, rng, { fade: 0.22, specks: 1.4, wrinkles: 6 });
   tear(ctx, r, rng);
 };
 

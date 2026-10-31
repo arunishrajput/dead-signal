@@ -320,9 +320,9 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     {
       id: 'poster-musafir',
       kind: 'poster',
-      position: at(HALL, 8.115, 1.5, 2.6),
+      position: at(HALL, 8.115, 1.55, 2.2),
       yawDeg: 90,
-      sizeM: [0.6, 0.86],
+      sizeM: [0.7, 1],
       paint: '#1d2a4a',
       art: 'moon',
       lines: [
