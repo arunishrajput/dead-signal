@@ -31,7 +31,7 @@ import type { PlayerPose } from '@game/player/pose';
 import type { AssetId } from '@generated/assets';
 import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { uniform } from 'three/tsl';
 import type { Material } from 'three/webgpu';
 import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three/webgpu';
@@ -44,6 +44,7 @@ import {
   updateStreamedPoi,
   viewDistanceM,
 } from './buildings-streamer';
+import { createDoorRegistry, registerDoorSystems } from './door-system';
 import type { PoiColliders } from './poi-colliders';
 import { createPoiColliders } from './poi-colliders';
 import type { MergedProps, PropLook } from './poi-props';
@@ -124,6 +125,11 @@ function interiorSlots(prefab: PoiPrefab): Set<KitSlot> {
   return slots;
 }
 
+/** Whether a prefab has any door with a leaf (`state` other than `none`). */
+function hasDoors(prefab: PoiPrefab): boolean {
+  return expandPrefab(prefab, { x: 0, y: 0, z: 0, yawDeg: 0 }).doors.length > 0;
+}
+
 /** A zero-area indexed triangle with the given float attributes (warm-up stand-ins). */
 function standInGeometry(attributes: Readonly<Record<string, number>>): BufferGeometry {
   const g = new BufferGeometry();
@@ -142,16 +148,20 @@ function standInGeometry(attributes: Readonly<Record<string, number>>): BufferGe
  * shows (kit slots with the shared materials, exterior props, wet); within `nearM` its interior
  * (partitions, interior props: a faded, dry material set) dissolves in over `fadeM`, and its
  * colliders exist (created the first time, parked below the world when it leaves). Props are drawn
- * merged, one mesh per material per layer. Everything a POI can draw compiles behind the loading
- * screen (a stand-in mesh per material). Debug: `__DS__.buildings.{stats, poi, castDown,
- * visible}`, `__DS__.state().buildings`, an overlay line.
+ * merged, one mesh per material per layer. Doors (P10.4, `door-system.ts`): each POI's leaves hang
+ * in its shell (partition doors in its interior), their bodies come and go with its colliders.
+ * Everything a POI can draw compiles behind the loading screen (a stand-in mesh per material).
+ * Debug: `__DS__.buildings.{stats, poi, castDown, visible}`, `__DS__.state().buildings`, an
+ * overlay line; `__DS__.doors`, `__DS__.state().doors`.
  */
 export function WorldBuildings(props: WorldBuildingsProps): null {
-  const { world, pose, quality, surfaces, uniforms, onReady } = props;
+  const { world, pose, quality, surfaces, uniforms, events, input, onReady } = props;
   const assets = useAssets();
   const scene = useThree((s) => s.scene);
   const scheduler = useScheduler();
   const { world: physics, rapier } = useRapier();
+  // The doors' use ray looks from the player's eye: pinned at mount (ARCHITECTURE §18).
+  const [camera] = useState(useThree((s) => s.camera));
 
   useEffect(() => {
     let live = true;
@@ -187,6 +197,15 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     }
     const streams = entries.map((e) => e.stream);
     const byStream = new Map(entries.map((e) => [e.stream, e]));
+    // Every built POI's doors (P10.4): leaves on kinematic bodies, keyed by EntityId.
+    const doors = createDoorRegistry({
+      world: physics,
+      rapier,
+      surfaces,
+      events,
+      user: pose,
+      parkDropM: T.parkDropM,
+    });
 
     // The kit's texture sets: two material sets once they're in (or the wait ran out).
     const textureIds = kitTextureIds() as AssetId[];
@@ -270,6 +289,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       for (const slot of KIT_SLOTS) add(kitGeometry, k.shell.materials[slot], true);
       const inside = new Set<KitSlot>();
       for (const e of entries) for (const slot of interiorSlots(e.prefab)) inside.add(slot);
+      // Partition doors' leaves draw with the interior set's wood (door-system.ts).
+      if (entries.some((e) => hasDoors(e.prefab))) inside.add('wood');
       for (const slot of inside) add(kitGeometry, k.interior.materials[slot], true);
       const warmed = new Set<string>();
       for (const e of entries) {
@@ -327,6 +348,15 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         mesh.userData.wet = m.layer === 'interior' ? 0 : 1;
         if (m.layer === 'interior') e.faded.push(mesh);
       }
+      const leaves = doors.addPoi(e.poi, b.build.doors, b.build.rooms, {
+        shell: k.shell.materials.wood,
+        interior: k.interior.materials.wood,
+      });
+      for (const m of leaves.shell) shell.add(m);
+      for (const m of leaves.interior) {
+        interior.add(m);
+        e.faded.push(m);
+      }
       shell.visible = false;
       interior.visible = false;
       root.add(shell, interior);
@@ -370,9 +400,11 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       if (tier === 'near' && c.state !== 'active') {
         const t0 = performance.now();
         c.activate();
+        doors.activate(e.poi);
         e.activateMs = Math.max(e.activateMs, performance.now() - t0);
       } else if (tier !== 'near' && c.state === 'active') {
         c.park();
+        doors.park(e.poi);
       }
     };
 
@@ -385,6 +417,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     };
 
     const removers = [
+      registerDoorSystems(scheduler, doors, { world: physics, rapier, input, camera }),
       scheduler.register({
         id: 'world.buildings',
         phase: 'streaming',
@@ -511,6 +544,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       live = false;
       for (const remove of removers) remove();
       root.removeFromParent();
+      doors.dispose();
       for (const e of entries) {
         e.colliders?.dispose();
         if (e.built) {
@@ -533,6 +567,9 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     quality,
     surfaces,
     uniforms,
+    events,
+    input,
+    camera,
     onReady,
     assets,
     scene,
