@@ -1,7 +1,7 @@
 ---
 id: P10-T4-doors
 task: P10.4
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-31
@@ -41,7 +41,7 @@ Every door in a built POI (`PoiBuild.doors`, P10.2: stable EntityIds, hinge, yaw
 - Debug: `__DS__.doors.{list(), state(id), use(id), slam(id), lock(id, on)}`, `__DS__.state().doors`.
 
 ## Steps
-- [ ] s1. `doors.ts` (pure: states, swing curve, side choice, slam, locked tries) + unit tests; tuning and audio content + schemas.
+- [x] s1. `doors.ts` (pure: states, swing curve, side choice, slam, locked tries) + unit tests; tuning and audio content + schemas.
 - [ ] s2. Leaves, kinematic bodies, swing system, blocking test, parking with the POI; events.
 - [ ] s3. The use ray on `interact`; sounds and noise; debug hooks.
 - [ ] s4. `tests/e2e/doors.spec.ts` (state-only, `test.slow`, webgl + webgpu, CI-capable): at the test prefab (`?spawn=phc-hostel` or a marker near a door), walking into a closed door stops the player (feet don't cross the door plane); `__DS__.doors.use(id)` (or a simulated interact while facing it) opens it; the player then walks through (feet cross the plane); the locked door stays shut and logs a `door:locked`; events arrive in order; no console errors. "Walk" by the same means other specs use (simulated input or the player's debug move).
@@ -69,3 +69,4 @@ _(none)_
 
 ## Resume Log
 - 2026-10-31T02:00 created by orchestrator
+- 2026-10-31T06:32 s1 done: game/world/doors.ts (state machine, ease in/out, slam ease-in with time ∝ √share, side away from user, rattle, leaf pose about the swing-side face, mirrorLeafZ) + 21 unit tests; content/tuning/doors.ts, content/audio/doors.ts, content/schemas/doors.schema.ts (test prefab already has a locked and an open door: no edit); verified: pnpm typecheck → ok; vitest run src/game/world/doors.test.ts → 21 passed; pnpm test → 122 files passed; pnpm lint → ok
