@@ -1,7 +1,7 @@
 ---
 id: P10-T5b-interior-fixes
 task: P10.5b
-status: in_progress  # pending | in_progress | done | blocked | abandoned
+status: done         # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-31
@@ -39,11 +39,11 @@ P10.5 made rooms work but exposed five weather/lighting systems that assumed no 
 - [x] s2. Motes retune (and the beam weighting/clamps if tuning alone can't) + tests where pure.
 - [x] s3. Interior lamps out of the haze (except while the camera is in their room) + tests.
 - [x] s4. Unshadowed lamp leak mitigation + light-manager tests.
-- [ ] s5. Runtime check with Playwright MCP (`pnpm dev --port 5180`, new tab), both renderers, at the PHC stand-in: inside at night with lamps on (motes fine, no orbs), outside at night (no warm haze bleeding past walls; outdoor streetlights' haze unchanged at the junction, `?spawn=dhaba`), rain at a gable's eaves (drips from the eave line), Medium tier inside and outside. Screenshots before/after in the report. Docs; `pnpm check` green.
+- [x] s5. Runtime check with Playwright MCP (`pnpm dev --port 5180`, new tab), both renderers, at the PHC stand-in: inside at night with lamps on (motes fine, no orbs), outside at night (no warm haze bleeding past walls; outdoor streetlights' haze unchanged at the junction, `?spawn=dhaba`), rain at a gable's eaves (drips from the eave line), Medium tier inside and outside. Screenshots before/after in the report. Docs; `pnpm check` green.
 
 ## Acceptance criteria
-- [ ] The five issues fixed or (5) reduced, each shown by a screenshot or a test.
-- [ ] `pnpm check` and the listed e2e specs pass on both renderers; no console errors; no compile hitches in play.
+- [x] The five issues fixed or (5) reduced, each shown by a screenshot or a test.
+- [x] `pnpm check` and the listed e2e specs pass on both renderers; no console errors; no compile hitches in play.
 
 ## Verification commands
 ```bash
@@ -64,3 +64,4 @@ _(none)_
 - 2026-10-31T11:58 s2 done: `packedLightAt(…, beam?)` (opt-in: near each light's axis, wide cones × wideShare; CPU twin `beamShare`); motes `beam`, `maxLight` (peak cap, hue kept), `density` (`moteCount`); dust 1.2 mm, 1.5 px, gain 4, cap 3, ×0.75, lamps ×0.05; NOTE: HMR re-creation reuses the compiled mote program, tune with full reloads; verified: `pnpm typecheck` ok, `vitest particles` 8/8, `playwright particles.spec` 4/4 (both renderers); screenshots p105b-inside-night-{bulb,torch}-webgl.png (no orbs)
 - 2026-10-31T12:01 s3 done: `LocalLightDef.haze?` (getter, read each frame) → slot `userData.haze`; volumetric packs hazing lights first, scatter loop to `hazeCount` (particles still read all; no new variant); `lampDef` haze = !interior || camera in its room (`state.roomIndex`); `state().volumetric.hazed`; verified: `pnpm typecheck` ok, `pnpm lint` ok, vitest light-manager/volumetric/poi-interiors 33/33; runtime webgl outside at 22:00 rain: hazed 0, no warm haze before the house (p105b-front-night-rain-webgl.png vs p105-front-night-rain.png)
 - 2026-10-31T12:08 s4 done: `priority.room` 6 (lamp in the camera's room; inside 3, outside 0.4); light manager moves/swaps holders whose pick changed slot kind at once (presence kept; fixed a latent stall where a newly shadow-picked lamp waited unlit), `freeSlot` loop (no closure alloc); `LocalLightDef.bareRangeM` (getter) eased linearly in unshadowed slots; interiors: × `bareRangeShare` 0.55 out of its room; verified: `pnpm check` green (124 files, 1037 tests); runtime Medium webgl: outside slot d 3.3 haze false (p105b-front-night-medium-webgl.png), inside d 6 haze true (p105b-inside-night-medium-webgl.png)
+- 2026-10-31T12:27 s5 done: Playwright MCP, both renderers, PHC 22:00 rain: inside High/Medium (no orbs; p105b-inside-night-{bulb,torch}-webgl.png, -torch-webgpu, -medium-{webgl,webgpu}), outside High/Medium (hazed 0, no warm haze; p105b-front-night-{rain,medium}-{webgl,webgpu}.png vs p105-front-night-rain.png), junction streetlights hazed 2/2 (p105b-junction-streetlights-{webgl,webgpu}.png), drip spots at eaves only (gable 5.80 m not 7.25 ridge; slab 3.00 not 4.05 parapet; lean-to 2.30; p105b-eave-drips-day-webgpu.png); no hitch/compile walking in from the dhaba (?debug); perf:post 1920×1080 High particles ±0.06 ms (noise), volumetric WebGPU 1.00 out / 1.46 in, WebGL 0.89 / 1.38; docs §9.2–§9.4, §10.4; verified: `pnpm check` green (124 files, 1037 tests), playwright particles+rain+interiors+buildings+lighting 12/12, lightning+doors+slice 6/6
