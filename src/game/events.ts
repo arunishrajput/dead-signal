@@ -104,7 +104,12 @@ export type GameEvents = {
    * A door (P10.4, `game/world/door-system.ts`; `id` its EntityId) began to swing open: `pos` on
    * its hinge line. Its sound and a `noise:emitted` go with it.
    */
-  'door:opened': { readonly id: string; readonly pos: Vec3 };
+  'door:opened': {
+    readonly id: string;
+    readonly pos: Vec3;
+    /** The chance it creaks (its prefab's, else `DOOR_TUNING.creakChance`). */
+    readonly creak: number;
+  };
   /** A door's leaf met its frame at the end of a swing shut (`pos` at its latch edge). */
   'door:closed': { readonly id: string; readonly pos: Vec3 };
   /** A door slammed shut (the Director, P14): a loud close at the latch, heard further off. */

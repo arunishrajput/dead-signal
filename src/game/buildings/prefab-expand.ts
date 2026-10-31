@@ -88,6 +88,8 @@ export type PrefabDoor = {
   readonly outward: V3;
   /** The rooms it opens into (none outside an enterable storey). */
   readonly rooms: readonly string[];
+  /** Its creak chance as it opens, if the prefab sets one (else the doors' tuning). */
+  readonly creak?: number;
 };
 
 export type PrefabProp = {
@@ -537,6 +539,7 @@ function expandBuilding(
         state: own?.state ?? 'closed',
         outward: v3(_p.set(0, 0, -1).transformDirection(E)),
         rooms: roomsOf,
+        ...(own?.creak === undefined ? {} : { creak: own.creak }),
       });
     }
   }

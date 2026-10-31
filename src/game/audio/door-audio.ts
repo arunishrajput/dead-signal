@@ -2,7 +2,6 @@ import { DOOR_SOUNDS } from '@content/audio/doors';
 import type { DoorSoundSet, DoorSounds } from '@content/schemas/doors.schema';
 import type { AudioBusId } from '@content/tuning/audio';
 import { AUDIO_TUNING } from '@content/tuning/audio';
-import { DOOR_TUNING } from '@content/tuning/doors';
 import { createAudioRng, nextUnit } from '@engine/audio/dsp/noise';
 import type { SpatialAudio, Vec3Like } from '@engine/audio/spatial';
 import type { GameEventBus } from '@game/events';
@@ -33,7 +32,7 @@ export type DoorAudio = {
  * Door sounds (P10.4): each `door:*` event plays its set (`content/audio/doors.ts`) from a
  * temporary spatial emitter at the event's position on the sfx bus (occluded, and into the
  * reverb with the bus's send), never the same recording twice running: `door:opened` the opening
- * (and, `DoorTuning.creakChance` of the time, a creak a moment later), `door:closed` the leaf
+ * (and, at the event's `creak` chance: the door's own or `DoorTuning.creakChance`, a creak a moment later), `door:closed` the leaf
  * meeting its frame, `door:slammed` the close played loud and low, heard further off, and
  * `door:locked` the latch rattling. The door system sends the noise; this is only the sound.
  */
@@ -96,7 +95,7 @@ export function createDoorAudio(deps: {
   const removers = [
     deps.events.on('door:opened', (e) => {
       play('open', e.id, e.pos);
-      if (nextUnit(rng) < DOOR_TUNING.creakChance) {
+      if (nextUnit(rng) < e.creak) {
         const [d0, d1] = DOOR_SOUNDS.creak.delayS;
         play('creak', e.id, e.pos, d0 + (d1 - d0) * nextUnit(rng));
       }

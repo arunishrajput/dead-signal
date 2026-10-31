@@ -302,7 +302,11 @@ export function createDoorRegistry(deps: {
     counts[e] += 1;
     log.push(`${type} ${d.def.id}`);
     if (log.length > LOG_LENGTH) log.shift();
-    events.emit(type, { id: d.def.id, pos });
+    if (type === 'door:opened') {
+      events.emit(type, { id: d.def.id, pos, creak: d.def.creak ?? tuning.creakChance });
+    } else {
+      events.emit(type, { id: d.def.id, pos });
+    }
     const radius =
       e === 'opened'
         ? tuning.noiseM.open

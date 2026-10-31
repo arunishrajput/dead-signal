@@ -105,7 +105,8 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
                 kind: 'door',
                 x: 2.5,
                 width: 0.9,
-                door: { id: 'back-room', state: 'closed', hinge: 'right' },
+                // The exit demo's door (BUILD_PLAN P10): it always creaks.
+                door: { id: 'back-room', state: 'closed', hinge: 'right', creak: 1 },
               },
             ],
             back: [window(2.5, { width: 0.8, bars: true, shutters: 'closed' })],

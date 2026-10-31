@@ -112,6 +112,8 @@ const DoorSpecSchema = z.object({
   state: z.enum(['closed', 'open', 'locked', 'none']).default('closed'),
   /** The hinge's side as seen from outside. */
   hinge: z.enum(['left', 'right']).default('left'),
+  /** How often it creaks as it opens, 0–1 (default `DOOR_TUNING.creakChance`): 1 for a door that always does. */
+  creak: z.number().min(0).max(1).optional(),
 });
 
 /** A wall opening in a prefab: the kit's opening plus what the building adds on top of it. */
