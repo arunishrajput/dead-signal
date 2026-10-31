@@ -336,6 +336,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             pose={pose}
             ground={ground}
             events={events}
+            input={input}
             debug={debug}
             onReady={onWorldReady}
           >

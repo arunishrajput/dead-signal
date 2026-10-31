@@ -25,6 +25,8 @@ import {
 } from '@game/buildings/prefab-builder';
 import type { PoiOrigin } from '@game/buildings/prefab-expand';
 import { expandPrefab } from '@game/buildings/prefab-expand';
+import type { GameEventBus } from '@game/events';
+import type { GameInput } from '@game/input/game-input';
 import type { PlayerPose } from '@game/player/pose';
 import type { AssetId } from '@generated/assets';
 import { useThree } from '@react-three/fiber';
@@ -69,6 +71,9 @@ type WorldBuildingsProps = {
   readonly quality: QualityStore;
   readonly surfaces: SurfaceMap;
   readonly uniforms: WorldUniforms;
+  /** The game's bus and the player's input, for the doors (P10.4). */
+  readonly events: GameEventBus;
+  readonly input: GameInput;
   /** Every POI within view distance of the spawn is built, with its near colliders. */
   readonly onReady: () => void;
 };

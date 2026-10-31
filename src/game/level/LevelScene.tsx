@@ -16,6 +16,7 @@ import { WeatherRain } from '@game/atmosphere/WeatherRain';
 import { WorldAtmosphere } from '@game/atmosphere/WorldAtmosphere';
 import type { Weather } from '@game/atmosphere/weather';
 import type { GameEventBus } from '@game/events';
+import type { GameInput } from '@game/input/game-input';
 import type { PlayerPose } from '@game/player/pose';
 import { LAMP_VOLUME, registerVolumetricMedium } from '@game/render/post';
 import { createChunkHub } from '@game/world/chunk-hub';
@@ -84,6 +85,8 @@ type LevelSceneProps = {
   readonly ground: GroundGate;
   /** The game's event bus (an open world's bounds report out-of-bounds players on it). */
   readonly events: GameEventBus;
+  /** The player's input (world layers that react to actions: doors, P10.4). */
+  readonly input: GameInput;
   /** `?debug`: the collider wireframe toggle and the chunk map. */
   readonly debug: boolean;
   /** Rapier has loaded, the level's colliders exist and an open world has loaded its spawn area. */
@@ -289,6 +292,8 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               quality={quality}
               surfaces={surfaces}
               uniforms={uniforms}
+              events={events}
+              input={props.input}
               onReady={onBuildingsReady}
             />
           )}
