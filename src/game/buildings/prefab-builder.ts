@@ -1,7 +1,8 @@
 import { KIT } from '@content/buildings/kit';
-import type { KitDef } from '@content/schemas/kit.schema';
+import type { KitDef, KitPieceSpec } from '@content/schemas/kit.schema';
 import type { PoiPrefab } from '@content/schemas/prefab.schema';
 import type { ShelterBox } from '@engine/render/shelters';
+import { SHELTER_SIDE } from '@engine/render/shelters';
 import type { BufferGeometry, Matrix4 } from 'three/webgpu';
 import { Box3, Vector3 } from 'three/webgpu';
 import { buildKitPiece, pieceTriangles } from './kit';
@@ -52,7 +53,8 @@ export type PoiBuild = Omit<PrefabExpansion, 'jobs' | 'colliders'> & {
   /**
    * What keeps the rain off (P10.5, `engine/render/shelters.ts`): one box per roof and awning
    * piece, kit or free (a verandah's too): the piece's world AABB in plan (overhang included),
-   * from its building's ground up to its highest point.
+   * from its building's ground up to its highest point, with its eaves' height and sides
+   * (P10.5b: where drips fall from).
    */
   readonly shelters: readonly ShelterBox[];
   /** The shell's world AABB. */
@@ -85,12 +87,54 @@ function indoors(piece: KitPiece): KitPiece {
 
 const _box = new Box3();
 const _corner = new Vector3();
+const _dir = new Vector3();
 
 /** The kit pieces that shelter what's under them. */
 const SHELTER_KINDS: ReadonlySet<string> = new Set(['roof', 'awning']);
 
-/** A placed piece's shelter box: its world AABB, its bottom at `groundY`. */
-export function shelterBox(piece: KitPiece, matrix: Matrix4, groundY: number): ShelterBox | null {
+/**
+ * The sides a roof or awning sheds its water from, as outward normals (x, z) in the piece's frame
+ * (`kit-roofs.ts`, `kit-parts.ts`): a gable's two eaves (its ridge runs along x), a lean-to's low
+ * edge (z = 0), an awning's front (z = depth); null: every side (a flat roof's drip edge).
+ */
+function eaveNormals(spec: KitPieceSpec): readonly (readonly [number, number])[] | null {
+  if (spec.kind === 'awning') return [[0, 1]];
+  if (spec.kind !== 'roof') return null;
+  const shape = spec.shape ?? (spec.style === 'rcc' ? 'flat' : 'gable');
+  if (shape === 'gable') {
+    return [
+      [0, -1],
+      [0, 1],
+    ];
+  }
+  return shape === 'lean-to' ? [[0, -1]] : null;
+}
+
+/** `eaveNormals` turned into the world by `matrix`, as `SHELTER_SIDE` bits (all: not square on). */
+export function eaveSides(spec: KitPieceSpec, matrix: Matrix4): number {
+  const normals = eaveNormals(spec);
+  if (!normals) return SHELTER_SIDE.all;
+  let sides = 0;
+  for (const [nx, nz] of normals) {
+    _dir.set(nx, 0, nz).transformDirection(matrix);
+    if (Math.abs(_dir.x) >= 0.9) sides |= _dir.x < 0 ? SHELTER_SIDE.minX : SHELTER_SIDE.maxX;
+    else if (Math.abs(_dir.z) >= 0.9) sides |= _dir.z < 0 ? SHELTER_SIDE.minZ : SHELTER_SIDE.maxZ;
+    else return SHELTER_SIDE.all;
+  }
+  return sides;
+}
+
+/**
+ * A placed piece's shelter box: its world AABB, its bottom at `groundY`; its `eaveY` the piece's
+ * lowest point (a pitched roof's eaves, an awning's or a slab's underside) and its `eaves` the
+ * sides it sheds water from (`eaveSides`, with `spec`; else all).
+ */
+export function shelterBox(
+  piece: KitPiece,
+  matrix: Matrix4,
+  groundY: number,
+  spec?: KitPieceSpec,
+): ShelterBox | null {
   _box.makeEmpty();
   for (const g of Object.values(piece.parts)) {
     const p = g.positions;
@@ -102,6 +146,8 @@ export function shelterBox(piece: KitPiece, matrix: Matrix4, groundY: number): S
   return {
     min: [_box.min.x, Math.min(groundY, _box.min.y), _box.min.z],
     max: [_box.max.x, _box.max.y, _box.max.z],
+    eaveY: _box.min.y,
+    eaves: spec ? eaveSides(spec, matrix) : SHELTER_SIDE.all,
   };
 }
 
@@ -139,7 +185,7 @@ export function* buildPoi(
     });
     for (const c of placeColliders([{ piece, matrix: job.matrix }])) colliders.push(c);
     if (SHELTER_KINDS.has(job.spec.kind)) {
-      const shelter = shelterBox(piece, job.matrix, job.groundY);
+      const shelter = shelterBox(piece, job.matrix, job.groundY, job.spec);
       if (shelter) shelters.push(shelter);
     }
     stats.pieces++;

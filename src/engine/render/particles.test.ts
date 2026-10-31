@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { planDripSpots } from './drips';
 import { planMistCards } from './mist';
-import { createShelters } from './shelters';
+import { createShelters, SHELTER_SIDE } from './shelters';
 
 const DRIPS = { spacingM: 0.5, overhangM: 0.1, rangeM: 30 };
 
@@ -33,6 +33,52 @@ describe('planDripSpots', () => {
     expect(planDripSpots(shelters, 0, 0, DRIPS, out, 100)).toBe(0);
     shelters.add({ min: [0, 0, 0], max: [40, 3, 40] });
     expect(planDripSpots(shelters, 0, 0, DRIPS, out, 50)).toBe(50);
+  });
+
+  it('drips from the eaves: their height and only the sides the roof sheds from', () => {
+    const shelters = createShelters();
+    // A gable over a 4 × 2 house, ridge along x at 6 m, eaves at 4 m on the z sides.
+    shelters.add({
+      min: [0, 1, 0],
+      max: [4, 6, 2],
+      eaveY: 4,
+      eaves: SHELTER_SIDE.minZ | SHELTER_SIDE.maxZ,
+    });
+    const out = new Float32Array(400);
+    const n = planDripSpots(shelters, 2, 1, DRIPS, out, 100);
+    // Only the two 4.2 m eaves: 8 + 8 spots, at the eave line, falling 3 m to the floor.
+    expect(n).toBe(16);
+    for (let i = 0; i < n; i++) {
+      expect(out[i * 4 + 1]).toBe(4);
+      expect(out[i * 4 + 3]).toBe(3);
+      const z = out[i * 4 + 2] as number;
+      expect(Math.abs(z + 0.1) < 1e-5 || Math.abs(z - 2.1) < 1e-5).toBe(true);
+    }
+  });
+
+  it('starts with the nearest shelter and leaves out spots under another roof', () => {
+    const shelters = createShelters();
+    // Registered first but 20 m off; the near one fills the spots.
+    shelters.add({ min: [20, 0, 0], max: [24, 3, 4] });
+    shelters.add({ min: [0, 0, 0], max: [4, 3, 4] });
+    const out = new Float32Array(400);
+    expect(planDripSpots(shelters, 2, 2, DRIPS, out, 8)).toBe(8);
+    for (let i = 0; i < 8; i++) expect(out[i * 4] as number).toBeLessThan(5);
+    // A verandah's eaves under the house's higher roof: dry, so only its open front drips.
+    const house = createShelters();
+    house.add({ min: [0, 0, 0], max: [6, 5, 4] });
+    house.add({ min: [1, 0, 3], max: [5, 2.5, 6], eaves: SHELTER_SIDE.all });
+    const m = planDripSpots(house, 3, 5, DRIPS, out, 100);
+    let verandah = 0;
+    for (let i = 0; i < m; i++) {
+      if (out[i * 4 + 1] !== 2.5) continue;
+      verandah++;
+      // None inside the house's footprint (z ≤ 4 within x 0–6).
+      const x = out[i * 4] as number;
+      const z = out[i * 4 + 2] as number;
+      expect(x >= 0 && x <= 6 && z <= 4).toBe(false);
+    }
+    expect(verandah).toBeGreaterThan(0);
   });
 });
 

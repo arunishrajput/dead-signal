@@ -1,7 +1,8 @@
 /**
  * Drips (ARCHITECTURE §9.4, P7.7): water falling from the eaves of shelters near the camera while
- * the world is wet. The spots sit along each shelter's roof edges, a little outside its walls
- * (`planDripSpots`, pure, re-planned when the camera moves on); each lets a drop go once a period
+ * the world is wet. The spots sit along each shelter's eaves (P10.5b: the sides and height its
+ * roof sheds water from), a little outside them (`planDripSpots`, pure, re-planned when the camera
+ * moves on or the shelters change); each lets a drop go once a period
  * (shorter in heavier rain) that falls under gravity to the shelter's floor level as a short
  * streak, lit like a raindrop: the ambient and the packed spot lights.
  */
@@ -40,6 +41,7 @@ import {
 } from 'three/webgpu';
 import type { VolumetricLightNodes } from './post/volumetric';
 import type { ShelterBox, Shelters } from './shelters';
+import { SHELTER_SIDE } from './shelters';
 import { packedLightAt } from './tsl/packed-lights';
 import { keepSceneVelocity } from './tsl/velocity';
 
@@ -73,9 +75,14 @@ export type DripInputs = {
   readonly lights?: VolumetricLightNodes;
 };
 
+/** Shelters near the camera, nearest first (`planDripSpots`'s scratch; grows, never shrinks). */
+const _near: ShelterBox[] = [];
+
 /**
- * Drip spots along the roof edges of the shelters within `rangeM` of (x, z), into `out` as
- * (x, eave y, z, fall to the floor) quadruples, at most `max`; returns how many.
+ * Drip spots along the eaves of the shelters within `rangeM` of (x, z), nearest shelter first,
+ * into `out` as (x, eave y, z, fall to the floor) quadruples, at most `max`; returns how many.
+ * A spot lines a side the shelter says the water runs off (`eaves`, default all four), at its
+ * `eaveY` (default its top), `overhangM` outside it; one under another shelter's roof is dry.
  */
 export function planDripSpots(
   shelters: Shelters,
@@ -87,32 +94,39 @@ export function planDripSpots(
 ): number {
   let n = 0;
   const { spacingM, overhangM, rangeM } = settings;
-  const edge = (b: ShelterBox, ax: number, az: number, bx: number, bz: number): void => {
+  const edge = (y: number, fall: number, ax: number, az: number, bx: number, bz: number): void => {
     const length = Math.hypot(bx - ax, bz - az);
     const spots = Math.max(1, Math.floor(length / spacingM));
     for (let i = 0; i < spots && n < max; i++) {
       const t = (i + 0.5) / spots;
+      const sx = ax + (bx - ax) * t;
+      const sz = az + (bz - az) * t;
+      // Under another roof (an awning below the eaves, a verandah): no rain reaches it.
+      if (shelters.covers(sx, y + 0.01, sz)) continue;
       const o = n * 4;
-      out[o] = ax + (bx - ax) * t;
-      out[o + 1] = b.max[1];
-      out[o + 2] = az + (bz - az) * t;
-      out[o + 3] = b.max[1] - b.min[1];
+      out[o] = sx;
+      out[o + 1] = y;
+      out[o + 2] = sz;
+      out[o + 3] = fall;
       n++;
     }
   };
-  shelters.forEach((b) => {
-    const dx = Math.max(b.min[0] - x, 0, x - b.max[0]);
-    const dz = Math.max(b.min[2] - z, 0, z - b.max[2]);
-    if (dx > rangeM || dz > rangeM || n >= max) return;
+  const near = shelters.nearest(x, z, rangeM, _near, shelters.count);
+  for (let k = 0; k < near && n < max; k++) {
+    const b = _near[k] as ShelterBox;
+    const y = b.eaveY ?? b.max[1];
+    const fall = y - b.min[1];
+    if (fall <= 0) continue;
+    const sides = b.eaves ?? SHELTER_SIDE.all;
     const x0 = b.min[0] - overhangM;
     const x1 = b.max[0] + overhangM;
     const z0 = b.min[2] - overhangM;
     const z1 = b.max[2] + overhangM;
-    edge(b, x0, z0, x1, z0);
-    edge(b, x1, z0, x1, z1);
-    edge(b, x1, z1, x0, z1);
-    edge(b, x0, z1, x0, z0);
-  });
+    if (sides & SHELTER_SIDE.minZ) edge(y, fall, x0, z0, x1, z0);
+    if (sides & SHELTER_SIDE.maxX) edge(y, fall, x1, z0, x1, z1);
+    if (sides & SHELTER_SIDE.maxZ) edge(y, fall, x1, z1, x0, z1);
+    if (sides & SHELTER_SIDE.minX) edge(y, fall, x0, z1, x0, z0);
+  }
   return n;
 }
 
@@ -204,12 +218,12 @@ export function createDrips(settings: DripSettings, inputs: DripInputs, capacity
   let spots = 0;
   let timeS = 0;
   const planned = new Vector3(Number.POSITIVE_INFINITY, 0, 0);
-  let plannedShelters = -1;
+  let plannedVersion = -1;
   const plan = (): void => {
     spots = planDripSpots(inputs.shelters, _cam.x, _cam.z, settings, data, limit);
     spotAttribute.needsUpdate = true;
     planned.copy(_cam);
-    plannedShelters = inputs.shelters.count;
+    plannedVersion = inputs.shelters.version;
   };
   return {
     mesh,
@@ -219,13 +233,13 @@ export function createDrips(settings: DripSettings, inputs: DripInputs, capacity
     },
     setCapacity(count) {
       limit = Math.max(0, Math.min(capacity, Math.floor(count)));
-      plannedShelters = -1;
+      plannedVersion = -1;
     },
     update(u) {
       u.camera.updateMatrixWorld();
       _cam.setFromMatrixPosition(u.camera.matrixWorld);
       if (
-        plannedShelters !== inputs.shelters.count ||
+        plannedVersion !== inputs.shelters.version ||
         Math.hypot(_cam.x - planned.x, _cam.z - planned.z) > REPLAN_M
       ) {
         plan();

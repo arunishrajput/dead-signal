@@ -1,7 +1,7 @@
 import { TEST_PREFAB } from '@content/pois/test-prefab';
 import { BUILDINGS_TUNING } from '@content/tuning/buildings';
 import { createLightManager } from '@engine/render/light-manager';
-import { createShelters } from '@engine/render/shelters';
+import { createShelters, SHELTER_SIDE } from '@engine/render/shelters';
 import { createAmbientVolumes } from '@game/atmosphere/ambient-volumes';
 import type { V3 } from '@game/buildings/kit-types';
 import type { PoiBuild } from '@game/buildings/prefab-builder';
@@ -289,6 +289,33 @@ describe('the builder’s shelters', () => {
     // Up to the ridge, above the eaves at the top of the two storeys.
     const top = BUILD.rooms.find((r) => r.id.endsWith('room:house-1'))?.max[1] ?? 0;
     expect(house.max[1]).toBeGreaterThan(top + 1);
+    // Drips leave from the eaves (P10.5b): the slate's lowest edge, a little below the walls'
+    // top (the overhang's drop), on the two sides its ridge runs along (front and back: z).
+    expect(house.eaveY).toBeDefined();
+    expect(house.eaveY ?? 0).toBeLessThan(top + 0.3);
+    expect(house.eaveY ?? 0).toBeGreaterThan(top - 0.6);
+    expect(house.eaves).toBe(SHELTER_SIDE.minZ | SHELTER_SIDE.maxZ);
+  });
+
+  it('gives each roof and awning its eaves: a lean-to’s low edge, a flat roof’s four sides', () => {
+    // The shed's lean-to (eaves at the back, z = its footprint's min) and the shop's RCC slab.
+    const shed = BUILD.shelters.find((s) => s.eaves === SHELTER_SIDE.minZ && s.max[1] > 2);
+    expect(shed).toBeDefined();
+    if (shed) expect(shed.eaveY ?? 0).toBeLessThan(shed.max[1] - 0.3);
+    const flat = BUILD.shelters.filter((s) => s.eaves === SHELTER_SIDE.all);
+    expect(flat).toHaveLength(1);
+    // The parapet stands above the slab: drips leave from the slab, a metre below the top.
+    const slab = flat[0];
+    if (slab) expect(slab.eaveY ?? 0).toBeLessThan(slab.max[1] - 0.8);
+    // Awnings shed off their front only: one side, the one farther from the walls they hang on.
+    const single = BUILD.shelters.filter(
+      (s) => s.eaves !== undefined && [1, 2, 4, 8].includes(s.eaves) && s !== shed,
+    );
+    expect(single).toHaveLength(3);
+    for (const a of single) {
+      // An awning is thin: its eaves within its root's height of its top.
+      expect(a.max[1] - (a.eaveY ?? 0)).toBeLessThan(0.2);
+    }
   });
 });
 

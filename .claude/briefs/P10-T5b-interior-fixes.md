@@ -1,7 +1,7 @@
 ---
 id: P10-T5b-interior-fixes
 task: P10.5b
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-31
@@ -35,7 +35,7 @@ P10.5 made rooms work but exposed five weather/lighting systems that assumed no 
 - Measure GPU cost changes with the `?debug` overlay or `pnpm perf:post` at the PHC stand-in (`?spawn=phc-hostel`) at night with lamps on.
 
 ## Steps
-- [ ] s1. Shelter packing nearest-first + `eaveY` (shelters, drips, builder) + tests.
+- [x] s1. Shelter packing nearest-first + `eaveY` (shelters, drips, builder) + tests.
 - [ ] s2. Motes retune (and the beam weighting/clamps if tuning alone can't) + tests where pure.
 - [ ] s3. Interior lamps out of the haze (except while the camera is in their room) + tests.
 - [ ] s4. Unshadowed lamp leak mitigation + light-manager tests.
@@ -60,3 +60,4 @@ _(none)_
 
 ## Resume Log
 - 2026-10-31T09:20 created by orchestrator
+- 2026-10-31T11:31 s1 done: `Shelters.nearest` (k-nearest insertion, no alloc) + `version`; `createShelterNodes.pack` and `planDripSpots` nearest-first; `ShelterBox.eaveY` + `eaves` side mask (builder: piece min y, sides from spec shape × matrix); drips at eaveY on eave sides, skip spots under another roof, replan on version; verified: `pnpm typecheck` ok, `pnpm lint` ok, `pnpm test` 124 files / 1028 tests pass
