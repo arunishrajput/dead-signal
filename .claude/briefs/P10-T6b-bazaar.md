@@ -1,0 +1,57 @@
+---
+id: P10-T6b-bazaar
+task: P10.6
+status: pending      # pending | in_progress | done | blocked | abandoned
+mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
+branch: "-"
+created: 2026-10-31
+---
+
+# Brief: the bazaar main street and the chowk (8 facades, 2 enterable shops)
+
+## Goal
+Kalaghat's first town space (GDD §4 Night 1, §6.2, §13): the **bazaar main street** off the **chowk** at the valley's origin (`poi:bazaar`, (0, 0), a 70 m pad at height 0): a row of **eight** narrow one- and two-storey shop-houses in peeling pastel lime-wash and bare brick under slate and rusted tin, rolling steel shutters pulled down or half up, wooden balconies and chhajjas, hand-painted Devanagari/English shop boards (fictional names: a cloth merchant, a kirana, a sweet shop, a chemist, a tailor, a hardware store…), a few faded film posters; **two enterable shops**: the **radio repair shop** (benches of opened transistor radios, a soldering iron, valves, a shelf of sets: P10.7's radio, shelf, table, stool; a bare bulb) and the **tea stall** (a counter, kettle, glass tray, pressure stove, benches, a tin awning; later "full of Listeners", P14); the **chowk**: an open square with the **transformer** on its poles (Night 1's fuse puzzle site: a box on a two-pole H-frame with a fuse box at chest height, built from kit pillars/slabs/metal pieces or a new Blender prop if needed), a hand-pump, sacks, a bicycle against a wall, a sign or two. Dusk to night it should feel abandoned in a hurry in 1986.
+
+## Read first
+- `CLAUDE.md`
+- `.claude/briefs/P10-T6a-dhaba.md` and `src/content/pois/dhaba.ts` (the dhaba: follow its patterns, decals included), `docs/ARCHITECTURE.md` §10.4 (Kit, Prefabs, Placement, Doors, Interiors, Decals), `docs/GDD.md` §4, §6.2, §13, §14
+- `src/content/world/layout.ts`: the bazaar's pad and the other POIs on or beside it (`poi:post-exchange` (70, 40), `poi:talkies` (−60, 30), `poi:bus-stand` (40, −60): leave their pads clear for their own prefabs later), the roads that start or end here (`road:ridge-service` from the bazaar, `road:highway` ending at the bus stand, `road:phc-lane` from the talkies, `road:haveli-drive` from the post office, `road:ghat-road` from the bus stand, `road:mandir-lane`): the street must line a real road or lane, and nothing may stand on a carriageway
+- Run `pnpm world:preview --region -110,-110,110,110 --out <scratchpad>/bazaar.png` first.
+
+## Files owned (ONLY these may be created or modified)
+- `src/content/pois/bazaar.ts` (new), `src/content/pois/index.ts` (register it)
+- `scripts/blender/props.py`, `assets/manifest.json`, `assets/fetch.lock.json`, `public/assets/models/props/**`, `public/credits.json`, `src/generated/assets.ts`, `docs/ASSETS.md` (only if a new prop is truly needed: the transformer, a soldering iron/valve clutter; follow P10.7's conventions, ≤ 3k triangles, group `world-core`)
+- `tests/e2e/bazaar.spec.ts` (new, state-only)
+- `docs/GDD.md` §6.2 (an "As built (P10.6)" line for the bazaar)
+
+## Interfaces / contracts to honor
+- POI-local frame, enterable buildings at world yaws multiple of 90° (if the street isn't axis-aligned, set the bazaar POI's `yawDeg` in the layout only with the orchestrator's OK: report it under Blockers instead; non-enterable facades may sit at any yaw).
+- Shops' interiors are rooms (`enterable`), shopfronts with half-up rolling shutters you can duck under or a door; the other six facades are shells (shutters down, upper windows shuttered).
+- Markers: `chowk`, `tea-stall`, `radio-shop`, `transformer`; a hide spot in each shop; lights: the radio shop's bulb, the tea stall's lantern, maybe one dead tube light.
+- Budgets: report draw calls in the street at 22:00 on WebGL Medium (≤ 200) and WebGPU High (≤ 400), standing in the chowk looking down the street, and triangles; the eight facades are one batched shell (P10.2).
+
+## Steps
+- [ ] s1. Site study (preview + a screenshot at the chowk); sketch the plan in the Resume Log.
+- [ ] s2. `content/pois/bazaar.ts`: facades, the two shops, the chowk, the transformer (pieces or a prop), props, lights, decals, markers, hide spots.
+- [ ] s3. `tests/e2e/bazaar.spec.ts` (state-only, `test.slow`, both renderers): `?spawn=bazaar` builds it, both shops are rooms, the listener inside the tea stall hears the room's reverb, no console errors.
+- [ ] s4. Runtime check with Playwright MCP (`pnpm dev --port 5180`, new tab): screenshots at 12:00, 19:00 and 22:00, and at 22:00 in rain from inside the tea stall, both renderers; draw calls as above. Iterate on the look. Docs; `pnpm check` green.
+
+## Acceptance criteria
+- [ ] The street, the two shops and the chowk read as GDD §6.2/§13 at day, dusk and night on both renderers; no console errors; `?spawn=bazaar` works.
+- [ ] Budgets within PRD §6.1; `pnpm check` and the bazaar spec pass.
+
+## Verification commands
+```bash
+pnpm check
+pnpm exec playwright test tests/e2e/bazaar.spec.ts
+```
+
+## Out of scope
+- The talkies, post office, bus stand (their own POIs later); the fuse puzzle's logic (P11/P16); Listeners (P14).
+- Moving roads or pads; dependency changes; `PROGRESS.md`.
+
+## Blockers
+_(none)_
+
+## Resume Log
+- 2026-10-31T11:50 created by orchestrator

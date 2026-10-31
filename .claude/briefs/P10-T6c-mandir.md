@@ -1,0 +1,60 @@
+---
+id: P10-T6c-mandir
+task: P10.6
+status: pending      # pending | in_progress | done | blocked | abandoned
+mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
+branch: "-"
+created: 2026-10-31
+---
+
+# Brief: the Bhairav Mandir in its deodar grove (sanctuary, bells, oil lamps)
+
+## Goal
+The player's sanctuary (GDD §6.1 "safe-ish places", §6.2, §7.6 temple bells, §13, **§14 cultural care**): a small **Kumaoni stone temple** (`poi:mandir`, (−160, −260), a 28 m pad inside the sacred deodar grove) reached by `road:mandir-lane`: a raised flagstone platform with a few steps, a square **stone shrine** (dry-stone/masonry walls, a carved wooden doorway, a stepped **pyramidal slate roof** with a small finial), a **sindoor-red stone** inside (an aniconic, sindoor-smeared stone: no deity image or likeness), **brass bells** hung across the entrance on a wooden beam (the first ringable bells; P11 makes them interactive, P14 gives them their stun), **oil lamps** (diyas in a niche and on the platform, lit: P10.5's `oil-lamp` kind), a **peepal tree** beside it (see below), a low boundary wall, a tin donation box, marigold garlands (simple geometry), a few brass vessels. Calm, cared-for, old. It must never look desecrated or mocked: it's where the player is safe.
+
+## Read first
+- `CLAUDE.md`
+- `.claude/briefs/P10-T6a-dhaba.md`, `src/content/pois/dhaba.ts` (patterns), `docs/ARCHITECTURE.md` §10.2 (Trees: the procedural species), §10.4 (Kit, Prefabs, Placement, Doors, Interiors, Decals), `docs/GDD.md` §6, §7.6, §13, §14
+- `src/engine/procgen/tree.ts`, `src/content/tuning/trees.ts`, `src/content/world/scatter.ts` (the grove: keep the deodars, clear the platform: the pad and POI clearance already do)
+- `scripts/blender/props.py` (P10.7's prop generator, for the bells, the diya, the donation box, vessels)
+- Run `pnpm world:preview --region -230,-330,-90,-190 --out <scratchpad>/mandir.png` first.
+
+## Files owned (ONLY these may be created or modified)
+- `src/content/pois/mandir.ts` (new), `src/content/pois/index.ts` (register it)
+- `scripts/blender/props.py`, `assets/manifest.json`, `assets/fetch.lock.json`, `public/assets/models/props/**`, `public/credits.json`, `src/generated/assets.ts`, `docs/ASSETS.md` (new props: `mdl/temple-bell-01` (hanging brass bell with its clapper), `mdl/diya-01`, `mdl/donation-box-01`, `mdl/brass-vessels-01`, `mdl/sindoor-stone-01`; P10.7's conventions; a `flame` material on the diya)
+- The peepal: either a static model built by the same Blender script (`mdl/peepal-01`, a broad heart-leaved crown is enough at night; ≤ 8k triangles per ASSETS §5) or a new species in `engine/procgen/tree.ts` if that's cheaper and you own `src/engine/procgen/tree.ts`, `src/content/tuning/trees.ts` for it: choose the Blender model unless the procedural one is clearly simpler; report the choice
+- `tests/e2e/mandir.spec.ts` (new, state-only)
+- `docs/GDD.md` §6.2 (an "As built (P10.6)" line for the mandir)
+
+## Interfaces / contracts to honor
+- The shrine is a room (enterable, small: the reverb space `stepwell`'s bright stone or `room`; choose and say why), lit by diyas; the platform is under the open sky.
+- Markers: `mandir`, `bells` (in front of the bells, facing them), `shrine`; an interactable placeholder per bell (`kind: 'bell'`, ids `bell-1`…) for P11.
+- Respect §14: no deity likeness, nothing broken, burnt or defaced, no gore; the horror never enters here.
+- Budgets: draw calls at 22:00 on WebGL Medium (≤ 200) and WebGPU High in the grove (the grove is dense: report the numbers; trees dominate).
+
+## Steps
+- [ ] s1. Site study (preview + a screenshot); plan in the Resume Log.
+- [ ] s2. Props (bells, diya, donation box, vessels, sindoor stone, peepal): generator kinds, manifest, build, credits.
+- [ ] s3. `content/pois/mandir.ts`: platform, steps, shrine, roof, bell beam, wall, props, lights, markers, interactables.
+- [ ] s4. `tests/e2e/mandir.spec.ts` (state-only, `test.slow`, both renderers): `?spawn=mandir` builds it, the shrine is a room, the bell interactables exist, no console errors.
+- [ ] s5. Runtime check with Playwright MCP (`pnpm dev --port 5180`, new tab): screenshots at 12:00, 19:00 and 22:00 (the diyas glowing in the dark grove), both renderers; draw calls. Iterate on the look. Docs; `pnpm check` green.
+
+## Acceptance criteria
+- [ ] The mandir reads as a cared-for Kumaoni shrine in its grove at day, dusk and night on both renderers; §14 respected; no console errors; `?spawn=mandir` works.
+- [ ] Budgets within PRD §6.1; `pnpm check` and the mandir spec pass.
+
+## Verification commands
+```bash
+pnpm check
+pnpm exec playwright test tests/e2e/mandir.spec.ts
+```
+
+## Out of scope
+- Ringing the bells, their stun, sanctuary rules (P11/P14); temple-bell audio beyond what exists.
+- Moving roads or pads; dependency changes; `PROGRESS.md`.
+
+## Blockers
+_(none)_
+
+## Resume Log
+- 2026-10-31T11:55 created by orchestrator
