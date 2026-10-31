@@ -42,7 +42,8 @@ type Hook = {
 
 const interiors = (page: Page): Promise<InteriorsState | undefined> =>
   page.evaluate(
-    () => (window.__DS__?.state() as unknown as { interiors?: InteriorsState }).interiors,
+    () =>
+      (window.__DS__?.state() as unknown as { interiors?: InteriorsState } | undefined)?.interiors,
   );
 
 const visible = (page: Page): Promise<boolean> =>
