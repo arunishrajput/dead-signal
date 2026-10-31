@@ -22,6 +22,7 @@ Stepping into a built POI's room (`PoiBuild.rooms`, P10.2) must feel like being 
 
 ## Files owned (ONLY these may be created or modified)
 - `src/game/world/poi-interiors.ts` (new: rooms → ambient volumes + reverb spaces, roofs → shelters, lights → light manager, portal visibility) and its test
+- `src/game/world/door-system.ts` (only: leaves' `castShadow`, and a read-only door-open query for the portal test if the registry lacks one)
 - `src/game/world/WorldBuildings.tsx`, `poi-props.ts`, `buildings-streamer.ts` (only to wire the above: register/unregister with the POI's near tier, glow, visibility toggles)
 - `src/game/buildings/prefab-expand.ts` / `prefab-builder.ts` (only: emit shelter boxes for every roof piece, kit and free, if they don't yet)
 - `src/game/atmosphere/ambient-volumes.ts` (only: an optional `reverb?: string` space on a volume, and a way to read the innermost volume's space) and its test
