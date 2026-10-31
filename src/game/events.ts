@@ -100,6 +100,17 @@ export type GameEvents = {
    * music answers with its stinger (`content/audio/music.ts`).
    */
   'scare:triggered': { readonly scareId: string };
+  /**
+   * A door (P10.4, `game/world/door-system.ts`; `id` its EntityId) began to swing open: `pos` on
+   * its hinge line. Its sound and a `noise:emitted` go with it.
+   */
+  'door:opened': { readonly id: string; readonly pos: Vec3 };
+  /** A door's leaf met its frame at the end of a swing shut (`pos` at its latch edge). */
+  'door:closed': { readonly id: string; readonly pos: Vec3 };
+  /** A door slammed shut (the Director, P14): a loud close at the latch, heard further off. */
+  'door:slammed': { readonly id: string; readonly pos: Vec3 };
+  /** Someone tried a locked door: it rattled on its latch and stayed shut. */
+  'door:locked': { readonly id: string; readonly pos: Vec3 };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

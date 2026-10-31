@@ -17,12 +17,12 @@ import {
   leafPose,
   lockDoor,
   mirrorLeafZ,
+  operateDoor,
   rattleAngle,
   sideOf,
   slamDoor,
   stepDoor,
   swingAngle,
-  useDoor,
 } from './doors';
 
 const M = doorMotion(DOOR_TUNING);
@@ -105,7 +105,7 @@ describe('sides', () => {
 describe('the state machine', () => {
   it('opens in about the swing time and stays open, announcing the start only', () => {
     const d = createDoorSim('closed', 1, M);
-    expect(useDoor(d, -1, M)).toBe('opened');
+    expect(operateDoor(d, -1, M)).toBe('opened');
     expect(d.state).toBe('opening');
     expect(d.side).toBe(-1);
     const { events, seconds } = run(d);
@@ -118,7 +118,7 @@ describe('the state machine', () => {
 
   it('starts and ends a swing slowly (ease in and out)', () => {
     const d = createDoorSim('closed', 1, M);
-    useDoor(d, 1, M);
+    operateDoor(d, 1, M);
     stepDoor(d, DT, M);
     const first = d.angle;
     expect(first).toBeLessThan(M.openRad * 0.01);
@@ -135,7 +135,7 @@ describe('the state machine', () => {
 
   it('closes with `closed` as the leaf meets the frame', () => {
     const d = createDoorSim('open', 1, M);
-    expect(useDoor(d, -1, M)).toBeNull();
+    expect(operateDoor(d, -1, M)).toBeNull();
     expect(d.state).toBe('closing');
     // Already open toward +1: it closes on that side whatever side it is used from.
     expect(d.side).toBe(1);
@@ -147,12 +147,12 @@ describe('the state machine', () => {
 
   it('reverses mid-swing from where it is, in its share of the time', () => {
     const d = createDoorSim('closed', 1, M);
-    useDoor(d, 1, M);
+    operateDoor(d, 1, M);
     for (let i = 0; i < 27; i++) stepDoor(d, DT, M);
     const halfway = d.angle;
     expect(halfway).toBeGreaterThan(M.openRad * 0.3);
     expect(halfway).toBeLessThan(M.openRad * 0.7);
-    expect(useDoor(d, -1, M)).toBeNull();
+    expect(operateDoor(d, -1, M)).toBeNull();
     expect(d.state).toBe('closing');
     expect(d.side).toBe(1);
     expect(d.fromRad).toBe(halfway);
@@ -162,7 +162,7 @@ describe('the state machine', () => {
     );
     // Caught again on its way shut: open once more (and announced).
     stepDoor(d, DT, M);
-    expect(useDoor(d, -1, M)).toBe('opened');
+    expect(operateDoor(d, -1, M)).toBe('opened');
     expect(d.state).toBe('opening');
     expect(d.side).toBe(1);
     run(d);
@@ -189,7 +189,7 @@ describe('the state machine', () => {
 
   it('a locked door rattles and stays shut', () => {
     const d = createDoorSim('locked', 1, M);
-    expect(useDoor(d, -1, M)).toBe('locked');
+    expect(operateDoor(d, -1, M)).toBe('locked');
     expect(d.state).toBe('locked');
     expect(d.side).toBe(-1);
     let peak = 0;
@@ -221,20 +221,20 @@ describe('the state machine', () => {
     expect(shut.state).toBe('locked');
     lockDoor(shut, false);
     expect(shut.state).toBe('closed');
-    expect(useDoor(shut, 1, M)).toBe('opened');
+    expect(operateDoor(shut, 1, M)).toBe('opened');
 
     const open = createDoorSim('open', 1, M);
     lockDoor(open, true);
     expect(open.state).toBe('open');
-    useDoor(open, 1, M);
+    operateDoor(open, 1, M);
     expect(run(open).events).toEqual(['closed']);
     expect(open.state).toBe('locked');
-    expect(useDoor(open, 1, M)).toBe('locked');
+    expect(operateDoor(open, 1, M)).toBe('locked');
   });
 
   it('holds while blocked and carries on once clear', () => {
     const d = createDoorSim('closed', 1, M);
-    useDoor(d, 1, M);
+    operateDoor(d, 1, M);
     for (let i = 0; i < 20; i++) stepDoor(d, DT, M);
     const held = d.angle;
     const elapsed = d.elapsedS;
@@ -252,7 +252,7 @@ describe('the state machine', () => {
 
   it('a blocked rattle stops at once', () => {
     const d = createDoorSim('locked', 1, M);
-    useDoor(d, 1, M);
+    operateDoor(d, 1, M);
     stepDoor(d, DT, M, () => true);
     expect(d.rattleS).toBe(-1);
   });

@@ -29,7 +29,10 @@ export const DoorTuningSchema = z.object({
   }),
   /** The use ray's reach from the eye (ARCHITECTURE §12: the interaction ray). */
   reachM: Positive,
-  /** A swing step holds while its leaf, grown by this, would touch the player or a creature. */
+  /**
+   * A swing step holds while its leaf, grown by this on the face it moves toward, would touch the
+   * player or a creature (at least a sprint's step in one fixed step: 5.2 m/s ÷ 60).
+   */
   blockMarginM: NonNegative,
   /** The odds an opening door creaks as well (`content/audio/doors.ts`' `creak`). */
   creakChance: z.number().min(0).max(1),

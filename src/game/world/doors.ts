@@ -156,7 +156,7 @@ function startSwing(d: DoorSim, kind: Exclude<SwingKind, 'none'>, toRad: number,
  * one swings shut; a closing one swings open again; a locked one rattles. Returns what to
  * announce (`opened` as it starts to open, `locked` for a try), or null.
  */
-export function useDoor(d: DoorSim, away: DoorSide, m: DoorMotion): DoorEvent | null {
+export function operateDoor(d: DoorSim, away: DoorSide, m: DoorMotion): DoorEvent | null {
   switch (d.state) {
     case 'locked':
       d.side = away;

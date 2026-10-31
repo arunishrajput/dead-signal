@@ -20,6 +20,8 @@ import type { SubtitlesStore } from '@game/stores/subtitles.store';
 import type { Vector3 } from 'three/webgpu';
 import type { Ambience } from './ambience';
 import { createAmbience } from './ambience';
+import type { DoorAudio } from './door-audio';
+import { createDoorAudio } from './door-audio';
 import type { FearAudio } from './fear-audio';
 import { createFearAudio } from './fear-audio';
 import type { Footsteps } from './footsteps';
@@ -51,6 +53,7 @@ const SEEDS = {
   reverb: 606,
   radio: 707,
   music: 808,
+  doors: 909,
 } as const;
 
 export type SceneLayerDeps = {
@@ -71,9 +74,9 @@ export type SceneLayerDeps = {
 };
 
 /**
- * The scene's layers: footsteps (P9.5), the reverb by zone (P9.6, `audio.reverb`) and the voice
- * system with its subtitles (P9.7, `audio.subtitles`) at once, with the sound bank and the synth
- * worker; then the radio (`audio.radio`), the music (P9.8, `audio.music`) and,
+ * The scene's layers: footsteps (P9.5), doors (P10.4), the reverb by zone (P9.6, `audio.reverb`)
+ * and the voice system with its subtitles (P9.7, `audio.subtitles`) at once, with the sound bank
+ * and the synth worker; then the radio (`audio.radio`), the music (P9.8, `audio.music`) and,
  * once the worklets load, the weather beds (`audio.weather`), the body under fear (`audio.fear`)
  * and the ambience (`audio.ambience`, P9.3–P9.4). Returns the stopper. Without AudioWorklet these
  * layers are skipped (a warning) and the rest of the audio still plays.
@@ -81,7 +84,8 @@ export type SceneLayerDeps = {
  * `__DS__.ambience.fire(id)`, `__DS__.reverb.pin(space | null)`,
  * `__DS__.voice.{play(lineId, { radio?, position? }), stop(handle)}`,
  * `__DS__.radio.{on(b), signal(v), detune(kHz)}`, `__DS__.music.{pin(state | null), stinger(id),
- * scare(scareId)}`, `__DS__.state().{procedural, ambience, footsteps, reverb, voice, radio, music}`.
+ * scare(scareId)}`, `__DS__.state().{procedural, ambience, footsteps, doorAudio, reverb, voice,
+ * radio, music}`.
  */
 export function startSceneLayers(deps: SceneLayerDeps): () => void {
   const { audio, scheduler, listener } = deps;
@@ -140,6 +144,13 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     events: deps.events,
     weather: deps.weather,
     seed: SEEDS.footsteps,
+  });
+  // Doors (P10.4): their events' sounds, from where they happen.
+  const doors: DoorAudio = createDoorAudio({
+    spatial: deps.spatial,
+    bank,
+    events: deps.events,
+    seed: SEEDS.doors,
   });
 
   const setDrone = (on: boolean, patch?: { saHz?: number; detune?: number }): void => {
@@ -313,6 +324,11 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
       last: footsteps.last,
       sounds: { loaded: bank.loaded, failed: bank.failed },
     })),
+    exposeDebugState('doorAudio', () => ({
+      ready: doors.ready,
+      played: { ...doors.played },
+      last: doors.last,
+    })),
     exposeDebugState('ambience', () =>
       ambience
         ? {
@@ -333,6 +349,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     ambience?.dispose();
     music?.dispose();
     footsteps.dispose();
+    doors.dispose();
     voice.dispose();
     radio?.dispose();
     radioNoise?.dispose();
