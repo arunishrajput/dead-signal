@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 10 (Buildings & interiors)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P10.6 (the bazaar)
-- **Next action:** P10.6: the bazaar (worker on `P10-T6b-bazaar`), then the mandir (`P10-T6c-mandir`), then P10.8 perf and close (move the e2e specs from the PHC stand-in to the real POIs and remove the stand-in).
+- **Current task:** P10.6 (the mandir)
+- **Next action:** P10.6: the mandir (worker on `P10-T6c-mandir`), then P10.8 perf and close (move the e2e specs from the PHC stand-in to the real POIs and remove the stand-in; the bazaar's follow-ups above).
 - **Waiting on user:** Optional, nothing waits on it: **M9.2** (listen to the slice in Safari and Firefox), **M8.1** (look at it there), **M9.1** (richer field recordings from Sonniss/Freesound): `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-10-30, Phase 10 started
 
@@ -49,7 +49,7 @@ Delegation plan: P10.1 (kit) and P10.7 (props) run in parallel worktrees (disjoi
 - [x] **P10.5b Interior follow-ups.** Shelters pack the nearest in range (rain, motes, drips) and carry `eaveY` + an eaves side mask: drips start at the eave line on the shedding sides only. Dust motes weight packed lights by the beam (torch full, a bulb 0.05 below it), brightness capped, 0.75 of the tier's count: no orbs indoors. Interior lamps light the haze only while the camera is in their room (no new shader variant). Lamps in the camera's room take the shadowed slots first (priority 6); an unshadowed interior lamp's range eases to 0.55× from outside its room; fixed a light-manager bug (a lamp picked for a shadowed slot waited unlit while another held it: slots now move or swap at once). Volumetric 1.00/1.46 ms WebGPU, 0.89/1.38 ms WebGL outside/inside (High, 1080p); particles within noise. Unit 1037 ✔; e2e particles, rain, interiors, buildings, lighting, lightning, doors, slice ✔ both renderers.
 - [~] **P10.6 First POIs.** Bhola Dhaba (+ PCO booth, back room), the bazaar main street block (8 facades, 2 enterable shops, the chowk), Bhairav Mandir. **AC:** screenshots day, dusk, night; `?spawn=` per POI.
   - [x] **Dhaba** (brief `P10-T6a-dhaba`): `content/pois/dhaba.ts` (POI yaw 180°): a tin-gabled open-fronted hall (reverb `town`), the back room behind a closed door that always creaks (`room`, a calendar stuck at August 1986, a charpai hide spot), a glazed PCO booth (`room`), a verandah on wooden posts, 5 lamps, 8 decals; the reverb placeholder removed (`reverb.spec` now enters the back room by its marker). **Decals** (`poi-decals.ts`): boards, posters and calendars painted into one canvas atlas with Kalam/Mukta and six generic motifs, ≤ 2 meshes a POI; interior decals fade and cull with the interior. Per-door `creak` chance (prefab → `door:opened`). Draw calls WebGL Medium 162–169 at spawn, 176–179 at 20 m, 161–193 inside (≤ 200); WebGPU High 245–304 (≤ 400). e2e `dhaba` both renderers + `CI=1`.
-  - [ ] **Bazaar** (brief `P10-T6b-bazaar`).
+  - [x] **Bazaar** (brief `P10-T6b-bazaar`): `content/pois/bazaar.ts` (unturned): the main street runs north from the chowk along the perf route's line, kept clear; two enterable shops at its mouth (Mohan's tea stall: a half-up shutter to crouch under, counter, stove, kettle, lantern, benches, tin awning; Bisht Radio Service: two storeys, workbench, racks of sets, bulb, a creaking door), six shut shells (cloth, kirana, chemist, sweets, tailor, hardware), stone flags, the transformer, hand-pump, a paan kiosk, 19 decals, 4 lights (2 dead tubes). New props `mdl/transformer-01`, `mdl/radio-parts-01`, `mdl/radio-valve-01`. Draw calls at 22:00 (WebGL Medium / WebGPU High): chowk 166/247, mid-street 150/225, tea stall 196/288 (tight on Medium), radio shop 179/277. e2e `bazaar` both renderers + `CI=1`. Follow-ups for P10.8: `interiors.spec`'s last spot is 114.6 m from the bazaar (near at < 112 m; move it when the specs leave the PHC stand-in); a thin bulb-light line along the radio shop's street-side plinth (lamp shadow bias); ARCHITECTURE §10.4 (the bazaar in `POI_PREFABS`, the 2048 px decal atlas).
   - [ ] **Mandir** (brief `P10-T6c-mandir`).
 - [x] **P10.7 Props library.** 18 Blender-generated props (`scripts/blender/props.py`): charpai, bench, table, stool, shelf, tea counter, almirah, tin trunk, rotary phone, transistor radio, hurricane lantern, kettle, glass tray, pressure stove, LPG cylinder, bicycle, sacks, hand-pump; 108–2,052 triangles, 189 KB, `world-core`; one mesh per material with vertex colours; `glass`, `flame`, `dial` materials named for P10.5. Credits and ASSETS §2/§5 updated; seen in `?level=assets` (WebGPU, no console errors). Calendars and posters: P10.6 (runtime atlas). Merged 4d59097.
 - [ ] **P10.8 Perf and close.** Perf route through the bazaar and dhaba. **AC:** budgets; tag `phase-10-done`.
@@ -64,7 +64,8 @@ Delegation plan: P10.1 (kit) and P10.7 (props) run in parallel worktrees (disjoi
 | `P10-T5-interiors.md` | P10.5 | sequential | main | done |
 | `P10-T5b-interior-fixes.md` | P10.5b | sequential | main | done |
 | `P10-T6a-dhaba.md` | P10.6 (dhaba) | sequential | main | done |
-| `P10-T6b-bazaar.md` | P10.6 (bazaar) | sequential | main | pending |
+| `P10-T6b-bazaar.md` | P10.6 (bazaar) | sequential | main | done |
+| `P10-T6c-mandir.md` | P10.6 (mandir) | sequential | main | pending |
 | `P10-T7-props.md` | P10.7 | parallel | `worktree-agent-a9e3257d1c13a8617` (merged, removed) | done |
 
 ## Environment
