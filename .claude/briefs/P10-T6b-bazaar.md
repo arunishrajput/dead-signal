@@ -1,7 +1,7 @@
 ---
 id: P10-T6b-bazaar
 task: P10.6
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-31
@@ -31,7 +31,7 @@ Kalaghat's first town space (GDD §4 Night 1, §6.2, §13): the **bazaar main st
 - Budgets: report draw calls in the street at 22:00 on WebGL Medium (≤ 200) and WebGPU High (≤ 400), standing in the chowk looking down the street, and triangles; the eight facades are one batched shell (P10.2).
 
 ## Steps
-- [ ] s1. Site study (preview + a screenshot at the chowk); sketch the plan in the Resume Log.
+- [x] s1. Site study (preview + a screenshot at the chowk); sketch the plan in the Resume Log.
 - [ ] s2. `content/pois/bazaar.ts`: facades, the two shops, the chowk, the transformer (pieces or a prop), props, lights, decals, markers, hide spots.
 - [ ] s3. `tests/e2e/bazaar.spec.ts` (state-only, `test.slow`, both renderers): `?spawn=bazaar` builds it, both shops are rooms, the listener inside the tea stall hears the room's reverb, no console errors.
 - [ ] s4. Runtime check with Playwright MCP (`pnpm dev --port 5180`, new tab): screenshots at 12:00, 19:00 and 22:00, and at 22:00 in rain from inside the tea stall, both renderers; draw calls as above. Iterate on the look. Docs; `pnpm check` green.
@@ -55,3 +55,4 @@ _(none)_
 
 ## Resume Log
 - 2026-10-31T11:50 created by orchestrator
+- 2026-10-31T17:30 s1 site + plan. Site: the pad is flat at 0 (r 70); **no road crosses it**: `road:ridge-service` starts inside its north edge at (10, 60) heading NNE, the highway ends at the bus stand (40, −60), the phc lane and haveli drive start at the talkies and the post office. The perf route (`perf-route.spec.ts`) flies straight (40, −60) → (0, 0) → (10, 60), so the street is the continuation of the service road into the chowk along that line and must keep it clear. `?spawn=bazaar` stands at (0, 0) facing −z (`levels.ts`: atan2(0, 0)), so the chowk's south side is what the player sees first. POI not turned (local = world: +x east, +z north; note facing +z, +x is on the left). **Plan:** the chowk an open square round (0, 0); its north side the two enterable shops at the street's mouth, fronts to the chowk (yaw 180, z = 11): Mohan's tea stall (6 × 5, x −6.4…−0.4, tin lean-to, half-up shutter + side door on the street, a tin awning on three posts over a concrete apron, benches) and Bisht Radio Service (5 × 6, x 9.6…14.6, two storeys, slate, half-up shutter + a door, bulb, workbench, shelf of sets, almirah hide spot); the street north between two rows (x ≈ −0.4 west fronts facing +x, x ≈ 9.5 east fronts facing −x; ~10 m between fronts, stone-flag paving 7.1 m wide, otla platforms), z 11…34: west cloth (2 st, wooden balcony, slate), kirana (Pant Kirana: the dhaba's 1986 calendar; tin gable), chemist (2 st, RCC); east sweets (2 st, metal balcony, tin gable), tailor (tin lean-to), an alley, hardware (2 st, upper bare brick, RCC). Chowk south: the transformer on a double-pole frame at (−5, −9) turned 29° so the LT fuse box faces the spawn (new prop), a hand-pump, a shut paan kiosk at (10.5, −8.5), the town board on posts at x −11. Boards on every front, 1986 posters on the radio shop's street wall, a Jan Vani tin advert upstairs, calendars stopped at August 1986. Lights: radio bulb, tea lantern, two dead tubes.
