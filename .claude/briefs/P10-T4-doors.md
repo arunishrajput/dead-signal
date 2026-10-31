@@ -1,7 +1,7 @@
 ---
 id: P10-T4-doors
 task: P10.4
-status: in_progress  # pending | in_progress | done | blocked | abandoned
+status: done         # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-31
@@ -45,12 +45,12 @@ Every door in a built POI (`PoiBuild.doors`, P10.2: stable EntityIds, hinge, yaw
 - [x] s2. Leaves, kinematic bodies, swing system, blocking test, parking with the POI; events.
 - [x] s3. The use ray on `interact`; sounds and noise; debug hooks.
 - [x] s4. `tests/e2e/doors.spec.ts` (state-only, `test.slow`, webgl + webgpu, CI-capable): at the test prefab (`?spawn=phc-hostel` or a marker near a door), walking into a closed door stops the player (feet don't cross the door plane); `__DS__.doors.use(id)` (or a simulated interact while facing it) opens it; the player then walks through (feet cross the plane); the locked door stays shut and logs a `door:locked`; events arrive in order; no console errors. "Walk" by the same means other specs use (simulated input or the player's debug move).
-- [ ] s5. Runtime check with Playwright MCP (`pnpm dev --port 5180`, new tab), both renderers: screenshots of a door half open and of the player passing through; listen-free checks of the sound triggers (audio meter or event log). Docs paragraphs; `pnpm check` green.
+- [x] s5. Runtime check with Playwright MCP (`pnpm dev --port 5180`, new tab), both renderers: screenshots of a door half open and of the player passing through; listen-free checks of the sound triggers (audio meter or event log). Docs paragraphs; `pnpm check` green.
 
 ## Acceptance criteria
-- [ ] E2E: open a door, walk through (both renderers); a closed door blocks; a locked door stays shut.
-- [ ] Doors creak/knock with spatial sounds and emit noise and bus events; no colliders removed in play; no console errors.
-- [ ] `pnpm check` and `pnpm test:e2e -- tests/e2e/doors.spec.ts tests/e2e/buildings.spec.ts` pass.
+- [x] E2E: open a door, walk through (both renderers); a closed door blocks; a locked door stays shut.
+- [x] Doors creak/knock with spatial sounds and emit noise and bus events; no colliders removed in play; no console errors.
+- [x] `pnpm check` and `pnpm test:e2e -- tests/e2e/doors.spec.ts tests/e2e/buildings.spec.ts` pass.
 
 ## Verification commands
 ```bash
@@ -78,3 +78,4 @@ pnpm test:e2e -- tests/e2e/doors.spec.ts tests/e2e/buildings.spec.ts
 - 2026-10-31T07:30 orchestrator: blocker resolved with option (b): `WorldBuildingsProps` now has `events: GameEventBus` and `input: GameInput`, threaded from GameRoot through LevelScene (commit after b3961e5). Continue with the mount, then s4 and s5.
 - 2026-10-31T07:50 s2+s3 done: mounted from `WorldBuildings` (registry per mount, `registerDoorSystems`, leaves hung in shell/interior (+ `e.faded`), `doors.activate/park` beside the colliders, interior `wood` stand-in in the warm-up, camera pinned at mount, dispose before the materials); verified in the browser (dev :5180, `?level=world&spawn=phc-hostel`), WebGL and WebGPU: walking into the shut front door stops the feet at 0.343 m from its plane (capsule 0.3 + leaf 0.0225 + skin 0.02), `interact` pressed while facing it → use ray hits it → `door:opened`, open + creak played (`doorAudio.played`), walked through; 145 m away the POI goes `shell` and all 5 door bodies are parked, back near they are active; no new shader programs after loading; 0 console errors on both; pnpm typecheck + lint → ok
 - 2026-10-31T08:05 s4 done: `tests/e2e/doors.spec.ts` (state only, `test.slow`): 5 door bodies near the spawn; walking into the shut front door stops the feet 0.342 m short of its plane; facing it, `interact` (the use ray, `aimed()` first) opens it; walked through to −2.22 m; used from inside it shuts (`door:closed`); the locked shop door returns `locked`, stays shut at 0°; log = opened, closed, locked in order; door audio open 1, close 1, locked 1 (creak by odds); no console errors; verified: `pnpm exec playwright test tests/e2e/doors.spec.ts tests/e2e/buildings.spec.ts` → 4 passed (webgl 39.9 s, webgpu 20.1 s); `CI=1 … doors.spec.ts --project=webgl` → passed (1.0 min)
+- 2026-10-31T08:20 s5 done: Playwright MCP on `pnpm dev --port 5180`, both renderers. Screenshots in `.playwright-mcp/`: `p10-4-webgl-door-open.png`, `p10-4-webgl-door-half.png` (front door ~54° open inward, noon), `p10-4-webgl-through.png`, `p10-4-webgpu-door-half.png`, `p10-4-webgpu-through.png`. Sounds checked without listening via `__DS__.state().doorAudio.played` (open, creak, close, locked) and `__DS__.state().doors.log`. Draw calls (High, leaves hidden vs shown): at the POI WebGL 205 → 226 and WebGPU 211 → 232 (+21; 17 of them shadow passes, 209 with the leaves not casting); at 145 m (shell tier, door bodies parked) WebGL 216 → 224. I kept plain meshes: an InstancedMesh would need new instanced material variants to compile, and mirrored leaves can't share an instance. Note: the POI was already above PRD §6.1's 200 at 1 m before the doors. No program compiles after loading; 0 console errors on both. Docs: ARCHITECTURE §10.4 "Doors (P10.4)" (notes there is no SaveSlice until P12) and §8 (the four events). Verified: pnpm check → typecheck, lint, layers (478 files) ok, 123 files / 1002 tests passed.
