@@ -1,8 +1,9 @@
 import { KIT } from '@content/buildings/kit';
 import type { KitDef } from '@content/schemas/kit.schema';
 import type { PoiPrefab } from '@content/schemas/prefab.schema';
-import type { BufferGeometry } from 'three/webgpu';
-import { Box3 } from 'three/webgpu';
+import type { ShelterBox } from '@engine/render/shelters';
+import type { BufferGeometry, Matrix4 } from 'three/webgpu';
+import { Box3, Vector3 } from 'three/webgpu';
 import { buildKitPiece, pieceTriangles } from './kit';
 import { createKitBatcher } from './kit-batcher';
 import type { PlacedCollider } from './kit-colliders';
@@ -13,10 +14,10 @@ import { expandPrefab } from './prefab-expand';
 
 /**
  * The POI builder (P10.2, ARCHITECTURE §10.4): a prefab at a world origin → a `PoiBuild` (batched
- * shell and interior geometry per kit slot, world colliders, rooms, doors, props, lights and the
- * rest), as a generator that does one bounded step per `next()`: the expansion, then one kit piece
- * built and batched per step, then one slot's concatenation per step. `runSliced` drives any such
- * job within a frame budget. Pure: no scene, no physics; P10.3 places the result.
+ * shell and interior geometry per kit slot, world colliders, rooms, doors, props, lights, shelters
+ * and the rest), as a generator that does one bounded step per `next()`: the expansion, then one
+ * kit piece built and batched per step, then one slot's concatenation per step. `runSliced`
+ * drives any such job within a frame budget. Pure: no scene, no physics; P10.3 places the result.
  */
 
 /** Timing of a sliced job, kept by `runSliced` (milliseconds). */
@@ -48,6 +49,12 @@ export type PoiBuild = Omit<PrefabExpansion, 'jobs' | 'colliders'> & {
   readonly interior: Partial<Record<KitSlot, BufferGeometry>>;
   /** World frame: every piece's boxes, props' boxes, the prefab's extra boxes. */
   readonly colliders: readonly PlacedCollider[];
+  /**
+   * What keeps the rain off (P10.5, `engine/render/shelters.ts`): one box per roof and awning
+   * piece, kit or free (a verandah's too): the piece's world AABB in plan (overhang included),
+   * from its building's ground up to its highest point.
+   */
+  readonly shelters: readonly ShelterBox[];
   /** The shell's world AABB. */
   readonly bounds: { readonly min: V3; readonly max: V3 };
   /** Live: `runSliced` given the same object finishes filling in the timing. */
@@ -77,6 +84,26 @@ function indoors(piece: KitPiece): KitPiece {
 }
 
 const _box = new Box3();
+const _corner = new Vector3();
+
+/** The kit pieces that shelter what's under them. */
+const SHELTER_KINDS: ReadonlySet<string> = new Set(['roof', 'awning']);
+
+/** A placed piece's shelter box: its world AABB, its bottom at `groundY`. */
+export function shelterBox(piece: KitPiece, matrix: Matrix4, groundY: number): ShelterBox | null {
+  _box.makeEmpty();
+  for (const g of Object.values(piece.parts)) {
+    const p = g.positions;
+    for (let i = 0; i < p.length; i += 3) {
+      _box.expandByPoint(_corner.set(p[i] ?? 0, p[i + 1] ?? 0, p[i + 2] ?? 0).applyMatrix4(matrix));
+    }
+  }
+  if (_box.isEmpty()) return null;
+  return {
+    min: [_box.min.x, Math.min(groundY, _box.min.y), _box.min.z],
+    max: [_box.max.x, _box.max.y, _box.max.z],
+  };
+}
 
 /**
  * Builds a prefab one step at a time. `stats` collects the build's counts (pass the same object
@@ -94,6 +121,7 @@ export function* buildPoi(
   const shell = createKitBatcher();
   const interior = createKitBatcher();
   const colliders: PlacedCollider[] = [];
+  const shelters: ShelterBox[] = [];
   for (const job of e.jobs) {
     let piece: KitPiece;
     try {
@@ -110,6 +138,10 @@ export function* buildPoi(
       ...(job.paint ? { paint: job.paint } : {}),
     });
     for (const c of placeColliders([{ piece, matrix: job.matrix }])) colliders.push(c);
+    if (SHELTER_KINDS.has(job.spec.kind)) {
+      const shelter = shelterBox(piece, job.matrix, job.groundY);
+      if (shelter) shelters.push(shelter);
+    }
     stats.pieces++;
     stats.triangles += pieceTriangles(piece);
     yield;
@@ -140,6 +172,7 @@ export function* buildPoi(
     shell: shellGeometry,
     interior: interiorGeometry,
     colliders,
+    shelters,
     bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() },
     stats,
   };

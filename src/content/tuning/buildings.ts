@@ -9,6 +9,31 @@ import { z } from 'zod';
  */
 const Positive = z.number().positive();
 const NonNegative = z.number().nonnegative();
+const Fraction = z.number().min(0).max(1);
+
+/** An interior lamp's look by its kind (P10.5, `game/world/poi-interiors.ts`). */
+const LampPresetSchema = z.object({
+  /** Colour temperature, K (a prefab light's `color` overrides it). */
+  kelvin: z.number().min(1000).max(12_000),
+  /** Linear multiplier on the temperature's colour (a tube's green). */
+  tint: z.tuple([NonNegative, NonNegative, NonNegative]),
+  /** Candela at full output (a prefab light's `intensity` overrides it). */
+  candela: Positive,
+  /** Where its light ends, m (a prefab light's `rangeM` overrides it). */
+  rangeM: Positive,
+  /** A spot facing down: its cone's half-angle (≤ 90°) and penumbra. */
+  angleDeg: z.number().positive().max(90),
+  penumbra: Fraction,
+  /**
+   * Its unsteadiness (a `buzz` flicker): the depth at the prefab light's `flicker` 0 and 1, and
+   * its rate. Depth 0 is steady.
+   */
+  flicker: z.object({ depth: z.tuple([Fraction, Fraction]), hz: Positive }),
+  /** Wants one of the light pool's shadowed slots. */
+  shadow: z.boolean(),
+  /** What glows with it: a bare bulb, a tube, or its prop's `flame` (lanterns, oil lamps). */
+  glow: z.enum(['bulb', 'tube', 'flame']),
+});
 
 const PropMaterialSchema = z.object({
   /** How much water it soaks up when outdoors (`wetMaterial`, P7.5); 0 metal, glass … 1 soil. */
@@ -52,8 +77,57 @@ export const BuildingsTuningSchema = z.object({
      * shadow maps; dry.
      */
     glass: z.object({ opacity: z.number().min(0).max(1) }),
-    /** A flame glows by its colour × `intensity` (an HDR value: blooms); P10.5 drives it. */
+    /**
+     * A flame glows by its colour × `intensity` (an HDR value: blooms) × its lamp's level (P10.5:
+     * a lantern or oil lamp light in the same layer of the POI).
+     */
     flame: z.object({ intensity: Positive }),
+  }),
+  /**
+   * Interiors (P10.5, `game/world/poi-interiors.ts`, ARCHITECTURE §10.4): each room an ambient
+   * volume (the sky's fill and reflection dim inside), its reverb space; roofs shelters; lamps in
+   * the light pool; the interior drawn only from inside or through a nearby portal.
+   */
+  interiors: z.object({
+    /** Hemisphere fill and environment scales deep inside a room (ambient volumes, P6.4). */
+    ambient: Fraction,
+    environment: Fraction,
+    /** The override fades in over this inside the walls (the doorway's depth, about). */
+    fadeM: Positive,
+    /** The camera counts as inside a room this far past its walls (standing in a doorway). */
+    insideMarginM: NonNegative,
+    /**
+     * From outside, the interior shows only while a portal (a door or window opening; a shut
+     * door doesn't count) within `portalM` faces the camera and is in its view; it dissolves out
+     * over the last `portalFadeM`. `portalMarginM` widens each portal's bounding sphere for the
+     * view test (a turn between two tests).
+     */
+    portalM: Positive,
+    portalFadeM: Positive,
+    portalMarginM: NonNegative,
+    /** The view test's rate (a system). */
+    visibilityHz: Positive,
+    /** A door hangs in a portal when its leaf's middle is this close to the opening's. */
+    doorMatchM: Positive,
+    /** Light pool priority of interior lamps (streetlights' is 1): outside, and the player in. */
+    priority: z.object({ outside: Positive, inside: Positive }),
+    /** Presets by `PrefabLight.kind`. */
+    lamps: z.object({
+      bulb: LampPresetSchema,
+      tube: LampPresetSchema,
+      lantern: LampPresetSchema,
+      'oil-lamp': LampPresetSchema,
+    }),
+    /**
+     * The glow of bare bulbs and tubes (one mesh per POI): the lamp's colour × `intensity` (HDR:
+     * blooms) × its level; a bulb's sphere, a tube along the POI's x.
+     */
+    glow: z.object({
+      intensity: Positive,
+      bulbRadiusM: Positive,
+      tubeLengthM: Positive,
+      tubeRadiusM: Positive,
+    }),
   }),
 });
 
@@ -83,5 +157,68 @@ export const BUILDINGS_TUNING: BuildingsTuning = BuildingsTuningSchema.parse({
     fallback: { porosity: 0.3 },
     glass: { opacity: 1 },
     flame: { intensity: 6 },
+  },
+  interiors: {
+    ambient: 0.12,
+    environment: 0.12,
+    fadeM: 0.6,
+    insideMarginM: 0.4,
+    portalM: 25,
+    portalFadeM: 4,
+    portalMarginM: 0.75,
+    visibilityHz: 20,
+    doorMatchM: 0.3,
+    priority: { outside: 0.4, inside: 3 },
+    lamps: {
+      // A 60 W incandescent (~800 lm, ~65 cd): a warm room-sized pool.
+      bulb: {
+        kelvin: 2700,
+        tint: [1, 1, 1],
+        candela: 65,
+        rangeM: 6,
+        angleDeg: 85,
+        penumbra: 0.8,
+        flicker: { depth: [0, 0.3], hz: 9 },
+        shadow: true,
+        glow: 'bulb',
+      },
+      // A 40 W cool-white tube, a touch green; it buzzes a little even when healthy.
+      tube: {
+        kelvin: 5000,
+        tint: [0.9, 1, 0.88],
+        candela: 110,
+        rangeM: 7,
+        angleDeg: 85,
+        penumbra: 0.9,
+        flicker: { depth: [0.02, 0.55], hz: 14 },
+        shadow: true,
+        glow: 'tube',
+      },
+      // A hurricane lantern's kerosene flame (~8 candlepower), wavering.
+      lantern: {
+        kelvin: 1900,
+        tint: [1, 1, 1],
+        candela: 9,
+        rangeM: 4.5,
+        angleDeg: 90,
+        penumbra: 1,
+        flicker: { depth: [0.1, 0.3], hz: 6 },
+        shadow: false,
+        glow: 'flame',
+      },
+      // A diya or wick lamp: dimmer and more restless still.
+      'oil-lamp': {
+        kelvin: 1850,
+        tint: [1, 1, 1],
+        candela: 4,
+        rangeM: 4,
+        angleDeg: 90,
+        penumbra: 1,
+        flicker: { depth: [0.15, 0.4], hz: 7 },
+        shadow: false,
+        glow: 'flame',
+      },
+    },
+    glow: { intensity: 5, bulbRadiusM: 0.035, tubeLengthM: 1.2, tubeRadiusM: 0.016 },
   },
 });

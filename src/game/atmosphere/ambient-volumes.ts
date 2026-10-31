@@ -1,8 +1,9 @@
 /**
- * Interior ambient overrides (P6.4, ARCHITECTURE §9.3; buildings use them from P10): boxes that
- * dim the sky's fill (hemisphere) and environment while the camera is inside, so a room isn't lit
- * by a sky it can't see. Each box fades in over `fadeM` from its walls; overlapping boxes
- * multiply. Pure and allocation-free per query.
+ * Interior ambient overrides (P6.4, ARCHITECTURE §9.3; buildings' rooms register them, P10.5):
+ * boxes that dim the sky's fill (hemisphere) and environment while the camera is inside, so a
+ * room isn't lit by a sky it can't see. Each box fades in over `fadeM` from its walls; overlapping
+ * boxes multiply. A box may name the room's reverb space (`innermost` finds it for the reverb
+ * zones). Pure and allocation-free per query.
  */
 
 export type AmbientVolume = {
@@ -15,6 +16,8 @@ export type AmbientVolume = {
   readonly environment: number;
   /** Distance inside the walls over which the override fades in, m (> 0). */
   readonly fadeM: number;
+  /** The room's reverb space (`content/audio/reverb.ts`), heard inside it (P10.5). */
+  readonly reverb?: string;
 };
 
 export type AmbientScale = { ambient: number; environment: number };
@@ -26,8 +29,17 @@ export type AmbientVolumes = {
   at(x: number, y: number, z: number, out: AmbientScale): AmbientScale;
   /** How far inside any volume a point is, 0 (outside) … 1 (past every fade): audio's interior. */
   inside(x: number, y: number, z: number): number;
+  /**
+   * The volume a point is deepest inside (the highest weight; on a tie, the smallest box: a room
+   * inside a bigger one), or null outside every volume.
+   */
+  innermost(x: number, y: number, z: number): AmbientVolume | null;
   readonly count: number;
 };
+
+/** A box's volume, m³ (the tie-break between equally deep volumes). */
+const size = (v: AmbientVolume): number =>
+  (v.max[0] - v.min[0]) * (v.max[1] - v.min[1]) * (v.max[2] - v.min[2]);
 
 /** How far inside the box a point is, as a 0–1 weight over `fadeM` (0 outside). */
 export function volumeWeight(v: AmbientVolume, x: number, y: number, z: number): number {
@@ -57,6 +69,19 @@ export function createAmbientVolumes(): AmbientVolumes {
       let w = 0;
       for (const v of volumes) w = Math.max(w, volumeWeight(v, x, y, z));
       return w;
+    },
+    innermost(x, y, z) {
+      let best: AmbientVolume | null = null;
+      let bestW = 0;
+      for (const v of volumes) {
+        const w = volumeWeight(v, x, y, z);
+        if (w <= 0 || w < bestW) continue;
+        if (w > bestW || !best || size(v) < size(best)) {
+          best = v;
+          bestW = w;
+        }
+      }
+      return best;
     },
     at(x, y, z, out) {
       out.ambient = 1;

@@ -1,7 +1,8 @@
 import { REVERB } from '@content/audio/reverb';
+import { createAmbientVolumes } from '@game/atmosphere/ambient-volumes';
 import { describe, expect, it } from 'vitest';
 import { createZoneWeights } from './ambience-zones';
-import { boxWeight, chooseSpace } from './reverb-zones';
+import { boxWeight, chooseSpace, isReverbSpace, roomSpace } from './reverb-zones';
 
 const ROOM = REVERB.volumes['level:greybox']?.[0];
 if (!ROOM) throw new Error('no greybox room volume');
@@ -48,5 +49,43 @@ describe('chooseSpace', () => {
     const w = createZoneWeights();
     w.interior = 1;
     expect(chooseSpace(p(0, 0, 0), [], w, 'valley', REVERB)).toBe('room');
+  });
+});
+
+describe('rooms (P10.5)', () => {
+  const p = (x: number, y: number, z: number) => ({ x, y, z });
+  const room = {
+    min: [0, 0, 0],
+    max: [6, 3, 5],
+    ambient: 0.1,
+    environment: 0.1,
+    fadeM: 1,
+  } as const;
+
+  it('reads the space of the room the point is past half the fade of', () => {
+    const ambient = createAmbientVolumes();
+    ambient.add({ ...room, reverb: 'hall' });
+    expect(roomSpace(ambient, p(3, 1.5, 2.5))).toBe('hall');
+    // 0.4 m inside the wall: under half the fade.
+    expect(roomSpace(ambient, p(0.4, 1.5, 2.5))).toBeNull();
+    expect(roomSpace(ambient, p(-2, 1.5, 2.5))).toBeNull();
+  });
+
+  it('ignores a volume without a space or with an unknown one', () => {
+    const ambient = createAmbientVolumes();
+    ambient.add(room);
+    expect(roomSpace(ambient, p(3, 1.5, 2.5))).toBeNull();
+    ambient.add({ ...room, min: [10, 0, 0], max: [16, 3, 5], reverb: 'cathedral' });
+    expect(roomSpace(ambient, p(13, 1.5, 2.5))).toBeNull();
+    expect(isReverbSpace('stepwell')).toBe(true);
+    expect(isReverbSpace('cathedral')).toBe(false);
+  });
+
+  it('prefers the room’s space over the generic interior, and the level’s volumes over both', () => {
+    const w = createZoneWeights();
+    w.interior = 1;
+    expect(chooseSpace(p(0, 0, 0), [], w, 'room', REVERB, 'hall')).toBe('hall');
+    expect(chooseSpace(p(0, 0, 0), [], w, 'room', REVERB, null)).toBe('room');
+    expect(chooseSpace(p(17.2, 1.5, -7.2), [ROOM], w, 'valley', REVERB, 'hall')).toBe('room');
   });
 });

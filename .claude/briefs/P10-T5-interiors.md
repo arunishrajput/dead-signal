@@ -1,7 +1,7 @@
 ---
 id: P10-T5-interiors
 task: P10.5
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-31
@@ -42,7 +42,7 @@ Stepping into a built POI's room (`PoiBuild.rooms`, P10.2) must feel like being 
 - Debug: `__DS__.interiors.{stats(), inside(), visible(poi)}` → rooms, volumes, shelters, lights, visible interiors, camera's room; `__DS__.state().interiors`.
 
 ## Steps
-- [ ] s1. `poi-interiors.ts` (pure parts: volumes from rooms, shelters from roofs, portal visibility test, lamp defs from presets) + unit tests; ambient volume `reverb` + reverb-zones preference + tests.
+- [x] s1. `poi-interiors.ts` (pure parts: volumes from rooms, shelters from roofs, portal visibility test, lamp defs from presets) + unit tests; ambient volume `reverb` + reverb-zones preference + tests.
 - [ ] s2. Wiring in `WorldBuildings` (register/unregister by tier; glow; visibility system); shelter boxes from the builder if missing.
 - [ ] s3. Light-leak check at noon and under a full moon; fix if needed; AO retune if the room reads flat (measure cost with `pnpm perf:post` or the overlay).
 - [ ] s4. `tests/e2e/interiors.spec.ts` (state-only, `test.slow`, both renderers): at the test prefab inside a room: `__DS__.state()` shows the ambient scale < 0.5, the reverb space is the room's, rain doesn't reach the camera (`weather=rain`, the rain's sheltered flag), the interior is visible; outside facing away from it at 30 m the interior meshes are hidden (draw calls drop); a room light is registered when near and gone when far; no console errors.
@@ -69,3 +69,4 @@ _(none)_
 
 ## Resume Log
 - 2026-10-31T02:10 created by orchestrator
+- 2026-10-31T07:11 s1 done: poi-interiors.ts (room volumes + reverb, portals matched to doors, portal view test, lamp defs/flicker/colour from presets, glow geometry, createPoiInterior by tier) + tests; ambient volumes `reverb` + `innermost`; reverb-zones `roomSpace` preferred over interior→room; tuning `interiors`; builder `PoiBuild.shelters` (roofs + awnings) pulled forward from s2 for the tests; verified: `pnpm typecheck` ok, `pnpm lint` ok, `pnpm test` 124 files / 1023 tests passed

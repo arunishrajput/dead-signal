@@ -56,3 +56,20 @@ describe('inside', () => {
     expect(volumes.inside(5, 2, 5)).toBe(1);
   });
 });
+
+describe('innermost', () => {
+  it('is the volume a point is deepest inside, the smaller on a tie, null outside', () => {
+    const volumes = createAmbientVolumes();
+    const hall: AmbientVolume = { ...ROOM, min: [-5, 0, -5], max: [20, 6, 20], reverb: 'hall' };
+    const room: AmbientVolume = { ...ROOM, reverb: 'room' };
+    volumes.add(hall);
+    volumes.add(room);
+    expect(volumes.innermost(-10, 1, 3)).toBeNull();
+    // In the hall only.
+    expect(volumes.innermost(15, 1.5, 15)).toBe(hall);
+    // Deep in both (weight 1 each): the smaller room.
+    expect(volumes.innermost(5, 1.5, 3)?.reverb).toBe('room');
+    // In the room's doorway fade, deep in the hall: the hall.
+    expect(volumes.innermost(0.3, 1.5, 3)).toBe(hall);
+  });
+});

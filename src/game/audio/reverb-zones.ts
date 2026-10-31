@@ -8,6 +8,7 @@ import type { Reverb } from '@engine/audio/reverb';
 import { createReverb } from '@engine/audio/reverb';
 import type { Vec3Like } from '@engine/audio/spatial';
 import type { AmbientVolumes } from '@game/atmosphere/ambient-volumes';
+import { volumeWeight } from '@game/atmosphere/ambient-volumes';
 import type { OpenWorld } from '@game/world/world-level';
 import type { ZoneWeights } from './ambience-zones';
 import { createZoneSampler, createZoneWeights } from './ambience-zones';
@@ -27,10 +28,27 @@ export function boxWeight(v: ReverbVolumeDef, p: Vec3Like): number {
   return inside <= 0 ? 0 : Math.min(1, inside / v.fadeM);
 }
 
+/** Whether a string names a reverb space. */
+export const isReverbSpace = (s: string): s is ReverbSpaceId =>
+  (REVERB_SPACES as readonly string[]).includes(s);
+
+/**
+ * The reverb space of the room (an ambient volume, P10.5) the point is inside, past half its
+ * fade, or null (outside, or the volume names none or an unknown one).
+ */
+export function roomSpace(ambient: AmbientVolumes, p: Vec3Like): ReverbSpaceId | null {
+  const v = ambient.innermost(p.x, p.y, p.z);
+  const space = v?.reverb;
+  if (!v || space === undefined || !isReverbSpace(space)) return null;
+  return volumeWeight(v, p.x, p.y, p.z) >= 0.5 ? space : null;
+}
+
 /**
  * The space to hear at `p` (P9.6): inside an enclosed volume (past half its fade), its space;
- * else outdoors, the space whose zones weigh most, switching away from `current` only when the
- * new one leads by `margin` (no flapping along a zone's edge); with no zones at all, `fallback`.
+ * else inside a room (`room`: its ambient volume's space, P10.5), that; else outdoors, the space
+ * whose zones weigh most (an unnamed interior is a `room`), switching away from `current` only
+ * when the new one leads by `margin` (no flapping along a zone's edge); with no zones at all,
+ * `fallback`.
  */
 export function chooseSpace(
   p: Vec3Like,
@@ -38,6 +56,7 @@ export function chooseSpace(
   weights: ZoneWeights,
   current: ReverbSpaceId,
   def: Pick<ReverbDef, 'zones' | 'fallback' | 'margin'>,
+  room: ReverbSpaceId | null = null,
 ): ReverbSpaceId {
   let best: ReverbVolumeDef | null = null;
   let bestW = 0.5;
@@ -49,6 +68,7 @@ export function chooseSpace(
     }
   }
   if (best) return best.space;
+  if (room) return room;
   const scores: Partial<Record<ReverbSpaceId, number>> = {};
   let total = 0;
   for (const zone of AMBIENCE_ZONES) {
@@ -84,8 +104,9 @@ export type ReverbZones = {
 /**
  * The reverb by zone (P9.6): an engine reverb with a convolver per space (impulses rendered in
  * the synth worker at load), fed from the sfx and voice buses, the space chosen from the level's
- * enclosed volumes and otherwise the outdoor ambience zone; interiors registered as ambient
- * volumes (P10) count as the `interior` zone (a room).
+ * enclosed volumes, then the room the listener is in (a building's room registers an ambient
+ * volume naming its space, P10.5), and otherwise the outdoor ambience zone (any other interior
+ * counts as the `interior` zone: a room).
  */
 export function createReverbZones(deps: {
   readonly engine: GameAudioEngine;
@@ -139,7 +160,8 @@ export function createReverbZones(deps: {
     update: (p) => {
       if (pinned) return;
       sample(p.x, p.z, deps.ambientVolumes.inside(p.x, p.y, p.z), weights);
-      reverb.select(chooseSpace(p, volumes, weights, reverb.current, def));
+      const room = roomSpace(deps.ambientVolumes, p);
+      reverb.select(chooseSpace(p, volumes, weights, reverb.current, def, room));
     },
     dispose: () => {
       disposed = true;
