@@ -136,9 +136,9 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   // An open world's layers share its chunk announcements and material uniforms.
   const [hub] = useState(createChunkHub);
   const [uniforms] = useState(() => createWorldUniforms(weather));
-  // Interiors register ambient overrides here (buildings, P10).
+  // Interiors register ambient overrides here (buildings' rooms, P10.5).
   const [ambientVolumes] = useState(createAmbientVolumes);
-  // Roofed spaces it doesn't rain in: the level's, later buildings' (P10).
+  // Roofed spaces it doesn't rain in: the level's, buildings' roofs (P10.5).
   const [shelters] = useState(createShelters);
   useEffect(() => {
     const removers = level.shelters.map((box) => shelters.add(box));
@@ -162,7 +162,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       }),
     [scheduler, weather, volumetrics, camera, shelters],
   );
-  // Lamps (streetlights, later interiors) share the local light pool (P6.6).
+  // Lamps (streetlights, interiors' lamps) share the local light pool (P6.6).
   const [lights] = useState(() => createLightManager(null, { selectHz: LIGHTS_TUNING.selectHz }));
   // The pool's lit lamps show in the fog (its group keeps its children current on tier changes).
   useEffect(() => volumetrics.register(lights.group, LAMP_VOLUME), [volumetrics, lights]);
@@ -294,6 +294,9 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               uniforms={uniforms}
               events={events}
               input={props.input}
+              ambient={ambientVolumes}
+              shelters={shelters}
+              lights={lights}
               onReady={onBuildingsReady}
             />
           )}

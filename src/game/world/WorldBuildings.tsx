@@ -9,9 +9,12 @@ import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { registerOverlayLine } from '@engine/debug/overlay';
 import { queryGroups } from '@engine/physics/groups';
+import type { LightManager } from '@engine/render/light-manager';
 import { createPrecompileGroup } from '@engine/render/precompile';
 import type { QualityStore } from '@engine/render/quality';
+import type { Shelters } from '@engine/render/shelters';
 import { useAssets } from '@game/assets/AssetProvider';
+import type { AmbientVolumes } from '@game/atmosphere/ambient-volumes';
 import { buildKitPiece } from '@game/buildings/kit';
 import type { KitMaterials } from '@game/buildings/kit-materials';
 import { createKitMaterials, kitTextureIds } from '@game/buildings/kit-materials';
@@ -34,7 +37,15 @@ import { useRapier } from '@react-three/rapier';
 import { useEffect, useState } from 'react';
 import { uniform } from 'three/tsl';
 import type { Material } from 'three/webgpu';
-import { BufferAttribute, BufferGeometry, Group, Mesh } from 'three/webgpu';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Frustum,
+  Group,
+  Matrix4,
+  Mesh,
+  Vector3,
+} from 'three/webgpu';
 import type { StreamedPoi } from './buildings-streamer';
 import {
   createStreamedPoi,
@@ -47,6 +58,8 @@ import {
 import { createDoorRegistry, registerDoorSystems } from './door-system';
 import type { PoiColliders } from './poi-colliders';
 import { createPoiColliders } from './poi-colliders';
+import type { PoiInterior } from './poi-interiors';
+import { createGlowMaterial, createPoiInterior } from './poi-interiors';
 import type { MergedProps, PropLook } from './poi-props';
 import {
   createPropMaterial,
@@ -65,6 +78,11 @@ const T = BUILDINGS_TUNING;
 /** `castDown` (debug) sees the static world only: not the player's capsule. */
 const STATIC = queryGroups(['WORLD_STATIC']);
 const CAST_RANGE_M = 4000;
+const DEG = Math.PI / 180;
+const _eye = new Vector3();
+const _viewProjection = new Matrix4();
+const _frustum = new Frustum();
+const _scale = { ambient: 1, environment: 1 };
 
 type WorldBuildingsProps = {
   readonly world: OpenWorld;
@@ -75,6 +93,10 @@ type WorldBuildingsProps = {
   /** The game's bus and the player's input, for the doors (P10.4). */
   readonly events: GameEventBus;
   readonly input: GameInput;
+  /** Where rooms dim the sky's fill and name their reverb, roofs keep the rain off, lamps light (P10.5). */
+  readonly ambient: AmbientVolumes;
+  readonly shelters: Shelters;
+  readonly lights: LightManager;
   /** Every POI within view distance of the spawn is built, with its near colliders. */
   readonly onReady: () => void;
 };
@@ -98,6 +120,24 @@ type Entry = {
   interior: Group | null;
   /** Meshes in `interior`: their `userData.fade` follows the POI's. */
   faded: Mesh[];
+  /**
+   * Interior meshes, props that cast and partition doors' leaves: they cast shadows only while
+   * the camera is in one of the POI's rooms (the torch's and the lamps'; outside, walls and roof
+   * shade the room from the sun and moon already).
+   */
+  casters: Mesh[];
+  casting: boolean;
+  /**
+   * Outside doors' leaves: they plug holes in the walls, so they cast while near (a shut door
+   * keeps the sun out and the lamps in) and not beyond (P10.4's 8 shadow draws at the shell tier).
+   */
+  leaves: Mesh[];
+  /** Rooms, shelters, lamps and the view test (P10.5). */
+  view: PoiInterior | null;
+  /** The bulbs' and tubes' glow, shown while near. */
+  glow: Mesh | null;
+  /** The merged flame props per layer (their lamp drives them). */
+  flames: { interior: Mesh | null; exterior: Mesh | null };
   colliders: PoiColliders | null;
   /** Last fade written to the interior meshes. */
   fade: number;
@@ -150,12 +190,19 @@ function standInGeometry(attributes: Readonly<Record<string, number>>): BufferGe
  * colliders exist (created the first time, parked below the world when it leaves). Props are drawn
  * merged, one mesh per material per layer. Doors (P10.4, `door-system.ts`): each POI's leaves hang
  * in its shell (partition doors in its interior), their bodies come and go with its colliders.
+ * Interiors (P10.5, `poi-interiors.ts`): near, its rooms are ambient volumes naming their reverb
+ * and its lamps are in the light pool (bulbs and tubes glowing, one mesh; lanterns' flames by
+ * their level); while its shell shows, its roofs are shelters. The interior itself is drawn only
+ * from inside one of its rooms or through a portal in view within `portalM` (`world.interiors.view`,
+ * a few times a second), and its meshes and the doors' leaves cast shadows only from inside.
  * Everything a POI can draw compiles behind the loading screen (a stand-in mesh per material).
  * Debug: `__DS__.buildings.{stats, poi, castDown, visible}`, `__DS__.state().buildings`, an
- * overlay line; `__DS__.doors`, `__DS__.state().doors`.
+ * overlay line; `__DS__.doors`, `__DS__.state().doors`; `__DS__.interiors.{stats(), inside(),
+ * visible(poi), pin(poi, shown), lamps(poi, on)}`, `__DS__.state().interiors`.
  */
 export function WorldBuildings(props: WorldBuildingsProps): null {
   const { world, pose, quality, surfaces, uniforms, events, input, onReady } = props;
+  const { ambient, shelters, lights } = props;
   const assets = useAssets();
   const scene = useThree((s) => s.scene);
   const scheduler = useScheduler();
@@ -188,6 +235,12 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         shell: null,
         interior: null,
         faded: [],
+        casters: [],
+        casting: false,
+        leaves: [],
+        view: null,
+        glow: null,
+        flames: { interior: null, exterior: null },
         colliders: null,
         fade: -1,
         bytes: 0,
@@ -248,6 +301,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     const modelsReady = (): boolean =>
       models.settled || performance.now() - started > T.waitMs.models;
 
+    // The bulbs' and tubes' glow, one mesh per POI with this material (P10.5).
+    const glowMaterial = createGlowMaterial();
     // Prop materials by name, shared by every POI and both layers (one compile each).
     const flame = uniform(T.props.flame.intensity);
     const propMaterials = new Map<string, Material>();
@@ -277,12 +332,18 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         ground: 1,
       });
       const propGeometry = standInGeometry({ position: 3, normal: 3, color: 3 });
-      standIns.push(kitGeometry, propGeometry);
+      const glowGeometry = standInGeometry({ position: 3, color: 3 });
+      standIns.push(kitGeometry, propGeometry, glowGeometry);
       const meshes: Mesh[] = [];
-      const add = (geometry: BufferGeometry, material: Material, cast: boolean): void => {
+      const add = (
+        geometry: BufferGeometry,
+        material: Material,
+        cast: boolean,
+        receive = true,
+      ): void => {
         const mesh = new Mesh(geometry, material);
         mesh.castShadow = cast;
-        mesh.receiveShadow = true;
+        mesh.receiveShadow = receive;
         mesh.userData.fade = 1;
         meshes.push(mesh);
       };
@@ -302,6 +363,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
           }
         }
       }
+      if (entries.some((e) => e.prefab.lights.length > 0))
+        add(glowGeometry, glowMaterial, false, false);
       precompile = createPrecompileGroup(meshes, { onDone: disposeStandIns });
       scene.add(precompile);
       buildingsLog.info(`warming ${meshes.length} materials`);
@@ -328,11 +391,17 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         e.bytes += geometryBytes(geometry);
         return mesh;
       };
+      // Interior casters start dark (cast only from inside: `casters`).
+      const caster = (mesh: Mesh): Mesh => {
+        mesh.castShadow = false;
+        e.casters.push(mesh);
+        return mesh;
+      };
       for (const slot of KIT_SLOTS) {
         const g = b.build.shell[slot];
         if (g) hang(shell, g, k.shell.materials[slot], true);
         const i = b.build.interior[slot];
-        if (i) e.faded.push(hang(interior, i, k.interior.materials[slot], true));
+        if (i) e.faded.push(caster(hang(interior, i, k.interior.materials[slot], true)));
       }
       for (const m of b.props.meshes) {
         const look = b.props.looks.get(m.name);
@@ -346,15 +415,22 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         );
         // Interior props stay dry and fade with the interior; exterior ones keep fade 1.
         mesh.userData.wet = m.layer === 'interior' ? 0 : 1;
-        if (m.layer === 'interior') e.faded.push(mesh);
+        if (m.layer === 'interior') {
+          e.faded.push(mesh);
+          if (mesh.castShadow) caster(mesh);
+        }
+        if (m.name === 'flame') e.flames[m.layer] = mesh;
       }
       const leaves = doors.addPoi(e.poi, b.build.doors, b.build.rooms, {
         shell: k.shell.materials.wood,
         interior: k.interior.materials.wood,
       });
-      for (const m of leaves.shell) shell.add(m);
+      for (const m of leaves.shell) {
+        shell.add(m);
+        e.leaves.push(m);
+      }
       for (const m of leaves.interior) {
-        interior.add(m);
+        interior.add(caster(m));
         e.faded.push(m);
       }
       shell.visible = false;
@@ -362,6 +438,26 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       root.add(shell, interior);
       e.shell = shell;
       e.interior = interior;
+      const view = createPoiInterior(e.poi, b.build, e.origin.yawDeg * DEG, {
+        ambient,
+        shelters,
+        lights,
+        doorShut: (id) => {
+          const state = doors.state(id);
+          return state === 'closed' || state === 'locked';
+        },
+        tuning: T.interiors,
+      });
+      e.view = view;
+      if (view.glow) {
+        const glow = new Mesh(view.glow, glowMaterial);
+        glow.name = `${e.poi}:glow`;
+        glow.castShadow = false;
+        glow.receiveShadow = false;
+        glow.visible = false;
+        root.add(glow);
+        e.glow = glow;
+      }
       e.colliders = createPoiColliders({
         world: physics,
         rapier,
@@ -385,16 +481,17 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       return { build, props: merged, boxes: withPropBounds(build, e.prefab, models.models) };
     }
 
-    /** Shows the tier: shell, interior fade, colliders. */
+    /**
+     * Shows the tier: shell, colliders, the interiors' registrations (the interior itself shows
+     * by the view test: `world.interiors.view`).
+     */
     const apply = (e: Entry): void => {
       if (!e.shell || !e.interior) return;
-      const { tier, fade } = e.stream;
+      const { tier } = e.stream;
       e.shell.visible = tier !== 'hidden';
-      e.interior.visible = fade > 0;
-      if (fade !== e.fade) {
-        e.fade = fade;
-        for (const m of e.faded) m.userData.fade = fade;
-      }
+      e.view?.setTier(tier);
+      if (e.glow) e.glow.visible = tier === 'near';
+      for (const m of e.leaves) m.castShadow = tier === 'near';
       const c = e.colliders;
       if (!c) return;
       if (tier === 'near' && c.state !== 'active') {
@@ -416,8 +513,59 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       return !!e?.built && (s.tier !== 'near' || e.colliders?.state === 'active');
     };
 
+    /** The interior from the camera: inside or through a portal, faded, casting from inside. */
+    const showInterior = (e: Entry): void => {
+      const view = e.view;
+      if (!view || !e.interior) return;
+      view.view(_eye, _frustum);
+      const fade = Math.min(e.stream.fade, view.viewFade);
+      e.interior.visible = fade > 0;
+      if (fade !== e.fade) {
+        e.fade = fade;
+        for (const m of e.faded) m.userData.fade = fade;
+      }
+      if (view.inside !== e.casting) {
+        e.casting = view.inside;
+        for (const m of e.casters) m.castShadow = view.inside;
+      }
+    };
+
     const removers = [
       registerDoorSystems(scheduler, doors, { world: physics, rapier, input, camera }),
+      scheduler.register({
+        id: 'world.interiors.view',
+        phase: 'lateUpdate',
+        tickHz: T.interiors.visibilityHz,
+        enabled: true,
+        update: () => {
+          camera.updateMatrixWorld();
+          camera.getWorldPosition(_eye);
+          _viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+          _frustum.setFromProjectionMatrix(
+            _viewProjection,
+            camera.coordinateSystem,
+            camera.reversedDepth,
+          );
+          for (const e of entries) showInterior(e);
+        },
+      }),
+      scheduler.register({
+        id: 'world.interiors.lamps',
+        phase: 'lateUpdate',
+        // After the light pool (40): this frame's levels.
+        order: 45,
+        enabled: true,
+        update: () => {
+          for (const e of entries) {
+            const view = e.view;
+            if (!view) continue;
+            view.updateLamps();
+            const { interior, exterior } = view.flame;
+            if (interior >= 0 && e.flames.interior) e.flames.interior.userData.flame = interior;
+            if (exterior >= 0 && e.flames.exterior) e.flames.exterior.userData.flame = exterior;
+          }
+        },
+      }),
       scheduler.register({
         id: 'world.buildings',
         phase: 'streaming',
@@ -476,7 +624,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         triangles: e.stats.triangles + (e.built?.props.triangles ?? 0),
         draws:
           (e.shell?.visible ? e.shell.children.length : 0) +
-          (e.interior?.visible ? e.interior.children.length : 0),
+          (e.interior?.visible ? e.interior.children.length : 0) +
+          (e.glow?.visible ? 1 : 0),
         colliders: { active: e.colliders?.active ?? 0, parked: e.colliders?.parked ?? 0 },
         activateMs: e.activateMs,
         distanceM: e.stream.distanceM,
@@ -526,10 +675,62 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         visible: (on: boolean) => {
           root.visible = on;
         },
-        /** The flames' glow (P10.5 drives it). */
+        /** The flames' glow (× their lamp's level, P10.5). */
         flame: (v: number) => {
           flame.value = v;
         },
+      }),
+      exposeDebug('interiors', {
+        /** Per built POI: rooms, portals, registered volumes, shelters, lamps, the view test. */
+        stats: () =>
+          entries.flatMap((e) =>
+            e.view ? [{ ...e.view.stats(), interiorMeshes: e.interior?.children.length ?? 0 }] : [],
+          ),
+        /** The room the camera is in (its POI and EntityId), or null. */
+        inside: () => {
+          const e = entries.find((x) => x.view?.inside);
+          return e?.view ? { poi: e.poi, room: e.view.room } : null;
+        },
+        /** Whether a POI's interior is drawn now. */
+        visible: (poi: string) => entries.find((x) => x.poi === poi)?.interior?.visible ?? false,
+        /** Holds a POI's view test (true shown, false hidden, null follow it). */
+        pin: (poi: string, shown: boolean | null) => {
+          entries.find((x) => x.poi === poi)?.view?.pin(shown);
+        },
+        /** Switches a POI's lamps on or off (null: as its prefab says). */
+        lamps: (poi: string, on: boolean | null, fadeS = 0) => {
+          entries.find((x) => x.poi === poi)?.view?.switchLamps(on, fadeS);
+        },
+      }),
+      exposeDebugState('interiors', () => {
+        let rooms = 0;
+        let lamps = 0;
+        let lit = 0;
+        let visible = 0;
+        let room: string | null = null;
+        for (const e of entries) {
+          const s = e.view?.stats();
+          if (!s) continue;
+          rooms += s.rooms;
+          lamps += s.lights;
+          lit += s.lit;
+          if (e.interior?.visible) visible++;
+          if (s.room) room = s.room;
+        }
+        camera.getWorldPosition(_eye);
+        ambient.at(_eye.x, _eye.y, _eye.z, _scale);
+        return {
+          rooms,
+          volumes: ambient.count,
+          shelters: shelters.count,
+          lights: lamps,
+          lit,
+          visible,
+          room,
+          ambient: _scale.ambient,
+          environment: _scale.environment,
+          space: ambient.innermost(_eye.x, _eye.y, _eye.z)?.reverb ?? null,
+        };
       }),
       registerOverlayLine('buildings', () => {
         const near = entries.find((e) => e.stream.tier === 'near');
@@ -546,6 +747,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       root.removeFromParent();
       doors.dispose();
       for (const e of entries) {
+        e.view?.dispose();
         e.colliders?.dispose();
         if (e.built) {
           disposePoiBuild(e.built.build);
@@ -557,6 +759,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       disposeStandIns();
       kits?.shell.dispose();
       kits?.interior.dispose();
+      glowMaterial.dispose();
       for (const m of propMaterials.values()) m.dispose();
       models.release();
       for (const id of heldTextures) assets.release(id);
@@ -569,6 +772,9 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     uniforms,
     events,
     input,
+    ambient,
+    shelters,
+    lights,
     camera,
     onReady,
     assets,

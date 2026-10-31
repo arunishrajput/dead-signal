@@ -358,14 +358,14 @@ export type PropMaterialOptions = {
    * interior props, which stay dry); null keeps every mesh dry.
    */
   readonly wetness: UniformNode<'float', number> | null;
-  /** Flames glow by their colour × this (shared; P10.5 drives it). */
+  /** Flames glow by their colour × this (shared) × their mesh's `userData.flame` (P10.5). */
   readonly flame: UniformNode<'float', number>;
 };
 
-/** TSL: a mesh's `userData.wet` (default 1), per object, for the exterior/interior split. */
-function objectWet(): Node<'float'> {
+/** TSL: a mesh's `userData[key]` (default 1), per object (`wet`: the exterior/interior split). */
+function objectValue(key: 'wet' | 'flame'): Node<'float'> {
   return uniform(1).onObjectUpdate(({ object }) => {
-    const value: unknown = object?.userData.wet;
+    const value: unknown = object?.userData[key];
     return typeof value === 'number' ? value : 1;
   });
 }
@@ -376,7 +376,8 @@ function objectWet(): Node<'float'> {
  * factor, baked by `mergePoiProps`) with the glb's roughness and metalness; wet by the tuning's
  * porosity × the mesh's `userData.wet`; dissolving by its `userData.fade` (`objectFadeMask`:
  * interior props fade in near, exterior ones keep 1). `glass` is see-through (the glb's opacity,
- * no depth writes, dry); `flame` is unlit and glows (an HDR colour, blooms).
+ * no depth writes, dry); `flame` is unlit and glows (an HDR colour, blooms) × the mesh's
+ * `userData.flame` (default 1: its POI's lantern or oil lamp level, P10.5).
  */
 export function createPropMaterial(
   o: PropMaterialOptions,
@@ -385,7 +386,7 @@ export function createPropMaterial(
   if (o.name === 'flame') {
     const m = new MeshBasicNodeMaterial();
     m.name = 'prop:flame';
-    m.colorNode = vec4(color.mul(o.flame), 1);
+    m.colorNode = vec4(color.mul(o.flame).mul(objectValue('flame')), 1);
     m.maskNode = objectFadeMask();
     return m;
   }
@@ -404,7 +405,7 @@ export function createPropMaterial(
   if (o.wetness) {
     const wet = o.tuning.materials[o.name] ?? o.tuning.fallback;
     wetMaterial(m, {
-      wetness: o.wetness.mul(objectWet()),
+      wetness: o.wetness.mul(objectValue('wet')),
       porosity: wet.porosity,
       ...(wet.film === undefined ? {} : { film: wet.film }),
     });

@@ -345,6 +345,13 @@ describe('createPoiInterior', () => {
     expect(color.getX(color.count - 1)).toBe(0);
     // No lantern among its lights: the flames keep their default.
     expect(interior.flame).toEqual({ interior: -1, exterior: -1 });
+    // Switched: both on, then back to the prefab's (the tube off).
+    interior.switchLamps(true);
+    lights.update(2, 2, 2.5, 2, 1 / 60);
+    expect(interior.stats().lit).toBe(2);
+    interior.switchLamps(null);
+    lights.update(2, 2, 2.5, 3, 1 / 60);
+    expect(interior.stats().lit).toBe(1);
     interior.dispose();
   });
 

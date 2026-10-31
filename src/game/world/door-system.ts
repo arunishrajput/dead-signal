@@ -356,7 +356,9 @@ export function createDoorRegistry(deps: {
         const mesh = new Mesh(geometry, indoor ? materials.interior : materials.shell);
         mesh.name = `door:${def.id}`;
         mesh.matrixAutoUpdate = false;
-        mesh.castShadow = true;
+        // Off until WorldBuildings says (P10.5: 17 of the leaves' 21 draws at a POI were shadow
+        // passes): outside doors cast while their POI is near, partition doors from inside only.
+        mesh.castShadow = false;
         mesh.receiveShadow = true;
         mesh.userData.fade = 1;
         const h = tuning.soundHeightM;
