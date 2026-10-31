@@ -127,6 +127,8 @@ type Entry = {
    */
   casters: Mesh[];
   casting: boolean;
+  /** Debug: holds `casting` (null: from inside only). */
+  castPin: boolean | null;
   /**
    * Outside doors' leaves: they plug holes in the walls, so they cast while near (a shut door
    * keeps the sun out and the lamps in) and not beyond (P10.4's 8 shadow draws at the shell tier).
@@ -198,7 +200,7 @@ function standInGeometry(attributes: Readonly<Record<string, number>>): BufferGe
  * Everything a POI can draw compiles behind the loading screen (a stand-in mesh per material).
  * Debug: `__DS__.buildings.{stats, poi, castDown, visible}`, `__DS__.state().buildings`, an
  * overlay line; `__DS__.doors`, `__DS__.state().doors`; `__DS__.interiors.{stats(), inside(),
- * visible(poi), pin(poi, shown), lamps(poi, on)}`, `__DS__.state().interiors`.
+ * visible(poi), pin(poi, shown), cast(poi, on), lamps(poi, on)}`, `__DS__.state().interiors`.
  */
 export function WorldBuildings(props: WorldBuildingsProps): null {
   const { world, pose, quality, surfaces, uniforms, events, input, onReady } = props;
@@ -237,6 +239,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         faded: [],
         casters: [],
         casting: false,
+        castPin: null,
         leaves: [],
         view: null,
         glow: null,
@@ -524,9 +527,10 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         e.fade = fade;
         for (const m of e.faded) m.userData.fade = fade;
       }
-      if (view.inside !== e.casting) {
-        e.casting = view.inside;
-        for (const m of e.casters) m.castShadow = view.inside;
+      const cast = e.castPin ?? view.inside;
+      if (cast !== e.casting) {
+        e.casting = cast;
+        for (const m of e.casters) m.castShadow = cast;
       }
     };
 
@@ -696,6 +700,11 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         /** Holds a POI's view test (true shown, false hidden, null follow it). */
         pin: (poi: string, shown: boolean | null) => {
           entries.find((x) => x.poi === poi)?.view?.pin(shown);
+        },
+        /** Holds whether a POI's interior casts shadows (null: from inside only); measuring. */
+        cast: (poi: string, on: boolean | null) => {
+          const e = entries.find((x) => x.poi === poi);
+          if (e) e.castPin = on;
         },
         /** Switches a POI's lamps on or off (null: as its prefab says). */
         lamps: (poi: string, on: boolean | null, fadeS = 0) => {
