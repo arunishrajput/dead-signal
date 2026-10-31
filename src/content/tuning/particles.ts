@@ -16,7 +16,7 @@ export const PARTICLES_TUNING: {
     readonly cloudyShare: number;
     readonly rainCut: readonly [number, number];
   };
-  /** Dust in the air of shelters (rooms, the tunnel): seen where the torch or a lamp lights it. */
+  /** Dust in the air of shelters (rooms, the tunnel): seen in the torch's beam, faintly in a lamp's. */
   readonly dust: MoteSettings;
   /** Drips from shelters' eaves, from `wetFrom` to `wetTo` of the surfaces' wetness. */
   readonly drips: DripSettings & { readonly wetFrom: number; readonly wetTo: number };
@@ -48,19 +48,31 @@ export const PARTICLES_TUNING: {
     rainCut: [0.02, 0.2],
   },
   dust: {
-    // Dense where the torch reaches (~20 a cubic metre at High): a beam shows dozens of specks.
+    // P10.5b: fine dust caught in a beam, not a snow of orbs round every bulb (bloom, P8.1, came
+    // after P7.7's tuning: specks by a bulb reached ~100, blooming into orbs a few cm wide).
+    // Three quarters of the tier's count (High: ~9 a cubic metre).
     boxM: [7, 3.4, 7],
     offsetYM: -0.3,
-    sizeM: 0.0018,
-    minPixels: 1.4,
+    sizeM: 0.0012,
+    minPixels: 1.5,
     wanderM: 0.25,
     wanderPeriodS: [8, 18],
     region: 'inside',
     glow: null,
-    // Specks a few pixels wide are mostly dimmed by the area they're drawn over: bright gains.
-    ambientGain: 0.5,
-    lightGain: 3,
-    nearFadeM: 0.25,
+    // A speck a pixel or two wide is mostly dimmed by the area it's drawn over (∝ 1/d² on top of
+    // the light's 1/d²), so the gain is high and the sprite capped at `maxLight`: near white once
+    // exposed, a glint at most in the half-resolution bloom. The ambient alone barely shows. A
+    // speck can't out-shine the torch's own hot spot on a wall behind it (the torch is at the eye),
+    // so in a small room the beam shows only the near few and those against darker ground.
+    ambientGain: 0.1,
+    lightGain: 4,
+    // The torch's beam (14° half-angle in the volume) counts whole; a bulb's or tube's 85–90° cone
+    // only below it (within 16–40° of its axis), at a twentieth.
+    beam: { innerDeg: 16, outerDeg: 40, wideShare: 0.05 },
+    maxLight: 3,
+    density: 0.75,
+    // Nearer, a speck would be drawn several pixels wide: gone instead.
+    nearFadeM: 0.35,
     maxShelters: 8,
     shelterRangeM: 12,
   },

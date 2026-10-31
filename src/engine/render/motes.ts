@@ -5,7 +5,8 @@
  * sines. One kind of sprite, two uses:
  * - **glowing** (fireflies): their own light, a pulse every few seconds; outside shelters.
  * - **lit** (dust): only the light they catch, the ambient and the packed spot lights (they shine
- *   in the torch's beam); inside shelters only.
+ *   in the torch's beam; P10.5b: near the lights' axes, wide lamps faintly, never brighter than
+ *   `maxLight`); inside shelters only.
  * A sprite smaller than `minPixels` is drawn at that size and dimmed by the area it lost, so far
  * ones fade instead of flickering. Additive; distant ones fade in the fog.
  */
@@ -22,6 +23,7 @@ import {
   instanceIndex,
   length,
   max,
+  min,
   mix,
   normalize,
   select,
@@ -48,6 +50,7 @@ import type { Shelters } from './shelters';
 import { createShelterNodes } from './shelters';
 import type { FogUniforms } from './tsl/fog';
 import { fogFactorNode } from './tsl/fog';
+import type { PackedLightBeam } from './tsl/packed-lights';
 import { packedLightAt } from './tsl/packed-lights';
 import { keepSceneVelocity } from './tsl/velocity';
 
@@ -77,6 +80,18 @@ export type MoteSettings = {
   /** Light caught: the ambient × `ambientGain` and the packed lights × `lightGain`. */
   readonly ambientGain: number;
   readonly lightGain: number;
+  /**
+   * P10.5b: the packed lights count only near their axes, wide lamps faintly (`PackedLightBeam`):
+   * dust in the torch's beam, not round every bulb. None: every light's whole cone.
+   */
+  readonly beam?: PackedLightBeam;
+  /**
+   * P10.5b: the brightest a sprite is drawn (linear, its brightest channel, after the dimming):
+   * below the bloom's knee, so a speck by a bulb stays a speck. None: unclamped (fireflies).
+   */
+  readonly maxLight?: number;
+  /** P10.5b: the share of the tier's count drawn (default 1). */
+  readonly density?: number;
   /** Nearer the eye than this they fade out (no blobs on the lens), m. */
   readonly nearFadeM: number;
   readonly maxShelters: number;
@@ -103,7 +118,7 @@ export type Motes = {
   readonly mesh: Mesh;
   /** Linear RGB they catch from the sky (set by the game each frame). */
   readonly ambient: UniformNode<'vec3', Vector3>;
-  /** Motes in the box when `amount` is 1 (the tier's); drawn from the next `update`. */
+  /** The tier's count (× the settings' `density`); drawn from the next `update`. */
   setCount(count: number): void;
   readonly count: number;
   update(u: MoteUpdate): void;
@@ -112,6 +127,11 @@ export type Motes = {
 
 const TAU = Math.PI * 2;
 const _cam = new Vector3();
+
+/** Motes drawn for a tier's `count`: × `density` (default 1), whole, within the capacity. */
+export function moteCount(count: number, density: number | undefined, capacity: number): number {
+  return Math.max(0, Math.min(capacity, Math.floor(count * (density ?? 1))));
+}
 
 /** Linear in [0, 1) per (index, salt): three's `hash` of a spread seed. */
 const rand = (salt: number): Node<'float'> => hash(instanceIndex.add(salt * 7919));
@@ -179,7 +199,9 @@ export function createMotes(settings: MoteSettings, inputs: MoteInputs, capacity
       .mul(smoothstep(settings.nearFadeM * 0.5, settings.nearFadeM, distance))
       .mul(fogFade);
     let caught: Node<'vec3'> = vec3(ambient.mul(settings.ambientGain));
-    if (inputs.lights) caught = caught.add(packedLightAt(inputs.lights, p, settings.lightGain));
+    if (inputs.lights) {
+      caught = caught.add(packedLightAt(inputs.lights, p, settings.lightGain, settings.beam));
+    }
     if (glow) {
       const [b0, b1] = glow.periodS;
       const t = fract(time.div(mix(b0, b1, rand(6))).add(rand(7)));
@@ -189,7 +211,13 @@ export function createMotes(settings: MoteSettings, inputs: MoteInputs, capacity
       const own = vec3(glowColor.r, glowColor.g, glowColor.b).mul(pulse.mul(glow.gain));
       caught = caught.add(own);
     }
-    light.assign(select(alive, caught.mul(fade), vec3(0)));
+    let lit: Node<'vec3'> = caught.mul(fade);
+    if (settings.maxLight !== undefined) {
+      // Scaled down to the cap by its brightest channel, so the hue stays.
+      const peak = max(lit.x, max(lit.y, lit.z));
+      lit = lit.mul(min(float(settings.maxLight).div(max(peak, 1e-6)), 1));
+    }
+    light.assign(select(alive, lit, vec3(0)));
     const offset = side.mul(corner.x.mul(size)).add(up.mul(corner.y.mul(size)));
     return select(alive, p.add(offset), p);
   })();
@@ -204,13 +232,13 @@ export function createMotes(settings: MoteSettings, inputs: MoteInputs, capacity
   mesh.frustumCulled = false;
   mesh.renderOrder = 13;
 
-  let count = capacity;
+  let count = moteCount(capacity, settings.density, capacity);
   let timeS = 0;
   return {
     mesh,
     ambient,
     setCount(n) {
-      count = Math.max(0, Math.min(capacity, Math.floor(n)));
+      count = moteCount(n, settings.density, capacity);
     },
     get count() {
       return count;

@@ -1,7 +1,10 @@
+import { PARTICLES_TUNING } from '@content/tuning/particles';
 import { describe, expect, it } from 'vitest';
 import { planDripSpots } from './drips';
 import { planMistCards } from './mist';
+import { moteCount } from './motes';
 import { createShelters, SHELTER_SIDE } from './shelters';
+import { beamShare } from './tsl/packed-lights';
 
 const DRIPS = { spacingM: 0.5, overhangM: 0.1, rangeM: 30 };
 
@@ -79,6 +82,34 @@ describe('planDripSpots', () => {
       expect(x >= 0 && x <= 6 && z <= 4).toBe(false);
     }
     expect(verandah).toBeGreaterThan(0);
+  });
+});
+
+describe('dust motes (P10.5b)', () => {
+  const cos = (deg: number): number => Math.cos((deg * Math.PI) / 180);
+  const beam = PARTICLES_TUNING.dust.beam;
+
+  it('catch the torch’s beam whole and a bulb’s wide cone only below it, faintly', () => {
+    if (!beam) throw new Error('dust has no beam');
+    // The torch: a 14° cone, the mote on its axis or at its edge.
+    expect(beamShare(beam, cos(0), cos(14))).toBeCloseTo(1, 6);
+    expect(beamShare(beam, cos(12), cos(14))).toBeCloseTo(1, 6);
+    // A bulb: an 85° cone. Straight below it the wide share, off to the side nothing.
+    expect(beamShare(beam, cos(0), cos(85))).toBeCloseTo(beam.wideShare, 6);
+    expect(beamShare(beam, cos(60), cos(85))).toBe(0);
+    // In between it falls smoothly.
+    const mid = beamShare(beam, cos(28), cos(85));
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(beam.wideShare);
+  });
+
+  it('are thinned to the tuning’s share of the tier’s count, within the capacity', () => {
+    expect(moteCount(2000, 0.5, 3000)).toBe(1000);
+    expect(moteCount(2000, undefined, 3000)).toBe(2000);
+    expect(moteCount(5000, 1, 3000)).toBe(3000);
+    expect(moteCount(-3, 0.5, 3000)).toBe(0);
+    // Capped: P10.5's specks by a bulb reached ~100 and bloomed into orbs.
+    expect(PARTICLES_TUNING.dust.maxLight ?? Infinity).toBeLessThanOrEqual(4);
   });
 });
 
