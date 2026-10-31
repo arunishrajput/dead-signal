@@ -1,7 +1,7 @@
 ---
 id: P10-T6c-mandir
 task: P10.6
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-31
@@ -33,7 +33,7 @@ The player's sanctuary (GDD §6.1 "safe-ish places", §6.2, §7.6 temple bells, 
 - Budgets: draw calls at 22:00 on WebGL Medium (≤ 200) and WebGPU High in the grove (the grove is dense: report the numbers; trees dominate).
 
 ## Steps
-- [ ] s1. Site study (preview + a screenshot); plan in the Resume Log.
+- [x] s1. Site study (preview + a screenshot); plan in the Resume Log.
 - [ ] s2. Props (bells, diya, donation box, vessels, sindoor stone, peepal): generator kinds, manifest, build, credits.
 - [ ] s3. `content/pois/mandir.ts`: platform, steps, shrine, roof, bell beam, wall, props, lights, markers, interactables.
 - [ ] s4. `tests/e2e/mandir.spec.ts` (state-only, `test.slow`, both renderers): `?spawn=mandir` builds it, the shrine is a room, the bell interactables exist, no console errors.
@@ -58,3 +58,4 @@ _(none)_
 
 ## Resume Log
 - 2026-10-31T11:55 created by orchestrator
+- 2026-10-31T21:40 s1 site + plan. Site (`world:preview`, MCP screenshot from the lane `.playwright-mcp/md1-site-lane.png`): the pad is flat at −7.86 m (r 28); the grove's deodars stand from 33 m out (clearance pad + 5 m); `road:mandir-lane` comes in from the east along z ≈ 0 and ends at the centre (the `?spawn=mandir` point, facing the bazaar: NNE). POI not turned: local = world − (−160, −260). **Plan:** the shrine faces east down the lane (gate 3 m west of the lane's end, door 13 m, on its axis): a compound of low coursed-stone walls (x −24…−3, z −11…11, 0.75 m; a 3.2 m gate on the lane with two 1.15 m posts carrying diyas); a flagstone platform (jagati) 11 × 10 m, 0.6 m up (kit slab, `slate` top, faced with stone walls), four steps up its east side; the cella a 4 × 4 m `building` (walls 0.4 m, `slate` faces both sides = coursed stone, no plinth, storey 2.8 m, an open doorway 1 × 2 m without a leaf, small side windows), reverb `stepwell` (its flutter's 21 ms is the cella's 3.6 m wall to wall; bright stone, bells ring long), roof `rcc` flat (no parapet) under a stepped **phamsana** roof of free kit slabs (slate tops) over recessed necks, a stone amalaka + brass kalash finial; the bell beam (two wooden posts + a wooden beam, kit) across the way in 2.4 m up, four brass bells (P11 `bell-1…4`); inside the sindoor stone on a pedestal against the back wall, a diya, puja vessels; a red tin donation box by the door; a peepal on a 3 × 3 m stone chabutra NE of the platform (Blender model: a procedural species would need the tree renderer to place a single tree at a POI, not this brief's files); boards `श्री भैरव मंदिर`, `दान पात्र`, `जूते यहाँ उतारें`. Markers `mandir` (forecourt), `bells`, `shrine`.
