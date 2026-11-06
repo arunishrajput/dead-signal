@@ -3,13 +3,15 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import type { PerfRecording } from './fixtures.ts';
 import { expect, expectPlayer, flowState, LOAD_TIMEOUT_MS, openGame, test } from './fixtures.ts';
 
-// The perf route v3 (BUILD_PLAN P4.9, P5.8, P10.8): records the start of play, then flies the
+// The perf route v4 (BUILD_PLAN P4.9, P5.8, P10.8): records the start of play, then flies the
 // player from the spawn into Bhola Dhaba's lit hall and out, along the highway from the junction,
 // across the chowk, past the tea stall and up the bazaar street, and up the ridge service road to
 // the relay, at ground level and looking ahead, stopping to turn a full circle in the dhaba's hall
-// (its lamps, the interior drawn), at the junction (the roadside furniture), beside the deodar
-// grove (the densest trees) and in the meadow (the grass), and to look into the tea stall (its
-// lantern) for a few seconds; it records every frame (frame time, scheduler phases, draw calls,
+// (its lamps, the interior drawn), at the junction (the roadside furniture), on the highway past
+// it (the look back at the dhaba), beside the deodar grove (the densest trees, the mandir) and in
+// the meadow (the grass), slowly at the draw calls' three peak spots (PRD §6.1's budgets hold for
+// any view a player can take), and to look into the tea stall (its lantern) for a few seconds; it
+// records every frame (frame time, scheduler phases, draw calls,
 // triangles), long animation frames and, ten times a second, where the draw calls were into
 // `test-results/perf.json` against the PRD §6.1 budgets of each quality tier asked for
 // (`PERF_TIERS=low,medium,high,ultra`; High by default). Run it alone on an idle machine:
@@ -74,23 +76,31 @@ const TEA_STALL: readonly XZ[] = [
 
 /**
  * Where the flight stops: near these points on the route (the nearest route point). A stop turns
- * a full circle over `SPIN_S`, or with `look` faces `toward` and sways `sweepDeg` either side over
- * `LOOK_S`.
+ * a full circle over `SPIN_S` (`slow`: `SLOW_SPIN_S`, a player's free look at a peak spot, flown
+ * in: teleporting there under-reads by about 12 draws), or with `look` faces `toward` and sways
+ * `sweepDeg` either side over `LOOK_S`.
  */
-type Stop = { readonly at: XZ; readonly look?: { readonly toward: XZ; readonly sweepDeg: number } };
+type Stop = {
+  readonly at: XZ;
+  readonly slow?: boolean;
+  readonly look?: { readonly toward: XZ; readonly sweepDeg: number };
+};
 const STOPS: readonly Stop[] = [
-  { at: [-851.4, -697.5] }, // in the dhaba's hall
+  { at: [-851.4, -697.5], slow: true }, // in the dhaba's hall
   { at: [-845, -712] }, // the junction
-  { at: [-110, -300] }, // beside the deodar grove round the mandir
+  { at: [-746, -698], slow: true }, // on the highway, the look back at the dhaba
+  { at: [-110, -300], slow: true }, // beside the deodar grove round the mandir
   { at: [-1.6, 6], look: { toward: [-4.8, 12], sweepDeg: 30 } }, // into the tea stall
   { at: [100, 755] }, // the meadow at the relay
 ];
 const SPIN_S = 6;
+const SLOW_SPIN_S = 14;
 const LOOK_S = 4;
 /** Named places, for saying where the draw-call peaks were. */
 const PLACES: readonly { readonly name: string; readonly at: XZ }[] = [
   { name: 'dhaba hall', at: [-852, -698] },
   { name: 'dhaba junction', at: [-845, -712] },
+  { name: 'highway past the dhaba', at: [-746, -698] },
   { name: 'highway', at: [-600, -540] },
   { name: 'deodar grove', at: [-110, -300] },
   { name: 'mandir', at: [-160, -260] },
@@ -209,7 +219,7 @@ for (const tier of TIERS) {
     // Fly: every animation frame, place the player on the route at FLY_MPS, facing ahead; at each
     // stop, stand and turn a full circle over SPIN_S.
     const lengthM = await page.evaluate(
-      ([points, mps, lookAhead, hitchMs, stops, spinS, lookS, capacity, drawEvery]) => {
+      ([points, mps, lookAhead, hitchMs, stops, spinS, slowSpinS, lookS, capacity, drawEvery]) => {
         const ds = window.__DS__;
         if (!ds) return 0;
         const s = [0];
@@ -232,7 +242,7 @@ for (const tier of TIERS) {
                 best = s[i] ?? 0;
               }
             });
-            return { d: best, look: stop.look ?? null };
+            return { d: best, slow: stop.slow ?? false, look: stop.look ?? null };
           })
           .sort((a, b) => a.d - b.d);
         let segment = 0;
@@ -340,7 +350,7 @@ for (const tier of TIERS) {
             next++;
             stopFrom = nowS;
             spinning = stop.look === null;
-            stopS = spinning ? spinS : lookS;
+            stopS = spinning ? (stop.slow ? slowSpinS : spinS) : lookS;
             stopSweep = stop.look?.sweepDeg ?? 0;
             stopYaw = stop.look
               ? (Math.atan2(-(stop.look.toward[0] - x), -(stop.look.toward[1] - z)) * 180) / Math.PI
@@ -358,6 +368,7 @@ for (const tier of TIERS) {
         BUDGETS.hitchMs,
         STOPS,
         SPIN_S,
+        SLOW_SPIN_S,
         LOOK_S,
         CAPACITY,
         DRAW_SAMPLE_FRAMES,
@@ -431,13 +442,14 @@ for (const tier of TIERS) {
       tier,
       weather: WEATHER ?? 'schedule',
       route: {
-        version: 3,
+        version: 4,
         roads: ROADS,
         detours: { dhaba: DHABA_IN, teaStall: TEA_STALL },
         lengthM: Math.round(lengthM),
         flyMps: FLY_MPS,
         stops: STOPS,
         spinS: SPIN_S,
+        slowSpinS: SLOW_SPIN_S,
         lookS: LOOK_S,
       },
       budgets: { ...BUDGETS, drawCalls: budgetDrawCalls, triangles: budgetTriangles },

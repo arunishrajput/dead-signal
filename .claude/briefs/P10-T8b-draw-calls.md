@@ -1,7 +1,7 @@
 ---
 id: P10-T8b-draw-calls
 task: P10.8
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-11-06
@@ -37,7 +37,7 @@ Apply in this order, **measuring each one's saving per tier** before reaching fo
 - No light leaks introduced: with interiors out of the cascades, re-check noon and a gibbous moon on an interior floor, and that interior furniture standing in the hall's open front doesn't read as floating at dusk.
 
 ## Steps
-- [ ] s1. Route: add slow look-arounds (a full turn) at the three peak spots (the dhaba hall, the grove stop, the highway spot looking back), flown in, and to `PERF_WEATHER=storm`'s run. Re-measure the baseline at Medium on WebGL so the savings below compare against the true ceiling (expect ≥ 217).
+- [x] s1. Route: add slow look-arounds (a full turn) at the three peak spots (the dhaba hall, the grove stop, the highway spot looking back), flown in, and to `PERF_WEATHER=storm`'s run. Re-measure the baseline at Medium on WebGL so the savings below compare against the true ceiling (expect ≥ 217).
 - [ ] s2. Levers 1 and 2, with per-tier savings; leak check; commit.
 - [ ] s3. Levers 3–5 as needed to reach budget plus margin; commit each lever separately with its measured saving in the message.
 - [ ] s4. **Streaming cap:** expose `maxStepAt` in `__DS__.buildings.stats()`, find the mandir's long step (1.6–3.1 ms on WebGPU against 1.4–1.7 ms on WebGL; suspects: baking the 7.8k-triangle peepal, mesh creation, a decal) and split or defer it so that no step can exceed the 2 ms cap on either renderer. **Hitches:** one of three WebGPU High runs had 3 frames of 67–95 ms at 89–90 s with 54–64 ms of script in the rAF; run High three more times with the recorder's `longFrames` kept and report what they are. Fix it if it's ours (a mid-play compile, say); if it's the Known Issues stall, say so with the evidence.
@@ -67,3 +67,4 @@ _(none)_
 
 ## Resume Log
 - 2026-11-06 created by orchestrator. From `P10-T8a-specs-perf`: s2's `plinth: false` on the radio shop and bulbs at 80° are accepted; the remaining faint seam goes in Known Issues.
+- 2026-11-06T16:15 s1 done: route v4: slow full turns (14 s) at the hall, the highway spot past the junction (new stop) and the grove, flown in; the storm run flies the same route; baseline WebGL Medium **219** (highway past the dhaba, yaw 131), grove 215 (yaw 74), hall 204 (yaw −124), tris 0.99 M, streaming max 1.5, 0 hitches; verified: `PERF_TIERS=medium pnpm test:perf --project=webgl` → fails only on draws (219 > 200), biome clean
