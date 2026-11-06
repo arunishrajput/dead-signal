@@ -1,0 +1,69 @@
+---
+id: P10-T8b-draw-calls
+task: P10.8
+status: pending      # pending | in_progress | done | blocked | abandoned
+mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
+branch: "-"
+created: 2026-11-06
+---
+
+# Brief: bring the buildings inside the draw-call budgets, and the streaming cap
+
+## Goal
+`P10-T8a-specs-perf` (Blockers section: read its tables first) measured the route through the POIs over budget on WebGL: **Low 131/120, Medium 209/200, High 315/300**, with a free-look view at 217 on Medium; and the WebGPU streaming max at 2.1–3.7 ms against the 2 ms hard cap at every tier (the mandir's build slice). PRD §6.1's budgets stay as written, shadow maps included, and apply to **any view a player can take**, not only the route's heading. Bring every tier on both renderers within budget on the route **and** in free-look at the peak spots, in schedule weather and in a storm, then finish that brief's s3 and s4.
+
+## Read first
+- `CLAUDE.md`, `docs/PRD.md` §6.1
+- `.claude/briefs/P10-T8a-specs-perf.md` (Blockers: where the draws are, per source; "teleporting under-reads" by ~12 draws, so measure flown-in; its s3 and s4, which you now finish)
+- `src/engine/render/layers.ts`, `src/game/atmosphere/key-light.ts` (cascade layers; note three r186's layer quirk in the comment), `src/engine/render/light-manager.ts`, `src/game/player/FlashlightRig.tsx`
+- `src/game/world/WorldBuildings.tsx`, `poi-props.ts`, `poi-decals.ts`, `door-system.ts`, `poi-interiors.ts`, `src/game/buildings/prefab-builder.ts`
+- `src/content/tuning/trees.ts` (`models` per tier: Low is already 1), `src/content/tuning/grass.ts`, `src/game/world/grass-plan.ts`, `src/game/world/road-meshes.ts`, `tests/e2e/perf-route.spec.ts`
+
+## Files owned (ONLY these may be created or modified)
+- `src/engine/render/layers.ts`, `src/game/atmosphere/key-light.ts`, `src/engine/render/light-manager.ts` (layers only), `src/game/player/FlashlightRig.tsx` (only if its layers need it)
+- `src/game/world/WorldBuildings.tsx`, `poi-props.ts`, `poi-decals.ts`, `door-system.ts`, `poi-interiors.ts`, `src/game/buildings/prefab-builder.ts` and their tests
+- `src/content/tuning/trees.ts`, `grass.ts`, `buildings.ts`, `src/game/world/grass-plan.ts` (+ test), `src/game/world/road-meshes.ts` (+ tests)
+- `src/engine/render/rain.ts`, `motes.ts`, `mist.ts`, `src/game/atmosphere/AmbientParticles.tsx`, `WeatherRain.tsx` (only: no draw while there's nothing to draw)
+- `tests/e2e/perf-route.spec.ts`, `perf.spec.ts`, `tests/e2e/kit.spec.ts` (only its slice bound on CI, see s5), `docs/ARCHITECTURE.md` §9.3, §10.4, §19, `docs/PERF_LOG.md`, `.claude/briefs/P10-T8a-specs-perf.md`
+
+## Interfaces / contracts to honor
+Apply in this order, **measuring each one's saving per tier** before reaching for the next; stop adding once every tier has a margin of about 10 draws in free-look, so the next phases' additions don't land straight back over:
+1. **Interiors out of the cascades.** A new `RENDER_LAYERS.interior` for interior meshes, interior props, partition door leaves. The key light's cascades don't see it; the torch's and the lamps' shadow cameras do (furniture keeps its torch and lamp shadows). The near cascades use `layers.enableAll()` today, so they must name what they see instead. Largest expected saving: the hall's buildings are 76 draws on Medium, 140 on High.
+2. **Near cascades only for small exterior casters.** Exterior merged props and outside door leaves go on the layer that only the near cascades see (`vegetation` or a renamed equivalent). Decals never cast: verify.
+3. **Medium `models: 1`** for trees, as Low: trees are 63 of the forest peaks on Medium against Low's 21. Look at a forest screenshot before and after: if the repetition shows at Medium, report it and pick a different saving.
+4. **No draw for nothing:** rain, splash, motes and mist draw 2 each with nothing falling. Hide them when their count is 0. This doesn't lower the storm's figure, so it can't be the whole answer for any tier.
+5. **Smaller rings' grass** (Low 16, Medium 25 draws): the Known Issues option, larger near patches where the ring is small; report the baked memory it costs. **Roads merged per chunk** rather than per kind, only if still needed.
+- No shader compiles during play (a new layer must not add a variant first seen mid-play): the `?debug` hitch detector stays clean walking into each POI. Everything on `?renderer=webgl`.
+- No light leaks introduced: with interiors out of the cascades, re-check noon and a gibbous moon on an interior floor, and that interior furniture standing in the hall's open front doesn't read as floating at dusk.
+
+## Steps
+- [ ] s1. Route: add slow look-arounds (a full turn) at the three peak spots (the dhaba hall, the grove stop, the highway spot looking back), flown in, and to `PERF_WEATHER=storm`'s run. Re-measure the baseline at Medium on WebGL so the savings below compare against the true ceiling (expect ≥ 217).
+- [ ] s2. Levers 1 and 2, with per-tier savings; leak check; commit.
+- [ ] s3. Levers 3–5 as needed to reach budget plus margin; commit each lever separately with its measured saving in the message.
+- [ ] s4. **Streaming cap:** expose `maxStepAt` in `__DS__.buildings.stats()`, find the mandir's long step (1.6–3.1 ms on WebGPU against 1.4–1.7 ms on WebGL; suspects: baking the 7.8k-triangle peepal, mesh creation, a decal) and split or defer it so that no step can exceed the 2 ms cap on either renderer. **Hitches:** one of three WebGPU High runs had 3 frames of 67–95 ms at 89–90 s with 54–64 ms of script in the rAF; run High three more times with the recorder's `longFrames` kept and report what they are. Fix it if it's ours (a mid-play compile, say); if it's the Known Issues stall, say so with the evidence.
+- [ ] s5. The kit spec's CI bound: `maxSliceMs` read 7.3 ms on CI against its 4 ms bound; a wall-clock peak on a shared runner proves little. Keep the local bound; on CI assert something computed (steps and pieces, that slicing happened), per the project's "assert computed values, not frame-sampled peaks" lesson.
+- [ ] s6. Finish `P10-T8a-specs-perf`'s s3 and s4: the full sweep (`PERF_TIERS=low,medium,high,ultra pnpm test:perf`, nothing else running, plus `PERF_WEATHER=storm` at Medium and High), docs (ARCHITECTURE §10.4 with the bazaar and mandir in `POI_PREFABS` and the decal atlas's size, §19's route, `PERF_LOG` with before and after), `pnpm check`, the full `pnpm exec playwright test`. Tick that brief too.
+
+## Acceptance criteria
+- [ ] Every tier on both renderers within PRD §6.1 draw calls on the route and in the look-arounds, schedule weather and storm, with the margin reported; `pnpm test:perf` passes at every tier.
+- [ ] Streaming max ≤ 2 ms on both renderers; hitches explained or gone.
+- [ ] No new light leaks; no compiles in play; no console errors.
+- [ ] `pnpm check` and the full e2e suite pass locally; report any spec that took longer than before.
+
+## Verification commands
+```bash
+pnpm check
+PERF_TIERS=low,medium,high,ultra pnpm test:perf
+PERF_WEATHER=storm PERF_TIERS=medium,high pnpm test:perf
+pnpm exec playwright test
+```
+
+## Out of scope
+- Changing the budgets; fixing CI's spec timeouts beyond s5 (the orchestrator is diagnosing them separately, and may hand you findings).
+- New POIs or content; dependency changes; `PROGRESS.md`; pushing.
+
+## Blockers
+_(none)_
+
+## Resume Log
+- 2026-11-06 created by orchestrator. From `P10-T8a-specs-perf`: s2's `plinth: false` on the radio shop and bulbs at 80° are accepted; the remaining faint seam goes in Known Issues.
