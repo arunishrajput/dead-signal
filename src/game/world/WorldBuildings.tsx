@@ -9,6 +9,7 @@ import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { registerOverlayLine } from '@engine/debug/overlay';
 import { queryGroups } from '@engine/physics/groups';
+import { RENDER_LAYERS } from '@engine/render/layers';
 import type { LightManager } from '@engine/render/light-manager';
 import { createPrecompileGroup } from '@engine/render/precompile';
 import type { QualityStore } from '@engine/render/quality';
@@ -126,9 +127,9 @@ type Entry = {
   /** Meshes in `interior`: their `userData.fade` follows the POI's. */
   faded: Mesh[];
   /**
-   * Interior meshes, props that cast and partition doors' leaves: they cast shadows only while
-   * the camera is in one of the POI's rooms (the torch's and the lamps'; outside, walls and roof
-   * shade the room from the sun and moon already).
+   * Interior meshes, props that cast and partition doors' leaves: on `RENDER_LAYERS.interior`, out
+   * of the sun's cascades; they cast shadows only while the camera is in one of the POI's rooms
+   * (the torch's and the lamps').
    */
   casters: Mesh[];
   casting: boolean;
@@ -136,7 +137,8 @@ type Entry = {
   castPin: boolean | null;
   /**
    * Outside doors' leaves: they plug holes in the walls, so they cast while near (a shut door
-   * keeps the sun out and the lamps in) and not beyond (P10.4's 8 shadow draws at the shell tier).
+   * keeps the sun out and the lamps in) and not beyond (P10.4's 8 shadow draws at the shell tier),
+   * into the sun's near cascades only (`RENDER_LAYERS.plug`).
    */
   leaves: Mesh[];
   /** Rooms, shelters, lamps and the view test (P10.5). */
@@ -449,6 +451,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         mesh.castShadow = cast;
         mesh.receiveShadow = true;
         mesh.name = `${group.name}:${material.name}`;
+        // The interior stays out of the sun's cascades (engine/render/layers.ts).
+        if (group === interior) mesh.layers.set(RENDER_LAYERS.interior);
         group.add(mesh);
         e.bytes += geometryBytes(geometry);
         return mesh;
@@ -475,11 +479,14 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
           material,
           propCastsShadow(m.name),
         );
-        // Interior props stay dry and fade with the interior; exterior ones keep fade 1.
+        // Interior props stay dry and fade with the interior; exterior ones keep fade 1, and cast
+        // into the sun's near cascades only.
         mesh.userData.wet = m.layer === 'interior' ? 0 : 1;
         if (m.layer === 'interior') {
           e.faded.push(mesh);
           if (mesh.castShadow) caster(mesh);
+        } else {
+          mesh.layers.set(RENDER_LAYERS.detail);
         }
         if (m.name === 'flame') e.flames[m.layer] = mesh;
       }
@@ -503,10 +510,12 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         interior: k.interior.materials.wood,
       });
       for (const m of leaves.shell) {
+        m.layers.set(RENDER_LAYERS.plug);
         shell.add(m);
         e.leaves.push(m);
       }
       for (const m of leaves.interior) {
+        m.layers.set(RENDER_LAYERS.interior);
         interior.add(caster(m));
         e.faded.push(m);
       }

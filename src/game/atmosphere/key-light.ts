@@ -1,4 +1,4 @@
-import { RENDER_LAYERS } from '@engine/render/layers';
+import { cascadeLayers, RENDER_LAYERS } from '@engine/render/layers';
 import type { QualitySettings } from '@engine/render/quality';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import type { Camera, Object3D } from 'three/webgpu';
@@ -39,8 +39,8 @@ type ShadowSettings = QualitySettings['shadows'];
  * (three's `CSMShadowNode`: cascade boxes sized by their frustum slice's diagonal, so they don't
  * resize as the view turns, and centred on whole shadow texels in light space, so the shadows
  * don't swim as the player walks). Cascades, their splits, map size and reach come from the
- * quality tier; vegetation casts into the nearest `vegetationCascades` only (`RENDER_LAYERS`). A
- * tier change makes a new light (never a toggled one, CONVENTIONS §5). The camera's projection is
+ * quality tier; vegetation and small casters cast into the nearest `vegetationCascades` only,
+ * interiors into none (`engine/render/layers.ts`). A tier change makes a new light (never a toggled one, CONVENTIONS §5). The camera's projection is
  * watched so the cascades follow FOV and aspect changes.
  */
 export function createKeyLight(scene: Object3D, camera: Camera, shadows: ShadowSettings): KeyLight {
@@ -80,14 +80,12 @@ export function createKeyLight(scene: Object3D, camera: Camera, shadows: ShadowS
       const peak = Math.max(rgb.x, rgb.y, rgb.z);
       light.intensity = peak;
       if (peak > 0) light.color.setRGB(rgb.x / peak, rgb.y / peak, rgb.z / peak);
-      // Once built (the first frame that used it), the near cascades also see the vegetation layer.
+      // Once built (the first frame that used it), each cascade names what it sees.
       if (!layersSet && csm.lights.length > 0) {
         layersSet = true;
         csm.lights.forEach((cascade, i) => {
           const layers = cascade.shadow?.camera.layers;
-          if (!layers) return;
-          if (i < shadows.vegetationCascades) layers.enableAll();
-          else layers.enable(RENDER_LAYERS.none);
+          if (layers) layers.mask = cascadeLayers(i, shadows.vegetationCascades);
         });
       }
       // Cascades are cut from the camera's frustum: redo them when FOV or aspect changed (only

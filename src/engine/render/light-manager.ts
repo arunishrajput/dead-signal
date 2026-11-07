@@ -12,7 +12,7 @@ import type { Object3D } from 'three/webgpu';
 import { Group, SpotLight } from 'three/webgpu';
 import type { FlickerProfile } from './flicker';
 import { flickerAt } from './flicker';
-import { RENDER_LAYERS } from './layers';
+import { lampShadowLayers } from './layers';
 
 export type LocalLightDef = {
   readonly position: readonly [number, number, number];
@@ -209,9 +209,8 @@ export function createLightManager(
         // a destroyed texture (WebGPU validation errors every frame).
         light.shadow.autoUpdate = false;
         light.shadow.needsUpdate = true;
-        // Layer 0 alone would inherit the player camera's layers (three r186's shadow pass).
-        if (p.vegetationShadows) light.shadow.camera.layers.enableAll();
-        else light.shadow.camera.layers.enable(RENDER_LAYERS.none);
+        // Rooms and small casters always, vegetation only if asked (engine/render/layers.ts).
+        light.shadow.camera.layers.mask = lampShadowLayers(p.vegetationShadows === true);
       }
       group.add(light);
       group.add(light.target);
