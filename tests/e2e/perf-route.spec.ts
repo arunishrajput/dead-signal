@@ -142,7 +142,10 @@ type PoiBuildStats = {
   slices: number;
   maxSliceMs: number;
   maxStepMs: number;
+  maxStepAt: number;
+  steps: number;
   playSliceMaxMs: number;
+  activateMs: number;
   triangles: number;
   draws: number;
 };
@@ -424,7 +427,10 @@ for (const tier of TIERS) {
         slices: p.slices,
         maxSliceMs: p.maxSliceMs,
         maxStepMs: p.maxStepMs,
+        maxStepAt: p.maxStepAt,
+        steps: p.steps,
         playSliceMaxMs: p.playSliceMaxMs,
+        activateMs: p.activateMs,
         triangles: p.triangles,
         draws: p.draws,
       }));

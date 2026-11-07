@@ -114,6 +114,32 @@ describe('poi props', () => {
     ]);
   });
 
+  it('merges the same geometry whatever its steps, pausing within a large model', () => {
+    const models = new Map<string, BakedProp>([['mdl/a', bakePropModel(fakeModel())]]);
+    const props = [0, 1, 2, 3, 4, 5].map((i) =>
+      prop('mdl/a', new Matrix4().makeTranslation(i, 0, 0), false),
+    );
+    const steps = (job: Generator<void, unknown, void>): number => {
+      let n = 0;
+      while (!job.next().done) n++;
+      return n;
+    };
+    expect(steps(mergePoiProps(props, models, 2))).toBeGreaterThan(
+      steps(mergePoiProps(props, models)),
+    );
+    const whole = drain(mergePoiProps(props, models));
+    const sliced = drain(mergePoiProps(props, models, 2));
+    expect(sliced.triangles).toBe(whole.triangles);
+    sliced.meshes.forEach((mesh, i) => {
+      const other = whole.meshes[i]?.geometry;
+      for (const name of ['position', 'normal', 'color']) {
+        expect(mesh.geometry.getAttribute(name).array).toEqual(other?.getAttribute(name).array);
+      }
+      expect(mesh.geometry.getIndex()?.array).toEqual(other?.getIndex()?.array);
+      expect(mesh.geometry.boundingSphere?.radius).toBe(other?.boundingSphere?.radius);
+    });
+  });
+
   it('merges placed props per layer and material, in world space, colours × factors', () => {
     const models = new Map<string, BakedProp>([['mdl/a', bakePropModel(fakeModel())]]);
     const turned = new Matrix4()

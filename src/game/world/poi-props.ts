@@ -194,10 +194,16 @@ type Placement = { readonly part: PropPart; readonly prop: PrefabProp };
 
 const _p = new Vector3();
 const _n = new Vector3();
-const _normal = new Matrix3();
 
-/** One merged geometry from placed parts (world space; colours × each part's factor). */
-function mergeGroup(placements: readonly Placement[]): BufferGeometry {
+/**
+ * One merged geometry from placed parts (world space; colours × each part's factor), yielding
+ * after every `verticesPerStep` vertices and before each bounds pass: a single large model (the
+ * mandir's peepal) took up to 3 ms in one go, over streaming's 2 ms cap by itself (P10.8).
+ */
+function* mergeGroup(
+  placements: readonly Placement[],
+  verticesPerStep: number,
+): Generator<void, BufferGeometry, void> {
   let vertices = 0;
   let indices = 0;
   for (const { part } of placements) {
@@ -209,21 +215,28 @@ function mergeGroup(placements: readonly Placement[]): BufferGeometry {
   const normal = new Float32Array(vertices * 3);
   const color = new Float32Array(vertices * 3);
   const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
+  // Not module scope: a job can pause anywhere in this loop.
+  const normalMatrix = new Matrix3();
   let v = 0;
   let k = 0;
+  let sinceStep = 0;
   for (const { part, prop } of placements) {
     const m = prop.matrix;
-    _normal.getNormalMatrix(m);
+    normalMatrix.getNormalMatrix(m);
     const count = part.position.length / 3;
     const [fr, fg, fb] = part.look.color;
     for (let i = 0; i < count; i++) {
+      if (++sinceStep > verticesPerStep) {
+        sinceStep = 0;
+        yield;
+      }
       const o = (v + i) * 3;
       _p.fromArray(part.position, i * 3).applyMatrix4(m);
       position[o] = _p.x;
       position[o + 1] = _p.y;
       position[o + 2] = _p.z;
       _n.fromArray(part.normal, i * 3)
-        .applyMatrix3(_normal)
+        .applyMatrix3(normalMatrix)
         .normalize();
       normal[o] = _n.x;
       normal[o + 1] = _n.y;
@@ -247,7 +260,9 @@ function mergeGroup(placements: readonly Placement[]): BufferGeometry {
   geometry.setAttribute('normal', new BufferAttribute(normal, 3));
   geometry.setAttribute('color', new BufferAttribute(color, 3));
   geometry.setIndex(new BufferAttribute(index, 1));
+  yield;
   geometry.computeBoundingBox();
+  yield;
   geometry.computeBoundingSphere();
   return geometry;
 }
@@ -259,12 +274,14 @@ const bytesOf = (g: BufferGeometry): number => {
 };
 
 /**
- * Merges a POI's placed props by layer and material name, a step per merged mesh (time-sliced
- * like the build: `runSliced`). Props whose model is missing are skipped and counted.
+ * Merges a POI's placed props by layer and material name, a few steps per merged mesh
+ * (`verticesPerStep`; time-sliced like the build: `runSliced`). Props whose model is missing are
+ * skipped and counted.
  */
 export function* mergePoiProps(
   props: readonly PrefabProp[],
   models: ReadonlyMap<string, BakedProp>,
+  verticesPerStep = Number.POSITIVE_INFINITY,
 ): Generator<void, MergedProps, void> {
   const groups = new Map<string, { name: string; layer: PropLayer; list: Placement[] }>();
   const looks = new Map<string, PropLook>();
@@ -292,7 +309,7 @@ export function* mergePoiProps(
   let bytes = 0;
   for (const group of groups.values()) {
     yield;
-    const geometry = mergeGroup(group.list);
+    const geometry = yield* mergeGroup(group.list, verticesPerStep);
     const t = (geometry.getIndex()?.count ?? 0) / 3;
     triangles += t;
     bytes += bytesOf(geometry);

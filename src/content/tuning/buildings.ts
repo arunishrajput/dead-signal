@@ -66,6 +66,8 @@ export const BuildingsTuningSchema = z.object({
   budgetMs: z.object({ play: Positive, loading: Positive }),
   /** Parked colliders (a POI gone out of `nearM`) wait this far below their place. */
   parkDropM: Positive,
+  /** In play a POI's colliders come into place this many a frame (P10.8: all at once, 2.3 ms). */
+  collidersPerStep: Positive,
   /**
    * A POI's shell casts while its bounds are within the sun's cascades' reach (the tier's
    * `sunDistanceM`) plus this, m; further off, its shadow could only land where they draw if it
@@ -76,6 +78,8 @@ export const BuildingsTuningSchema = z.object({
   /** Give up waiting for the kit's texture sets and the props' models (what loaded shows). */
   waitMs: z.object({ textures: Positive, models: Positive }),
   props: z.object({
+    /** Merging a POI's props pauses after this many vertices (a slice can stop there). */
+    mergeVerticesPerStep: Positive,
     /** Outdoor props by material name (P10.7: `wood`, `rope`, `paint`…); others get `fallback`. */
     materials: z.record(z.string(), PropMaterialSchema),
     fallback: PropMaterialSchema,
@@ -157,9 +161,11 @@ export const BUILDINGS_TUNING: BuildingsTuning = BuildingsTuningSchema.parse({
   defaultRadiusM: 30,
   budgetMs: { play: 1, loading: 12 },
   parkDropM: 10_000,
+  collidersPerStep: 40,
   sunShadowM: 40,
   waitMs: { textures: 15_000, models: 20_000 },
   props: {
+    mergeVerticesPerStep: 1500,
     // Porosities as WETNESS_TUNING's kinds (wood 0.6, paint 0.1, metal 0.03).
     materials: {
       wood: { porosity: 0.6 },

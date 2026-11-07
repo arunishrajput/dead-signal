@@ -120,7 +120,7 @@ type Entry = {
   readonly origin: PoiOrigin;
   readonly stream: StreamedPoi;
   readonly stats: ReturnType<typeof createBuildStats>;
-  job: Generator<void, Built, void> | null;
+  job: Generator<void, void, void> | null;
   built: Built | null;
   shell: Group | null;
   interior: Group | null;
@@ -152,7 +152,7 @@ type Entry = {
   flames: { interior: Mesh | null; exterior: Mesh | null };
   /** Its decals' meshes' geometry (P10.6), one per layer at most. */
   decals: BufferGeometry[];
-  colliders: PoiColliders | null;
+  colliders: SteppedColliders | null;
   /** Last fade written to the interior meshes. */
   fade: number;
   bytes: number;
@@ -182,6 +182,67 @@ function interiorSlots(prefab: PoiPrefab): Set<KitSlot> {
 /** Whether a prefab has any door with a leaf (`state` other than `none`). */
 function hasDoors(prefab: PoiPrefab): boolean {
   return expandPrefab(prefab, { x: 0, y: 0, z: 0, yawDeg: 0 }).doors.length > 0;
+}
+
+/** A POI's colliders that can also come into place a part at a time. */
+type SteppedColliders = PoiColliders & {
+  /** Puts the next part in place (`state` turns `active` with the last). */
+  step(): void;
+  /** Any part is in place: `park` has something to do. */
+  readonly started: boolean;
+};
+
+/** `createPoiColliders` per `perStep` boxes, behind one `PoiColliders`. */
+function createSteppedColliders(
+  options: Parameters<typeof createPoiColliders>[0],
+  perStep: number,
+): SteppedColliders {
+  const parts: PoiColliders[] = [];
+  for (let i = 0; i < options.boxes.length; i += perStep) {
+    parts.push(createPoiColliders({ ...options, boxes: options.boxes.slice(i, i + perStep) }));
+  }
+  let placed = 0;
+  let complete = false;
+  let parked = false;
+  const sum = (key: 'active' | 'parked'): number => parts.reduce((n, p) => n + p[key], 0);
+  const step = (): void => {
+    parts[placed]?.activate();
+    placed = Math.min(parts.length, placed + 1);
+    complete = placed === parts.length;
+    if (complete) parked = false;
+  };
+  return {
+    step,
+    activate() {
+      while (!complete) step();
+    },
+    park() {
+      for (const part of parts) part.park();
+      placed = 0;
+      complete = false;
+      parked = true;
+    },
+    get started() {
+      return placed > 0;
+    },
+    get state() {
+      if (complete) return 'active';
+      return parked ? 'parked' : 'none';
+    },
+    get active() {
+      return sum('active');
+    },
+    get parked() {
+      return sum('parked');
+    },
+    owns: (handle) => parts.some((p) => p.owns(handle)),
+    dispose() {
+      for (const part of parts) part.dispose();
+      placed = 0;
+      complete = false;
+      parked = false;
+    },
+  };
 }
 
 /** A zero-area indexed triangle with the given float attributes (warm-up stand-ins). */
@@ -439,14 +500,15 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       buildingsLog.info(`warming ${meshes.length} materials`);
     };
 
-    /** Hangs a finished POI's meshes and makes its collider set (created when it goes near). */
-    const finish = (
+    /**
+     * Hangs a finished POI's meshes and makes its collider set (created when it goes near), a step
+     * at a time like the rest of its job: it took 2 ms of a frame by itself on the largest POI.
+     */
+    function* finish(
       e: Entry,
       b: Built,
       k: { shell: KitMaterials; interior: KitMaterials },
-    ): void => {
-      e.built = b;
-      setBuiltBounds(e.stream, b.build.bounds);
+    ): Generator<void, void, void> {
       const shell = new Group();
       shell.name = `${e.poi}:shell`;
       const interior = new Group();
@@ -499,6 +561,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       // Decals: one mesh per layer; interior ones dry and faded with the interior.
       if (decals) {
         for (const layer of ['shell', 'interior'] as const) {
+          yield;
           const g = decalGeometry(
             b.build.decals.filter((d) => d.interior === (layer === 'interior')),
             decals.atlas.cells,
@@ -511,6 +574,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
           if (layer === 'interior') e.faded.push(mesh);
         }
       }
+      yield;
       const leaves = doors.addPoi(e.poi, b.build.doors, b.build.rooms, {
         shell: k.shell.materials.wood,
         interior: k.interior.materials.wood,
@@ -527,9 +591,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       }
       shell.visible = false;
       interior.visible = false;
-      root.add(shell, interior);
-      e.shell = shell;
-      e.interior = interior;
+      yield;
       const view = createPoiInterior(e.poi, b.build, e.origin.yawDeg * DEG, {
         ambient,
         shelters,
@@ -550,13 +612,17 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         root.add(glow);
         e.glow = glow;
       }
-      e.colliders = createPoiColliders({
-        world: physics,
-        rapier,
-        surfaces,
-        boxes: b.boxes,
-        parkDropM: T.parkDropM,
-      });
+      yield;
+      e.colliders = createSteppedColliders(
+        { world: physics, rapier, surfaces, boxes: b.boxes, parkDropM: T.parkDropM },
+        T.collidersPerStep,
+      );
+      // Only now does anything else look at it: bounds, tiers, the view test.
+      root.add(shell, interior);
+      e.shell = shell;
+      e.interior = interior;
+      e.built = b;
+      setBuiltBounds(e.stream, b.build.bounds);
       const s = e.stats;
       buildingsLog.info(
         `${e.poi}: ${s.pieces} pieces, ${s.triangles + b.props.triangles} triangles ` +
@@ -565,12 +631,18 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
           `${b.boxes.length} colliders`,
       );
       if (b.props.missing > 0) buildingsLog.warn(`${e.poi}: ${b.props.missing} props not drawn`);
-    };
+    }
 
-    function* poiJob(e: Entry): Generator<void, Built, void> {
+    function* poiJob(
+      e: Entry,
+      k: { shell: KitMaterials; interior: KitMaterials },
+    ): Generator<void, void, void> {
       const build = yield* buildPoi(e.prefab, e.origin, KIT, e.stats);
-      const merged = yield* mergePoiProps(build.props, models.models);
-      return { build, props: merged, boxes: withPropBounds(build, e.prefab, models.models) };
+      const merged = yield* mergePoiProps(build.props, models.models, T.props.mergeVerticesPerStep);
+      yield;
+      const boxes = withPropBounds(build, e.prefab, models.models);
+      yield;
+      yield* finish(e, { build, props: merged, boxes }, k);
     }
 
     /**
@@ -596,10 +668,12 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       if (!c) return;
       if (tier === 'near' && c.state !== 'active') {
         const t0 = performance.now();
-        c.activate();
-        doors.activate(e.poi);
+        // A part a frame in play: a whole POI's took over 2 ms, streaming's cap (P10.8).
+        if (ready) c.step();
+        else c.activate();
+        if (c.state === 'active') doors.activate(e.poi);
         e.activateMs = Math.max(e.activateMs, performance.now() - t0);
-      } else if (tier !== 'near' && c.state === 'active') {
+      } else if (tier !== 'near' && c.started) {
         c.park();
         doors.park(e.poi);
       }
@@ -684,7 +758,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
             const next = nextToBuild(streams, isStarted, viewM, T);
             const e = next ? byStream.get(next) : undefined;
             if (e) {
-              e.job = poiJob(e);
+              e.job = poiJob(e, k);
               building = e;
             }
           }
@@ -693,10 +767,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
             const t0 = performance.now();
             const budget = ready ? T.budgetMs.play : T.budgetMs.loading;
             const r = runSliced(e.job, budget, undefined, e.stats);
-            if (r.done) {
-              finish(e, r.value, k);
-              building = null;
-            }
+            if (r.done) building = null;
             if (ready) e.playSliceMaxMs = Math.max(e.playSliceMaxMs, performance.now() - t0);
           }
           for (const e of entries) apply(e);
@@ -720,6 +791,9 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         slices: e.stats.slices,
         maxSliceMs: e.stats.maxSliceMs,
         maxStepMs: e.stats.maxStepMs,
+        maxStepAt: e.stats.maxStepAt,
+        steps: e.stats.steps,
+        pieces: e.stats.pieces,
         playSliceMaxMs: e.playSliceMaxMs,
         totalMs: e.stats.totalMs,
         triangles: e.stats.triangles + (e.built?.props.triangles ?? 0),
