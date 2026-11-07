@@ -2,7 +2,15 @@ import type { Page } from '@playwright/test';
 import { MANDIR_PREFAB } from '../../src/content/pois/mandir.ts';
 import { DOOR_TUNING } from '../../src/content/tuning/doors.ts';
 import { PLAYER_TUNING } from '../../src/content/tuning/player.ts';
-import { expect, expectPlayer, openGame, simulateOnlyOnCI, startGame, test } from './fixtures.ts';
+import {
+  expect,
+  expectPlayer,
+  flowState,
+  LOAD_TIMEOUT_MS,
+  openGame,
+  simulateOnlyOnCI,
+  test,
+} from './fixtures.ts';
 
 // The Bhairav Mandir (P10.6) at `?spawn=mandir`, at night in the rain: it's built and near when
 // play starts, its props loaded and its boards painted; the cella is a room (its bright stone
@@ -15,6 +23,8 @@ import { expect, expectPlayer, openGame, simulateOnlyOnCI, startGame, test } fro
 const CI = !!process.env.CI;
 /** Teleports, colliders and room changes on software GL take a while (the world draws at < 1 FPS). */
 const STATE_MS = CI ? 90_000 : 20_000;
+/** Load, the click, the first frames and the polls below, on software GL (P10.8). */
+const SPEC_TIMEOUT_MS = CI ? 300_000 : 90_000;
 const POI = 'poi:mandir';
 
 type V3 = [number, number, number];
@@ -59,6 +69,18 @@ const interiors = (page: Page): Promise<InteriorsState | undefined> =>
 
 const room = async (page: Page): Promise<string | null> => (await interiors(page))?.room ?? null;
 
+/**
+ * `startGame` with this spec's patience: on CI, at this spawn, the fixture's 60 s for the click
+ * and its 30 s poll for `playing` both ran out (P10.8).
+ */
+async function startMandir(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const begin = page.getByRole('button', { name: /Click to begin/ });
+  await begin.waitFor({ timeout: LOAD_TIMEOUT_MS });
+  await begin.click({ timeout: STATE_MS });
+  await expect.poll(() => flowState(page), { timeout: STATE_MS }).toBe('playing');
+}
+
 /** Stands the player at a POI marker's feet (no ray down: a roof is above), facing `yawDeg`. */
 async function standAt(page: Page, at: readonly number[], yawDeg: number): Promise<void> {
   await page.evaluate(
@@ -77,9 +99,10 @@ test('the Bhairav Mandir: built at ?spawn=mandir; the cella is a room; the bells
   renderer,
   consoleErrors,
 }) => {
-  test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
+  // The world compiles cold in each fresh worker (~20 s); CI draws in software.
+  test.setTimeout(SPEC_TIMEOUT_MS);
   await openGame(page, renderer, 'level=world&spawn=mandir&time=22:00&weather=rain');
-  await startGame(page);
+  await startMandir(page);
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, STATE_MS);
   await page.evaluate(() => window.__DS__?.time.scale(0));
