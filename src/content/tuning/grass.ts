@@ -8,9 +8,16 @@ export type GrassTuning = {
   /**
    * Patches (one draw each, frustum-culled): cells of `cellM` (a power of two dividing the 64 m
    * terrain chunk), grouped 2 × 2 per level up to 2^`splitM.length` cells a side. A patch splits
-   * into its four children while nearer than `splitM[level − 1]`, m.
+   * into its four children while nearer than `splitM[level − 1]`, m: the least split any ring
+   * uses, since each level bakes the blades a patch that near needs. A ring of `wide.fromM` or
+   * more splits by `wide.splitM` instead (tight culling; a small ring's few large patches draw
+   * blades behind the camera, but cost far fewer draws: P10.8, Low's 16 → 9 on WebGL).
    */
-  readonly patch: { readonly cellM: number; readonly splitM: readonly number[] };
+  readonly patch: {
+    readonly cellM: number;
+    readonly splitM: readonly number[];
+    readonly wide?: { readonly fromM: number; readonly splitM: readonly number[] };
+  };
   /** Blades per m² at full density (near the camera, density 1). */
   readonly bladesPerM2: number;
   /**
@@ -79,7 +86,7 @@ export type GrassTuning = {
 };
 
 export const GRASS_TUNING: GrassTuning = {
-  patch: { cellM: 8, splitM: [16, 32] },
+  patch: { cellM: 8, splitM: [0, 16], wide: { fromM: 24, splitM: [16, 32] } },
   bladesPerM2: 48,
   thinning: { fullM: 7, falloff: 1.5, min: 0.04, maxWiden: 3 },
   edgeFadeM: 6,

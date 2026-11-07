@@ -113,9 +113,10 @@ export type PatchSlot = {
 
 /**
  * The patches to draw round (x, z) out to `radiusM`: a quadtree from the largest level down, a
- * patch splitting into its four children while it's nearer than `splitM[level − 1]`, so small
- * patches near the point (tight frustum culling, few unneeded blades) and large ones far out (few
- * draws). Written into `out`, whose slot objects are reused. Returns how many.
+ * patch splitting into its four children while it's nearer than its split distance (`splitM`, or
+ * `wide.splitM` for a ring that wide), so small patches near the point (tight frustum culling, few
+ * unneeded blades) and large ones far out (few draws). Written into `out`, whose slot objects are
+ * reused. Returns how many.
  */
 export function planPatches(
   x: number,
@@ -126,6 +127,7 @@ export function planPatches(
 ): number {
   const top = patch.splitM.length;
   const topM = patch.cellM * 2 ** top;
+  const split = patch.wide && radiusM >= patch.wide.fromM ? patch.wide.splitM : patch.splitM;
   let n = 0;
   const visit = (level: number, ix: number, iz: number): void => {
     const size = patch.cellM * 2 ** level;
@@ -133,7 +135,7 @@ export function planPatches(
     const dz = Math.max(iz * size - z, 0, z - (iz + 1) * size);
     const nearestM = Math.hypot(dx, dz);
     if (nearestM >= radiusM) return;
-    if (level > 0 && nearestM < (patch.splitM[level - 1] ?? 0)) {
+    if (level > 0 && nearestM < (split[level - 1] ?? 0)) {
       for (let c = 0; c < 4; c++) visit(level - 1, ix * 2 + (c & 1), iz * 2 + (c >> 1));
       return;
     }

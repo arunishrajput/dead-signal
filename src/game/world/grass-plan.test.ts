@@ -172,6 +172,32 @@ describe('planPatches', () => {
     expect(slots.some((s) => s.level === 2)).toBe(true);
   });
 
+  it('draws a small ring in larger patches, covering it the same', () => {
+    const tiered = { cellM: 8, splitM: [0, 16], wide: { fromM: 24, splitM: [16, 32] } };
+    const small: PatchSlot[] = [];
+    const n = planPatches(3, 5, 16, tiered, small);
+    const before: PatchSlot[] = [];
+    expect(n).toBeLessThan(planPatches(3, 5, 16, patch, before) / 2);
+    const covered = new Set<string>();
+    for (const s of small.slice(0, n)) {
+      const side = 2 ** s.level;
+      for (let j = 0; j < side; j++) {
+        for (let i = 0; i < side; i++) covered.add(`${s.ix * side + i},${s.iz * side + j}`);
+      }
+      // What the levels bake for: a patch is never nearer than the tuning's `splitM` allows.
+      if (s.level > 0) expect(s.nearestM).toBeGreaterThanOrEqual(tiered.splitM[s.level - 1] ?? 0);
+    }
+    for (const s of before.slice(0, planPatches(3, 5, 16, patch, before))) {
+      expect(covered.has(`${s.ix},${s.iz}`)).toBe(true);
+    }
+    // From `wide.fromM` the ring plans as before.
+    const wide: PatchSlot[] = [];
+    const m = planPatches(3, 5, 24, tiered, wide);
+    const plain: PatchSlot[] = [];
+    expect(m).toBe(planPatches(3, 5, 24, patch, plain));
+    expect(wide.slice(0, m)).toEqual(plain.slice(0, m));
+  });
+
   it('reuses its slot objects', () => {
     const out: PatchSlot[] = [];
     const first = planPatches(0, 0, 50, patch, out);
