@@ -141,6 +141,9 @@ type Entry = {
    * into the sun's near cascades only (`RENDER_LAYERS.plug`).
    */
   leaves: Mesh[];
+  /** The shell's casters: off while the POI is out of the sun's reach (`T.sunShadowM`). */
+  sunCasters: Mesh[];
+  sunCasting: boolean;
   /** Rooms, shelters, lamps and the view test (P10.5). */
   view: PoiInterior | null;
   /** The bulbs' and tubes' glow, shown while near. */
@@ -251,6 +254,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         casting: false,
         castPin: null,
         leaves: [],
+        sunCasters: [],
+        sunCasting: true,
         view: null,
         glow: null,
         flames: { interior: null, exterior: null },
@@ -465,7 +470,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       };
       for (const slot of KIT_SLOTS) {
         const g = b.build.shell[slot];
-        if (g) hang(shell, g, k.shell.materials[slot], true);
+        if (g) e.sunCasters.push(hang(shell, g, k.shell.materials[slot], true));
         const i = b.build.interior[slot];
         if (i) e.faded.push(caster(hang(interior, i, k.interior.materials[slot], true)));
       }
@@ -487,6 +492,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
           if (mesh.castShadow) caster(mesh);
         } else {
           mesh.layers.set(RENDER_LAYERS.detail);
+          if (mesh.castShadow) e.sunCasters.push(mesh);
         }
         if (m.name === 'flame') e.flames[m.layer] = mesh;
       }
@@ -577,7 +583,15 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       e.shell.visible = tier !== 'hidden';
       e.view?.setTier(tier);
       if (e.glow) e.glow.visible = tier === 'near';
-      for (const m of e.leaves) m.castShadow = tier === 'near';
+      // Lamps reach no further than the pool's distance and the torch its range: both well inside
+      // this on every tier, so only the sun's cascades lose these.
+      const sun =
+        e.stream.distanceM <= quality.getState().settings.shadows.sunDistanceM + T.sunShadowM;
+      if (sun !== e.sunCasting) {
+        e.sunCasting = sun;
+        for (const m of e.sunCasters) m.castShadow = sun;
+      }
+      for (const m of e.leaves) m.castShadow = tier === 'near' && sun;
       const c = e.colliders;
       if (!c) return;
       if (tier === 'near' && c.state !== 'active') {
@@ -717,6 +731,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         activateMs: e.activateMs,
         distanceM: e.stream.distanceM,
         fade: e.stream.fade,
+        /** Whether its shell casts now (out of the sun's reach it doesn't). */
+        sunCasting: e.sunCasting,
         bytes: e.bytes,
         props: e.built
           ? { meshes: e.built.props.meshes.length, missing: e.built.props.missing }

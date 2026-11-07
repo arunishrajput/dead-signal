@@ -66,6 +66,13 @@ export const BuildingsTuningSchema = z.object({
   budgetMs: z.object({ play: Positive, loading: Positive }),
   /** Parked colliders (a POI gone out of `nearM`) wait this far below their place. */
   parkDropM: Positive,
+  /**
+   * A POI's shell casts while its bounds are within the sun's cascades' reach (the tier's
+   * `sunDistanceM`) plus this, m; further off, its shadow could only land where they draw if it
+   * were longer than this (an 8 m roof, the sun under 11°, dusk's last light). Every kit slot is
+   * a draw per cascade it is in, and a cascade takes in casters far toward the sun (P10.8).
+   */
+  sunShadowM: Positive,
   /** Give up waiting for the kit's texture sets and the props' models (what loaded shows). */
   waitMs: z.object({ textures: Positive, models: Positive }),
   props: z.object({
@@ -150,6 +157,7 @@ export const BUILDINGS_TUNING: BuildingsTuning = BuildingsTuningSchema.parse({
   defaultRadiusM: 30,
   budgetMs: { play: 1, loading: 12 },
   parkDropM: 10_000,
+  sunShadowM: 40,
   waitMs: { textures: 15_000, models: 20_000 },
   props: {
     // Porosities as WETNESS_TUNING's kinds (wood 0.6, paint 0.1, metal 0.03).
