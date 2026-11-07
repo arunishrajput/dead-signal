@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planDripSpots } from './drips';
-import { planMistCards } from './mist';
+import { mistInRange, planMistCards } from './mist';
 import { moteCount } from './motes';
 import { createShelters, SHELTER_SIDE } from './shelters';
 import { beamShare } from './tsl/packed-lights';
@@ -145,5 +145,26 @@ describe('planMistCards', () => {
   it('plans nothing for a line of one point', () => {
     const plan = planMistCards({ x: [0], z: [0], y: [0], count: 1 }, settings, random);
     expect(plan.count).toBe(0);
+  });
+});
+
+describe('mistInRange', () => {
+  const plan = {
+    cards: new Float32Array([0, 1, 0, 0, 100, 1, 0, 0]),
+    shapes: new Float32Array(8),
+    perLayer: 2,
+    count: 2,
+  };
+
+  it('finds any card within range, and none past it', () => {
+    expect(mistInRange(plan, 0, 0, 10)).toBe(true);
+    expect(mistInRange(plan, 95, 0, 10)).toBe(true);
+    expect(mistInRange(plan, 50, 0, 10)).toBe(false);
+    expect(mistInRange(plan, 0, 50, 10)).toBe(false);
+  });
+
+  it('has nothing to find on a river with no cards', () => {
+    const none = { cards: new Float32Array(0), shapes: new Float32Array(0), perLayer: 0, count: 0 };
+    expect(mistInRange(none, 0, 0, 1000)).toBe(false);
   });
 });

@@ -268,6 +268,8 @@ export function createRain(
   let next = 0;
   let owed = 0;
   let timeS = 0;
+  /** The last live splash's end: past it the pool draws nothing. */
+  let splashesUntilS = Number.NEGATIVE_INFINITY;
   const previousEye = new Vector3();
   let hasPrevious = false;
 
@@ -307,6 +309,9 @@ export function createRain(
       const fovRad = 'fov' in camera ? ((camera.fov as number) * Math.PI) / 180 : 1.3;
       pixelAngle.value = (2 * Math.tan(fovRad / 2)) / Math.max(1, u.viewportHeightPx);
       shelterNodes.pack(_cam.x, _cam.z);
+      // No rain, no draw (P10.8): the pipelines stay built, instanced counts of 0 draw nothing.
+      dropGeometry.instanceCount = intensity > 0 ? dropCount : 0;
+      splashGeometry.instanceCount = timeS < splashesUntilS ? splashCount : 0;
       // Splashes: spawned at a rate by intensity, where a drop from the top of the box lands.
       if (splashCount === 0 || intensity <= 0 || dtS <= 0) return;
       owed += settings.splash.perSecond * intensity * dtS;
@@ -328,6 +333,8 @@ export function createRain(
         splashData[o + 3] = timeS - u.random() * dtS;
         next = (next + 1) % splashCount;
         splashAttribute.needsUpdate = true;
+        splashesUntilS = timeS + settings.splash.lifeS;
+        splashGeometry.instanceCount = splashCount;
       }
     },
     stats() {

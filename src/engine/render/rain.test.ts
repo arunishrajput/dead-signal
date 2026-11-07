@@ -21,9 +21,10 @@ const SETTINGS: RainSettings = {
 
 function setup(intensity = 1) {
   const shelters = createShelters();
+  const falling = uniform(intensity);
   const rain = createRain(
     SETTINGS,
-    { intensity: uniform(intensity), shelters },
+    { intensity: falling, shelters },
     { drops: 1000, splashes: 64 },
   );
   const camera = new PerspectiveCamera(75, 1.6, 0.05, 500);
@@ -43,7 +44,7 @@ function setup(intensity = 1) {
       viewportHeightPx: 800,
       ...patch,
     });
-  return { rain, shelters, camera, update };
+  return { rain, shelters, camera, update, falling };
 }
 
 describe('createRain', () => {
@@ -103,5 +104,23 @@ describe('createRain', () => {
     shelters.add({ min: [500, 0, 500], max: [504, 3, 504] });
     update();
     expect(rain.stats().shelters).toBe(1);
+  });
+
+  it('draws nothing while nothing falls, then again once it rains', () => {
+    const { rain, update, falling } = setup(0);
+    update();
+    expect(rain.drops.geometry).toMatchObject({ instanceCount: 0 });
+    expect(rain.splashes.geometry).toMatchObject({ instanceCount: 0 });
+    falling.value = 1;
+    update({ dtS: 0.1 });
+    expect(rain.drops.geometry).toMatchObject({ instanceCount: 1000 });
+    expect(rain.splashes.geometry).toMatchObject({ instanceCount: 64 });
+    // It stops: the drops at once, the splashes when the last one's life is over.
+    falling.value = 0;
+    update({ dtS: 0.01 });
+    expect(rain.drops.geometry).toMatchObject({ instanceCount: 0 });
+    expect(rain.splashes.geometry).toMatchObject({ instanceCount: 64 });
+    update({ dtS: 1 });
+    expect(rain.splashes.geometry).toMatchObject({ instanceCount: 0 });
   });
 });

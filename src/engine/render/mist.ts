@@ -126,6 +126,17 @@ export function planMistCards(
   return { cards, shapes, perLayer, count };
 }
 
+/** Whether any card stands within `rangeM` of (x, z): past that range a card draws nothing. */
+export function mistInRange(plan: MistPlan, x: number, z: number, rangeM: number): boolean {
+  const r2 = rangeM * rangeM;
+  for (let k = 0; k < plan.count; k++) {
+    const dx = (plan.cards[k * 4] as number) - x;
+    const dz = (plan.cards[k * 4 + 2] as number) - z;
+    if (dx * dx + dz * dz < r2) return true;
+  }
+  return false;
+}
+
 export type MistInputs = {
   /** How thick, 0 none … 1 (the game's: the fog layer and the night). */
   readonly amount: UniformNode<'float', number>;
@@ -211,6 +222,13 @@ export function createMist(settings: MistSettings, plan: MistPlan, inputs: MistI
   mesh.renderOrder = 12;
 
   let layers = settings.heightsM.length;
+  // Far from the river there's nothing to draw (P10.8). Tested only as the camera moves: by less
+  // than `slackM` since the last test, a card that was out of `rangeM + slackM` is still out of
+  // `rangeM`.
+  const slackM = settings.rangeM / 8;
+  let inRange = false;
+  let testedX = Number.POSITIVE_INFINITY;
+  let testedZ = 0;
   return {
     mesh,
     ambient,
@@ -222,7 +240,12 @@ export function createMist(settings: MistSettings, plan: MistPlan, inputs: MistI
       eye.value.setFromMatrixPosition(u.camera.matrixWorld);
       drift.value.x -= u.windX * settings.driftMps * u.dtS;
       drift.value.y -= u.windZ * settings.driftMps * u.dtS;
-      geometry.instanceCount = inputs.amount.value > 0 ? plan.perLayer * layers : 0;
+      if (Math.hypot(eye.value.x - testedX, eye.value.z - testedZ) >= slackM) {
+        testedX = eye.value.x;
+        testedZ = eye.value.z;
+        inRange = mistInRange(plan, testedX, testedZ, settings.rangeM + slackM);
+      }
+      geometry.instanceCount = inRange && inputs.amount.value > 0 ? plan.perLayer * layers : 0;
     },
     dispose() {
       geometry.dispose();
