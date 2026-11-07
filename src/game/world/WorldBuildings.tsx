@@ -651,9 +651,12 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
 
     /**
      * Shows the tier: shell, colliders, the interiors' registrations (the interior itself shows
-     * by the view test: `world.interiors.view`).
+     * by the view test: `world.interiors.view`). With `busy` (a build's slice ran this frame) a
+     * collider part waits for the next frame: one creation in a session costs 1.1–1.9 ms whatever
+     * the box (the physics world growing at its ~990th collider, P10.8), and with a slice that
+     * passed streaming's 2 ms cap.
      */
-    const apply = (e: Entry): void => {
+    const apply = (e: Entry, busy: boolean): void => {
       if (!e.shell || !e.interior) return;
       const { tier } = e.stream;
       e.shell.visible = tier !== 'hidden';
@@ -671,6 +674,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       const c = e.colliders;
       if (!c) return;
       if (tier === 'near' && c.state !== 'active') {
+        if (busy && ready) return;
         const t0 = performance.now();
         // A part a frame in play: a whole POI's took over 2 ms, streaming's cap (P10.8).
         let state = c.step();
@@ -767,6 +771,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
             }
           }
           const e = building;
+          const busy = !!e?.job;
           if (e?.job) {
             const t0 = performance.now();
             const budget = ready ? T.budgetMs.play : T.budgetMs.loading;
@@ -774,7 +779,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
             if (r.done) building = null;
             if (ready) e.playSliceMaxMs = Math.max(e.playSliceMaxMs, performance.now() - t0);
           }
-          for (const e of entries) apply(e);
+          for (const e of entries) apply(e, busy);
           if (!ready && everyWithin(streams, viewM, spawnReady)) {
             ready = true;
             buildingsLog.info(
