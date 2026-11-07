@@ -186,8 +186,8 @@ function hasDoors(prefab: PoiPrefab): boolean {
 
 /** A POI's colliders that can also come into place a part at a time. */
 type SteppedColliders = PoiColliders & {
-  /** Puts the next part in place (`state` turns `active` with the last). */
-  step(): void;
+  /** Puts the next part in place; returns the state after (`active` with the last). */
+  step(): PoiColliders['state'];
   /** Any part is in place: `park` has something to do. */
   readonly started: boolean;
 };
@@ -205,11 +205,16 @@ function createSteppedColliders(
   let complete = false;
   let parked = false;
   const sum = (key: 'active' | 'parked'): number => parts.reduce((n, p) => n + p[key], 0);
-  const step = (): void => {
+  const state = (): PoiColliders['state'] => {
+    if (complete) return 'active';
+    return parked ? 'parked' : 'none';
+  };
+  const step = (): PoiColliders['state'] => {
     parts[placed]?.activate();
     placed = Math.min(parts.length, placed + 1);
     complete = placed === parts.length;
     if (complete) parked = false;
+    return state();
   };
   return {
     step,
@@ -226,8 +231,7 @@ function createSteppedColliders(
       return placed > 0;
     },
     get state() {
-      if (complete) return 'active';
-      return parked ? 'parked' : 'none';
+      return state();
     },
     get active() {
       return sum('active');
@@ -669,9 +673,9 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       if (tier === 'near' && c.state !== 'active') {
         const t0 = performance.now();
         // A part a frame in play: a whole POI's took over 2 ms, streaming's cap (P10.8).
-        if (ready) c.step();
-        else c.activate();
-        if (c.state === 'active') doors.activate(e.poi);
+        let state = c.step();
+        while (!ready && state !== 'active') state = c.step();
+        if (state === 'active') doors.activate(e.poi);
         e.activateMs = Math.max(e.activateMs, performance.now() - t0);
       } else if (tier !== 'near' && c.started) {
         c.park();
