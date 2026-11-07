@@ -39,7 +39,7 @@ export type TreeTuning = {
   /**
    * LOD distances (m) per quality tier: LOD0 up to `lod0M`, LOD1 up to `lod1M`, impostors beyond;
    * each switch dissolves over `fadeM` either side. `models`: how many of each species' models
-   * are drawn (every model is a draw call per LOD and part: Low draws one, P6.3).
+   * are drawn (every model is a draw call per LOD and part: Low draws one, P6.3; Medium too, P10.8).
    */
   readonly lods: Readonly<
     Record<
@@ -197,7 +197,7 @@ export const TREE_TUNING: TreeTuning = {
   atlas: { cellPx: 512, alphaCutoff: 0.45 },
   lods: {
     low: { lod0M: 18, lod1M: 60, models: 1 },
-    medium: { lod0M: 25, lod1M: 80, models: 2 },
+    medium: { lod0M: 25, lod1M: 80, models: 1 },
     high: { lod0M: 35, lod1M: 110, models: 2 },
     ultra: { lod0M: 50, lod1M: 150, models: 2 },
   },
