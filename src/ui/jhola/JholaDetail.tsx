@@ -5,6 +5,9 @@ import styles from './Jhola.module.css';
 import type { Cell } from './jhola-model';
 import { cellDetail, fill, itemDefOf, itemText } from './jhola-model';
 
+/** What came of the last action, for the live region. */
+export type JholaMessage = { readonly text: string; readonly seq: number; readonly quiet: boolean };
+
 /** Which hints the actions show: the keyboard's keys or a gamepad's buttons. */
 export type HintDevice = 'keys' | 'pad';
 
@@ -15,8 +18,11 @@ export type JholaDetailProps = {
   readonly combining: ItemId | null;
   readonly letters: number;
   readonly hints: HintDevice;
-  /** The latest outcome (`seq` makes the same words twice a new announcement). */
-  readonly message: { readonly text: string; readonly seq: number } | null;
+  /**
+   * The latest outcome (`seq` makes the same words twice a new announcement); `quiet` ones are
+   * for screen readers only (what's already written on the cloth).
+   */
+  readonly message: JholaMessage | null;
   readonly onUse: () => void;
   readonly onCombine: () => void;
   readonly onExamine: () => void;
@@ -45,8 +51,9 @@ function Hint({
 
 /**
  * The selected thing up close (P11.4): its English name with its Devanagari name under it, its
- * description, how much is left, and what can be done with it: Use, Combine (then a second item),
- * Examine, and the letters folder. Below, a polite live region says what came of the last action.
+ * description, how much is left, and what can be done with it: Use, Combine (then a second item;
+ * the cloth's hem says so), Examine, and the letters folder. Below, a polite live region says what
+ * came of the last action.
  */
 export function JholaDetail({
   cell,
@@ -65,14 +72,6 @@ export function JholaDetail({
   const text = item ? itemText(item) : null;
   return (
     <section className={styles.detail} aria-labelledby="jhola-detail-name">
-      {combining ? (
-        <div className={styles.combining}>
-          <p className={styles.combiningTitle}>
-            {fill(en.jhola.combining, { name: itemText(combining).name.toLowerCase() })}
-          </p>
-          <p className={styles.combiningHint}>{en.jhola.combiningHint}</p>
-        </div>
-      ) : null}
       <h2 id="jhola-detail-name" className={styles.name}>
         {text?.name ?? en.jhola.slot.empty}
         {def && (
@@ -136,7 +135,11 @@ export function JholaDetail({
         </button>
       </div>
       <div className={styles.message} role="status" aria-live="polite" data-testid="jhola-message">
-        {message && <p key={message.seq}>{message.text}</p>}
+        {message && (
+          <p key={message.seq} className={message.quiet ? styles.srOnly : undefined}>
+            {message.text}
+          </p>
+        )}
       </div>
     </section>
   );

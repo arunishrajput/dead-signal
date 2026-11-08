@@ -56,8 +56,11 @@ import { createItemModel } from './item-models';
 const iconLog = log.logger('items');
 /** The loading warm-up's system (`engine/render/Warmup.tsx`), registered while it runs. */
 const WARMUP_SYSTEM = 'render.warmup';
-/** How often to look for it while loading (`systems()` lists every system). */
-const WARMUP_POLL_FRAMES = 10;
+/**
+ * How often to look for it while loading (`systems()` lists every system). It lives at least 7
+ * frames (6 smooth ones in a row) and about 8–11 (measured), so every other frame never misses it.
+ */
+const WARMUP_POLL_FRAMES = 2;
 const DEG = Math.PI / 180;
 const _box = new Box3();
 const _size = new Vector3();
@@ -265,7 +268,7 @@ function encode(rows: Uint8ClampedArray, size: number): Promise<string> {
  * without a slow frame; on WebGL the drivers' shader compiles still cost a few 50 ms frames
  * (measured), hence the start before play. Data URLs outlive this game (nothing to revoke): an
  * item already in the store isn't drawn again.
- * Debug: `__DS__.state().icons` (`{ drawn, failed, pending }`), `__DS__.icons.urls()`.
+ * Debug: `__DS__.state().icons` (`{ drawn, failed, pending, done }`), `__DS__.icons.urls()`.
  */
 export function ItemIcons({ store }: ItemIconsProps): null {
   const scheduler = useScheduler();
@@ -285,7 +288,8 @@ export function ItemIcons({ store }: ItemIconsProps): null {
       new Promise<T>((resolve, reject) => {
         job = { run, done: (p) => (p as Promise<T>).then(resolve, reject) };
       });
-    const stats = { drawn: 0, failed: [] as ItemId[], pending: 0 };
+    // `done`: nothing more to draw (and no asset held for it) in this game.
+    const stats = { drawn: 0, failed: [] as ItemId[], pending: 0, done: false };
     // Start once the loading warm-up has finished (its system came and went: the game waits on
     // Click to begin, so the first draws' shader compiles cost nobody a frame), or once play has
     // begun (the simulation has stepped) whichever comes first.
@@ -308,9 +312,12 @@ export function ItemIcons({ store }: ItemIconsProps): null {
       s.stage(model);
       await inRenderPhase(() => s.compile());
       if (cancelled) return;
-      const rows = await inRenderPhase(() => s.draw());
+      // Boxed, so this waits for the draw's submission only, not its readback: the model (and a
+      // prop's asset ref) goes as soon as the GPU has its commands.
+      const drawn = await inRenderPhase(async () => ({ rows: s.draw() }));
       model.dispose();
       model = null;
+      const rows = await drawn.rows;
       if (cancelled) return;
       const url = await encode(rows, ICON.sizePx);
       if (cancelled) return;
@@ -321,9 +328,15 @@ export function ItemIcons({ store }: ItemIconsProps): null {
     const run = async (): Promise<void> => {
       await start;
       if (cancelled) return;
-      const todo = [...ITEMS.values()].filter((d) => store.getState()[d.id] === undefined);
+      // Props' models first: they hold an asset ref while drawn, so they're done soonest.
+      const todo = [...ITEMS.values()]
+        .filter((d) => store.getState()[d.id] === undefined)
+        .sort((a, b) => Number('procedural' in a.model) - Number('procedural' in b.model));
       stats.pending = todo.length;
-      if (todo.length === 0) return;
+      if (todo.length === 0) {
+        stats.done = true;
+        return;
+      }
       studio = await inRenderPhase(async () => createIconStudio(renderer));
       for (const def of todo) {
         if (cancelled) return;
@@ -339,6 +352,7 @@ export function ItemIcons({ store }: ItemIconsProps): null {
       }
       studio?.dispose();
       studio = null;
+      stats.done = true;
     };
     run().catch((error: unknown) => iconLog.warn("the jhola's pictures failed", error));
 
@@ -371,6 +385,7 @@ export function ItemIcons({ store }: ItemIconsProps): null {
         drawn: stats.drawn,
         failed: [...stats.failed],
         pending: stats.pending,
+        done: stats.done,
       })),
       exposeDebug('icons', { urls: () => store.getState() }),
     ];

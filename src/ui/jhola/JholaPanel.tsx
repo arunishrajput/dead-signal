@@ -10,7 +10,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { useStore } from 'zustand';
 import styles from './Jhola.module.css';
 import { JholaCell } from './JholaCell';
-import type { HintDevice } from './JholaDetail';
+import type { HintDevice, JholaMessage } from './JholaDetail';
 import { JholaDetail } from './JholaDetail';
 import type { Box, Cell, Direction } from './jhola-model';
 import {
@@ -68,15 +68,15 @@ export function JholaPanel({ play, settings, memory }: JholaPanelProps): ReactEl
   // A combine in progress: its first item and the cell it was chosen in.
   const [source, setSource] = useState<{ key: string; item: ItemId } | null>(null);
   const combining = source?.item ?? null;
-  const [message, setMessage] = useState<{ text: string; seq: number } | null>(null);
+  const [message, setMessage] = useState<JholaMessage | null>(null);
   const [hints, setHints] = useState<HintDevice>(() =>
     play.interaction.getState().device === 'gamepad' ? 'pad' : 'keys',
   );
   const root = useRef<HTMLDivElement | null>(null);
   const selected = all.find((c) => c.key === selectedKey) ?? all[0] ?? null;
 
-  const say = useCallback((text: string) => {
-    setMessage((m) => ({ text, seq: (m?.seq ?? 0) + 1 }));
+  const say = useCallback((text: string, quiet = false) => {
+    setMessage((m) => ({ text, seq: (m?.seq ?? 0) + 1, quiet }));
   }, []);
   const cellOf = useCallback((key: string) => all.find((c) => c.key === key) ?? null, [all]);
   const elementOf = (key: string): HTMLElement | null =>
@@ -110,8 +110,8 @@ export function JholaPanel({ play, settings, memory }: JholaPanelProps): ReactEl
       say(fill(en.jhola.combineCancelled, { name: itemText(combining).name.toLowerCase() }));
     } else if (selected?.item) {
       setSource({ key: selected.key, item: selected.item });
-      // Read out too: the prompt on the cloth isn't a live region.
-      say(fill(en.jhola.combining, { name: itemText(selected.item).name.toLowerCase() }));
+      // Read out (quietly: the hem shows it): the prompt on the cloth isn't a live region.
+      say(fill(en.jhola.combining, { name: itemText(selected.item).name.toLowerCase() }), true);
     }
   }, [combining, selected, say]);
   const examine = useCallback(() => {
@@ -299,7 +299,16 @@ export function JholaPanel({ play, settings, memory }: JholaPanelProps): ReactEl
           onLetters={letters}
         />
         <div className={styles.footer}>
-          <p className={styles.hint}>{hints === 'pad' ? en.jhola.hintPad : en.jhola.hint}</p>
+          {combining ? (
+            <p className={styles.prompt}>
+              <span className={styles.promptTitle}>
+                {fill(en.jhola.combining, { name: itemText(combining).name.toLowerCase() })}
+              </span>
+              {en.jhola.combiningHint}
+            </p>
+          ) : (
+            <p className={styles.hint}>{hints === 'pad' ? en.jhola.hintPad : en.jhola.hint}</p>
+          )}
           <button
             type="button"
             className={styles.close}
