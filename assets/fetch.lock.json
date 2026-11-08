@@ -1,4 +1,21 @@
 {
+  "font/glegoo-regular-01": {
+    "key": "cf9b18c80e18ca35",
+    "files": [
+      {
+        "path": "devanagari.woff2",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/glegoo@5.3.0/files/glegoo-devanagari-400-normal.woff2",
+        "sha256": "6647a13d876e62298860905dd103f74ffc31b4142d86bc383e2520e2dfd21d55",
+        "bytes": 23824
+      },
+      {
+        "path": "font.css",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/glegoo@5.3.0/400.css",
+        "sha256": "9adb4681c6324e05002b3f7170de7103cc2dbabc1c64ab0be7485759c0b31c8d",
+        "bytes": 1293
+      }
+    ]
+  },
   "font/kalam-bold-01": {
     "key": "e644b366a5a85a91",
     "files": [
@@ -19,6 +36,69 @@
         "url": "https://cdn.jsdelivr.net/npm/@fontsource/kalam@5.3.0/files/kalam-latin-700-normal.woff2",
         "sha256": "252063af6ade8b9a744cde4ddad0fc21ea53b8ba711eed121a0c2e8610ea9c93",
         "bytes": 22144
+      }
+    ]
+  },
+  "font/kalam-regular-01": {
+    "key": "e644b366a5a85a91",
+    "files": [
+      {
+        "path": "devanagari.woff2",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/kalam@5.3.0/files/kalam-devanagari-400-normal.woff2",
+        "sha256": "b79d6614aac600d3bf950ae2d6924f72725366d9b5cfb8e9ff88dbc5152044c0",
+        "bytes": 109320
+      },
+      {
+        "path": "font.css",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/kalam@5.3.0/400.css",
+        "sha256": "d0ed237e90cdc93b5de1864b3c3fc52f5d1c77dfd948dd3f43945bd21271a1a0",
+        "bytes": 1281
+      },
+      {
+        "path": "latin.woff2",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/kalam@5.3.0/files/kalam-latin-400-normal.woff2",
+        "sha256": "954410601a823f37e219f7930b7446f86afa15621326a7078d56fb9c910135cb",
+        "bytes": 22336
+      }
+    ]
+  },
+  "font/lekton-regular-01": {
+    "key": "97806e767a5b1e3a",
+    "files": [
+      {
+        "path": "font.css",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/lekton@5.3.0/400.css",
+        "sha256": "5ec34f6536f8dfd0f14104d6b1cad854e81168d352186f959c4141ed616f5154",
+        "bytes": 898
+      },
+      {
+        "path": "latin.woff2",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/lekton@5.3.0/files/lekton-latin-400-normal.woff2",
+        "sha256": "1fd76a69d35725f32df9ab40df142d642de3da18fc0d20810756b1372c009dc1",
+        "bytes": 9248
+      }
+    ]
+  },
+  "font/martel-regular-01": {
+    "key": "19cada897260d203",
+    "files": [
+      {
+        "path": "devanagari.woff2",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/martel@5.3.0/files/martel-devanagari-400-normal.woff2",
+        "sha256": "ca5c2e9895e480f6f8c3f251b914535fd688a7f1bbdaa897f2314615c8cd24fd",
+        "bytes": 45396
+      },
+      {
+        "path": "font.css",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/martel@5.3.0/400.css",
+        "sha256": "b3bde67402acc1f4f127f6b644ab687ce7f4db8152df1574ab5cd9e0485fe2f7",
+        "bytes": 1293
+      },
+      {
+        "path": "latin.woff2",
+        "url": "https://cdn.jsdelivr.net/npm/@fontsource/martel@5.3.0/files/martel-latin-400-normal.woff2",
+        "sha256": "b52af4f6849257bb609f2078d51dc45ad49c0f9b5ff217cf6f9c1c8afcb9a8df",
+        "bytes": 18860
       }
     ]
   },

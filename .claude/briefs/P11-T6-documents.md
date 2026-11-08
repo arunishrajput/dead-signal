@@ -103,7 +103,7 @@ export function documentDef(id: DocumentId): DocumentDef;   // throws on unknown
 - [x] s1. The schema, `content/documents/` with the three samples, a unit test (every document
   parses; ids unique; both scripts have the same paragraph count; the Devanagari bodies contain
   Devanagari and the English ones don't).
-- [ ] s2. The fonts through the asset pipeline (`pnpm assets:fetch --only …`, `pnpm assets:build
+- [x] s2. The fonts through the asset pipeline (`pnpm assets:fetch --only …`, `pnpm assets:build
   --only …`, `pnpm assets:validate`), credits and ledger updated.
 - [ ] s3. `DocumentReader`: the three paper styles, the script toggle (button + a key), the
   folder list and back, gamepad `nav`, Reduce Motion respected, focus on open, labels.
@@ -144,3 +144,4 @@ _(none)_
 ## Resume Log
 - 2026-11-08 created by orchestrator
 - 2026-11-08T16:36 s1 done: document.schema.ts (DocumentId, styles, scripts, same-paragraph refine, unique ids), content/documents/{letters,station,press,index}.ts (doc:sharda-to-bhola handwritten hi, doc:monitoring-circular-1008 typed en, doc:darpan-kalaghat-emptied printed hi), test in src/ui/documents/documents-content.test.ts (content may import only zod, so the test sits in ui); verified: pnpm check → 134 files / 1130 tests passed, layers ok
+- 2026-11-08T16:40 s2 done: font/kalam-regular-01 (Kalam 400, latin+devanagari), font/lekton-regular-01 (Lekton 400, latin), font/glegoo-regular-01 (Glegoo 400, devanagari), font/martel-regular-01 (Martel 400, latin+devanagari); printed headlines reuse font/mukta-bold-01. Special Elite / Tiro Devanagari Hindi could not build: fontRanges in scripts/assets/providers.ts (not owned) misparses hyphenated package names (subset key `elite-latin`); recorded in ASSETS.md, worked around with one-word families. Worktree build used a copy of the main tree's assets-src/.build-cache.json (the main tree's cache lacks the 4 new entries: run `pnpm assets:fetch --only …` + `pnpm assets:build --only …` there after merge); verified: assets:fetch → 4 fetched; assets:build → 4 built, 117 cached, budgets ok (total 32.3 MB); assets:validate → valid (121 entries); pnpm check → 1130 tests passed
