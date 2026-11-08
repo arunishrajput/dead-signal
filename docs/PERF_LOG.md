@@ -9,6 +9,18 @@ What was measured, how, and what changed because of it (ARCHITECTURE §20). Newe
 - **Not GPU timer queries** (P8.1): on Apple GPUs WebGPU sums each pass's begin-to-end timestamps, and Metal samples a pass's start before the pass it reads has finished; a chain of small post passes read 50 ms of "GPU" at a steady 100 fps. WebGL times one query at a time and lumps nested passes. `__DS__.gpuMs()` (stats-gl) is fine for one big pass, not for comparing post effects.
 - **Hitches** in `?debug`: `__DS__.hitches()` and the `[debug] hitch …` warnings name the phase, the slowest systems and the shaders compiled that frame (P8.5).
 
+## 2026-11-09 · Phase 11 (interaction and inventory), Dev (M4 Pro), Chrome 1920×1080
+The perf route v4 (flown in, look-arounds) in a **storm** at the tightest tiers, Low and High, both renderers (`PERF_TIERS=low,high PERF_WEATHER=storm pnpm test:perf`, commit edd7dd4): what P11 adds to the frame is the focus ray and cone (one ray, two when picking by the cone), the radio, map and protections systems (cheap), and up to ~11 pickups and papers in the dhaba (one draw each, no shadow casting).
+
+| Run | Paired p95 | Max frame | Hitches | Streaming max | Draw peak (where) / budget | P10.8 |
+|---|---|---|---|---|---|---|
+| WebGL Low storm | 16.8 ms | 16.8 | 0 | 1.5 ms | **114** (dhaba junction) / 120 | 111 |
+| WebGL High storm | 16.7 ms | 16.8 | 0 | 1.1 ms | **293** (dhaba hall) / 300 | 291 |
+| WebGPU Low storm | 16.7 ms | 16.8 | 0 | 1.4 ms | 114 (dhaba junction) / 150 | 108 |
+| WebGPU High storm | 16.7 ms | 16.8 | 0 | 1.2 ms | 295 (dhaba hall) / 400 | 283 |
+
+All within PRD §6.1; WebGL's margins in a storm are now **6** (Low) and **7** (High) draws. The first focus compiles nothing (the hint's pipeline is warmed at load: max frame 13.5 ms on the first focus); the pickups' materials are warmed with the POI (+6 programs at the start of play before that fix). The first examine compiles its scene once (~57 ms, under the paused overlay). The jhola's icons draw once after the warm-up with an analytic environment (PMREM there froze a frame by ~0.5 s on WebGPU).
+
 ## 2026-11-07 · P10.8 (the buildings' draw calls, the streaming cap), Dev (M4 Pro), Chrome 1920×1080
 Phase 10's POIs took WebGL over PRD §6.1's draw-call budgets and WebGPU's streaming over its 2 ms cap (`P10-T8a-specs-perf`, route v3 at 68e63d6). Route **v4** (`tests/e2e/perf-route.spec.ts`) adds a slow (14 s) full turn, flown in, at the three peak spots: the dhaba's hall, the highway past the junction (the look back at the dhaba) and the deodar grove by the mandir; the budgets hold for any view a player can take, and a teleport under-reads by ~12 draws. The machine was not idle for the final sweep: macOS's XProtect scan (up to 120 % of a core), Notion (127 %) and Google Drive (30–40 %) ran at times.
 

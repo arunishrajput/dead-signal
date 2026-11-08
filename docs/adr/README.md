@@ -23,6 +23,7 @@ An ADR records a significant decision: what was decided, why, and what it costs.
 | [0017](0017-post-stack-and-vertical-slice.md) | The final post stack: SSAO from depth, bloom from the scene pass, post draws counted apart | Accepted |
 | [0018](0018-audio-engine.md) | The audio engine: procedural first, one graph, fades at every edge | Accepted |
 | [0019](0019-buildings-kit-prefabs-interiors.md) | Buildings: a code-generated kit batched per slot, prefabs as data built in slices, interiors as rooms, shadow cameras that name what they see | Accepted |
+| [0020](0020-interaction-items-overlays.md) | Interaction, items and overlays: one focus for everything you touch, an immutable inventory behind a service, overlays that pause the world, UI ports | Accepted |
 
 ## Template
 ```markdown
