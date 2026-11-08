@@ -1,0 +1,115 @@
+import type { ItemDef, ItemId } from '../schemas/item.schema';
+import { ItemDefsSchema } from '../schemas/item.schema';
+
+/**
+ * Every item (P11.2, GDD §7.2–7.3, §7.6, §7.10). English names and descriptions are in the
+ * strings (`en.items`, by slug); `nameHi` is the town's own word for it.
+ */
+const DEFS: readonly ItemDef[] = ItemDefsSchema.parse([
+  // In hand (GDD §11: shown "in hand" in the jhola).
+  {
+    id: 'item:torch',
+    nameHi: 'टॉर्च',
+    category: 'equipment',
+    stack: 1,
+    use: 'equipTorch',
+    model: { procedural: 'torch' },
+  },
+  {
+    id: 'item:radio',
+    nameHi: 'रेडियो',
+    category: 'equipment',
+    stack: 1,
+    use: 'equipRadio',
+    model: { asset: 'mdl/radio-transistor-01' },
+  },
+  // The jhola's slots (GDD §7.10 stacks: cells 4, matches one box of 10, salt 3 uses, nails 3).
+  {
+    id: 'item:cell',
+    nameHi: 'सेल',
+    category: 'consumable',
+    stack: 4,
+    use: 'loadCell',
+    model: { procedural: 'cell' },
+  },
+  {
+    id: 'item:matches',
+    nameHi: 'माचिस',
+    category: 'consumable',
+    stack: 1,
+    charges: 10,
+    use: 'lightMatch',
+    model: { procedural: 'matchbox' },
+  },
+  {
+    id: 'item:diya',
+    nameHi: 'दीया',
+    category: 'consumable',
+    stack: 3,
+    model: { asset: 'mdl/diya-01' },
+  },
+  {
+    id: 'item:diya-filled',
+    nameHi: 'तेल भरा दीया',
+    category: 'consumable',
+    stack: 3,
+    use: 'placeDiya',
+    model: { asset: 'mdl/diya-01' },
+  },
+  {
+    id: 'item:oil',
+    nameHi: 'सरसों का तेल',
+    category: 'consumable',
+    stack: 1,
+    charges: 3,
+    use: 'fillDiya',
+    model: { procedural: 'oil-bottle' },
+  },
+  {
+    id: 'item:salt',
+    nameHi: 'नमक',
+    category: 'consumable',
+    stack: 1,
+    charges: 3,
+    use: 'pourSalt',
+    model: { procedural: 'salt-pouch' },
+  },
+  {
+    id: 'item:nail',
+    nameHi: 'लोहे की कील',
+    category: 'consumable',
+    stack: 3,
+    use: 'driveNail',
+    model: { procedural: 'nail' },
+  },
+  // The pouch.
+  {
+    id: 'item:key-dhaba-back-room',
+    nameHi: 'चाबी',
+    category: 'key',
+    stack: 1,
+    model: { procedural: 'key' },
+    unlocks: ['poi:dhaba/door:back-room'],
+  },
+  {
+    id: 'item:payal',
+    nameHi: 'पायल',
+    category: 'story',
+    stack: 1,
+    model: { procedural: 'payal' },
+  },
+]);
+
+export const ITEMS: ReadonlyMap<ItemId, ItemDef> = new Map(DEFS.map((d) => [d.id, d]));
+
+/** The item, or throws (content ids are checked by tests; a typo should fail loudly). */
+export function itemDef(id: ItemId): ItemDef {
+  const def = ITEMS.get(id);
+  if (!def) throw new Error(`unknown item ${id}`);
+  return def;
+}
+
+/** `item:diya-filled` → `diya-filled` (the strings' key). */
+export function itemSlug(id: ItemId): string {
+  return id.slice('item:'.length);
+}

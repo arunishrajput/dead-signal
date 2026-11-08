@@ -62,6 +62,54 @@ export const en = {
       'test-backup': 'Call for backup.',
     },
   },
+  /** Items by slug (`content/items/items.ts`; the Devanagari name is the item's own `nameHi`). */
+  items: {
+    torch: {
+      name: 'Torch',
+      description:
+        'A steel two-cell torch, its reflector scratched. A cell lasts about six minutes.',
+    },
+    radio: {
+      name: 'Transistor radio',
+      description: 'A two-band set, MW and SW. The needle still twitches when it finds something.',
+    },
+    cell: {
+      name: 'Torch cell',
+      description: 'A fat D-size cell. It fits the torch or the radio.',
+    },
+    matches: {
+      name: 'Matchbox',
+      description: 'A matchbox gone soft at the corners. Ten sticks, if they still strike.',
+    },
+    diya: {
+      name: 'Diya',
+      description: 'An empty clay lamp, its wick dry. It needs oil.',
+    },
+    'diya-filled': {
+      name: 'Diya, filled',
+      description: 'A clay lamp with oil and a twisted cotton wick. Set it down and light it.',
+    },
+    oil: {
+      name: 'Mustard oil',
+      description: 'A small bottle of mustard oil, enough for three lamps.',
+    },
+    salt: {
+      name: 'Salt pouch',
+      description: 'Coarse salt in a cloth pouch, enough for three lines across a doorway.',
+    },
+    nail: {
+      name: 'Iron nail',
+      description: 'A long nail, rusted black. The old women say she cannot cross iron.',
+    },
+    'key-dhaba-back-room': {
+      name: 'Back-room key',
+      description: 'A small brass key on a loop of string, from Bhola’s dhaba.',
+    },
+    payal: {
+      name: 'Payal',
+      description: 'A child’s silver anklet. Most of its bells are gone.',
+    },
+  },
   /** The interaction prompt (GDD §11): a glyph for the binding and a verb near the reticle. */
   prompt: {
     verbs: {
