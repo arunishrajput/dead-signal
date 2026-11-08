@@ -11,7 +11,9 @@ import type { PlayerStatsStore } from '@game/stores/player-stats.store';
 import type { SettingsPatch, SettingsStore } from '@game/stores/settings.store';
 import type { SubtitlesStore } from '@game/stores/subtitles.store';
 import { DebugHud } from '@ui/debug/DebugHud';
+import { DocumentReader } from '@ui/documents/DocumentReader';
 import { InteractionPrompt } from '@ui/hud/InteractionPrompt';
+import { Jhola } from '@ui/jhola/Jhola';
 import { Subtitles } from '@ui/subtitles/Subtitles';
 import type { ReactElement } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -168,6 +170,8 @@ export function App(props: AppProps): ReactElement {
       {state === 'playing' && !overlayOpen && (
         <InteractionPrompt interaction={play.interaction} settings={settings} />
       )}
+      {state === 'playing' && <Jhola play={play} settings={settings} />}
+      {state === 'playing' && <DocumentReader play={play} settings={settings} />}
       {state === 'playing' && <Subtitles subtitles={subtitles} settings={settings} />}
       {state === 'paused' && <PauseScreen onResume={resume} />}
       {flags.debug && (state === 'playing' || state === 'paused') && (

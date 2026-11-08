@@ -55,7 +55,8 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| `P11-T4-jhola.md` | P11.4 jhola UI + item icons | parallel | (worktree, filled at spawn) | pending |
+| `P11-T6-documents.md` | P11.6 documents reader + fonts | parallel | (worktree, filled at spawn) | pending |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:

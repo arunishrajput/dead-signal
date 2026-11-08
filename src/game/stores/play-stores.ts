@@ -3,6 +3,8 @@ import type { InteractionStore } from './interaction.store';
 import { createInteractionStore } from './interaction.store';
 import type { InventoryStore } from './inventory.store';
 import { createInventoryStore } from './inventory.store';
+import type { ItemIconsStore } from './item-icons.store';
+import { createItemIconsStore } from './item-icons.store';
 import type { OverlayStore } from './overlay.store';
 import { createOverlayStore } from './overlay.store';
 
@@ -27,6 +29,8 @@ export type PlayStores = {
   readonly inventory: InventoryStore;
   /** The overlay over play: the jhola, examine, a document, the map (P11.3b). */
   readonly overlay: OverlayStore;
+  /** The items' rendered pictures for the jhola (P11.4). */
+  readonly icons: ItemIconsStore;
   readonly ports: PlayPorts;
 };
 
@@ -35,6 +39,7 @@ export function createPlayStores(): PlayStores {
     interaction: createInteractionStore(),
     inventory: createInventoryStore(),
     overlay: createOverlayStore(),
+    icons: createItemIconsStore(),
     ports: { inventory: null },
   };
 }

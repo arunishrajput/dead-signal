@@ -1,3 +1,6 @@
+import { enDocuments } from './en-documents';
+import { enJhola } from './en-jhola';
+
 /**
  * English UI strings (CONVENTIONS §7). Components read text by key from here, never inline.
  * Other languages mirror this shape (`satisfies StringTable`).
@@ -110,6 +113,10 @@ export const en = {
       description: 'A child’s silver anklet. Most of its bells are gone.',
     },
   },
+  /** The jhola (P11.4, `en-jhola.ts`). */
+  jhola: enJhola,
+  /** The documents reader (P11.6, `en-documents.ts`). */
+  documents: enDocuments,
   /** The interaction prompt (GDD §11): a glyph for the binding and a verb near the reticle. */
   prompt: {
     verbs: {
