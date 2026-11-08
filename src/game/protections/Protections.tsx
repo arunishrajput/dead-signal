@@ -135,14 +135,23 @@ export function Protections(props: ProtectionsProps): null {
     ghost.name = 'placing';
     ghost.visible = false;
     root.add(ghost);
+    // Loaded on the first diya placed (not at mount: every level mounts this, the asset viewer
+    // too, which counts what's held).
     let ghostDiya: ItemModel | null = null;
-    createItemModel(itemDef('item:diya-filled'), assets).then(
-      (m) => {
-        if (!live) return m.dispose();
-        ghostDiya = m;
-      },
-      () => {},
-    );
+    let ghostLoading = false;
+    const loadGhostDiya = (): void => {
+      if (ghostDiya || ghostLoading) return;
+      ghostLoading = true;
+      createItemModel(itemDef('item:diya-filled'), assets).then(
+        (m) => {
+          if (!live) return m.dispose();
+          ghostDiya = m;
+        },
+        () => {
+          ghostLoading = false;
+        },
+      );
+    };
     const ghostNail = buildProceduralItem('nail');
     const ghostSalt = createSaltStrip();
 
@@ -371,6 +380,7 @@ export function Protections(props: ProtectionsProps): null {
       interact: () => place(),
     };
     const start = (use: PlacingUse): void => {
+      if (use === 'placeDiya') loadGhostDiya();
       mode = use;
       pourS = 0;
       poured = false;
