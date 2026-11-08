@@ -1,0 +1,227 @@
+/* The documents reader (P11.6): the paused world dimmed behind, a bar (back, the page's name,
+   the script toggle, close), the folder or one page in the middle, the controls' hint below.
+   Warm paper-on-dark like the examine view; the page itself is in DocumentSheet.module.css.
+   z-index 5 with the subtitles after it in the DOM, so a voice heard while reading still shows. */
+.reader {
+  --ink: #ece4cf;
+  --muted: rgb(236 228 207 / 0.66);
+  --accent: #e0b56a;
+  /* Medium subtitles are 1.15rem: a page reads at least that large. */
+  --doc-size: 1.25rem;
+
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.9rem;
+  padding: clamp(0.75rem, 3vh, 2rem) clamp(1rem, 4vw, 3rem);
+  background: radial-gradient(ellipse at 50% 45%, rgb(14 11 8 / 0.6), rgb(4 3 2 / 0.92) 78%);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, sans-serif, var(--chrome-hi);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.large {
+  --doc-size: 1.5rem;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: center;
+  gap: 1rem;
+  width: min(52rem, 100%);
+  justify-self: center;
+}
+
+.barStart {
+  justify-self: start;
+}
+
+.barEnd {
+  display: flex;
+  gap: 0.5rem;
+  justify-self: end;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+.captionHi,
+.translated {
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.translated {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.button {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid rgb(236 228 207 / 0.4);
+  border-radius: 3px;
+  background: rgb(14 11 8 / 0.6);
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover,
+.button:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.button:focus-visible {
+  box-shadow: 0 0 0 2px rgb(224 181 106 / 0.55);
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* The folder: a kraft-paper file with its tab, the kept papers as slips inside. */
+.folder {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(34rem, 100%);
+  /* Room above for the tab: the slips scroll inside, so the tab isn't clipped. */
+  max-height: calc(100% - 1.4rem);
+  margin-top: 1.4rem;
+  padding: 1.5rem 1.25rem 1.25rem;
+  border-radius: 2px 6px 6px 6px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.06), transparent 30%),
+    linear-gradient(
+      90deg,
+      rgb(90 60 20 / 0.08),
+      transparent 12%,
+      transparent 88%,
+      rgb(90 60 20 / 0.1)
+    ),
+    #b48d55;
+  box-shadow:
+    0 1.25rem 3rem rgb(0 0 0 / 0.6),
+    inset 0 0 0 1px rgb(60 38 12 / 0.35);
+  color: #2a2015;
+}
+
+.folder::before {
+  position: absolute;
+  top: -1.4rem;
+  left: 0;
+  width: 9rem;
+  height: 1.4rem;
+  border-radius: 6px 6px 0 0;
+  background: #b48d55;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  content: "";
+}
+
+.list {
+  display: grid;
+  gap: 0.55rem;
+  min-height: 0;
+  margin: 0;
+  /* Room for the selected slip's shift and focus ring inside the scroller. */
+  padding: 0.2rem 0.6rem 0.2rem 0.2rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  width: 100%;
+  padding: 0.7rem 1rem 0.7rem 1.1rem;
+  border: 0;
+  border-left: 4px solid transparent;
+  border-radius: 1px;
+  background: #f1ead8;
+  box-shadow: 0 1px 0 rgb(60 38 12 / 0.35);
+  color: #2a2015;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms ease-out;
+}
+
+.entry:hover {
+  background: #f6f0e0;
+}
+
+.entry[aria-current="true"] {
+  border-left-color: #7a2e1d;
+  transform: translateX(0.4rem);
+}
+
+.entry:focus-visible {
+  outline: 2px solid #7a2e1d;
+  outline-offset: 2px;
+}
+
+.entryTitle {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.entryAlt {
+  grid-column: 1;
+  color: rgb(42 32 21 / 0.72);
+  font-size: 0.92rem;
+}
+
+.entryMeta {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  color: rgb(42 32 21 / 0.7);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.empty {
+  margin: 0;
+  padding: 0.5rem 0.25rem;
+  color: #3a2d1d;
+  font-style: italic;
+}
+
+.still .entry {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry {
+    transition: none;
+  }
+}
