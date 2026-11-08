@@ -1,4 +1,8 @@
 import type { InventoryService } from '@game/items/inventory-service';
+import type { ExamineControls, ExamineStore } from './examine.store';
+import { createExamineStore } from './examine.store';
+import type { FlagsStore } from './flags.store';
+import { createFlagsStore } from './flags.store';
 import type { InteractionStore } from './interaction.store';
 import { createInteractionStore } from './interaction.store';
 import type { InventoryStore } from './inventory.store';
@@ -15,6 +19,8 @@ import { createOverlayStore } from './overlay.store';
 export type PlayPorts = {
   /** The jhola's use and combine (P11.3–P11.4). */
   inventory: InventoryService | null;
+  /** Turning and zooming the examined item (P11.5), while one is shown. */
+  examine: ExamineControls | null;
 };
 
 /**
@@ -31,6 +37,10 @@ export type PlayStores = {
   readonly overlay: OverlayStore;
   /** The items' rendered pictures for the jhola (P11.4). */
   readonly icons: ItemIconsStore;
+  /** The examined item and the details found on it (P11.5). */
+  readonly examine: ExamineStore;
+  /** The story's flags (P11.5 first; P15's narrative). */
+  readonly flags: FlagsStore;
   readonly ports: PlayPorts;
 };
 
@@ -40,6 +50,8 @@ export function createPlayStores(): PlayStores {
     inventory: createInventoryStore(),
     overlay: createOverlayStore(),
     icons: createItemIconsStore(),
-    ports: { inventory: null },
+    examine: createExamineStore(),
+    flags: createFlagsStore(),
+    ports: { inventory: null, examine: null },
   };
 }

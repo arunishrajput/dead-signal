@@ -32,6 +32,7 @@ import { registerOverlayControls } from './input/overlay-controls';
 import { useGameInput } from './input/useGameInput';
 import { Interaction } from './interaction/Interaction';
 import { createInteractableRegistry } from './interaction/registry';
+import { Examine } from './items/Examine';
 import { ItemIcons } from './items/ItemIcons';
 import { exposeInventory } from './items/inventory-debug';
 import { createInventoryService } from './items/inventory-service';
@@ -402,6 +403,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             )}
           </LevelScene>
           <ItemIcons store={play.icons} />
+          <Examine play={play} events={events} />
           <Warmup
             start={worldReady}
             compile={compileScene}

@@ -1,0 +1,98 @@
+/* The examine view's DOM (P11.5): the item is drawn in the canvas behind (dimmed world); this
+   layer catches dragging and the wheel, and carries the item's card, the hint and Put it back.
+   Warm paper-on-dark, quiet, legible. */
+.examine {
+  --ink: #ece4cf;
+  --muted: rgb(236 228 207 / 0.62);
+  --accent: #e0b56a;
+  --panel: rgb(14 11 8 / 0.72);
+
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  color: var(--ink);
+  font:
+    400 1rem / 1.45 ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+
+.surface {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.surface:active {
+  cursor: grabbing;
+}
+
+.card {
+  position: absolute;
+  left: clamp(1rem, 4vw, 3rem);
+  bottom: clamp(1rem, 6vh, 3.5rem);
+  max-width: min(30rem, 80vw);
+  padding: 1rem 1.25rem;
+  border-left: 2px solid var(--accent);
+  background: var(--panel);
+  pointer-events: none;
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.nameHi {
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.description {
+  margin: 0;
+  color: var(--muted);
+}
+
+.found {
+  margin: 0.75rem 0 0;
+  color: var(--ink);
+  font-style: italic;
+}
+
+.hint {
+  position: absolute;
+  right: clamp(1rem, 4vw, 3rem);
+  bottom: clamp(1rem, 6vh, 3.5rem);
+  max-width: 22rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: right;
+  pointer-events: none;
+}
+
+.close {
+  position: absolute;
+  top: clamp(1rem, 4vh, 2.5rem);
+  right: clamp(1rem, 4vw, 3rem);
+  padding: 0.5rem 1rem;
+  border: 1px solid rgb(236 228 207 / 0.4);
+  border-radius: 3px;
+  background: rgb(14 11 8 / 0.6);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.close:hover,
+.close:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}

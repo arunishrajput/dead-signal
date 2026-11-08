@@ -113,6 +113,15 @@ export const en = {
       description: 'A child’s silver anklet. Most of its bells are gone.',
     },
   },
+  /** The examine view (P11.5). */
+  examine: {
+    hint: 'Drag or use the arrow keys to turn · Scroll or + / − to look closer · R to reset',
+    close: 'Put it back',
+    /** Found details by `<item slug>-<detail id>`. */
+    details: {
+      'payal-inscription': 'Scratched inside the band in careful letters: मुन्नी, १९८५.',
+    },
+  },
   /** The jhola (P11.4, `en-jhola.ts`). */
   jhola: enJhola,
   /** The documents reader (P11.6, `en-documents.ts`). */

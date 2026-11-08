@@ -97,6 +97,18 @@ const DEFS: readonly ItemDef[] = ItemDefsSchema.parse([
     category: 'story',
     stack: 1,
     model: { procedural: 'payal' },
+    // A name scratched inside the band, facing the anklet's middle (GDD §7.10's example).
+    details: [
+      {
+        id: 'inscription',
+        at: [0, 0.0019, -0.0318],
+        normal: [0, 0, 1],
+        withinDeg: 30,
+        minZoom: 2,
+        flag: 'flag:item.payal-inscription',
+        engraving: { text: 'मुन्नी · १९८५', sizeM: [0.016, 0.0034] },
+      },
+    ],
   },
 ]);
 

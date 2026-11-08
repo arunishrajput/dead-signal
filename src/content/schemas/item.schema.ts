@@ -40,6 +40,33 @@ export const PROCEDURAL_ITEM_MODELS = [
 ] as const;
 export type ProceduralItemModel = (typeof PROCEDURAL_ITEM_MODELS)[number];
 
+const V3 = z.tuple([z.number(), z.number(), z.number()]);
+
+/**
+ * A hidden detail on an item (P11.5, GDD §7.10: "the back of a photo, a date engraved inside a
+ * payal"): found by turning the item until `normal` faces the eye within `withinDeg`, zoomed in to
+ * at least `minZoom`, held for the examine tuning's dwell. Finding it sets `flag`. `engraving`
+ * draws text on the model there (examine only), `sizeM` its plate.
+ */
+export const ItemDetailSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  /** Model space, metres (the model rests on y = 0). */
+  at: V3,
+  normal: V3,
+  withinDeg: z.number().positive().max(90).default(25),
+  minZoom: z.number().min(1).default(1.8),
+  flag: z.string().regex(/^flag:[a-z0-9.-]+$/),
+  engraving: z
+    .object({
+      text: z.string().min(1),
+      sizeM: z.tuple([z.number().positive(), z.number().positive()]),
+      /** CSS colour of the scratches. */
+      ink: z.string().default('#2b2a26'),
+    })
+    .optional(),
+});
+export type ItemDetail = z.output<typeof ItemDetailSchema>;
+
 export const ItemIdSchema = z
   .string()
   .regex(/^item:[a-z0-9]+(-[a-z0-9]+)*$/, 'item ids are item:<kebab-slug>')
@@ -66,6 +93,8 @@ export const ItemDefSchema = z
     ]),
     /** A key's doors and containers (EntityIds). */
     unlocks: z.array(z.string().min(1)).default([]),
+    /** Hidden details the examine view can find (P11.5). */
+    details: z.array(ItemDetailSchema).default([]),
   })
   .refine((d) => d.category === 'tool' || d.category === 'consumable' || d.stack === 1, {
     message: 'equipment, keys and story items take one slot each (stack 1)',

@@ -156,6 +156,10 @@ export type GameEvents = {
     readonly makes: ItemId | null;
     readonly loads: 'torch' | 'radio' | null;
   };
+  /** A story flag changed (P11.5: a hidden detail found; P15's narrative). */
+  'flag:set': { readonly key: string; readonly value: boolean | number | string };
+  /** A hidden detail was found on an examined item (P11.5); its flag is set with it. */
+  'examine:discovered': { readonly itemId: ItemId; readonly detailId: string };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

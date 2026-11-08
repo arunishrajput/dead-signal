@@ -12,6 +12,7 @@ import type { SettingsPatch, SettingsStore } from '@game/stores/settings.store';
 import type { SubtitlesStore } from '@game/stores/subtitles.store';
 import { DebugHud } from '@ui/debug/DebugHud';
 import { DocumentReader } from '@ui/documents/DocumentReader';
+import { ExaminePanel } from '@ui/examine/ExaminePanel';
 import { InteractionPrompt } from '@ui/hud/InteractionPrompt';
 import { Jhola } from '@ui/jhola/Jhola';
 import { Subtitles } from '@ui/subtitles/Subtitles';
@@ -172,6 +173,7 @@ export function App(props: AppProps): ReactElement {
       )}
       {state === 'playing' && <Jhola play={play} settings={settings} />}
       {state === 'playing' && <DocumentReader play={play} settings={settings} />}
+      {state === 'playing' && <ExaminePanel play={play} />}
       {state === 'playing' && <Subtitles subtitles={subtitles} settings={settings} />}
       {state === 'paused' && <PauseScreen onResume={resume} />}
       {flags.debug && (state === 'playing' || state === 'paused') && (
