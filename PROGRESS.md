@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 11 (Interaction & inventory)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** —
-- **Next action:** Start Phase 11 (Interaction & inventory) with P11.1, the interaction system (focus ray 2.2 m / 15°, a subtle TSL highlight, prompt glyphs, hold rings, kinds per ARCHITECTURE §14, a registry by EntityId). Hooks waiting for it: P10.4's doors already use a 2.2 m use ray on `interact` (`door-system.ts`, `__DS__.doors.aimed()`): fold it into P11.1's focus system rather than run two rays; the exit demo unlocks the dhaba's back room (`poi:dhaba/door:back-room`, `doors.lock`); keys and locks (P11.10) want P12's world-deltas SaveSlice for door state. Watch WebGL Low and High in a storm: 9 draws of margin (Known Issues).
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P11.1 (interaction system)
+- **Next action:** P11.1: the interaction system (registry by EntityId, focus = centre ray then a 2.2 m / 15° cone with line of sight, the doors' use ray folded in, fresnel hint, prompt glyphs, hold rings), then P11.2–P11.3b (items, inventory, the overlay shell) before the UI briefs.
 - **Waiting on user:** Optional, nothing waits on it: **M9.2** (listen to the slice in Safari and Firefox), **M8.1** (look at it there), **M9.1** (richer field recordings from Sonniss/Freesound): `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
-- **Last updated:** 2026-11-08, Phase 10 complete (tag `phase-10-done`)
+- **Last updated:** 2026-11-08, Phase 11 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -25,7 +25,7 @@
 | 8 | Post-processing & vertical slice | complete | `phase-08-done` |
 | 9 | Audio engine | complete | `phase-09-done` |
 | 10 | Buildings & interiors | complete | `phase-10-done` |
-| 11 | Interaction & inventory | not_started | — |
+| 11 | Interaction & inventory | in_progress | — |
 | 12 | Game flow, save/load & menus | not_started | — |
 | 13 | AI foundations (Chudail) | not_started | — |
 | 14 | Creature roster & Horror Director | not_started | — |
@@ -38,7 +38,19 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 10 complete (tag `phase-10-done`); its tasks and their notes are in the git history (`git log phase-09-done..phase-10-done`, and this file at `phase-10-done~1`). Phase 11 starts next session.
+- [ ] **P11.1 Interaction system.** Focus ray (2.2 m, 15°), a subtle highlight (TSL rim or fresnel hint, no outlines), prompt glyphs, hold-to-interact rings, kinds per ARCHITECTURE §14, registry tied to EntityIds. Fold P10.4's door use ray into it. **AC:** E2E: focus → prompt → interact.
+- [ ] **P11.2 Item definitions.** `content/items` with zod `ItemDef` (en/hi names, description, icon, stack, category, use behaviour id); strings table; item models (procedural meshes or the props' GLBs) for icons, examine, pickups and placing. **AC:** schema tests.
+- [ ] **P11.3 Inventory model.** 8 slots + key pouch + letters folder + tale register; add, remove, use, combine (oil + diya; cells into the flashlight or radio); a pure model plus store plus events. **AC:** unit tests (capacity, stacking, combine rules).
+- [ ] **P11.3b Overlay shell** (added: a shared contract the UI briefs need first). An overlay store (`jhola`, `examine`, `document`, `map`), pointer lock released on purpose without pausing, the world paused under the jhola, examine and documents (decision below), Esc closes an overlay, input suppressed while one is open.
+- [ ] **P11.4 Inventory UI (jhola).** The cloth-overlay UI, 3D item renders (render-to-texture or a small R3F view), keyboard and gamepad navigation, accessible labels. **AC:** E2E: open, select, use a cell.
+- [ ] **P11.5 Examine view.** Rotate and zoom an item; hidden-detail discovery triggers a flag. **AC:** the payal-inscription test item works.
+- [ ] **P11.6 Documents reader.** Paper UI styles (handwritten, typed, printed), Devanagari + English toggle, journal collection. **AC:** sample letters in both scripts render with the correct fonts.
+- [ ] **P11.7 Radio item v1.** Equip and hold (with the torch), on/off, tune (scroll/Q/E), a frequency registry (content), signal strength from distance and heading, static from proximity to tagged sources (creature hooks in P13), noise emission, ear-cover action. **AC:** unit tests for the signal math; tuning to a test source plays a test broadcast.
+- [ ] **P11.8 Watch and map.** Raise-wrist watch (T) showing game time and the hold; Bhola's hand-drawn map with discovered-area annotations (no player arrow except near landmarks). **AC:** screenshots.
+- [ ] **P11.9 Consumables and placement.** Batteries, matches, diya placement and lighting (rain extinguish rule), an iron nail on thresholds, a salt line pour; events and effect volumes (creature reactions in P13/14). **AC:** E2E: place a diya, light it, and see its safe-radius volume in debug.
+- [ ] **P11.10 Keys, locks and close.** Key items, locked doors and containers, world-delta persistence hooks; E2E: pick up a key, unlock a door. Close. **AC:** tag `phase-11-done`.
+
+**Delegation plan:** P11.1–P11.3b by the orchestrator (shared contracts: interactables, items, inventory, overlays). Then P11.4 (jhola UI) and P11.6 (documents reader) in parallel worktrees (disjoint UI folders), P11.8 (watch and map) sequential after; the orchestrator does P11.5 (it draws in the main canvas), P11.7, P11.9 and P11.10.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
@@ -65,7 +77,8 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-- (none yet; Phase 10's are in ADR-0019 and ARCHITECTURE §9.3, §10.4)
+- **Overlays pause the world** (P11.3b): the jhola, examine and the documents reader stop the simulation (scheduler paused, as in Amnesia; reading in a storm shouldn't cost game time at 30×) and give the pointer back; the map and the watch are held in real time. P14's Director can revisit it.
+- **Focus** (P11.1): the centre ray first (an interactable's own collider hit within 2.2 m wins: doors, pickups), else the nearest registered point within 2.2 m and 15° of the view with a clear line of sight.
 
 ## Known Issues / Tech Debt
 - **Draw-call margins after P10.8** (route v4 flown in, look-arounds and storm included; `docs/PERF_LOG.md`): every tier within PRD §6.1 on both renderers, the tightest **WebGL Low storm 111/120 and High storm 291/300 (9 under)**; Medium 182/200. Count anything P11–P14 adds to the scene there. Not taken: every transparent `DoubleSide` particle mesh (rain, splashes, motes, drips, mist) draws twice, back then front (three's `forceSinglePass`), up to 6 draws in a storm; roads merged per chunk (≤ 2). Measure flown in: **teleporting under-reads by ~12 draws**. Costs of the pass to know: Medium draws one tree model per species (no repetition seen in stills; walk it), Low's larger grass patches +5.9 MiB baked on every tier, a POI's shell stops casting the sun past the tier's shadow distance + 40 m (at sunset a long shadow appears as you cross it: 80 m on Low … 180 m on Ultra), and a partition no longer stops the sun (interior layer; no shipped POI has one near a sunlit window).
