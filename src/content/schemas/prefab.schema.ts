@@ -323,6 +323,32 @@ export const PoiPrefabSchema = z
         }),
       )
       .default([]),
+    /**
+     * Things that hold items (P11.10): a tin trunk, an almirah's drawer. `position` is where it's
+     * opened from (its lid or front); `key` the item that unlocks it (absent: not locked).
+     */
+    containers: z
+      .array(
+        z.object({
+          id: LocalId,
+          position: Vec3,
+          yawDeg: z.number().default(0),
+          items: z
+            .array(
+              z.object({
+                item: z.string().regex(/^item:[a-z0-9-]+$/),
+                count: z.number().int().min(1).default(1),
+                charges: z.number().int().min(1).optional(),
+              }),
+            )
+            .min(1),
+          key: z
+            .string()
+            .regex(/^item:[a-z0-9-]+$/)
+            .optional(),
+        }),
+      )
+      .default([]),
     /** Volumes that fire when the player enters (Director, scripts). */
     triggers: z.array(BoxSchema.extend({ id: LocalId })).default([]),
     /** Volumes with their own ambience bed. */
@@ -490,6 +516,11 @@ function checkPrefab(prefab: PoiPrefab, ctx: z.RefinementCtx): void {
     prefab.items.map((h) => h.id),
     ['items'],
     'item',
+  );
+  unique(
+    prefab.containers.map((h) => h.id),
+    ['containers'],
+    'container',
   );
   unique(
     prefab.triggers.map((h) => h.id),

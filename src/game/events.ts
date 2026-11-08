@@ -187,6 +187,14 @@ export type GameEvents = {
   };
   /** A placed diya was lit (its safe circle and lamp begin). */
   'diya:lit': { readonly id: string; readonly pos: Vec3 };
+  /** A locked door was unlocked with a key the player carries (P11.10). */
+  'door:unlocked': { readonly id: string; readonly pos: Vec3; readonly itemId: ItemId };
+  /** A pickup was taken whole (P11.10's world deltas: it won't lie there again). */
+  'pickup:taken': { readonly entityId: string };
+  /** The player tried a locked container without its key (P11.10). */
+  'container:locked': { readonly id: string; readonly pos: Vec3 };
+  /** A container gave up the last of its items (P11.10). */
+  'container:emptied': { readonly id: string };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

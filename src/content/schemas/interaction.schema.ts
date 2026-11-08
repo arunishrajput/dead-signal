@@ -23,6 +23,8 @@ export const VERBS = [
   'light',
   'driveNail',
   'pourSalt',
+  'unlock',
+  'locked',
 ] as const;
 export type VerbId = (typeof VERBS)[number];
 
@@ -57,6 +59,8 @@ export const InteractionTuningSchema = z.object({
   sightSlackM: NonNegative,
   /** The registry's grid cell (≥ `reachM`, so a query reads the 3 × 3 cells around the eye). */
   gridCellM: Positive,
+  /** After a try at something locked without its key, the prompt says Locked this long. */
+  lockedNoteS: Positive,
   /**
    * GDD §11 "subtle": the focused thing's own mesh, lit as it is, brightened by a warm share,
    * rim-weighted and breathing (nothing shows in the dark: it multiplies the surface's light).

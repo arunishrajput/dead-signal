@@ -9,6 +9,7 @@ export const INTERACTION_TUNING: InteractionTuning = InteractionTuningSchema.par
   coneDeg: 15,
   sightSlackM: 0.15,
   gridCellM: 8,
+  lockedNoteS: 1.5,
   hint: {
     color: [1, 0.82, 0.6],
     strength: 0.45,

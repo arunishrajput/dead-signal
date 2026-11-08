@@ -1,6 +1,7 @@
 import { ITEMS } from '@content/items/items';
 import { log } from '@engine/core/log';
 import type { PrefabItem } from '@game/buildings/prefab-expand';
+import type { GameEventBus } from '@game/events';
 import type { InteractableRegistry } from '@game/interaction/registry';
 import type { Material, Object3D } from 'three/webgpu';
 import { Box3, Group, Mesh, Vector3 } from 'three/webgpu';
@@ -49,6 +50,10 @@ export function createPickups(deps: {
   readonly registry: InteractableRegistry;
   readonly inventory: InventoryService;
   readonly assets: ItemModelAssets;
+  /** Announces `pickup:taken` (the world deltas, P11.10). */
+  readonly events?: GameEventBus;
+  /** Pickups taken before (the world deltas): not placed again. */
+  readonly taken?: () => readonly string[];
 }): Pickups {
   const { registry, inventory, assets } = deps;
   const pickups = new Map<string, Pickup>();
@@ -90,6 +95,7 @@ export function createPickups(deps: {
         if (p.left > 0) return;
         taken.push(p.spot.id);
         remove(p);
+        deps.events?.emit('pickup:taken', { entityId: p.spot.id });
       },
     });
     loading += 1;
@@ -117,6 +123,7 @@ export function createPickups(deps: {
     addPoi(items, parentFor) {
       for (const spot of items) {
         if (pickups.has(spot.id) || taken.includes(spot.id)) continue;
+        if (deps.taken?.().includes(spot.id)) continue;
         const group = new Group();
         group.name = spot.id;
         group.position.set(spot.position[0], spot.position[1], spot.position[2]);

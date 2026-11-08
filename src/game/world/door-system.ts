@@ -1,5 +1,7 @@
+import type { ItemId } from '@content/schemas/item.schema';
 import type { DoorTuning } from '@content/tuning/doors';
 import { DOOR_TUNING } from '@content/tuning/doors';
+import { INTERACTION_TUNING } from '@content/tuning/interaction';
 import type { Scheduler } from '@engine/core/scheduler';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { COLLISION, queryGroups } from '@engine/physics/groups';
@@ -207,6 +209,10 @@ export function createDoorRegistry(deps: {
   readonly parkDropM: number;
   /** The interaction system's registry (P11.1); without it the doors are used only by id. */
   readonly interactables?: InteractableRegistry;
+  /** The key the player carries for a door, or null (P11.10). */
+  readonly keyFor?: (doorId: string) => ItemId | null;
+  /** Doors the player unlocked before (the world deltas): they start unlocked. */
+  readonly unlocked?: () => readonly string[];
   readonly tuning?: DoorTuning;
 }): DoorRegistry {
   const { world, rapier, surfaces, events, user, parkDropM, interactables } = deps;
@@ -357,19 +363,45 @@ export function createDoorRegistry(deps: {
     return e;
   };
 
-  /** The door as the interaction system sees it: open (or close), from the eye. */
+  /**
+   * The door as the interaction system sees it: open (or close), from the eye. Locked (P11.10):
+   * Unlock while its key is carried (unlocked for good, `door:unlocked`, then opened), else a try
+   * rattles it (`door:locked`) and the prompt says Locked for a moment.
+   */
   const register = (d: Door, registry: InteractableRegistry): (() => void) => {
     const [x, y, z] = d.link.position;
+    let triedAtMs = Number.NEGATIVE_INFINITY;
     return registry.add({
       id: d.def.id,
       kind: 'open',
       point: { x, y: y + tuning.focusHeightM, z },
-      verb: () => (d.sim.state === 'open' || d.sim.state === 'opening' ? 'close' : 'open'),
+      verb: () => {
+        const state = d.sim.state;
+        if (state === 'open' || state === 'opening') return 'close';
+        if (state !== 'locked') return 'open';
+        if (deps.keyFor?.(d.def.id)) return 'unlock';
+        const note = performance.now() - triedAtMs < INTERACTION_TUNING.lockedNoteS * 1000;
+        return note ? 'locked' : 'open';
+      },
       holdS: () => 0,
       available: () => d.body !== null && !d.parked,
       hint: d.mesh,
       interact: (eye) => {
         uses += 1;
+        if (d.sim.state === 'locked') {
+          const key = deps.keyFor?.(d.def.id) ?? null;
+          if (key) {
+            lockDoor(d.sim, false);
+            const [lx, ly, lz] = d.latchSound;
+            events.emit('door:unlocked', {
+              id: d.def.id,
+              pos: { x: lx, y: ly, z: lz },
+              itemId: key,
+            });
+          } else {
+            triedAtMs = performance.now();
+          }
+        }
         use(d.def.id, eye);
       },
     });
@@ -423,6 +455,8 @@ export function createDoorRegistry(deps: {
           angle: 0,
           meshAngle: Number.NaN,
         };
+        // Unlocked by the player before (the world deltas).
+        if (d.sim.state === 'locked' && deps.unlocked?.().includes(def.id)) lockDoor(d.sim, false);
         d.angle = d.prevAngle = leafAngle(d.sim, motion);
         writeMesh(d, d.angle);
         doors.push(d);

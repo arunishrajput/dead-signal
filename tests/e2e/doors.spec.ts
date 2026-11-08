@@ -124,6 +124,9 @@ test('a shut door blocks, interact opens it, the player walks through; locked it
   await expect
     .poll(async () => (await doorsState(page))?.bodies ?? 0, { timeout: STATE_MS })
     .toBe(2);
+  // The back room starts locked (P11.10: its key is in the PCO booth, `keys.spec`); unlocked here.
+  expect((await door(page, FRONT)).state).toBe('locked');
+  await page.evaluate((id) => (window.__DS__ as unknown as Hook).doors?.lock(id, false), FRONT);
   const front = await door(page, FRONT);
   expect(front.state).toBe('closed');
   expect((await door(page, OPEN)).state).toBe('open');

@@ -1,6 +1,8 @@
 import { KIT } from '@content/buildings/kit';
+import { ITEMS } from '@content/items/items';
 import type { PoiPrefab } from '@content/pois';
 import { POI_PREFABS } from '@content/pois';
+import type { ItemId } from '@content/schemas/item.schema';
 import { KIT_SLOTS } from '@content/schemas/kit.schema';
 import { BUILDINGS_TUNING } from '@content/tuning/buildings';
 import type { LoadedTextureSet } from '@engine/assets';
@@ -32,9 +34,11 @@ import { decalKey, expandPrefab } from '@game/buildings/prefab-expand';
 import type { GameEventBus } from '@game/events';
 import type { InteractableRegistry } from '@game/interaction/registry';
 import { registerSpots } from '@game/interaction/spots';
+import { registerContainers } from '@game/items/containers';
 import type { InventoryService } from '@game/items/inventory-service';
 import { createPickups } from '@game/items/pickups';
 import type { PlayerPose } from '@game/player/pose';
+import type { WorldDeltasStore } from '@game/stores/world-deltas.store';
 import type { AssetId } from '@generated/assets';
 import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
@@ -90,6 +94,13 @@ const _viewProjection = new Matrix4();
 const _frustum = new Frustum();
 const _scale = { ambient: 1, environment: 1 };
 
+/** The items that unlock a door (P11.10: keys, by their `unlocks`). */
+function keysFor(doorId: string): ItemId[] {
+  const out: ItemId[] = [];
+  for (const def of ITEMS.values()) if (def.unlocks.includes(doorId)) out.push(def.id);
+  return out;
+}
+
 type WorldBuildingsProps = {
   readonly world: OpenWorld;
   readonly pose: PlayerPose;
@@ -101,6 +112,8 @@ type WorldBuildingsProps = {
   readonly interactables: InteractableRegistry;
   /** Where the POIs' pickups go when picked up (P11.3). */
   readonly inventory: InventoryService;
+  /** How the player changed the world (P11.10): taken pickups, unlocked doors, emptied containers. */
+  readonly deltas: WorldDeltasStore;
   /**
    * Where rooms dim the sky's fill and name their reverb, roofs keep the rain off and lamps
    * light (P10.5).
@@ -289,7 +302,7 @@ function standInGeometry(attributes: Readonly<Record<string, number>>): BufferGe
  */
 export function WorldBuildings(props: WorldBuildingsProps): null {
   const { world, pose, quality, surfaces, uniforms, events, interactables, inventory } = props;
-  const { onReady } = props;
+  const { onReady, deltas } = props;
   const { ambient, shelters, lights } = props;
   const assets = useAssets();
   const scene = useThree((s) => s.scene);
@@ -352,9 +365,18 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       user: pose,
       parkDropM: T.parkDropM,
       interactables,
+      // The key the player carries for a door (P11.10): any item that unlocks it.
+      keyFor: (doorId) => keysFor(doorId).find((k) => inventory.count(k) > 0) ?? null,
+      unlocked: () => deltas.getState().unlocked,
     });
     // Every built POI's items to pick up (P11.3).
-    const pickups = createPickups({ registry: interactables, inventory, assets });
+    const pickups = createPickups({
+      registry: interactables,
+      inventory,
+      assets,
+      events,
+      taken: () => deltas.getState().taken,
+    });
 
     // The kit's texture sets: two material sets once they're in (or the wait ran out).
     const textureIds = kitTextureIds() as AssetId[];
@@ -638,7 +660,18 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       e.shell = shell;
       e.interior = interior;
       e.built = b;
-      e.spots = registerSpots(interactables, events, b.build.interactables);
+      const spots = registerSpots(interactables, events, b.build.interactables);
+      const boxes = registerContainers(
+        interactables,
+        inventory,
+        events,
+        b.build.containers,
+        deltas.getState().emptied,
+      );
+      e.spots = () => {
+        spots();
+        boxes();
+      };
       pickups.addPoi(b.build.items, (spot) =>
         insideRoom(spot.position, b.build.rooms) ? interior : shell,
       );
@@ -1005,6 +1038,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     events,
     interactables,
     inventory,
+    deltas,
     ambient,
     shelters,
     lights,

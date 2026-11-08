@@ -87,6 +87,15 @@ test('focus → prompt → interact: a door by the centre ray, the phone by the 
   );
   expect(ids).toEqual(expect.arrayContaining([DOOR, 'poi:dhaba/door:pco', PHONE]));
 
+  // The back room starts locked (P11.10, `keys.spec`): unlocked here.
+  await page.evaluate(
+    (id) =>
+      (window.__DS__ as unknown as { doors?: { lock(id: string, on: boolean): void } }).doors?.lock(
+        id,
+        false,
+      ),
+    DOOR,
+  );
   // Before the shut door, facing it: focus, the hint on its leaf, the prompt's verb.
   const door = await page.evaluate(
     (id) => (window.__DS__ as unknown as Hook).doors?.list().find((d) => d.id === id) ?? null,

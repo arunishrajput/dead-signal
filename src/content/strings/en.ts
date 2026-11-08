@@ -153,6 +153,8 @@ export const en = {
       light: 'Light',
       driveNail: 'Drive in the nail',
       pourSalt: 'Pour salt',
+      unlock: 'Unlock',
+      locked: 'Locked',
     },
     /** The glyph's label per binding (screen readers; the glyph itself is drawn). */
     glyphs: {

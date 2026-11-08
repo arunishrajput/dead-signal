@@ -128,6 +128,16 @@ export type PrefabItem = PrefabSpot<`item:${string}`> & {
   readonly charges?: number;
 };
 
+/** A container (P11.10): a spot, what's in it, the key that unlocks it (if locked). */
+export type PrefabContainer = PrefabSpot<'container'> & {
+  readonly items: readonly {
+    readonly item: `item:${string}`;
+    readonly count: number;
+    readonly charges?: number;
+  }[];
+  readonly key?: `item:${string}`;
+};
+
 /**
  * A painted decal (P10.6) in world space: `position` on its wall's face at its centre, looking
  * along +z turned by `yawRad`. `key` names its atlas cell: the EntityId (`<poi>/decal:<id>`), or
@@ -168,6 +178,8 @@ export type PrefabExpansion = {
   readonly interactables: readonly PrefabSpot[];
   /** Pickups (P11.3): `id` `<poi>/item:<id>`, `kind` the item (`item:<slug>`). */
   readonly items: readonly PrefabItem[];
+  /** Containers (P11.10): `id` `<poi>/container:<id>`, `kind` `container`. */
+  readonly containers: readonly PrefabContainer[];
   readonly triggers: readonly PrefabVolume[];
   readonly audioZones: readonly PrefabVolume[];
   readonly decals: readonly PrefabDecal[];
@@ -328,6 +340,17 @@ export function expandPrefab(
         ...spot('item', h.id, h.item as `item:${string}`, h.position, h.yawDeg),
         count: h.count,
         ...(h.charges === undefined ? {} : { charges: h.charges }),
+      }),
+    ),
+    containers: prefab.containers.map(
+      (c): PrefabContainer => ({
+        ...spot('container', c.id, 'container' as const, c.position, c.yawDeg),
+        items: c.items.map((i) => ({
+          item: i.item as `item:${string}`,
+          count: i.count,
+          ...(i.charges === undefined ? {} : { charges: i.charges }),
+        })),
+        ...(c.key === undefined ? {} : { key: c.key as `item:${string}` }),
       }),
     ),
     triggers: prefab.triggers.map((t) => volume('trigger', t)),

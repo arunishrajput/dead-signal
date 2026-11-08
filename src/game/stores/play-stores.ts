@@ -13,6 +13,8 @@ import type { OverlayStore } from './overlay.store';
 import { createOverlayStore } from './overlay.store';
 import type { RadioStore } from './radio.store';
 import { createRadioStore } from './radio.store';
+import type { WorldDeltasStore } from './world-deltas.store';
+import { createWorldDeltasStore } from './world-deltas.store';
 
 /**
  * The game's services the UI may call while a game is mounted (null otherwise). The game sets
@@ -45,6 +47,8 @@ export type PlayStores = {
   readonly flags: FlagsStore;
   /** The radio's dial (P11.7). */
   readonly radio: RadioStore;
+  /** How the player changed the world (P11.10; P12 saves it). */
+  readonly world: WorldDeltasStore;
   readonly ports: PlayPorts;
 };
 
@@ -57,6 +61,7 @@ export function createPlayStores(): PlayStores {
     examine: createExamineStore(),
     flags: createFlagsStore(),
     radio: createRadioStore(),
+    world: createWorldDeltasStore(),
     ports: { inventory: null, examine: null },
   };
 }

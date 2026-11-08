@@ -5,7 +5,7 @@ import { log } from '@engine/core/log';
 import { createScheduler } from '@engine/core/scheduler';
 import { SchedulerContext, SchedulerDriver } from '@engine/core/scheduler-react';
 import { DebugTools } from '@engine/debug/DebugTools';
-import { exposeDebug } from '@engine/debug/ds';
+import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { registerDebugFolder } from '@engine/debug/panel';
 import { createRng } from '@engine/procgen/rng';
 import type { Backend } from '@engine/render/backend';
@@ -59,6 +59,7 @@ import type { PlayStores } from './stores/play-stores';
 import type { PlayerStatsStore } from './stores/player-stats.store';
 import type { SettingsStore } from './stores/settings.store';
 import type { SubtitlesStore } from './stores/subtitles.store';
+import { recordWorldDeltas } from './stores/world-deltas.store';
 import { createGroundGate } from './world/ground-gate';
 import { createSurfaceMap } from './world/surface-map';
 
@@ -159,6 +160,16 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const [interactables] = useState(() => createInteractableRegistry(INTERACTION_TUNING.gridCellM));
   // The only writer of the inventory (P11.3); the jhola reaches it through `play.ports`.
   const [inventory] = useState(() => createInventoryService({ store: play.inventory, events }));
+  // How the player changes the world (P11.10's world deltas; P12 saves them).
+  useEffect(() => {
+    const removers = [
+      recordWorldDeltas(events, play.world),
+      exposeDebugState('worldDeltas', () => play.world.getState()),
+    ];
+    return () => {
+      for (const remove of removers) remove();
+    };
+  }, [events, play]);
   useEffect(() => {
     play.ports.inventory = inventory;
     const remove = exposeInventory(inventory, play.inventory);
@@ -400,6 +411,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             events={events}
             interactables={interactables}
             inventory={inventory}
+            deltas={play.world}
             debug={debug}
             onReady={onWorldReady}
           >

@@ -20,6 +20,7 @@ import type { InteractableRegistry } from '@game/interaction/registry';
 import type { InventoryService } from '@game/items/inventory-service';
 import type { PlayerPose } from '@game/player/pose';
 import { LAMP_VOLUME, registerVolumetricMedium } from '@game/render/post';
+import type { WorldDeltasStore } from '@game/stores/world-deltas.store';
 import { createChunkHub } from '@game/world/chunk-hub';
 import type { GroundGate } from '@game/world/ground-gate';
 import type { SurfaceMap } from '@game/world/surface-map';
@@ -90,6 +91,8 @@ type LevelSceneProps = {
   readonly interactables: InteractableRegistry;
   /** Where the POIs' pickups go (P11.3). */
   readonly inventory: InventoryService;
+  /** How the player changed the world (P11.10). */
+  readonly deltas: WorldDeltasStore;
   /** `?debug`: the collider wireframe toggle and the chunk map. */
   readonly debug: boolean;
   /** Rapier has loaded, the level's colliders exist and an open world has loaded its spawn area. */
@@ -304,6 +307,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               events={events}
               interactables={props.interactables}
               inventory={props.inventory}
+              deltas={props.deltas}
               ambient={ambientVolumes}
               shelters={shelters}
               lights={lights}

@@ -106,7 +106,8 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
                 x: 2.5,
                 width: 0.9,
                 // The exit demo's door (BUILD_PLAN P10): it always creaks.
-                door: { id: 'back-room', state: 'closed', hinge: 'right', creak: 1 },
+                // Locked (P11.10): its key waits in the PCO booth.
+                door: { id: 'back-room', state: 'locked', hinge: 'right', creak: 1 },
               },
             ],
             back: [window(2.5, { width: 0.8, bars: true, shutters: 'closed' })],
@@ -296,7 +297,8 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     { id: 'kettle', kind: 'kettle', position: at(HALL, 0.95, 1.25, 5.2) },
   ],
   // Things to pick up (P11.3): table tops are 0.77 m, the rack's shelves 0.531 / 0.941 m, the
-  // trunk's lid 0.42 m. The back-room key waits in the booth, the payal behind the door it opens.
+  // trunk's lid 0.42 m. The back-room key waits in the booth; the payal is in the trunk behind the
+  // door it opens.
   items: [
     { id: 'cells', item: 'item:cell', count: 2, position: at(HALL, 4.35, 0.77, 3.75), yawDeg: 20 },
     { id: 'diyas', item: 'item:diya', count: 2, position: at(HALL, 6.45, 0.77, 3.8) },
@@ -310,7 +312,14 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
       position: at(PCO, 1.4, 0.77, 0.35),
       yawDeg: 30,
     },
-    { id: 'payal', item: 'item:payal', position: at(BACK, 3.05, 0.42, 0.45) },
+  ],
+  // The back room's tin trunk (P11.10), opened from the front of its lid.
+  containers: [
+    {
+      id: 'trunk',
+      position: at(BACK, 3.3, 0.4, 0.68),
+      items: [{ item: 'item:payal' }],
+    },
   ],
   decals: [
     // Outside: the booth's board over its door, the tea board on the hall's east pier, two 1986

@@ -3,7 +3,7 @@ import { expect, expectPlayer, openGame, simulateOnlyOnCI, startGame, test } fro
 
 // Bhola Dhaba (P10.6) at the junction, the default spawn, at night in the rain: it's built and near
 // when play starts, its decals painted with the bundled fonts; in the hall the rain stops and the
-// reverb is the hall's; the back-room door starts shut, `interact` opens it, walking through puts
+// reverb is the hall's; the back-room door starts locked (P11.10), unlocked here `interact` opens it, walking through puts
 // the listener in a room (the room's reverb, the interior ambience); the PCO booth is a room too.
 // State only (no pixel reads), so it runs on CI's software GL too.
 
@@ -121,7 +121,8 @@ test('Bhola Dhaba: built at the spawn, decals painted; the back-room door opens 
   expect(near?.rooms).toBe(3);
   expect(near?.volumes).toBe(3);
   expect(near?.shelters).toBeGreaterThanOrEqual(4);
-  expect(await doorState(page, BACK_DOOR)).toBe('closed');
+  // Locked since P11.10 (its key is in the PCO booth: `keys.spec`).
+  expect(await doorState(page, BACK_DOOR)).toBe('locked');
   expect(await doorState(page, `${POI}/door:pco`)).toBe('open');
 
   const markers = await page.evaluate(
@@ -153,6 +154,15 @@ test('Bhola Dhaba: built at the spawn, decals painted; the back-room door opens 
     )
     .toBe(true);
 
+  // The back room starts locked (P11.10, `keys.spec`): unlocked here.
+  await page.evaluate(
+    (id) =>
+      (window.__DS__ as unknown as { doors?: { lock(id: string, on: boolean): void } }).doors?.lock(
+        id,
+        false,
+      ),
+    BACK_DOOR,
+  );
   // Before the back-room door, facing it (the POI is turned 180°: the marker faces world +z):
   // it takes focus (the centre ray), `interact` opens it.
   await standAt(page, before, 180);
