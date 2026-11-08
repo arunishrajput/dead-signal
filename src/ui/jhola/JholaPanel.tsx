@@ -110,6 +110,8 @@ export function JholaPanel({ play, settings, memory }: JholaPanelProps): ReactEl
       say(fill(en.jhola.combineCancelled, { name: itemText(combining).name.toLowerCase() }));
     } else if (selected?.item) {
       setSource({ key: selected.key, item: selected.item });
+      // Read out too: the prompt on the cloth isn't a live region.
+      say(fill(en.jhola.combining, { name: itemText(selected.item).name.toLowerCase() }));
     }
   }, [combining, selected, say]);
   const examine = useCallback(() => {
@@ -253,26 +255,29 @@ export function JholaPanel({ play, settings, memory }: JholaPanelProps): ReactEl
         <div className={styles.things} role="listbox" aria-label={en.jhola.listLabel}>
           {/* biome-ignore lint/a11y/useSemanticElements: a listbox's groups are role="group" (a fieldset is a form's) */}
           <div className={styles.section} role="group" aria-labelledby="jhola-hand">
-            <h3 id="jhola-hand" className={styles.heading}>
+            {/* Names the group (aria-labelledby); hidden itself: a listbox holds options. */}
+            <p id="jhola-hand" className={styles.heading} aria-hidden="true">
               {S.hand}
               <span lang="hi">{S.handHi}</span>
-            </h3>
+            </p>
             <div className={styles.hand}>{cells.hand.map(cell)}</div>
           </div>
           {/* biome-ignore lint/a11y/useSemanticElements: a listbox's groups are role="group" (a fieldset is a form's) */}
           <div className={styles.section} role="group" aria-labelledby="jhola-bag">
-            <h3 id="jhola-bag" className={styles.heading}>
+            {/* Names the group (aria-labelledby); hidden itself: a listbox holds options. */}
+            <p id="jhola-bag" className={styles.heading} aria-hidden="true">
               {S.bag}
               <span lang="hi">{S.bagHi}</span>
-            </h3>
+            </p>
             <div className={styles.bag}>{cells.bag.map(cell)}</div>
           </div>
           {/* biome-ignore lint/a11y/useSemanticElements: a listbox's groups are role="group" (a fieldset is a form's) */}
           <div className={styles.section} role="group" aria-labelledby="jhola-pouch">
-            <h3 id="jhola-pouch" className={styles.heading}>
+            {/* Names the group (aria-labelledby); hidden itself: a listbox holds options. */}
+            <p id="jhola-pouch" className={styles.heading} aria-hidden="true">
               {S.pouch}
               <span lang="hi">{S.pouchHi}</span>
-            </h3>
+            </p>
             <div className={styles.pouch}>
               {cells.pouch.length > 0 ? (
                 cells.pouch.map(cell)

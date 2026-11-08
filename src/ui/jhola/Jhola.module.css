@@ -15,8 +15,9 @@
 
 .jhola {
   --ink: #ece4cf;
-  --muted: rgb(236 228 207 / 0.62);
-  --faint: rgb(236 228 207 / 0.38);
+  /* Both at least 4.5:1 on the cloth (small text). */
+  --muted: rgb(236 228 207 / 0.7);
+  --faint: rgb(236 228 207 / 0.55);
   --accent: #e0b56a;
   --madder: #7c2e20;
   --turmeric: #b8862d;
@@ -99,12 +100,6 @@
   from {
     opacity: 0;
     transform: translateY(28px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .jhola[data-motion="full"] .cloth {
-    animation: none;
   }
 }
 
@@ -515,5 +510,20 @@
     grid-row: 2;
     padding-left: 0;
     border-left: none;
+  }
+}
+
+/* Reduce Motion (the setting, or the system's): no entrance, nothing eases. */
+.jhola[data-motion="reduced"] .cell {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jhola[data-motion="full"] .cloth {
+    animation: none;
+  }
+
+  .cell {
+    transition: none;
   }
 }
