@@ -73,6 +73,14 @@ export function Player(props: PlayerProps): ReactElement {
   const [tuning] = useState(createLiveTuning);
   const [sim] = useState(() => createPlayerSim(tuning));
   const [flashlight] = useState(() => createFlashlight(FLASHLIGHT_TUNING));
+  // A cell loaded into the torch from the jhola (P11.3) replaces the old one: a full charge.
+  useEffect(
+    () =>
+      events.on('item:combined', (e) => {
+        if (e.loads === 'torch') flashlight.charge = 1;
+      }),
+    [events, flashlight],
+  );
 
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera))

@@ -175,8 +175,8 @@ const _one = new Vector3(1, 1, 1);
 const _up = new Vector3(0, 1, 0);
 const IDENTITY = new Matrix4();
 
-/** True when a door's hinge stands inside one of the rooms (a partition's door). */
-function insideRoom(hinge: V3, rooms: readonly PrefabRoom[]): boolean {
+/** True when a point stands inside one of the rooms (a door's hinge: a partition's door). */
+export function insideRoom(hinge: V3, rooms: readonly PrefabRoom[]): boolean {
   const [x, y, z] = hinge;
   return rooms.some(
     (r) =>

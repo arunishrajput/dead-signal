@@ -31,6 +31,8 @@ import { createGameEvents } from './events';
 import { useGameInput } from './input/useGameInput';
 import { Interaction } from './interaction/Interaction';
 import { createInteractableRegistry } from './interaction/registry';
+import { exposeInventory } from './items/inventory-debug';
+import { createInventoryService } from './items/inventory-service';
 import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
@@ -142,6 +144,16 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const [surfaces] = useState(createSurfaceMap);
   const [ground] = useState(createGroundGate);
   const [interactables] = useState(() => createInteractableRegistry(INTERACTION_TUNING.gridCellM));
+  // The only writer of the inventory (P11.3); the jhola reaches it through `play.ports`.
+  const [inventory] = useState(() => createInventoryService({ store: play.inventory, events }));
+  useEffect(() => {
+    play.ports.inventory = inventory;
+    const remove = exposeInventory(inventory, play.inventory);
+    return () => {
+      remove();
+      if (play.ports.inventory === inventory) play.ports.inventory = null;
+    };
+  }, [play, inventory]);
 
   const resolved = useMemo(() => resolveLevel(level, { spawn, seed }), [level, spawn, seed]);
   // Starts at the spawn, so streaming loads the right place before the player first moves.
@@ -345,6 +357,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             ground={ground}
             events={events}
             interactables={interactables}
+            inventory={inventory}
             debug={debug}
             onReady={onWorldReady}
           >

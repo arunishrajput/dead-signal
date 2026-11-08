@@ -17,6 +17,7 @@ import { WorldAtmosphere } from '@game/atmosphere/WorldAtmosphere';
 import type { Weather } from '@game/atmosphere/weather';
 import type { GameEventBus } from '@game/events';
 import type { InteractableRegistry } from '@game/interaction/registry';
+import type { InventoryService } from '@game/items/inventory-service';
 import type { PlayerPose } from '@game/player/pose';
 import { LAMP_VOLUME, registerVolumetricMedium } from '@game/render/post';
 import { createChunkHub } from '@game/world/chunk-hub';
@@ -87,6 +88,8 @@ type LevelSceneProps = {
   readonly events: GameEventBus;
   /** What the player can touch (P11.1): the doors and the POIs' spots register here. */
   readonly interactables: InteractableRegistry;
+  /** Where the POIs' pickups go (P11.3). */
+  readonly inventory: InventoryService;
   /** `?debug`: the collider wireframe toggle and the chunk map. */
   readonly debug: boolean;
   /** Rapier has loaded, the level's colliders exist and an open world has loaded its spawn area. */
@@ -294,6 +297,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               uniforms={uniforms}
               events={events}
               interactables={props.interactables}
+              inventory={props.inventory}
               ambient={ambientVolumes}
               shelters={shelters}
               lights={lights}

@@ -32,6 +32,8 @@ import { decalKey, expandPrefab } from '@game/buildings/prefab-expand';
 import type { GameEventBus } from '@game/events';
 import type { InteractableRegistry } from '@game/interaction/registry';
 import { registerSpots } from '@game/interaction/spots';
+import type { InventoryService } from '@game/items/inventory-service';
+import { createPickups } from '@game/items/pickups';
 import type { PlayerPose } from '@game/player/pose';
 import type { AssetId } from '@generated/assets';
 import { useThree } from '@react-three/fiber';
@@ -57,7 +59,7 @@ import {
   updateStreamedPoi,
   viewDistanceM,
 } from './buildings-streamer';
-import { createDoorRegistry, registerDoorSystems } from './door-system';
+import { createDoorRegistry, insideRoom, registerDoorSystems } from './door-system';
 import type { PoiColliders } from './poi-colliders';
 import { createPoiColliders } from './poi-colliders';
 import type { DecalAtlas, DecalFace, DecalFonts } from './poi-decals';
@@ -97,6 +99,8 @@ type WorldBuildingsProps = {
   /** The game's bus and the interaction registry: the doors (P10.4), the POIs' spots (P11.1). */
   readonly events: GameEventBus;
   readonly interactables: InteractableRegistry;
+  /** Where the POIs' pickups go when picked up (P11.3). */
+  readonly inventory: InventoryService;
   /**
    * Where rooms dim the sky's fill and name their reverb, roofs keep the rain off and lamps
    * light (P10.5).
@@ -284,7 +288,8 @@ function standInGeometry(attributes: Readonly<Record<string, number>>): BufferGe
  * visible(poi), pin(poi, shown), cast(poi, on), lamps(poi, on)}`, `__DS__.state().interiors`.
  */
 export function WorldBuildings(props: WorldBuildingsProps): null {
-  const { world, pose, quality, surfaces, uniforms, events, interactables, onReady } = props;
+  const { world, pose, quality, surfaces, uniforms, events, interactables, inventory } = props;
+  const { onReady } = props;
   const { ambient, shelters, lights } = props;
   const assets = useAssets();
   const scene = useThree((s) => s.scene);
@@ -348,6 +353,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       parkDropM: T.parkDropM,
       interactables,
     });
+    // Every built POI's items to pick up (P11.3).
+    const pickups = createPickups({ registry: interactables, inventory, assets });
 
     // The kit's texture sets: two material sets once they're in (or the wait ran out).
     const textureIds = kitTextureIds() as AssetId[];
@@ -632,6 +639,9 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       e.interior = interior;
       e.built = b;
       e.spots = registerSpots(interactables, events, b.build.interactables);
+      pickups.addPoi(b.build.items, (spot) =>
+        insideRoom(spot.position, b.build.rooms) ? interior : shell,
+      );
       setBuiltBounds(e.stream, b.build.bounds);
       const s = e.stats;
       buildingsLog.info(
@@ -721,6 +731,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
 
     const removers = [
       registerDoorSystems(scheduler, doors),
+      exposeDebug('pickups', { list: () => pickups.list(), picked: () => [...pickups.picked()] }),
       scheduler.register({
         id: 'world.interiors.view',
         phase: 'lateUpdate',
@@ -786,8 +797,12 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
             if (ready) e.playSliceMaxMs = Math.max(e.playSliceMaxMs, performance.now() - t0);
           }
           for (const e of entries) apply(e, busy);
-          if (!ready && everyWithin(streams, viewM, spawnReady)) {
+          if (!ready && pickups.loading() === 0 && everyWithin(streams, viewM, spawnReady)) {
             ready = true;
+            // The pickups' materials (they hang in interiors, hidden now): the geometries are
+            // the pickups' own, so nothing to dispose.
+            const items = pickups.warmMeshes();
+            if (items.length > 0) scene.add(createPrecompileGroup(items));
             buildingsLog.info(
               `ready: ${entries.filter((e) => e.built).length} of ${entries.length} POIs built ` +
                 `(${(performance.now() - started).toFixed(0)} ms)`,
@@ -957,6 +972,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       for (const remove of removers) remove();
       root.removeFromParent();
       doors.dispose();
+      pickups.dispose();
       for (const e of entries) {
         e.spots?.();
         e.view?.dispose();
@@ -988,6 +1004,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     uniforms,
     events,
     interactables,
+    inventory,
     ambient,
     shelters,
     lights,

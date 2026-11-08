@@ -1,4 +1,5 @@
 import type { InteractKind } from '@content/schemas/interaction.schema';
+import type { ItemId, ItemUse } from '@content/schemas/item.schema';
 import type { WeatherId } from '@content/schemas/weather.schema';
 import type { SurfaceId } from '@content/world/surfaces';
 import type { EventBus } from '@engine/core/events';
@@ -127,6 +128,33 @@ export type GameEvents = {
     readonly kind: InteractKind;
     readonly tag: string;
     readonly pos: Vec3;
+  };
+  /**
+   * The player picked up `count` of an item lying in the world (P11.3): `entityId` the pickup's
+   * (`<poi>/item:<id>`), `pos` where it lay.
+   */
+  'item:picked': {
+    readonly itemId: ItemId;
+    readonly entityId: string;
+    readonly count: number;
+    readonly pos: Vec3;
+  };
+  /** Something didn't fit: the jhola's slots are full (P11.3; the UI says so). */
+  'inventory:full': { readonly itemId: ItemId };
+  /**
+   * An item was used from the jhola (P11.3) and its behaviour is someone else's: `use` names it
+   * (`equipRadio`: P11.7; `lightMatch`, `placeDiya`, `driveNail`, `pourSalt`: P11.9).
+   */
+  'item:used': { readonly itemId: ItemId; readonly use: ItemUse };
+  /**
+   * Two items were combined by a recipe (P11.3, `content/items/recipes.ts`): `makes` an item, or
+   * `loads` a cell into the torch (the flashlight refills) or the radio (P11.7).
+   */
+  'item:combined': {
+    readonly a: ItemId;
+    readonly b: ItemId;
+    readonly makes: ItemId | null;
+    readonly loads: 'torch' | 'radio' | null;
   };
   /** The player touched down after being airborne. */
   'player:landed': {

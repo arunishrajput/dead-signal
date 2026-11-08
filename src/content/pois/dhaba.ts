@@ -295,6 +295,23 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     { id: 'radio', kind: 'radio', position: at(HALL, 0.33, 1.45, 3.5), yawDeg: 90 },
     { id: 'kettle', kind: 'kettle', position: at(HALL, 0.95, 1.25, 5.2) },
   ],
+  // Things to pick up (P11.3): table tops are 0.77 m, the rack's shelves 0.531 / 0.941 m, the
+  // trunk's lid 0.42 m. The back-room key waits in the booth, the payal behind the door it opens.
+  items: [
+    { id: 'cells', item: 'item:cell', count: 2, position: at(HALL, 4.35, 0.77, 3.75), yawDeg: 20 },
+    { id: 'diyas', item: 'item:diya', count: 2, position: at(HALL, 6.45, 0.77, 3.8) },
+    { id: 'salt', item: 'item:salt', position: at(HALL, 5.4, 0.77, 1.6) },
+    { id: 'nails', item: 'item:nail', count: 3, position: at(HALL, 5.85, 0.77, 1.75), yawDeg: 70 },
+    { id: 'matches', item: 'item:matches', position: at(HALL, 0.3, 0.941, 3.6), yawDeg: 90 },
+    { id: 'oil', item: 'item:oil', position: at(HALL, 0.31, 0.531, 3.45) },
+    {
+      id: 'back-room-key',
+      item: 'item:key-dhaba-back-room',
+      position: at(PCO, 1.4, 0.77, 0.35),
+      yawDeg: 30,
+    },
+    { id: 'payal', item: 'item:payal', position: at(BACK, 3.05, 0.42, 0.45) },
+  ],
   decals: [
     // Outside: the booth's board over its door, the tea board on the hall's east pier, two 1986
     // posters from the Rajmahal Talkies (one seen from the spawn).

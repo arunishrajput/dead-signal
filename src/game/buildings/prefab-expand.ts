@@ -122,6 +122,12 @@ export type PrefabSpot<K extends string = string> = {
   readonly yawDeg: number;
 };
 
+/** An item to pick up (P11.3): a spot whose `kind` is its item, with how many and its charges. */
+export type PrefabItem = PrefabSpot<`item:${string}`> & {
+  readonly count: number;
+  readonly charges?: number;
+};
+
 /**
  * A painted decal (P10.6) in world space: `position` on its wall's face at its centre, looking
  * along +z turned by `yawRad`. `key` names its atlas cell: the EntityId (`<poi>/decal:<id>`), or
@@ -160,6 +166,8 @@ export type PrefabExpansion = {
   readonly markers: Readonly<Record<string, PrefabSpot>>;
   readonly hideSpots: readonly PrefabSpot<PoiPrefab['hideSpots'][number]['kind']>[];
   readonly interactables: readonly PrefabSpot[];
+  /** Pickups (P11.3): `id` `<poi>/item:<id>`, `kind` the item (`item:<slug>`). */
+  readonly items: readonly PrefabItem[];
   readonly triggers: readonly PrefabVolume[];
   readonly audioZones: readonly PrefabVolume[];
   readonly decals: readonly PrefabDecal[];
@@ -314,6 +322,13 @@ export function expandPrefab(
     hideSpots: prefab.hideSpots.map((h) => spot('hide', h.id, h.kind, h.position, h.yawDeg)),
     interactables: prefab.interactables.map((h) =>
       spot('interactable', h.id, h.kind, h.position, h.yawDeg),
+    ),
+    items: prefab.items.map(
+      (h): PrefabItem => ({
+        ...spot('item', h.id, h.item as `item:${string}`, h.position, h.yawDeg),
+        count: h.count,
+        ...(h.charges === undefined ? {} : { charges: h.charges }),
+      }),
     ),
     triggers: prefab.triggers.map((t) => volume('trigger', t)),
     audioZones: prefab.audioZones.map((t) => volume('audio', t)),

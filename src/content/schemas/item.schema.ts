@@ -72,6 +72,9 @@ export const ItemDefSchema = z
   })
   .refine((d) => d.unlocks.length === 0 || d.category === 'key', {
     message: 'only keys unlock',
+  })
+  .refine((d) => d.charges === undefined || d.stack === 1, {
+    message: 'an item with charges takes a slot of its own (stack 1)',
   });
 export type ItemDef = z.output<typeof ItemDefSchema>;
 

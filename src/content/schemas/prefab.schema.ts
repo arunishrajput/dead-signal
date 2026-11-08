@@ -307,6 +307,22 @@ export const PoiPrefabSchema = z
         }),
       )
       .default([]),
+    /**
+     * Items lying here to pick up (P11.3): `item` its `item:<slug>`, `position` where it rests
+     * (its model sits on y = 0 there), `count` units, `charges` a charged item's (default full).
+     */
+    items: z
+      .array(
+        z.object({
+          id: LocalId,
+          item: z.string().regex(/^item:[a-z0-9-]+$/),
+          count: z.number().int().min(1).default(1),
+          charges: z.number().int().min(1).optional(),
+          position: Vec3,
+          yawDeg: z.number().default(0),
+        }),
+      )
+      .default([]),
     /** Volumes that fire when the player enters (Director, scripts). */
     triggers: z.array(BoxSchema.extend({ id: LocalId })).default([]),
     /** Volumes with their own ambience bed. */
@@ -469,6 +485,11 @@ function checkPrefab(prefab: PoiPrefab, ctx: z.RefinementCtx): void {
     prefab.interactables.map((h) => h.id),
     ['interactables'],
     'interactable',
+  );
+  unique(
+    prefab.items.map((h) => h.id),
+    ['items'],
+    'item',
   );
   unique(
     prefab.triggers.map((h) => h.id),

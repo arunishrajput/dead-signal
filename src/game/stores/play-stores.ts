@@ -1,16 +1,35 @@
+import type { InventoryService } from '@game/items/inventory-service';
 import type { InteractionStore } from './interaction.store';
 import { createInteractionStore } from './interaction.store';
+import type { InventoryStore } from './inventory.store';
+import { createInventoryStore } from './inventory.store';
+
+/**
+ * The game's services the UI may call while a game is mounted (null otherwise). The game sets
+ * them on mount and clears them on unmount; the UI reads them at call time, never caches them.
+ */
+export type PlayPorts = {
+  /** The jhola's use and combine (P11.3–P11.4). */
+  inventory: InventoryService | null;
+};
 
 /**
  * What play publishes for the UI outside the game's React tree (ARCHITECTURE §7): one bundle,
- * created once by the app and passed down, so each new feed (the prompt now; the inventory and
- * the overlays next) doesn't thread a prop of its own through the shell.
+ * created once by the app and passed down, so each new feed doesn't thread a prop of its own
+ * through the shell.
  */
 export type PlayStores = {
   /** The interaction prompt (P11.1). */
   readonly interaction: InteractionStore;
+  /** What the player carries (P11.3). */
+  readonly inventory: InventoryStore;
+  readonly ports: PlayPorts;
 };
 
 export function createPlayStores(): PlayStores {
-  return { interaction: createInteractionStore() };
+  return {
+    interaction: createInteractionStore(),
+    inventory: createInventoryStore(),
+    ports: { inventory: null },
+  };
 }
