@@ -9,7 +9,8 @@ test('loads and shows the built assets in the asset viewer', async ({
 }) => {
   // P8.8: 48–60 s of CI's 60 s since the post stack grew (every software-GL frame draws it, and
   // the warm-up compiles every exhibit, then waits for smooth frames).
-  test.slow(!!process.env.CI, 'software GL; the warm-up compiles all 15 exhibits');
+  // Software GL on CI: the warm-up compiles all 15 exhibits, then the jhola's icons draw.
+  if (process.env.CI) test.setTimeout(300_000);
   await openGame(page, renderer, 'level=assets');
   await startGame(page);
   // The viewer shows every model and texture set in the registry.
@@ -21,14 +22,15 @@ test('loads and shows the built assets in the asset viewer', async ({
   await expect
     .poll(() => page.evaluate(() => window.__DS__?.state().assets?.loaded), { timeout: 30_000 })
     .toEqual(shown);
-  // The jhola's icons (P11.4) hold a prop's model while each is drawn, just after loading.
+  // The jhola's icons (P11.4) hold a prop's model while each is drawn, just after loading: one
+  // at a time over frames, so on CI's software GL (about a frame a second) they take minutes.
   await expect
     .poll(
       () =>
         page.evaluate(
           () => (window.__DS__?.state() as { icons?: { done: boolean } } | undefined)?.icons?.done,
         ),
-      { timeout: 30_000 },
+      { timeout: process.env.CI ? 180_000 : 30_000 },
     )
     .toBe(true);
   const assets = await page.evaluate(() => window.__DS__?.state().assets);
