@@ -1,11 +1,13 @@
 /* The wristwatch raised with T (P11.8): an old steel watch on a leather strap, lower right, the
    strap running off the bottom of the screen as if on the wrist. Never takes the pointer. */
 .watch {
+  --watch-w: min(210px, 34vw);
   position: fixed;
   right: clamp(0.5rem, 5vw, 3rem);
-  bottom: -3.5rem;
+  /* The strap below the case runs off the screen; the case itself stays whole at any width. */
+  bottom: calc(var(--watch-w) * -0.19);
   z-index: 4;
-  width: min(210px, 34vw);
+  width: var(--watch-w);
   pointer-events: none;
   transform: rotate(-9deg);
   transform-origin: 50% 100%;
