@@ -1,9 +1,9 @@
 ---
 id: P11-T8-watch-map
 task: P11.8
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"
+branch: "worktree-agent-afc3cee3f42dc6526"
 created: 2026-11-08
 ---
 
@@ -73,7 +73,7 @@ export function BholaMap(props: { play: PlayStores }): ReactElement | null;  // 
 - Strings by key from `en.map`; no inline text.
 
 ## Steps
-- [ ] s1. The watch: face, hands from `minuteOfDay`, the hold cue; screenshot it raised at 22:00
+- [x] s1. The watch: face, hands from `minuteOfDay`, the hold cue; screenshot it raised at 22:00
   and at 23:55 (`?time=23:54`: the clock holds at 23:55).
 - [ ] s2. The map's projection (pure, unit-tested: world x/z ↔ sheet coordinates, the valley
   framed with a margin) and its drawing: paper, river, roads, Bhola's labels.
@@ -112,3 +112,4 @@ _(none)_
 
 ## Resume Log
 - 2026-11-08 created by orchestrator
+- 2026-11-08T21:45 s1 done: Watch.tsx/.module.css (SVG steel case, leather strap, 12/3/6/9 dial, hour+minute hands stepped from a running minute count so midnight turns forward, seconds hand a CSS sweep of one game minute keyed on the minute; hold: stands at 12 with a catch-twitch, the crystal mists; reduced motion: no raise/sweep/twitch), pure `ui/map/watch-face.ts` (+7 tests), `en.map.watch`; verified: pnpm check → 139 files/1151 tests pass, layers + lint clean; screenshots p118-watch-2200-webgpu.png, p118-watch-2355-webgpu.png (aria 'Watch: 23:55. The second hand has stopped.', held true, 0 console errors)

@@ -1,0 +1,228 @@
+/* The wristwatch raised with T (P11.8): an old steel watch on a leather strap, lower right, the
+   strap running off the bottom of the screen as if on the wrist. Never takes the pointer. */
+.watch {
+  position: fixed;
+  right: clamp(0.5rem, 5vw, 3rem);
+  bottom: -3.5rem;
+  z-index: 4;
+  width: min(210px, 34vw);
+  pointer-events: none;
+  transform: rotate(-9deg);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.6));
+  animation: raise 0.22s ease-out both;
+}
+
+@keyframes raise {
+  from {
+    transform: translateY(45%) rotate(-16deg);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-9deg);
+    opacity: 1;
+  }
+}
+
+.face {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.stitch {
+  stroke: #8a6a4a;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  opacity: 0.7;
+}
+
+.crease {
+  stroke: #1e120a;
+  stroke-width: 1.4;
+  opacity: 0.5;
+}
+
+.hole {
+  fill: #1a0f08;
+}
+
+.lug,
+.crown {
+  fill: #8d8c86;
+  stroke: #3f3e3a;
+  stroke-width: 1;
+}
+
+.knurl {
+  stroke: #4b4a45;
+  stroke-width: 0.8;
+}
+
+.case {
+  stroke: #33322e;
+  stroke-width: 1.5;
+}
+
+.scuff {
+  fill: none;
+  stroke: #f2f1ea;
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+.dial {
+  stroke: #8f8064;
+  stroke-width: 1;
+}
+
+.patina {
+  fill: #8a6d3c;
+}
+
+.minuteTick {
+  stroke: #3b352b;
+  stroke-width: 0.8;
+}
+
+.hourTick {
+  stroke: #23201b;
+  stroke-width: 2.6;
+}
+
+.numeral {
+  fill: #23201b;
+  font-size: 15px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.dialText {
+  fill: #4a4234;
+  font-size: 6.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-anchor: middle;
+}
+
+.dialSub {
+  fill: #6b604b;
+  font-size: 4.6px;
+  letter-spacing: 0.14em;
+  text-anchor: middle;
+}
+
+/* SVG hands drawn round (0, 0): rotate about that point in the group's own space. */
+.hand,
+.sweep,
+.stuck {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+.hand {
+  transition: transform 0.12s ease-out;
+}
+
+.handBody {
+  fill: #1c1b1a;
+}
+
+.lume {
+  fill: #c9d1a4;
+  opacity: 0.75;
+}
+
+.seconds {
+  stroke: #8e2b1d;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.secondsHub {
+  fill: #8e2b1d;
+}
+
+.pin {
+  fill: #c8c7c0;
+}
+
+/* A game minute per turn, restarted on each minute (the element is keyed on it). */
+.sweep {
+  animation: sweep var(--sweep, 2s) linear infinite;
+}
+
+@keyframes sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The hold: the seconds hand stands at 12, now and then catching as if trying to go on. */
+.stuck {
+  animation: catch 2.6s ease-in-out infinite;
+}
+
+@keyframes catch {
+  0%,
+  86% {
+    transform: rotate(0deg);
+  }
+  89% {
+    transform: rotate(5deg);
+  }
+  92% {
+    transform: rotate(-1.5deg);
+  }
+  95%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.mist {
+  opacity: 0;
+  transition: opacity 1.6s ease-in;
+}
+
+.watch[data-held="true"] .mist {
+  opacity: 1;
+}
+
+.glare {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.16;
+}
+
+.scratch {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.6;
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watch {
+    animation: none;
+  }
+
+  .hand,
+  .mist {
+    transition: none;
+  }
+
+  /* A seconds hand spinning once every two seconds is exactly the motion to spare: it rests. */
+  .sweep,
+  .stuck {
+    animation: none;
+  }
+}
