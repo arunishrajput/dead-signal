@@ -1,7 +1,7 @@
 ---
 id: P10-T8a-specs-perf
 task: P10.8
-status: blocked      # pending | in_progress | done | blocked | abandoned
+status: done         # pending | in_progress | done | blocked | abandoned
 mode: sequential     # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"
 created: 2026-10-31
@@ -29,12 +29,12 @@ Phase 10 closes with real POIs (the dhaba, the bazaar, the mandir) in the world.
 - [x] s1. Retarget `buildings`, `doors`, `interiors` specs to the real POIs (the dhaba for doors/interiors/streaming; the bazaar's shops where a second POI helps); choose spots with comfortable margins from every POI's near ring (the bazaar's `interiors.spec` spot was 114.6 m with near at < 112 m); remove the stand-in; run them on both renderers and with `CI=1 --project=webgl`.
 - [x] s2. The radio shop's plinth light line (fix or reduce; screenshot before/after).
 - [x] s3. Perf route: add the dhaba hall and the bazaar street at ground level with a short look into a lit interior (the tea stall); run `pnpm test:perf` at High on both renderers, then `PERF_TIERS=low,medium,high,ultra` (local; nothing else running: stop your dev server first). Report paired p95, hitches, draw calls (scene pass) per tier and renderer against PRD §6.1, and where the peaks are. If WebGL Medium goes over 200 anywhere, report where and by what (the overlay's per-source draw counts) and stop: the orchestrator decides the fix.
-- [ ] s4. Docs (ARCHITECTURE §10.4/§19, PERF_LOG); `pnpm check` green; the full `pnpm exec playwright test` suite green locally (re-run a load-timeout flake once; report any that repeats).
+- [x] s4. Docs (ARCHITECTURE §10.4/§19, PERF_LOG); `pnpm check` green; the full `pnpm exec playwright test` suite green locally (re-run a load-timeout flake once; report any that repeats).
 
 ## Acceptance criteria
 - [x] No PHC stand-in in the world; the building specs pass on the real POIs, both renderers and `CI=1`.
-- [ ] The perf route passes the dhaba and the bazaar; numbers within PRD §6.1 at every tier on both renderers (or the overages reported precisely).
-- [ ] `pnpm check` and the full e2e suite pass.
+- [x] The perf route passes the dhaba and the bazaar; numbers within PRD §6.1 at every tier on both renderers (or the overages reported precisely). (Draws within budget after `P10-T8b`; Ultra's forest GPU cost reported there.)
+- [x] `pnpm check` and the full e2e suite pass.
 
 ## Verification commands
 ```bash
@@ -99,3 +99,4 @@ Things the fix has to account for:
 - 2026-11-01T02:55 s2 done: cause found (not bias: bias 0 / normalBias 0 left both lines): a bulb's spot shadow map spans its 170° cone (texels ~8–14 cm at a wall's foot 3 m off) and lamp shadows store back faces, so PCF taps through the plinth band (its outer face 4 cm past the ledge) read lit on the ledge, and taps under the wall's foot on the ground seam; `shadowSide: DoubleSide` on the kit fixed it but brought acne inside (outside my files anyway). Applied: the radio shop's ground storey `plinth: false` (bazaar.ts) and the bulb preset 85° → 80° (tuning/buildings.ts; tan halves; 75° also worked but dimmed the dhaba hall's upper walls visibly). Line row brightness 39 → 11 (wall level) in the close view; gone from the street mouth on both renderers. Screenshots `.playwright-mcp/p108-plinth-{before,after}-gpu.png`, `p108-mouth-{before,after}-gpu.png`, `p108-mouth-after-gl.png`, `p108-plinth-noplinth-a80-gl.png`, `p108-dhaba-hall-a{85,80,75}-gl.png`; console 0 errors. Kit-wide fix for the orchestrator: kit materials `shadowSide` FrontSide/Double + a larger lamp bias, or a below-ground footing; verified: `pnpm typecheck` ✔, `pnpm test` 1051 ✔, `bazaar.spec` 2 passed
 - 2026-11-06T15:40 s2 correction: the WebGL street-mouth shot cited above (`p108-mouth-after-gl.png`) was taken at 75°/0.7, not the final 80°/0.8, and the close-up `p108-plinth-noplinth-a80-gl.png` used a runtime override. Retaken at the final values (`p108-mouth-final-gl.png`): reduced, not gone: a faint seam remains at the wall's foot on both renderers. The dhaba's plinths weren't rechecked. The 80° change reaches every bulb in every POI, beyond the radio shop.
 - 2026-11-06T15:40 s3 done, stop condition hit: route v3 through the dhaba's hall (a spin), the tea stall (a 4 s look) and the bazaar street; `perf.json` gains `drawPeaks`, `drawsByPlace`, `pois`; numbers under Blockers; verified: `PERF_TIERS=low,medium,high,ultra pnpm test:perf` → 8 failed (7 on budgets, WebGL Ultra's load timeout); WebGL Ultra rerun → passed; WebGPU High rerun → failed on streaming max 2.1, 0 hitches; `pnpm check` → 1051 tests passed, lint and layers clean. Status blocked; s4 not started.
+- 2026-11-08T11:41 s3 and s4 finished by `P10-T8b-draw-calls` (its s6): the draw-call fix, the sweep, ARCHITECTURE §10.4/§19 and PERF_LOG; `pnpm check` and the full e2e suite pass. Status done.

@@ -9,6 +9,53 @@ What was measured, how, and what changed because of it (ARCHITECTURE §20). Newe
 - **Not GPU timer queries** (P8.1): on Apple GPUs WebGPU sums each pass's begin-to-end timestamps, and Metal samples a pass's start before the pass it reads has finished; a chain of small post passes read 50 ms of "GPU" at a steady 100 fps. WebGL times one query at a time and lumps nested passes. `__DS__.gpuMs()` (stats-gl) is fine for one big pass, not for comparing post effects.
 - **Hitches** in `?debug`: `__DS__.hitches()` and the `[debug] hitch …` warnings name the phase, the slowest systems and the shaders compiled that frame (P8.5).
 
+## 2026-11-07 · P10.8 (the buildings' draw calls, the streaming cap), Dev (M4 Pro), Chrome 1920×1080
+Phase 10's POIs took WebGL over PRD §6.1's draw-call budgets and WebGPU's streaming over its 2 ms cap (`P10-T8a-specs-perf`, route v3 at 68e63d6). Route **v4** (`tests/e2e/perf-route.spec.ts`) adds a slow (14 s) full turn, flown in, at the three peak spots: the dhaba's hall, the highway past the junction (the look back at the dhaba) and the deodar grove by the mandir; the budgets hold for any view a player can take, and a teleport under-reads by ~12 draws. The machine was not idle for the final sweep: macOS's XProtect scan (up to 120 % of a core), Notion (127 %) and Google Drive (30–40 %) ran at times.
+
+### Before
+| Backend | Tier | Route v3 draws / budget | Streaming max | Note |
+|---|---|---|---|---|
+| WebGL | Low | **131 / 120** | 1.9 | |
+| WebGL | Medium | **209 / 200** (v4: **219**, the look back at the dhaba) | 1.6 | free look 217 at the highway spot |
+| WebGL | High | **315 / 300** | 1.6 | the hall's buildings 140 draws, mostly cascades |
+| WebGL | Ultra | 349 / 450 | 1.5 | |
+| WebGPU | Low · Medium · High · Ultra | 132 · 211 · 317 · 351 | **3.7 · 2.6 · 2.3 · 2.2** | the mandir's build slice |
+
+### The levers, each measured (WebGL, flown in, the peak of a 14 s turn at the hall / highway / grove)
+| Lever | Low | Medium | High |
+|---|---|---|---|
+| Interiors out of the sun's cascades, exterior props in the near ones only, outside doors' leaves in the near ones (`RENDER_LAYERS.interior`, `detail`, `plug`) | 126→112 / 133→128 / 130→125 | 204→183 / 219→212 / 215→209 | 315→288 / 271→264 / 270→264 |
+| One tree model per species on Medium (as Low) | | 183→175 / 212→184 / 209→181 | |
+| No draw for rain, splashes or the river mist with nothing to draw | 112→108 / 128→122 / 125→119 | | |
+| Larger near grass patches on a ring under 24 m (+5.9 MiB baked, every tier) | storm: 114→106 / 126→119 / 121→110 | | |
+| A POI's shell doesn't cast beyond the sun's reach + 40 m | storm: highway 119→111 | | |
+Not needed: roads merged per chunk. Found, not done (outside this brief's files): every transparent double-sided particle mesh (rain, splashes, motes, drips, mist) draws twice, back faces then front (three's `forceSinglePass`), up to ~6 draws in a storm.
+
+### After: the perf route v4 at ba0a27f (`PERF_TIERS=low,medium,high,ultra`; storm: `PERF_WEATHER=storm`)
+"Look" is the peak at the three look-around places, "route" the peak elsewhere (sampled every 6 frames); "max" every frame's.
+| Backend | Tier | Weather | Route | Look | Max / budget | Margin | Paired p95 | Max frame | Hitches (start · run) | Streaming max | Triangles |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| WebGL | Low | schedule | 98 | 108 | 108 / 120 | 12 | 16.7 | 50.0 | 0 · 0 | 1.8 | 0.50 M |
+| WebGL | Low | storm | 104 | 110 | 111 / 120 | 9 | 16.7 | 16.8 | 0 · 0 | 1.6 | 0.51 M |
+| WebGL | Medium | schedule | 169 | 178 | 178 / 200 | 22 | 16.7 | 16.8 | 0 · 0 | 1.3 | 0.94 M |
+| WebGL | Medium | storm | 175 | 181 | 182 / 200 | 18 | 16.7 | 50.0 | 0 · 0 | 1.1 | 0.94 M |
+| WebGL | High | schedule | 269 | 281 | 281 / 300 | 19 | 16.7 | 50.1 → 16.8 | 0 · **1** → 0 | 1.0, 1.2 | 1.74 M |
+| WebGL | High | storm | 247 | 290 | 291 / 300 | 9 | 16.7 | 16.8 | 0 · 0 | 1.0 | 1.77 M |
+| WebGL | Ultra | schedule | 308 | 314 | 315 / 450 | 135 | 16.8 (096178b: **25.0**) | 33.4 | 0 · 0 | 1.1 | 2.50 M |
+| WebGPU | Low | schedule | 101 | 107 | 108 / 150 | 42 | 16.7 | 33.3 | 0 · 0 | 1.8 | 0.55 M |
+| WebGPU | Low | storm | 102 | 109 | 110 / 150 | 40 | 16.7 | 16.8 | 0 · 0 | 1.6 | 0.56 M |
+| WebGPU | Medium | schedule | 173 | 179 | 180 / 250 | 70 | 16.7 | 50.1 → 16.8 | 0 · **1** → 0 | 1.2, 1.3 | 0.99 M |
+| WebGPU | Medium | storm | 177 | 184 | 184 / 250 | 66 | 16.7 | 16.8 | 0 · 0 | 1.2 | 0.99 M |
+| WebGPU | High | schedule | 272 | 283 | 283 / 400 | 117 | 16.7 | 16.8 | 0 · 0 | 1.2 | 1.85 M |
+| WebGPU | High | storm | 251 | 292 | 293 / 400 | 107 | 16.7 | 50.1 → 33.3 | 0 · **1** → 0 | 1.1, 1.2 | 1.88 M |
+| WebGPU | Ultra | schedule | 311 | 316 | 317 / 600 | 283 | 16.7 | 50.1, 66.7 | 0 · **3**, **3** | 1.2 | 2.63 M |
+"→": the first run, then its one rerun. Every draw count is within budget on both renderers in both weathers (the tightest: WebGL Low and High in a storm, 9 under). Streaming max ≤ 1.8 ms everywhere (cap 2), JS systems p95 ≤ 1.9 ms, triangles within budget, the player never held. Ultra storm not run.
+
+**The hitches.** None of the failing runs' long frames is script: Chrome's long-animation-frame entries show none over 50 ms or one with 0 ms blocking. They are runs of frames at two and three vsync intervals (33.3, 50.0 ± 0.1 ms; the gate counts frames over 50). WebGL High, WebGPU Medium and WebGPU High storm each had one, and none on their rerun. **Ultra is GPU-bound in the deodar forest:** on WebGPU 6–14 % of the grove turn's frames miss a vsync (also in route v3: 8–12 %), and two of three runs had 3 frames of 50–67 ms there or on the ridge road. On WebGL, 096178b's sweep failed on paired p95 25 ms: 3.5 % of frames over 20 ms, clustered in the grove's 14 s turn (26–32 % of its frames) and on the ridge road (25–31 %); route v3's 6 s turn had the same clusters (29–30 %, 2.4 % of all frames) and passed at 16.75, so it's the longer look-around exposing an existing cost, not a regression. Measured (dev server, vsync, the route to the grove): WebGL Ultra's grove turn 92 % of frames over 20 ms; with the buildings hidden 85 %; **with the trees hidden 0 %**. WebGPU Ultra 16 % / 15 % with the buildings hidden. The trees at Ultra, not P10's buildings; not fixed here (a tier tuning call: Ultra's `lod0M` 50 m or its vegetation cascades).
+
+**Streaming.** `__DS__.buildings.stats()` now has `maxStepAt`, `steps`, `pieces`. The mandir's long step was its props' merge (the 7.8k-triangle peepal in one merged mesh, up to 3.1 ms), and hanging a finished build ran outside the job (up to 1.9 ms on its last frame); both are sliced now. Then a single collider creation cost 1.1–1.9 ms, every other ≤ 0.3: whichever is the physics world's ~990th collider (the same count whatever the box, with the mandir's boxes reversed), Rapier growing its storage once a session. POI colliders now come in 40 a frame and never on a frame with a build slice. Slices ≤ 1.3 ms, longest step ≤ 1.0 ms on every run.
+Of 14 Low runs since, one (81b4a00, WebGL) read 2.1 ms at 95 % of the route, near the relay, with no POI work then (terrain's share of the phase, or a GC; unattributed); the rest stayed ≤ 1.8, their peaks at a third of the route (the mandir's colliders and slices). phase-09-done's own route (v2, WebGL Low, a worktree, 2 runs) read 0.9 and 0.5 ms: so streaming peaks over 1 ms on this route are new with P10's builds (by design: a 1 ms slice budget plus one step), and the relay's 2.1 hasn't been seen before P10 nor reproduced since.
+
 ## 2026-10-27 · Phase 9 (audio), Dev (M4 Pro), Chrome 1920×1080
 - **The perf route at High with the audio running** (`pnpm test:perf`, the schedule's weather): WebGL and WebGPU each 13,370 frames over 223 s, every frame on vsync (frame and paired p95 16.7 ms), 0 hitches, JS systems p95 0.9 ms (budget 4), the `update` phase (where every audio system runs) p95 0.1 ms; draw calls 222 / 226, triangles 1.38 / 1.48 M (audio draws nothing).
 - **Main thread** (`__DS__.systems()`, the slice in a storm, ?debug): `audio.spatial` 0.009 ms, `audio.weather` 0.007, `audio.ambience` 0.010, `audio.reverb` 0.026, `audio.subtitles` 0.009, `audio.fear`, `audio.radio`, `audio.music` ~0: **0.06 ms a frame together** (PRD budget 0.5).
