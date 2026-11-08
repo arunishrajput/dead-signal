@@ -2,6 +2,15 @@
   "generatedBy": "pnpm assets:build (ASSETS.md §7)",
   "assets": [
     {
+      "id": "font/glegoo-regular-01",
+      "title": "Glegoo Regular",
+      "author": "Eduardo Tunni and the Lohit Fonts Project contributors",
+      "license": "OFL-1.1",
+      "source": "fontsource",
+      "url": "https://fonts.google.com/specimen/Glegoo",
+      "attribution": "Glegoo by Eduardo Tunni and the Lohit Fonts Project contributors (SIL Open Font License 1.1), via Fontsource"
+    },
+    {
       "id": "font/kalam-bold-01",
       "title": "Kalam Bold",
       "author": "Indian Type Foundry",
@@ -9,6 +18,33 @@
       "source": "fontsource",
       "url": "https://fonts.google.com/specimen/Kalam",
       "attribution": "Kalam by Indian Type Foundry (SIL Open Font License 1.1), via Fontsource"
+    },
+    {
+      "id": "font/kalam-regular-01",
+      "title": "Kalam Regular",
+      "author": "Indian Type Foundry",
+      "license": "OFL-1.1",
+      "source": "fontsource",
+      "url": "https://fonts.google.com/specimen/Kalam",
+      "attribution": "Kalam by Indian Type Foundry (SIL Open Font License 1.1), via Fontsource"
+    },
+    {
+      "id": "font/lekton-regular-01",
+      "title": "Lekton Regular",
+      "author": "ISIA Urbino",
+      "license": "OFL-1.1",
+      "source": "fontsource",
+      "url": "https://fonts.google.com/specimen/Lekton",
+      "attribution": "Lekton by ISIA Urbino (SIL Open Font License 1.1), via Fontsource"
+    },
+    {
+      "id": "font/martel-regular-01",
+      "title": "Martel Regular",
+      "author": "Dan Reynolds",
+      "license": "OFL-1.1",
+      "source": "fontsource",
+      "url": "https://fonts.google.com/specimen/Martel",
+      "attribution": "Martel by Dan Reynolds (SIL Open Font License 1.1), via Fontsource"
     },
     {
       "id": "font/mukta-bold-01",
