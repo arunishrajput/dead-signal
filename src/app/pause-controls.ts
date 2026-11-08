@@ -1,5 +1,8 @@
 import { log } from '@engine/core/log';
 import type { FlowStore } from '@game/stores/flow.store';
+import { wantsCursor } from '@game/stores/overlay';
+import type { OverlayStore } from '@game/stores/overlay.store';
+import { applyOverlayAction, closeOverlay } from '@game/stores/overlay.store';
 
 const inputLog = log.logger('input');
 
@@ -24,19 +27,25 @@ export function requestPointerLock(target: HTMLElement | null): void {
 /**
  * Esc and pointer-lock loss pause the game (ARCHITECTURE §11); Esc while paused resumes, and a
  * click on the canvas re-acquires a lost lock while playing. Leaving `playing` for any reason
- * releases the lock, so menus always get a cursor.
+ * releases the lock, so menus always get a cursor. Overlays (P11.3b): one that wants the cursor
+ * (the jhola, examine, a document) releases the lock without pausing and takes it back when it
+ * closes (Tab or I is a user gesture; Esc isn't, so after an Esc a click on the game takes it
+ * back); Esc closes an overlay before it pauses anything.
  */
 export function installPauseControls(
   flow: FlowStore,
   getCanvas: () => HTMLCanvasElement | null,
+  overlay: OverlayStore,
 ): () => void {
   let locked = false;
   let unlockedAt = Number.NEGATIVE_INFINITY;
 
   const onLockChange = (): void => {
     const nowLocked = document.pointerLockElement !== null;
-    if (locked && !nowLocked) {
+    if (locked && !nowLocked && !wantsCursor(overlay.getState().open)) {
       unlockedAt = performance.now();
+      // The map is held in play: it goes away with the pause.
+      closeOverlay(overlay);
       flow.getState().send('pause');
     }
     locked = nowLocked;
@@ -45,7 +54,9 @@ export function installPauseControls(
     if (event.code !== 'Escape' || event.repeat) return;
     if (performance.now() - unlockedAt < ESC_AFTER_UNLOCK_MS) return;
     const { state, send } = flow.getState();
-    if (state === 'playing') send('pause');
+    if (state === 'playing' && overlay.getState().open !== null) {
+      applyOverlayAction(overlay, 'escape');
+    } else if (state === 'playing') send('pause');
     else if (state === 'paused') {
       requestPointerLock(getCanvas());
       send('resume');
@@ -53,23 +64,38 @@ export function installPauseControls(
   };
   const onClick = (event: MouseEvent): void => {
     const canvas = getCanvas();
-    if (canvas && event.target === canvas && flow.getState().state === 'playing') {
+    if (
+      canvas &&
+      event.target === canvas &&
+      flow.getState().state === 'playing' &&
+      !wantsCursor(overlay.getState().open)
+    ) {
       requestPointerLock(canvas);
     }
   };
   const onLockError = (): void => inputLog.debug('pointer lock error');
-  const unsubscribe = flow.subscribe((next, prev) => {
-    if (prev.state === 'playing' && next.state !== 'playing' && document.pointerLockElement) {
-      document.exitPointerLock();
-    }
-  });
+  const unsubscribe = [
+    flow.subscribe((next, prev) => {
+      if (prev.state === 'playing' && next.state !== 'playing' && document.pointerLockElement) {
+        document.exitPointerLock();
+      }
+    }),
+    overlay.subscribe((next, prev) => {
+      const wanted = wantsCursor(next.open);
+      const was = wantsCursor(prev.open);
+      if (wanted && !was && document.pointerLockElement) document.exitPointerLock();
+      else if (!wanted && was && flow.getState().state === 'playing') {
+        requestPointerLock(getCanvas());
+      }
+    }),
+  ];
 
   document.addEventListener('pointerlockchange', onLockChange);
   document.addEventListener('pointerlockerror', onLockError);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('click', onClick);
   return () => {
-    unsubscribe();
+    for (const u of unsubscribe) u();
     document.removeEventListener('pointerlockchange', onLockChange);
     document.removeEventListener('pointerlockerror', onLockError);
     window.removeEventListener('keydown', onKeyDown);

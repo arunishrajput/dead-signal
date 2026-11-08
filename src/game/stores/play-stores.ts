@@ -3,6 +3,8 @@ import type { InteractionStore } from './interaction.store';
 import { createInteractionStore } from './interaction.store';
 import type { InventoryStore } from './inventory.store';
 import { createInventoryStore } from './inventory.store';
+import type { OverlayStore } from './overlay.store';
+import { createOverlayStore } from './overlay.store';
 
 /**
  * The game's services the UI may call while a game is mounted (null otherwise). The game sets
@@ -23,6 +25,8 @@ export type PlayStores = {
   readonly interaction: InteractionStore;
   /** What the player carries (P11.3). */
   readonly inventory: InventoryStore;
+  /** The overlay over play: the jhola, examine, a document, the map (P11.3b). */
+  readonly overlay: OverlayStore;
   readonly ports: PlayPorts;
 };
 
@@ -30,6 +34,7 @@ export function createPlayStores(): PlayStores {
   return {
     interaction: createInteractionStore(),
     inventory: createInventoryStore(),
+    overlay: createOverlayStore(),
     ports: { inventory: null },
   };
 }

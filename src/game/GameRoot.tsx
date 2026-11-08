@@ -28,6 +28,7 @@ import { createWeather, parseWeatherId, registerWeather } from './atmosphere/wea
 import { AudioScene } from './audio/AudioScene';
 import { useGameAudio } from './audio/useGameAudio';
 import { createGameEvents } from './events';
+import { registerOverlayControls } from './input/overlay-controls';
 import { useGameInput } from './input/useGameInput';
 import { Interaction } from './interaction/Interaction';
 import { createInteractableRegistry } from './interaction/registry';
@@ -42,9 +43,10 @@ import { createGamePost, POST_EXPOSURE, registerPostTuning } from './render/post
 import { registerBenchmark, registerDynamicResolution } from './render/resolution';
 import type { ScreenFx } from './render/screen-fx';
 import { registerScreenFx } from './render/screen-fx';
-import type { Flow } from './stores/flow';
 import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
+import { pausesWorld } from './stores/overlay';
+import { closeOverlay } from './stores/overlay.store';
 import type { PlayStores } from './stores/play-stores';
 import type { PlayerStatsStore } from './stores/player-stats.store';
 import type { SettingsStore } from './stores/settings.store';
@@ -187,14 +189,25 @@ export function GameRoot(props: GameRootProps): ReactElement {
     };
   }, [limiter]);
 
-  // Only `playing` simulates; loading, pause and menus freeze the world but keep rendering.
+  // Only `playing` simulates; loading, pause and menus freeze the world but keep rendering, and
+  // so do the jhola, examine and the documents reader (P11.3b; the map doesn't).
   useEffect(() => {
-    const apply = (state: Flow): void => {
-      scheduler.paused = !isSimulating(state.state);
+    const apply = (): void => {
+      scheduler.paused =
+        !isSimulating(flow.getState().state) || pausesWorld(play.overlay.getState().open);
     };
-    apply(flow.getState());
-    return flow.subscribe(apply);
-  }, [flow, scheduler]);
+    apply();
+    const unsubscribe = [flow.subscribe(apply), play.overlay.subscribe(apply)];
+    return () => {
+      for (const u of unsubscribe) u();
+      // A game ends with nothing open over it.
+      closeOverlay(play.overlay);
+    };
+  }, [flow, scheduler, play]);
+  useEffect(
+    () => registerOverlayControls(scheduler, { input, overlay: play.overlay, flow }),
+    [scheduler, input, play, flow],
+  );
 
   // The Canvas `dpr` prop is the one source of the pixel ratio: R3F re-applies it on every Canvas
   // render and on display changes, so setting the renderer's ratio directly would be overwritten.

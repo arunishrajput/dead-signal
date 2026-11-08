@@ -48,6 +48,7 @@ export function App(props: AppProps): ReactElement {
   const setup = useRenderSetup(flags, settings);
   const flowSnapshot = useStore(flow);
   const inGame = isInGame(flowSnapshot);
+  const overlayOpen = useStore(play.overlay, (s) => s.open !== null);
   const [game, setGame] = useState<GameModule | null>(null);
   const [loaded, setLoaded] = useState<ReadonlySet<LoadStep>>(() => new Set());
   const [deviceLost, setDeviceLost] = useState(false);
@@ -78,7 +79,7 @@ export function App(props: AppProps): ReactElement {
       }),
     [settings],
   );
-  useEffect(() => installPauseControls(flow, () => canvas.current), [flow]);
+  useEffect(() => installPauseControls(flow, () => canvas.current, play.overlay), [flow, play]);
 
   // ?debug HUD: count its commits, to check it re-renders at the store's ≤10 Hz (P2.8).
   const hudCommits = useRef(0);
@@ -164,7 +165,7 @@ export function App(props: AppProps): ReactElement {
         <BootScreen ready={setup.kind === 'ready'} settings={settings} onContinue={startGame} />
       )}
       {state === 'loading' && <LoadingScreen done={loaded} onBegin={begin} />}
-      {state === 'playing' && (
+      {state === 'playing' && !overlayOpen && (
         <InteractionPrompt interaction={play.interaction} settings={settings} />
       )}
       {state === 'playing' && <Subtitles subtitles={subtitles} settings={settings} />}
