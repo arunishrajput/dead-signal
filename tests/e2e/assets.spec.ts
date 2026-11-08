@@ -21,6 +21,16 @@ test('loads and shows the built assets in the asset viewer', async ({
   await expect
     .poll(() => page.evaluate(() => window.__DS__?.state().assets?.loaded), { timeout: 30_000 })
     .toEqual(shown);
+  // The jhola's icons (P11.4) hold a prop's model while each is drawn, just after loading.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () => (window.__DS__?.state() as { icons?: { done: boolean } } | undefined)?.icons?.done,
+        ),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
   const assets = await page.evaluate(() => window.__DS__?.state().assets);
   expect(assets).toMatchObject({ loading: 0, refs: shown.length });
   expect(assets?.gpuBytes).toBeGreaterThan(0);
