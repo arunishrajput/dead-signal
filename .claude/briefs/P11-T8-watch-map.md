@@ -75,7 +75,7 @@ export function BholaMap(props: { play: PlayStores }): ReactElement | null;  // 
 ## Steps
 - [x] s1. The watch: face, hands from `minuteOfDay`, the hold cue; screenshot it raised at 22:00
   and at 23:55 (`?time=23:54`: the clock holds at 23:55).
-- [ ] s2. The map's projection (pure, unit-tested: world x/z ↔ sheet coordinates, the valley
+- [x] s2. The map's projection (pure, unit-tested: world x/z ↔ sheet coordinates, the valley
   framed with a margin) and its drawing: paper, river, roads, Bhola's labels.
 - [ ] s3. Discovered places in pencil (from `play.map.discovered`), the player's mark only when
   `here` is set (with a facing tick from `player.yawDeg`); the `aria-label` summary.
@@ -113,3 +113,4 @@ _(none)_
 ## Resume Log
 - 2026-11-08 created by orchestrator
 - 2026-11-08T21:45 s1 done: Watch.tsx/.module.css (SVG steel case, leather strap, 12/3/6/9 dial, hour+minute hands stepped from a running minute count so midnight turns forward, seconds hand a CSS sweep of one game minute keyed on the minute; hold: stands at 12 with a catch-twitch, the crystal mists; reduced motion: no raise/sweep/twitch), pure `ui/map/watch-face.ts` (+7 tests), `en.map.watch`; verified: pnpm check → 139 files/1151 tests pass, layers + lint clean; screenshots p118-watch-2200-webgpu.png, p118-watch-2355-webgpu.png (aria 'Watch: 23:55. The second hand has stopped.', held true, 0 console errors)
+- 2026-11-09T09:10 s2 done: pure `projection.ts` (fit POIs+roads +90 m into a 1000² sheet, margin 56; **east on the left**: the world seen from above is the GDD map mirrored, ARCHITECTURE §10, so the sheet matches what the player sees; `facingOnSheetDeg` = 180° − yaw), `ink.ts` (FNV seed, value-noise tremor, `inkPath` wobble pinned at the ends, `pencilRing`), `sheet-art.ts` (river, roads by kind, ridge humps, rim peaks, pines/oaks scatter clear of places/labels/roads/river, the mandir's grove crescent, bridge span angle), `sheet-labels.ts` (label lines + rough boxes), `places.ts` (glyph + label spot per POI); `SheetBase`/`SheetWear`/`PlaceGlyph`/`SheetPlaces` + `BholaMap.module.css` (feTurbulence mottle and grain, folds, chai ring, Kalam via its own @font-face 'DS Hand' on the shipped woff2s, blue-ballpoint ink, paper halos under lettering); `en.map.sheet` + `en.map.places` (Devanagari for Bhola's five). SheetPlaces already draws the pencil (s3's half); verified: pnpm check → 143 files/1182 tests pass, layers + lint clean; screenshots p118-map-fresh-webgpu.png, p118-map-all-webgpu.png, 0 console errors

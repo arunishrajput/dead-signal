@@ -1,0 +1,267 @@
+/* Bhola's map (P11.8): a folded sheet of worn paper held up over the middle of the view, the world
+   still running round it. Ink is his blue ballpoint, pencil is the player's. Takes no pointer. */
+
+/* Kalam (OFL, already shipped for the hand-painted signs): one hand for Bhola's ink and the
+   player's pencil, Devanagari and Latin. Its own family name, so the map never depends on the
+   world's asset loader having it loaded. */
+@font-face {
+  font-family: "DS Hand";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/fonts/kalam-bold-01/latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "DS Hand";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/fonts/kalam-bold-01/devanagari.woff2") format("woff2");
+  unicode-range:
+    U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+
+.map {
+  --paper: #e3d1a6;
+  --ink: #25336b;
+  --pencil: #4b4a47;
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.sheet {
+  display: block;
+  width: min(92vw, 88vh, 920px);
+  height: auto;
+  aspect-ratio: 1;
+  font-family: "DS Hand", "Kalam", cursive;
+  font-weight: 700;
+  transform: perspective(1600px) rotateX(6deg) rotate(-1.4deg);
+  filter: drop-shadow(0 18px 28px rgb(0 0 0 / 0.65));
+  will-change: transform;
+  animation: lift 0.24s ease-out both;
+}
+
+@keyframes lift {
+  from {
+    transform: perspective(1600px) translateY(16%) rotateX(22deg) rotate(-3deg);
+    opacity: 0;
+  }
+  to {
+    transform: perspective(1600px) rotateX(6deg) rotate(-1.4deg);
+    opacity: 1;
+  }
+}
+
+.paper {
+  fill: var(--paper);
+}
+
+.fill {
+  pointer-events: none;
+}
+
+.paperEdge {
+  fill: none;
+  stroke: #9a7c4c;
+  stroke-width: 2;
+  opacity: 0.7;
+}
+
+.foldLight {
+  fill: none;
+  stroke: #fbf1d8;
+  stroke-width: 2.4;
+  opacity: 0.55;
+}
+
+.foldShade {
+  fill: none;
+  stroke: #6e5530;
+  stroke-width: 2;
+  opacity: 0.2;
+}
+
+.stain {
+  fill: #9a6a35;
+  fill-opacity: 0.05;
+  stroke: #8a5a2b;
+  stroke-width: 5;
+  stroke-opacity: 0.16;
+}
+
+.stainEdge {
+  fill: none;
+  stroke: #7a4a20;
+  stroke-width: 2.5;
+  opacity: 0.2;
+}
+
+/* Bhola's ballpoint. */
+.ink,
+.inkLight,
+.inkTree,
+.inkGlyph,
+.inkDashed,
+.riverBank,
+.highwayEdge,
+.road-service,
+.road-drive,
+.road-lane,
+.road-path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ink {
+  stroke-width: 2.4;
+}
+
+.inkLight {
+  stroke-width: 1.8;
+  opacity: 0.62;
+}
+
+.inkTree {
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+
+.inkGlyph {
+  stroke-width: 2.2;
+}
+
+.inkDashed {
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+
+.riverBank {
+  stroke-width: 12;
+  opacity: 0.85;
+}
+
+.riverWater {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.highwayEdge {
+  stroke-width: 8;
+}
+
+.highwayFill {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.road-service {
+  stroke-width: 2.8;
+}
+
+.road-drive {
+  stroke-width: 2.4;
+}
+
+.road-lane {
+  stroke-width: 2.2;
+  stroke-dasharray: 9 6;
+}
+
+.road-path {
+  stroke-width: 2;
+  stroke-dasharray: 2 6;
+}
+
+.inkLabel,
+.inkSmall,
+.inkNorth,
+.heading,
+.signature {
+  fill: var(--ink);
+}
+
+.inkSmall {
+  font-size: 22px;
+  text-anchor: middle;
+}
+
+.inkNorth {
+  font-size: 30px;
+  text-anchor: middle;
+}
+
+.heading {
+  font-size: 60px;
+  text-anchor: middle;
+}
+
+.signature {
+  font-size: 26px;
+  opacity: 0.85;
+}
+
+/* The player's pencil: graphite, lighter and thinner than his pen. */
+.pencil {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.pencilDot {
+  fill: var(--pencil);
+  opacity: 0.85;
+}
+
+/* Sizes come from `LABEL_FONT_U` (the scatter keeps clear of them by the same numbers). */
+.pencilLabel,
+.pencilGloss {
+  fill: var(--pencil);
+  opacity: 0.88;
+  letter-spacing: 0.01em;
+}
+
+/* The lines stop short of the lettering, as a careful hand leaves them: a halo of paper. */
+.inkLabel,
+.pencilLabel,
+.pencilGloss {
+  paint-order: stroke fill;
+  stroke: var(--paper);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+  stroke-opacity: 0.85;
+}
+
+.player {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.playerDot {
+  fill: var(--pencil);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
+}
