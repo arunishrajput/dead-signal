@@ -1,0 +1,27 @@
+import type { DocumentDef, DocumentId } from '../schemas/document.schema';
+import { DocumentDefsSchema } from '../schemas/document.schema';
+import { LETTERS } from './letters';
+import { PRESS } from './press';
+import { STATION } from './station';
+
+/**
+ * Every document (P11.6, GDD §10: letters, ledger pages, PHC files, telegrams, diaries, posters),
+ * by kind of paper: `letters.ts` (by hand), `station.ts` (Jan Vani's typed papers), `press.ts`
+ * (printed). Parsed once at load: a malformed page fails loudly.
+ */
+const DEFS: readonly DocumentDef[] = DocumentDefsSchema.parse([...LETTERS, ...STATION, ...PRESS]);
+
+export const DOCUMENTS: ReadonlyMap<DocumentId, DocumentDef> = new Map(DEFS.map((d) => [d.id, d]));
+
+/** Whether `id` names a document (ids reach the reader as plain strings: the overlay's subject). */
+export function isDocumentId(id: string): id is DocumentId {
+  // The cast only widens the key Map.has takes; the lookup is the check.
+  return DOCUMENTS.has(id as DocumentId);
+}
+
+/** The document, or throws (content ids are checked by tests; a typo should fail loudly). */
+export function documentDef(id: DocumentId): DocumentDef {
+  const def = DOCUMENTS.get(id);
+  if (!def) throw new Error(`unknown document ${id}`);
+  return def;
+}

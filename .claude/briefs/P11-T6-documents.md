@@ -1,9 +1,9 @@
 ---
 id: P11-T6-documents
 task: P11.6
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"
+branch: worktree-agent-ad5649094f80bb090
 created: 2026-11-08
 ---
 
@@ -100,7 +100,7 @@ export function documentDef(id: DocumentId): DocumentDef;   // throws on unknown
   word translation of the English.
 
 ## Steps
-- [ ] s1. The schema, `content/documents/` with the three samples, a unit test (every document
+- [x] s1. The schema, `content/documents/` with the three samples, a unit test (every document
   parses; ids unique; both scripts have the same paragraph count; the Devanagari bodies contain
   Devanagari and the English ones don't).
 - [ ] s2. The fonts through the asset pipeline (`pnpm assets:fetch --only …`, `pnpm assets:build
@@ -143,3 +143,4 @@ _(none)_
 
 ## Resume Log
 - 2026-11-08 created by orchestrator
+- 2026-11-08T16:36 s1 done: document.schema.ts (DocumentId, styles, scripts, same-paragraph refine, unique ids), content/documents/{letters,station,press,index}.ts (doc:sharda-to-bhola handwritten hi, doc:monitoring-circular-1008 typed en, doc:darpan-kalaghat-emptied printed hi), test in src/ui/documents/documents-content.test.ts (content may import only zod, so the test sits in ui); verified: pnpm check → 134 files / 1130 tests passed, layers ok
