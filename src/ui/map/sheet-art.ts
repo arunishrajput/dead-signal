@@ -25,6 +25,8 @@ const FIXED_CLEAR: readonly Box[] = [
   { x0: 50, y0: 830, x1: 120, y1: 960 },
   { x0: 350, y0: 920, x1: 480, y1: 975 },
 ];
+/** Round the dhaba (from its point): the tunnel's arrow and word, and the player's ring there. */
+const TUNNEL_NOTE_BOX: Box = { x0: -30, y0: -30, x1: 80, y1: 82 };
 /** World radius past which the scatter draws the bowl's mountains instead of trees. */
 const MOUNTAIN_FROM_M = 900;
 /** Inside this radius the forest is the valley bottom's banj oak (GDD §6.1), outside it pine. */
@@ -193,6 +195,12 @@ export function drawSheetArt(layout: WorldLayout, frame: SheetFrame = SHEET): Sh
       fontU: LABEL_FONT_U.river,
     }),
   );
+  // The way on to the tunnel, written off the dhaba (`SheetBase`), and the player's ring there.
+  const dhaba = places.find((p) => p.id === 'poi:dhaba');
+  if (dhaba) {
+    const { x0, y0, x1, y1 } = TUNNEL_NOTE_BOX;
+    boxes.push({ x0: dhaba.x + x0, y0: dhaba.y + y0, x1: dhaba.x + x1, y1: dhaba.y + y1 });
+  }
 
   const clear = (x: number, y: number, extra = 0): boolean => {
     if (x < frame.marginU * 0.6 || x > w - frame.marginU * 0.6) return false;

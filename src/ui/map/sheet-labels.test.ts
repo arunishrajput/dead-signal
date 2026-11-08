@@ -1,7 +1,7 @@
 import { en } from '@content/strings/en';
 import { KALAGHAT } from '@content/world/layout';
 import { describe, expect, it } from 'vitest';
-import { inBoxes, LABEL_FONT_U, placeLabels, textBox } from './sheet-labels';
+import { inBoxes, LABEL_FONT_U, mapSummary, placeLabels, textBox } from './sheet-labels';
 
 describe('placeLabels', () => {
   it('gives Bhola’s places his ink and the player’s gloss under it', () => {
@@ -22,6 +22,21 @@ describe('placeLabels', () => {
   it('has words for every place in the layout, and nothing for an unknown one', () => {
     for (const p of KALAGHAT.pois) expect(placeLabels(p.id).length).toBeGreaterThan(0);
     expect(placeLabels('poi:nowhere')).toEqual([]);
+  });
+});
+
+describe('mapSummary', () => {
+  const places = [{ id: 'poi:dhaba' }, { id: 'poi:bazaar' }, { id: 'poi:haveli' }];
+
+  it('counts the sheet’s places found and says where you are by a known one', () => {
+    const s = mapSummary(places, ['poi:dhaba', 'poi:elsewhere'], 'poi:dhaba');
+    expect(s).toContain('1 of 3 places found');
+    expect(s).toContain(en.map.places['poi:dhaba']?.name ?? '?');
+  });
+
+  it('says you can’t tell where you are away from a known place', () => {
+    expect(mapSummary(places, [], null)).toContain(en.map.lost);
+    expect(mapSummary(places, [], null)).toContain('0 of 3');
   });
 });
 

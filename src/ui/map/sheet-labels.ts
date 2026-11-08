@@ -1,6 +1,7 @@
 import { en } from '@content/strings/en';
 import type { LabelSpot } from './places';
 import { DEFAULT_PLACE, SHEET_PLACES } from './places';
+import { fill } from './watch-face';
 
 /** The sheet's lettering sizes, sheet units: Bhola's ink, the player's pencil, a gloss under ink. */
 export const LABEL_FONT_U = { ink: 30, pencil: 27, gloss: 23, river: 28 } as const;
@@ -66,4 +67,21 @@ export function placeLabels(id: string): readonly LabelText[] {
 export function inBoxes(x: number, y: number, boxes: readonly Box[]): boolean {
   for (const b of boxes) if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1) return true;
   return false;
+}
+
+/**
+ * The map's label for screen readers: how many of the sheet's places are found, and where the
+ * player is if they stand by a known one (`here`), else that they can't tell.
+ */
+export function mapSummary(
+  places: readonly { readonly id: string }[],
+  discovered: readonly string[],
+  here: string | null,
+): string {
+  let found = 0;
+  for (const p of places) if (discovered.includes(p.id)) found++;
+  const where = here
+    ? fill(en.map.here, { place: en.map.places[here]?.name ?? here })
+    : en.map.lost;
+  return fill(en.map.summary, { found, total: places.length, where });
 }
