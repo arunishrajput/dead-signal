@@ -89,6 +89,8 @@ export const SettingsSchema = z.object({
   fovDeg: bounded(SETTINGS_TUNING.fovDeg),
   mouseSensitivity: bounded(SETTINGS_TUNING.mouseSensitivity),
   invertY: flag(false),
+  /** The interaction prompt near the reticle (GDD §11: an option hides prompts entirely). */
+  prompts: flag(true),
   volume: nested(VolumeSchema),
   subtitles: nested(SubtitlesSchema),
   accessibility: nested(AccessibilitySchema),

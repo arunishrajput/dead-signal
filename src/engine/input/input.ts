@@ -21,6 +21,9 @@ export type InputTuning = {
   readonly wheelNotchPx: number;
 };
 
+/** The kind of device the player last used (prompt glyphs follow it). */
+export type InputDevice = 'keyboard' | 'gamepad';
+
 /** The player's look settings (from the settings store). */
 export type LookSettings = {
   readonly sensitivity: number;
@@ -70,6 +73,8 @@ export type Input<A extends string> = {
   readonly look: { readonly x: number; readonly y: number };
   /** Left stick after the deadzone, in the unit circle. +y is forward (stick pushed away). */
   readonly leftStick: { readonly x: number; readonly y: number };
+  /** The device of the latest real (not injected) input: keys and mouse, or a gamepad. */
+  readonly device: InputDevice;
   setBindings(bindings: Bindings<A>): void;
   setLook(look: LookSettings): void;
   readonly inject: InputInjector<A>;
@@ -152,6 +157,7 @@ export function createInput<A extends string>(options: InputOptions<A>): Input<A
   let wheelPx = 0;
   // getGamepads() allocates; skip it until a pad has connected.
   let padsConnected = 0;
+  let device: InputDevice = 'keyboard';
 
   const press = (b: RawButton, v: number): void => {
     b.value = v;
@@ -179,6 +185,7 @@ export function createInput<A extends string>(options: InputOptions<A>): Input<A
       const travel = source?.value ?? 0;
       b.down = source ? (trigger ? travel >= tuning.triggerThreshold : source.pressed) : false;
       b.value = b.down ? (trigger ? travel : 1) : 0;
+      if (b.down) device = 'gamepad';
     }
     if (!pad) {
       leftStick.x = leftStick.y = rightStick.x = rightStick.y = 0;
@@ -187,6 +194,9 @@ export function createInput<A extends string>(options: InputOptions<A>): Input<A
     // Standard mapping: axes 0/1 left stick, 2/3 right stick, +y pointing down.
     radialDeadzone(pad.axes[0] ?? 0, -(pad.axes[1] ?? 0), tuning.stickDeadzone, leftStick);
     radialDeadzone(pad.axes[2] ?? 0, -(pad.axes[3] ?? 0), tuning.stickDeadzone, rightStick);
+    if (leftStick.x !== 0 || leftStick.y !== 0 || rightStick.x !== 0 || rightStick.y !== 0) {
+      device = 'gamepad';
+    }
     const rate = tuning.padLookRadPerS * dtS;
     rightStick.x = responseCurve(rightStick.x, tuning.padLookExponent) * rate;
     rightStick.y = responseCurve(rightStick.y, tuning.padLookExponent) * rate;
@@ -245,6 +255,7 @@ export function createInput<A extends string>(options: InputOptions<A>): Input<A
     // Under pointer lock, keep bound keys from scrolling the page (Space) or moving focus (Tab).
     // Ctrl+W and friends can't be prevented, which is why no default binding uses Ctrl.
     if (boundKeys.has(code) && isPointerLocked()) event.preventDefault();
+    device = 'keyboard';
     if (!event.repeat) press(button(code), 1);
   };
   const onKeyUp = (event: KeyboardEvent): void => {
@@ -254,7 +265,10 @@ export function createInput<A extends string>(options: InputOptions<A>): Input<A
   const onMouseDown = (event: MouseEvent): void => {
     // Unlocked clicks belong to the page (re-acquiring the lock), not the game.
     const b = mouseButtons[event.button];
-    if (b && isPointerLocked()) press(b, 1);
+    if (b && isPointerLocked()) {
+      device = 'keyboard';
+      press(b, 1);
+    }
   };
   const onMouseUp = (event: MouseEvent): void => {
     const b = mouseButtons[event.button];
@@ -262,6 +276,7 @@ export function createInput<A extends string>(options: InputOptions<A>): Input<A
   };
   const onMouseMove = (event: MouseEvent): void => {
     if (!isPointerLocked()) return;
+    if (event.movementX !== 0 || event.movementY !== 0) device = 'keyboard';
     mouseX += event.movementX;
     mouseY += event.movementY;
   };
@@ -324,6 +339,9 @@ export function createInput<A extends string>(options: InputOptions<A>): Input<A
     value: (action) => value[at(action)] ?? 0,
     look,
     leftStick,
+    get device() {
+      return device;
+    },
     setBindings,
     setLook: (next) => {
       lookSettings = next;

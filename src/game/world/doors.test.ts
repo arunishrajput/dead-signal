@@ -49,7 +49,6 @@ describe('door tuning and sounds', () => {
     expect(DOOR_TUNING.noiseM.open).toBe(5);
     expect(DOOR_TUNING.noiseM.slam).toBe(15);
     expect(M.openRad).toBeCloseTo((100 * Math.PI) / 180, 6);
-    expect(DOOR_TUNING.reachM).toBe(2.2);
   });
 
   it('names only recorded sounds the registry has', () => {

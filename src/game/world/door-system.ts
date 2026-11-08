@@ -1,4 +1,3 @@
-import type { ActionId } from '@content/input/bindings';
 import type { DoorTuning } from '@content/tuning/doors';
 import { DOOR_TUNING } from '@content/tuning/doors';
 import type { Scheduler } from '@engine/core/scheduler';
@@ -10,7 +9,8 @@ import { batchKit } from '@game/buildings/kit-batch';
 import type { V3 } from '@game/buildings/kit-types';
 import type { PrefabDoor, PrefabRoom } from '@game/buildings/prefab-expand';
 import type { GameEventBus } from '@game/events';
-import type { BufferGeometry, Camera, Material } from 'three/webgpu';
+import type { InteractableRegistry } from '@game/interaction/registry';
+import type { BufferGeometry, Material } from 'three/webgpu';
 import { Matrix4, Mesh, Quaternion, Vector3 } from 'three/webgpu';
 import type {
   DoorEvent,
@@ -45,8 +45,6 @@ type Cuboid = InstanceType<RapierModule['Cuboid']>;
 const LEAF_GROUPS = COLLISION.worldStatic;
 /** A swing holds for these (the player now, creatures from P13). */
 const BLOCKERS = queryGroups(['PLAYER', 'CREATURE']);
-/** The use ray stops at whatever is solid in front of the eye (never the player's own capsule). */
-const USE_RAY_GROUPS = queryGroups(['WORLD_STATIC', 'WORLD_DYNAMIC', 'INTERACTABLE']);
 /** A navmesh link (P13) counts as open once the leaf is this share of the way open. */
 const LINK_OPEN_SHARE = 0.6;
 /** Leaf meshes are rewritten only when the drawn angle moved more than this, rad. */
@@ -105,6 +103,8 @@ type Door = {
   collider: Collider | null;
   probe: Cuboid | null;
   parked: boolean;
+  /** Takes it out of the interaction registry. */
+  unregister: (() => void) | null;
   /** Drawn angles at the last two fixed steps (drawing interpolates), and the mesh's now. */
   prevAngle: number;
   angle: number;
@@ -118,6 +118,8 @@ export type DoorStats = {
   readonly moving: number;
   readonly blocked: number;
   readonly events: Readonly<Record<DoorEvent, number>>;
+  /** Times the player used one (through the interaction system). */
+  readonly uses: number;
 };
 
 /**
@@ -131,7 +133,9 @@ export type DoorStats = {
  * parked below the world with their POI's colliders and put back, never removed in play.
  * Announces `door:opened` (at the hinge, as it starts), `door:closed` / `door:slammed` (at the
  * latch, as the leaf meets the frame), `door:locked` (a try on a locked door), each with a
- * `noise:emitted` (`DoorTuning.noiseM`). State lives here so P12's world deltas can read it.
+ * `noise:emitted` (`DoorTuning.noiseM`). Each door is an `open` interactable (P11.1): its point at
+ * the doorway's middle, its leaf's collider bound to it (the centre ray), its leaf the focus hint,
+ * focusable while its body is in play. State lives here so P12's world deltas can read it.
  */
 export type DoorRegistry = {
   /** A built POI's doors: leaf meshes to hang (shell, interior); bodies come with `activate`. */
@@ -201,9 +205,11 @@ export function createDoorRegistry(deps: {
   readonly user: { readonly x: number; readonly z: number };
   /** Parked bodies wait this far below their place (`BUILDINGS_TUNING.parkDropM`). */
   readonly parkDropM: number;
+  /** The interaction system's registry (P11.1); without it the doors are used only by id. */
+  readonly interactables?: InteractableRegistry;
   readonly tuning?: DoorTuning;
 }): DoorRegistry {
-  const { world, rapier, surfaces, events, user, parkDropM } = deps;
+  const { world, rapier, surfaces, events, user, parkDropM, interactables } = deps;
   const tuning = deps.tuning ?? DOOR_TUNING;
   const motion: DoorMotion = doorMotion(tuning);
   const doors: Door[] = [];
@@ -216,6 +222,7 @@ export function createDoorRegistry(deps: {
     { geometry: BufferGeometry; bounds: ReturnType<typeof geometryBounds> }
   >();
   const counts: Record<DoorEvent, number> = { opened: 0, closed: 0, slammed: 0, locked: 0 };
+  let uses = 0;
   const log: string[] = [];
   const pose: LeafPose = { x: 0, y: 0, z: 0, yawRad: 0 };
   const point = { x: 0, y: 0, z: 0 };
@@ -335,9 +342,37 @@ export function createDoorRegistry(deps: {
     );
     surfaces.set(collider.handle, 'wood');
     byHandle.set(collider.handle, d);
+    interactables?.bindCollider(collider.handle, d.def.id);
     d.body = body;
     d.collider = collider;
     d.probe = new rapier.Cuboid(hx, hy, hz + tuning.blockMarginM / 2);
+  };
+
+  const use = (id: string, from: { readonly x: number; readonly z: number } = user) => {
+    const d = byId.get(id);
+    if (!d) return null;
+    const [hx, , hz] = d.def.hinge;
+    const e = operateDoor(d.sim, awaySide(hx, hz, d.def.yawRad, from.x, from.z), motion);
+    if (e) announce(d, e);
+    return e;
+  };
+
+  /** The door as the interaction system sees it: open (or close), from the eye. */
+  const register = (d: Door, registry: InteractableRegistry): (() => void) => {
+    const [x, y, z] = d.link.position;
+    return registry.add({
+      id: d.def.id,
+      kind: 'open',
+      point: { x, y: y + tuning.focusHeightM, z },
+      verb: () => (d.sim.state === 'open' || d.sim.state === 'opening' ? 'close' : 'open'),
+      holdS: () => 0,
+      available: () => d.body !== null && !d.parked,
+      hint: d.mesh,
+      interact: (eye) => {
+        uses += 1;
+        use(d.def.id, eye);
+      },
+    });
   };
 
   return {
@@ -383,6 +418,7 @@ export function createDoorRegistry(deps: {
           collider: null,
           probe: null,
           parked: false,
+          unregister: null,
           prevAngle: 0,
           angle: 0,
           meshAngle: Number.NaN,
@@ -393,6 +429,7 @@ export function createDoorRegistry(deps: {
         list.push(d);
         byId.set(def.id, d);
         links.push(d.link);
+        if (interactables) d.unregister = register(d, interactables);
         (indoor ? interior : shell).push(mesh);
       }
       return { shell, interior };
@@ -414,14 +451,7 @@ export function createDoorRegistry(deps: {
         writeBody(d, d.angle, true);
       }
     },
-    use(id, from = user) {
-      const d = byId.get(id);
-      if (!d) return null;
-      const [hx, , hz] = d.def.hinge;
-      const e = operateDoor(d.sim, awaySide(hx, hz, d.def.yawRad, from.x, from.z), motion);
-      if (e) announce(d, e);
-      return e;
-    },
+    use,
     slam(id) {
       const d = byId.get(id);
       return d ? slamDoor(d.sim, motion) : false;
@@ -486,11 +516,21 @@ export function createDoorRegistry(deps: {
         if (d.sim.swing !== 'none') moving += 1;
         if (d.sim.blocked) held += 1;
       }
-      return { doors: doors.length, bodies, parked, moving, blocked: held, events: { ...counts } };
+      return {
+        doors: doors.length,
+        bodies,
+        parked,
+        moving,
+        blocked: held,
+        events: { ...counts },
+        uses,
+      };
     },
     log,
     dispose() {
       for (const d of doors) {
+        d.unregister?.();
+        d.unregister = null;
         const body = d.body;
         if (!body) continue;
         if (d.collider) surfaces.delete(d.collider.handle);
@@ -508,48 +548,12 @@ export function createDoorRegistry(deps: {
 
 /**
  * The doors' systems (P10.4): `world.doors` (fixed, order −20: before the player's controller and
- * the physics step, which applies the kinematic targets), `world.doors.draw` (update: the leaves
- * between the last two steps) and `world.doors.use` (update, after the camera rig: on `interact`
- * pressed, a ray from the eye up to `reachM`; a door's leaf hit first is used, from the eye).
- * Returns the remover. Debug: `__DS__.doors.{list(), state(id), use(id), slam(id), lock(id, on),
- * aimed(), links()}`, `__DS__.state().doors`.
+ * the physics step, which applies the kinematic targets) and `world.doors.draw` (update: the
+ * leaves between the last two steps). The player uses doors through the interaction system
+ * (P11.1). Returns the remover. Debug: `__DS__.doors.{list(), state(id), use(id), slam(id),
+ * lock(id, on), links()}`, `__DS__.state().doors`.
  */
-export function registerDoorSystems(
-  scheduler: Scheduler,
-  registry: DoorRegistry,
-  deps: {
-    readonly world: PhysicsWorld;
-    readonly rapier: RapierModule;
-    readonly input: { pressed(action: ActionId): boolean };
-    /** The player's camera (pinned at mount). */
-    readonly camera: Camera;
-    readonly tuning?: DoorTuning;
-  },
-): () => void {
-  const { world, rapier, input, camera } = deps;
-  const reachM = (deps.tuning ?? DOOR_TUNING).reachM;
-  const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
-  const eye = new Vector3();
-  const dir = new Vector3();
-  const flags = rapier.QueryFilterFlags.EXCLUDE_SENSORS;
-  let uses = 0;
-  let lastAimed: string | null = null;
-
-  /** The door whose leaf the eye's ray meets first within reach, or null. */
-  const aimed = (): string | null => {
-    camera.updateMatrixWorld();
-    camera.getWorldPosition(eye);
-    camera.getWorldDirection(dir);
-    ray.origin.x = eye.x;
-    ray.origin.y = eye.y;
-    ray.origin.z = eye.z;
-    ray.dir.x = dir.x;
-    ray.dir.y = dir.y;
-    ray.dir.z = dir.z;
-    const hit = world.castRay(ray, reachM, true, flags, USE_RAY_GROUPS);
-    return hit ? registry.byCollider(hit.collider.handle) : null;
-  };
-
+export function registerDoorSystems(scheduler: Scheduler, registry: DoorRegistry): () => void {
   const removers = [
     scheduler.register({
       id: 'world.doors',
@@ -565,33 +569,16 @@ export function registerDoorSystems(
       enabled: true,
       update: (ctx) => registry.draw(ctx.alpha),
     }),
-    scheduler.register({
-      id: 'world.doors.use',
-      phase: 'update',
-      // After the camera rig (0): the eye is this frame's.
-      order: 20,
-      enabled: true,
-      update: () => {
-        if (!input.pressed('interact')) return;
-        lastAimed = aimed();
-        if (!lastAimed) return;
-        uses += 1;
-        registry.use(lastAimed, eye);
-      },
-    }),
     exposeDebug('doors', {
       list: () => registry.list(),
       state: (id: string) => registry.state(id),
       use: (id: string) => registry.use(id),
       slam: (id: string) => registry.slam(id),
       lock: (id: string, on: boolean) => registry.lock(id, on),
-      aimed,
       links: () => registry.doorLinks().map((l) => ({ ...l })),
     }),
     exposeDebugState('doors', () => ({
       ...registry.stats(),
-      uses,
-      lastAimed,
       log: [...registry.log],
     })),
   ];

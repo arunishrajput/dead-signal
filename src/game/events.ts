@@ -1,3 +1,4 @@
+import type { InteractKind } from '@content/schemas/interaction.schema';
 import type { WeatherId } from '@content/schemas/weather.schema';
 import type { SurfaceId } from '@content/world/surfaces';
 import type { EventBus } from '@engine/core/events';
@@ -116,6 +117,17 @@ export type GameEvents = {
   'door:slammed': { readonly id: string; readonly pos: Vec3 };
   /** Someone tried a locked door: it rattled on its latch and stayed shut. */
   'door:locked': { readonly id: string; readonly pos: Vec3 };
+  /**
+   * The player used a POI's interactable spot (P11.1, `content/interaction/spots.ts`): `id` its
+   * EntityId, `tag` the prefab's kind for it (`bell`, `phone`…). The story (P15) and the
+   * protections (P14: bells) answer it.
+   */
+  'interactable:used': {
+    readonly id: string;
+    readonly kind: InteractKind;
+    readonly tag: string;
+    readonly pos: Vec3;
+  };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

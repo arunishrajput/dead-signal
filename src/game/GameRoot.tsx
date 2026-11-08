@@ -1,3 +1,4 @@
+import { INTERACTION_TUNING } from '@content/tuning/interaction';
 import { createFrameLimiter } from '@engine/core/frame-limiter';
 import { log } from '@engine/core/log';
 import { createScheduler } from '@engine/core/scheduler';
@@ -28,6 +29,8 @@ import { AudioScene } from './audio/AudioScene';
 import { useGameAudio } from './audio/useGameAudio';
 import { createGameEvents } from './events';
 import { useGameInput } from './input/useGameInput';
+import { Interaction } from './interaction/Interaction';
+import { createInteractableRegistry } from './interaction/registry';
 import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
@@ -40,6 +43,7 @@ import { registerScreenFx } from './render/screen-fx';
 import type { Flow } from './stores/flow';
 import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
+import type { PlayStores } from './stores/play-stores';
 import type { PlayerStatsStore } from './stores/player-stats.store';
 import type { SettingsStore } from './stores/settings.store';
 import type { SubtitlesStore } from './stores/subtitles.store';
@@ -69,6 +73,8 @@ export type GameRootProps = {
   readonly stats: PlayerStatsStore;
   /** Where subtitles are published for the UI (created by the app). */
   readonly subtitles: SubtitlesStore;
+  /** What play publishes for the HUD and the overlays (created by the app, P11). */
+  readonly play: PlayStores;
   /** `?level=`: a level's id or short name (default: the greybox). */
   readonly level: string | undefined;
   /** `?spawn=`: a marker of the level to start at (open world: a POI, e.g. `bazaar`). */
@@ -94,7 +100,8 @@ export type GameRootProps = {
  * Remount it (new `key`) to get a fresh renderer.
  */
 export function GameRoot(props: GameRootProps): ReactElement {
-  const { backend, quality, flow, settings, stats, subtitles, level, spawn, seed, debug } = props;
+  const { backend, quality, flow, settings, stats, subtitles, play, level, spawn, seed, debug } =
+    props;
   const startHhmm = props.time;
   const { onCanvas, onLoadStep, onDeviceLost, onFatal } = props;
   const [scheduler] = useState(() =>
@@ -134,6 +141,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
   useEffect(() => registerLightning(scheduler, lightning), [scheduler, lightning]);
   const [surfaces] = useState(createSurfaceMap);
   const [ground] = useState(createGroundGate);
+  const [interactables] = useState(() => createInteractableRegistry(INTERACTION_TUNING.gridCellM));
 
   const resolved = useMemo(() => resolveLevel(level, { spawn, seed }), [level, spawn, seed]);
   // Starts at the spawn, so streaming loads the right place before the player first moves.
@@ -336,7 +344,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             pose={pose}
             ground={ground}
             events={events}
-            input={input}
+            interactables={interactables}
             debug={debug}
             onReady={onWorldReady}
           >
@@ -353,6 +361,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
               ground={ground}
               debug={debug}
             />
+            <Interaction registry={interactables} input={input} store={play.interaction} />
             {audio && screenFx && (
               <AudioScene
                 audio={audio}

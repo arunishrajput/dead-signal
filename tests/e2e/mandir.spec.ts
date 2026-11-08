@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { MANDIR_PREFAB } from '../../src/content/pois/mandir.ts';
-import { DOOR_TUNING } from '../../src/content/tuning/doors.ts';
+import { INTERACTION_TUNING } from '../../src/content/tuning/interaction.ts';
 import { PLAYER_TUNING } from '../../src/content/tuning/player.ts';
 import {
   expect,
@@ -156,7 +156,7 @@ test('the Bhairav Mandir: built at ?spawn=mandir; the cella is a room; the bells
   if (!shrine || !bellsAt) throw new Error('no shrine/bells markers');
 
   // The bells P11 will ring: five (four on the beam, one in the cella), each `kind: 'bell'`; from
-  // the `bells` marker the beam's four are within the use ray's reach, ahead of the eye.
+  // the `bells` marker the beam's four are within the focus reach, ahead of the eye.
   const bells = MANDIR_PREFAB.interactables.filter((i) => i.kind === 'bell');
   expect(bells.map((b) => b.id)).toEqual(['bell-1', 'bell-2', 'bell-3', 'bell-4', 'bell-5']);
   expect(built.origin.yawDeg).toBe(0);
@@ -166,7 +166,7 @@ test('the Bhairav Mandir: built at ?spawn=mandir; the cella is a room; the bells
     const [bx, by, bz] = b.position;
     const dx = built.origin.x + bx - ex;
     const d = Math.hypot(dx, built.origin.y + by - ey, built.origin.z + bz - ez);
-    expect(d, `${b.id} from the bells marker`).toBeLessThan(DOOR_TUNING.reachM);
+    expect(d, `${b.id} from the bells marker`).toBeLessThan(INTERACTION_TUNING.reachM);
     expect(dx, `${b.id} ahead`).toBeLessThan(-0.5);
   }
 

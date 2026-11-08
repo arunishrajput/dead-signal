@@ -17,8 +17,8 @@ export const DOOR_TUNING: DoorTuning = DoorTuningSchema.parse({
   slamS: 0.18,
   slamPower: 2,
   rattle: { deg: 1.6, s: 0.36, knocks: 2 },
-  reachM: 2.2,
   blockMarginM: 0.1,
+  focusHeightM: 1.35,
   creakChance: 0.45,
   noiseM: {
     open: NOISE_TUNING.radiusM.doorOpen,

@@ -1,0 +1,121 @@
+/* The interaction prompt (P11.1, GDD §11): a dot at the reticle, the binding's glyph and a verb
+   beside it, a ring for holds. Quiet: small, warm off-white, shadowed for any background. Never
+   takes the pointer. */
+.prompt {
+  --ink: #ece4cf;
+  --dim: rgb(236 228 207 / 0.35);
+  --shade: rgb(0 0 0 / 0.75);
+
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  color: var(--ink);
+  font:
+    500 0.86rem / 1 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px var(--shade)) drop-shadow(0 1px 1px var(--shade));
+}
+
+.reticle {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+}
+
+.dot {
+  fill: var(--ink);
+}
+
+.track {
+  fill: none;
+  stroke: var(--dim);
+  stroke-width: 1.5;
+}
+
+/* Fills clockwise from the top over the hold (duration set inline from the prompt's holdS). */
+.ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 12px 12px;
+  animation-name: fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes fill {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.label {
+  position: absolute;
+  left: 20px;
+  top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  white-space: nowrap;
+}
+
+.verb {
+  text-transform: none;
+}
+
+.mouse {
+  width: 0.8em;
+  height: 1.15em;
+}
+
+.outline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+
+.fill {
+  fill: var(--ink);
+}
+
+.key,
+.pad {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.45em;
+  height: 1.45em;
+  padding: 0 0.3em;
+  border: 1.4px solid var(--ink);
+  font: inherit;
+  font-size: 0.78em;
+  font-weight: 700;
+}
+
+.key {
+  border-radius: 3px;
+}
+
+/* A pad's face button: round, so it reads as a pad without relying on colour. */
+.pad {
+  border-radius: 999px;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

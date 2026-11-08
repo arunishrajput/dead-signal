@@ -6,10 +6,12 @@ import type { LoadStep } from '@game/loading';
 import { pendingStep } from '@game/loading';
 import { isInGame } from '@game/stores/flow';
 import type { FlowStore } from '@game/stores/flow.store';
+import type { PlayStores } from '@game/stores/play-stores';
 import type { PlayerStatsStore } from '@game/stores/player-stats.store';
 import type { SettingsPatch, SettingsStore } from '@game/stores/settings.store';
 import type { SubtitlesStore } from '@game/stores/subtitles.store';
 import { DebugHud } from '@ui/debug/DebugHud';
+import { InteractionPrompt } from '@ui/hud/InteractionPrompt';
 import { Subtitles } from '@ui/subtitles/Subtitles';
 import type { ReactElement } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -36,11 +38,13 @@ export type AppProps = {
   readonly flow: FlowStore;
   readonly stats: PlayerStatsStore;
   readonly subtitles: SubtitlesStore;
+  readonly play: PlayStores;
   readonly fatal: FatalStore;
 };
 
 /** The shell: flow-driven screens over the lazily loaded game scene (ARCHITECTURE §5.1, §11). */
-export function App({ flags, settings, flow, stats, subtitles, fatal }: AppProps): ReactElement {
+export function App(props: AppProps): ReactElement {
+  const { flags, settings, flow, stats, subtitles, play, fatal } = props;
   const setup = useRenderSetup(flags, settings);
   const flowSnapshot = useStore(flow);
   const inGame = isInGame(flowSnapshot);
@@ -142,6 +146,7 @@ export function App({ flags, settings, flow, stats, subtitles, fatal }: AppProps
           settings={settings}
           stats={stats}
           subtitles={subtitles}
+          play={play}
           level={flags.level}
           spawn={flags.spawn}
           seed={flags.seed}
@@ -159,6 +164,9 @@ export function App({ flags, settings, flow, stats, subtitles, fatal }: AppProps
         <BootScreen ready={setup.kind === 'ready'} settings={settings} onContinue={startGame} />
       )}
       {state === 'loading' && <LoadingScreen done={loaded} onBegin={begin} />}
+      {state === 'playing' && (
+        <InteractionPrompt interaction={play.interaction} settings={settings} />
+      )}
       {state === 'playing' && <Subtitles subtitles={subtitles} settings={settings} />}
       {state === 'paused' && <PauseScreen onResume={resume} />}
       {flags.debug && (state === 'playing' || state === 'paused') && (

@@ -9,6 +9,7 @@ import type { PhysicsWorld, RapierModule } from '@engine/physics/rapier';
 import type { PoiBuild } from '@game/buildings/prefab-builder';
 import { buildPoi, disposePoiBuild } from '@game/buildings/prefab-builder';
 import { createGameEvents } from '@game/events';
+import { createInteractableRegistry } from '@game/interaction/registry';
 import { createPlayerBody } from '@game/player/body';
 import { Material, Vector3 } from 'three/webgpu';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -56,7 +57,16 @@ function setup() {
   });
   statics.activate();
   const user = { x: 0, z: 0 };
-  const doors = createDoorRegistry({ world, rapier, surfaces, events, user, parkDropM: DROP_M });
+  const interactables = createInteractableRegistry(8);
+  const doors = createDoorRegistry({
+    world,
+    rapier,
+    surfaces,
+    events,
+    user,
+    parkDropM: DROP_M,
+    interactables,
+  });
   const meshes = doors.addPoi(POI, build.doors, build.rooms, {
     shell: new Material(),
     interior: new Material(),
@@ -77,7 +87,21 @@ function setup() {
       world.step();
     }
   };
-  return { world, rapier, surfaces, doors, meshes, heard, noises, statics, user, count, info, run };
+  return {
+    world,
+    rapier,
+    surfaces,
+    doors,
+    interactables,
+    meshes,
+    heard,
+    noises,
+    statics,
+    user,
+    count,
+    info,
+    run,
+  };
 }
 
 /** Signed distance of a point from a door's plane, + outside. */
@@ -268,5 +292,43 @@ describe('doors', () => {
     s.doors.use(front.id, fromOutside);
     expect(s.info('door:house-front').side).toBe(-sideIn);
     s.doors.dispose();
+  });
+});
+
+describe('doors as interactables (P11.1)', () => {
+  it('registers each door, binds its leaf collider and opens it from the eye', () => {
+    const s = setup();
+    const d = s.info('door:house-front');
+    const item = s.interactables.get(d.id);
+    if (!item) throw new Error('the front door is not registered');
+    expect(item.kind).toBe('open');
+    expect(item.available()).toBe(true);
+    expect(item.hint).not.toBeNull();
+    // Its point: over the doorway's middle at the focus height.
+    expect(item.point.y).toBeCloseTo(d.center[1] + DOOR_TUNING.focusHeightM, 6);
+    // The leaf's collider stands for it (the centre ray).
+    let bound = 0;
+    (s.world as unknown as RAPIER.World).colliders.forEach((c) => {
+      if (s.interactables.byCollider(c.handle) === item) bound += 1;
+    });
+    expect(bound).toBe(1);
+    // Used from outside: it opens away; the verb turns to close; counted as a use.
+    expect(item.verb()).toBe('open');
+    const [ox, , oz] = d.outward;
+    item.interact({ x: d.center[0] + ox * 1.4, y: 1.6, z: d.center[2] + oz * 1.4 });
+    expect(item.verb()).toBe('close');
+    expect(s.doors.stats().uses).toBe(1);
+    expect(s.heard).toEqual([`door:opened ${d.id}`]);
+  });
+
+  it('is unavailable while parked and leaves the registry on dispose', () => {
+    const s = setup();
+    const d = s.info('door:house-front');
+    s.doors.park(POI);
+    expect(s.interactables.get(d.id)?.available()).toBe(false);
+    s.doors.activate(POI);
+    expect(s.interactables.get(d.id)?.available()).toBe(true);
+    s.doors.dispose();
+    expect(s.interactables.size).toBe(0);
   });
 });

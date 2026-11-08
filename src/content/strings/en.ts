@@ -62,6 +62,31 @@ export const en = {
       'test-backup': 'Call for backup.',
     },
   },
+  /** The interaction prompt (GDD §11): a glyph for the binding and a verb near the reticle. */
+  prompt: {
+    verbs: {
+      pickUp: 'Pick up',
+      use: 'Use',
+      open: 'Open',
+      close: 'Close',
+      read: 'Read',
+      examine: 'Examine',
+      hide: 'Hide',
+      tune: 'Tune',
+      ring: 'Ring',
+      lift: 'Lift',
+    },
+    /** The glyph's label per binding (screen readers; the glyph itself is drawn). */
+    glyphs: {
+      mouseLeft: 'Left mouse button',
+      mouseRight: 'Right mouse button',
+      mouseMiddle: 'Middle mouse button',
+      pad: 'Gamepad button',
+      key: 'Key',
+    },
+    /** Read out with a hold ring. */
+    hold: 'hold',
+  },
   deviceLost: {
     title: 'The graphics device was lost',
     body: 'The browser lost its connection to the graphics card, and recovering didn’t work. Your saved progress is safe.',

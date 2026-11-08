@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 11 (Interaction & inventory)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P11.1 (interaction system)
-- **Next action:** P11.1: the interaction system (registry by EntityId, focus = centre ray then a 2.2 m / 15° cone with line of sight, the doors' use ray folded in, fresnel hint, prompt glyphs, hold rings), then P11.2–P11.3b (items, inventory, the overlay shell) before the UI briefs.
+- **Current task:** P11.2 (item definitions)
+- **Next action:** P11.2: `content/items` (zod `ItemDef`, en/hi names, strings) and item models; then P11.3 (the inventory model, store, events) and P11.3b (the overlay shell) before the UI briefs.
 - **Waiting on user:** Optional, nothing waits on it: **M9.2** (listen to the slice in Safari and Firefox), **M8.1** (look at it there), **M9.1** (richer field recordings from Sonniss/Freesound): `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-08, Phase 11 started
 
@@ -38,7 +38,7 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-- [ ] **P11.1 Interaction system.** Focus ray (2.2 m, 15°), a subtle highlight (TSL rim or fresnel hint, no outlines), prompt glyphs, hold-to-interact rings, kinds per ARCHITECTURE §14, registry tied to EntityIds. Fold P10.4's door use ray into it. **AC:** E2E: focus → prompt → interact.
+- [x] **P11.1 Interaction system.** Focus ray (2.2 m, 15°), a subtle highlight, prompt glyphs, hold rings, kinds per ARCHITECTURE §14, registry tied to EntityIds; P10.4's door ray folded in. ✔ `game/interaction/` (registry on an 8 m grid, `pickInCone` + `stepUse` pure and tested, `interaction.focus` system), doors (`open`, leaf collider bound, focus point 1.35 m so an open door offers Close) and POI spots (bell/phone/radio/fuse-box → `interactable:used`) registered; the hint multiplies the surface's own light (a dark door stays dark: measured 0.9 → 0.9 unlit, a lift under the torch), compiled at load (first focus max frame 13.5 ms); prompt in `ui/hud/` (glyph per last device, CSS hold ring, `prompts` setting); `PlayStores` bundle. E2E `interaction.spec` + doors/dhaba/mandir ✔ both renderers (2 workers).
 - [ ] **P11.2 Item definitions.** `content/items` with zod `ItemDef` (en/hi names, description, icon, stack, category, use behaviour id); strings table; item models (procedural meshes or the props' GLBs) for icons, examine, pickups and placing. **AC:** schema tests.
 - [ ] **P11.3 Inventory model.** 8 slots + key pouch + letters folder + tale register; add, remove, use, combine (oil + diya; cells into the flashlight or radio); a pure model plus store plus events. **AC:** unit tests (capacity, stacking, combine rules).
 - [ ] **P11.3b Overlay shell** (added: a shared contract the UI briefs need first). An overlay store (`jhola`, `examine`, `document`, `map`), pointer lock released on purpose without pausing, the world paused under the jhola, examine and documents (decision below), Esc closes an overlay, input suppressed while one is open.

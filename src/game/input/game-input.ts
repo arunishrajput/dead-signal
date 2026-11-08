@@ -1,7 +1,7 @@
 import type { ActionId } from '@content/input/bindings';
 import { ACTIONS, DEFAULT_BINDINGS } from '@content/input/bindings';
 import { INPUT_TUNING } from '@content/tuning/input';
-import type { Bindings, Input, LookSettings } from '@engine/input';
+import type { Bindings, Input, InputCode, LookSettings } from '@engine/input';
 import { createInput, resolveBindings } from '@engine/input';
 import type { Settings } from '@game/stores/settings.store';
 
@@ -9,6 +9,14 @@ export type GameInput = Input<ActionId>;
 
 export function bindingsFrom(settings: Settings): Bindings<ActionId> {
   return resolveBindings(ACTIONS, DEFAULT_BINDINGS, settings.bindings);
+}
+
+/** One action's bindings with the player's overrides (the UI's prompt glyphs). */
+export function actionBindings(
+  overrides: Settings['bindings'],
+  action: ActionId,
+): readonly InputCode[] {
+  return resolveBindings(ACTIONS, DEFAULT_BINDINGS, overrides)[action];
 }
 
 export function lookFrom(settings: Settings): LookSettings {

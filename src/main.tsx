@@ -5,6 +5,7 @@ import { log } from '@engine/core/log';
 import { enableDebugHook, exposeDebug } from '@engine/debug/ds';
 import { mountDebugPanel } from '@engine/debug/mount-panel';
 import { createFlowStore } from '@game/stores/flow.store';
+import { createPlayStores } from '@game/stores/play-stores';
 import { createPlayerStatsStore } from '@game/stores/player-stats.store';
 import { browserStorage, createSettingsStore } from '@game/stores/settings.store';
 import { createSubtitlesStore } from '@game/stores/subtitles.store';
@@ -36,6 +37,7 @@ const settings = createSettingsStore(browserStorage());
 const flow = createFlowStore();
 const stats = createPlayerStatsStore();
 const subtitles = createSubtitlesStore();
+const play = createPlayStores();
 
 createRoot(container).render(
   <StrictMode>
@@ -45,6 +47,7 @@ createRoot(container).render(
       flow={flow}
       stats={stats}
       subtitles={subtitles}
+      play={play}
       fatal={fatal}
     />
   </StrictMode>,

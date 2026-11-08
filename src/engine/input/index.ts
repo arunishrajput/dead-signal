@@ -6,6 +6,7 @@ export { isInputCode, MOUSE_CODES, PAD_BUTTONS } from './codes';
 export type { GamepadLike } from './gamepad';
 export type {
   Input,
+  InputDevice,
   InputEventTarget,
   InputInjector,
   InputOptions,

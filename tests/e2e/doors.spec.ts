@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, expectPlayer, openGame, simulateOnlyOnCI, startGame, test } from './fixtures.ts';
 
 // Hinged doors (P10.4) at Bhola Dhaba (P10.6), the default spawn: the back room's shut door stops
-// the player in the hall, `interact` while facing it opens it (the use ray), it swings away and the
+// the player in the hall, `interact` while facing it opens it (it has focus), it swings away and the
 // player walks through; used from inside it swings shut; locked (`lock`), it rattles and stays
 // shut; the PCO booth's stands open; the events arrive in order and the sounds play (the back
 // room's door always creaks). The bazaar's chemist starts locked (`bazaar.spec`). State only (no
@@ -29,7 +29,6 @@ type DoorsHook = {
   state(id: string): DoorInfo['state'] | null;
   use(id: string): string | null;
   lock(id: string, on: boolean): void;
-  aimed(): string | null;
 };
 type DoorsState = { bodies: number; log: string[]; uses: number };
 type DoorAudioState = {
@@ -38,6 +37,7 @@ type DoorAudioState = {
 };
 type Hook = {
   doors?: DoorsHook;
+  interaction?: { focus(): string | null };
   buildings?: { castDown(x: number, z: number, fromY?: number): { y: number } | null };
 };
 
@@ -135,12 +135,16 @@ test('a shut door blocks, interact opens it, the player walks through; locked it
   expect(blocked.last).toBeLessThan(0.6);
   expect(blocked.min).toBeGreaterThan(0.25);
 
-  // Facing it within reach, `interact` (the use ray) opens it: away from the player, into the room.
+  // Facing it within reach it takes focus (P11.1's centre ray); `interact` opens it: away from
+  // the player, into the room.
   await standBefore(page, front, 1.4);
   await expect
-    .poll(() => page.evaluate(() => (window.__DS__ as unknown as Hook).doors?.aimed() ?? null), {
-      timeout: STATE_MS,
-    })
+    .poll(
+      () => page.evaluate(() => (window.__DS__ as unknown as Hook).interaction?.focus() ?? null),
+      {
+        timeout: STATE_MS,
+      },
+    )
     .toBe(FRONT);
   await page.evaluate(() => window.__DS__?.input.press('interact'));
   await expect

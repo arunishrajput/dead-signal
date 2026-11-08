@@ -44,8 +44,8 @@ type Hook = {
   doors?: {
     list(): { id: string; state: string }[];
     state(id: string): string | null;
-    aimed(): string | null;
   };
+  interaction?: { focus(): string | null };
   interiors?: { visible(poi: string): boolean };
 };
 type DoorAudioState = { ready: boolean; played: Record<'open' | 'creak', number> };
@@ -154,12 +154,15 @@ test('Bhola Dhaba: built at the spawn, decals painted; the back-room door opens 
     .toBe(true);
 
   // Before the back-room door, facing it (the POI is turned 180°: the marker faces world +z):
-  // the use ray finds it, `interact` opens it.
+  // it takes focus (the centre ray), `interact` opens it.
   await standAt(page, before, 180);
   await expect
-    .poll(() => page.evaluate(() => (window.__DS__ as unknown as Hook).doors?.aimed() ?? null), {
-      timeout: STATE_MS,
-    })
+    .poll(
+      () => page.evaluate(() => (window.__DS__ as unknown as Hook).interaction?.focus() ?? null),
+      {
+        timeout: STATE_MS,
+      },
+    )
     .toBe(BACK_DOOR);
   await page.evaluate(() => window.__DS__?.input.press('interact'));
   await expect.poll(() => doorState(page, BACK_DOOR), { timeout: STATE_MS }).toBe('open');

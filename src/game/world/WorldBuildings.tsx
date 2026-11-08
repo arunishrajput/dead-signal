@@ -30,7 +30,8 @@ import {
 import type { PoiOrigin } from '@game/buildings/prefab-expand';
 import { decalKey, expandPrefab } from '@game/buildings/prefab-expand';
 import type { GameEventBus } from '@game/events';
-import type { GameInput } from '@game/input/game-input';
+import type { InteractableRegistry } from '@game/interaction/registry';
+import { registerSpots } from '@game/interaction/spots';
 import type { PlayerPose } from '@game/player/pose';
 import type { AssetId } from '@generated/assets';
 import { useThree } from '@react-three/fiber';
@@ -93,9 +94,9 @@ type WorldBuildingsProps = {
   readonly quality: QualityStore;
   readonly surfaces: SurfaceMap;
   readonly uniforms: WorldUniforms;
-  /** The game's bus and the player's input, for the doors (P10.4). */
+  /** The game's bus and the interaction registry: the doors (P10.4), the POIs' spots (P11.1). */
   readonly events: GameEventBus;
-  readonly input: GameInput;
+  readonly interactables: InteractableRegistry;
   /**
    * Where rooms dim the sky's fill and name their reverb, roofs keep the rain off and lamps
    * light (P10.5).
@@ -122,6 +123,8 @@ type Entry = {
   readonly stats: ReturnType<typeof createBuildStats>;
   job: Generator<void, void, void> | null;
   built: Built | null;
+  /** Takes its interactable spots out of the registry (P11.1). */
+  spots: (() => void) | null;
   shell: Group | null;
   interior: Group | null;
   /** Meshes in `interior`: their `userData.fade` follows the POI's. */
@@ -281,13 +284,13 @@ function standInGeometry(attributes: Readonly<Record<string, number>>): BufferGe
  * visible(poi), pin(poi, shown), cast(poi, on), lamps(poi, on)}`, `__DS__.state().interiors`.
  */
 export function WorldBuildings(props: WorldBuildingsProps): null {
-  const { world, pose, quality, surfaces, uniforms, events, input, onReady } = props;
+  const { world, pose, quality, surfaces, uniforms, events, interactables, onReady } = props;
   const { ambient, shelters, lights } = props;
   const assets = useAssets();
   const scene = useThree((s) => s.scene);
   const scheduler = useScheduler();
   const { world: physics, rapier } = useRapier();
-  // The doors' use ray looks from the player's eye: pinned at mount (ARCHITECTURE §18).
+  // The interiors' view test looks from the player's eye: pinned at mount (ARCHITECTURE §18).
   const [camera] = useState(useThree((s) => s.camera));
 
   useEffect(() => {
@@ -312,6 +315,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         stats: createBuildStats(),
         job: null,
         built: null,
+        spots: null,
         shell: null,
         interior: null,
         faded: [],
@@ -342,6 +346,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       events,
       user: pose,
       parkDropM: T.parkDropM,
+      interactables,
     });
 
     // The kit's texture sets: two material sets once they're in (or the wait ran out).
@@ -626,6 +631,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       e.shell = shell;
       e.interior = interior;
       e.built = b;
+      e.spots = registerSpots(interactables, events, b.build.interactables);
       setBuiltBounds(e.stream, b.build.bounds);
       const s = e.stats;
       buildingsLog.info(
@@ -714,7 +720,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     };
 
     const removers = [
-      registerDoorSystems(scheduler, doors, { world: physics, rapier, input, camera }),
+      registerDoorSystems(scheduler, doors),
       scheduler.register({
         id: 'world.interiors.view',
         phase: 'lateUpdate',
@@ -952,6 +958,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       root.removeFromParent();
       doors.dispose();
       for (const e of entries) {
+        e.spots?.();
         e.view?.dispose();
         e.colliders?.dispose();
         if (e.built) {
@@ -980,7 +987,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     surfaces,
     uniforms,
     events,
-    input,
+    interactables,
     ambient,
     shelters,
     lights,
