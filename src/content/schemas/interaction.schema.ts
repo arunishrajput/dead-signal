@@ -19,6 +19,10 @@ export const VERBS = [
   'tune',
   'ring',
   'lift',
+  'place',
+  'light',
+  'driveNail',
+  'pourSalt',
 ] as const;
 export type VerbId = (typeof VERBS)[number];
 

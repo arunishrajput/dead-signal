@@ -149,9 +149,17 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       for (const remove of removers) remove();
     };
   }, [level, shelters]);
+  // Lamps (streetlights, interiors' lamps) share the local light pool (P6.6).
+  const [lights] = useState(() => createLightManager(null, { selectHz: LIGHTS_TUNING.selectHz }));
   const env = useMemo(
-    (): LevelEnv => ({ world, wind: world ? uniforms.wind : null, shelters, ambientVolumes }),
-    [world, uniforms, shelters, ambientVolumes],
+    (): LevelEnv => ({
+      world,
+      wind: world ? uniforms.wind : null,
+      shelters,
+      ambientVolumes,
+      lights,
+    }),
+    [world, uniforms, shelters, ambientVolumes, lights],
   );
   // The volume's medium follows the weather, thinning under a shelter (P7.3/P7.4).
   const scheduler = useScheduler();
@@ -165,8 +173,6 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       }),
     [scheduler, weather, volumetrics, camera, shelters],
   );
-  // Lamps (streetlights, interiors' lamps) share the local light pool (P6.6).
-  const [lights] = useState(() => createLightManager(null, { selectHz: LIGHTS_TUNING.selectHz }));
   // The pool's lit lamps show in the fog (its group keeps its children current on tier changes).
   useEffect(() => volumetrics.register(lights.group, LAMP_VOLUME), [volumetrics, lights]);
   // Debug and screenshots only, until time of day and lighting arrive (P6).

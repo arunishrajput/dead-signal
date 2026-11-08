@@ -84,6 +84,8 @@ export function registerInteraction(scheduler: Scheduler, deps: InteractionDeps)
     camera.updateMatrixWorld();
     camera.getWorldPosition(eye);
     camera.getWorldDirection(dir);
+    const override = registry.override;
+    if (override) return override.available() ? override : null;
     const hit = castFromEye(dir.x, dir.y, dir.z, tuning.reachM);
     if (hit) {
       const aimed = registry.byCollider(hit.collider.handle);

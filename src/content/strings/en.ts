@@ -149,6 +149,10 @@ export const en = {
       tune: 'Tune',
       ring: 'Ring',
       lift: 'Lift',
+      place: 'Place',
+      light: 'Light',
+      driveNail: 'Drive in the nail',
+      pourSalt: 'Pour salt',
     },
     /** The glyph's label per binding (screen readers; the glyph itself is drawn). */
     glyphs: {

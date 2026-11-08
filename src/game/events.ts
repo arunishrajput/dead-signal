@@ -170,6 +170,23 @@ export type GameEvents = {
    * reads it (fear calms; a name isn't heard, the Nishi's call is broken).
    */
   'player:ears-covered': { readonly covered: boolean };
+  /**
+   * The player placed a folk protection (P11.9, GDD §7.6): a diya (lit or not), salt, a nail.
+   * `id` its ward's (`diya:1`, `salt:2`, `nail:3`).
+   */
+  'protection:placed': {
+    readonly id: string;
+    readonly source: 'diya' | 'nail' | 'salt';
+    readonly pos: Vec3;
+  };
+  /** A protection stopped holding: its time ran out, or rain put a diya out or wore salt away. */
+  'protection:ended': {
+    readonly id: string;
+    readonly source: 'diya' | 'nail' | 'salt';
+    readonly cause: 'expired' | 'rain' | 'burnt';
+  };
+  /** A placed diya was lit (its safe circle and lamp begin). */
+  'diya:lit': { readonly id: string; readonly pos: Vec3 };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

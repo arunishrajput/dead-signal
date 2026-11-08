@@ -42,6 +42,11 @@ export type InteractableRegistry = {
    */
   near(p: Point, out: Interactable[]): Interactable[];
   readonly size: number;
+  /**
+   * Takes over focus (P11.9: placing a diya, a nail, salt): while set, it is the focus whenever
+   * available (no ray, no cone), so its verb and hold ring show and `interact` uses it.
+   */
+  override: Interactable | null;
   /** Every id (debug). */
   ids(): string[];
   clear(): void;
@@ -122,12 +127,14 @@ export function createInteractableRegistry(cellM: number): InteractableRegistry 
     get size() {
       return byId.size;
     },
+    override: null,
     ids: () => [...byId.keys()],
     clear() {
       byId.clear();
       cellOf.clear();
       cells.clear();
       colliders.clear();
+      this.override = null;
     },
   };
 }

@@ -44,6 +44,7 @@ import type { LoadStep } from './loading';
 import { createHands } from './player/hands';
 import { Player } from './player/Player';
 import { createPlayerPose } from './player/pose';
+import { Protections } from './protections/Protections';
 import { registerRadioItem } from './radio/radio-item.system';
 import { placeStations } from './radio/stations';
 import { createGamePost, POST_EXPOSURE, registerPostTuning } from './render/post';
@@ -417,6 +418,15 @@ export function GameRoot(props: GameRootProps): ReactElement {
               hands={hands}
             />
             <Interaction registry={interactables} input={input} store={play.interaction} />
+            <Protections
+              registry={interactables}
+              inventory={inventory}
+              overlay={play.overlay}
+              events={events}
+              input={input}
+              weather={weather}
+              debug={debug}
+            />
             {audio && screenFx && (
               <AudioScene
                 audio={audio}

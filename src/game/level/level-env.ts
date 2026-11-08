@@ -1,3 +1,4 @@
+import type { LightManager } from '@engine/render/light-manager';
 import type { Shelters } from '@engine/render/shelters';
 import type { Wind } from '@engine/render/wind';
 import type { AmbientVolumes } from '@game/atmosphere/ambient-volumes';
@@ -17,6 +18,8 @@ export type LevelEnv = {
   readonly shelters: Shelters;
   /** Interiors' ambient overrides. */
   readonly ambientVolumes: AmbientVolumes;
+  /** The local light pool (streetlights, lamps; P11.9's diyas). */
+  readonly lights: LightManager;
 };
 
 export const LevelEnvContext = createContext<LevelEnv | null>(null);
