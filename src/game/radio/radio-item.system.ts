@@ -78,6 +78,7 @@ export function registerRadioItem(scheduler: Scheduler, deps: RadioItemDeps): ()
   let nextLine = 0;
   let quietSinceS = Number.NEGATIVE_INFINITY;
   let current: string | null = null;
+  let ownLineEndedS = Number.NEGATIVE_INFINITY;
 
   const power = (on: boolean, cause: 'player' | 'dead'): void => {
     events.emit('radio:switched', { on, cause });
@@ -153,13 +154,21 @@ export function registerRadioItem(scheduler: Scheduler, deps: RadioItemDeps): ()
         const audio = port.current;
         if (audio) {
           if (audio.radio.switchedOn !== s.on) audio.radio.setSwitchedOn(s.on);
-          if (Math.abs(strength - sentSignal) > SIGNAL_EPSILON) {
-            sentSignal = strength;
-            audio.radio.chain.setSignal(strength);
+          // A line sent through the radio from elsewhere (a call, the story: `playVoice` with
+          // `radio`) holds the set on and comes in clear, whatever the dial says; the dial's own
+          // programme is as strong as the station is here.
+          // (Not during our own line's tail: the set holds on a moment after it.)
+          const ownTail = ctx.elapsedS - ownLineEndedS < AUDIO_TUNING.voice.radioTailS + 0.1;
+          const sent = audio.radio.holding && !line && !ownTail;
+          const signal = sent ? 1 : strength;
+          const detune = sent ? 0 : detuneKhz;
+          if (Math.abs(signal - sentSignal) > SIGNAL_EPSILON) {
+            sentSignal = signal;
+            audio.radio.chain.setSignal(signal);
           }
-          if (detuneKhz !== sentDetune) {
-            sentDetune = detuneKhz;
-            audio.radio.chain.setDetune(detuneKhz);
+          if (detune !== sentDetune) {
+            sentDetune = detune;
+            audio.radio.chain.setDetune(detune);
           }
           audio.radio.setWarning(warning);
           // The programme: lines in turn while on and tuned to a station that reaches here.
@@ -173,6 +182,7 @@ export function registerRadioItem(scheduler: Scheduler, deps: RadioItemDeps): ()
           if (line && !audio.voice.active.some((a) => a.radio && a.lineId === line?.lineId)) {
             line = null;
             quietSinceS = ctx.elapsedS;
+            ownLineEndedS = ctx.elapsedS;
           }
           if (station && !line && ctx.elapsedS - quietSinceS >= station.programme.gapS) {
             const lineId = station.programme.lines[nextLine % station.programme.lines.length];

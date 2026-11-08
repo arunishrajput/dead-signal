@@ -26,6 +26,8 @@ export type GameRadio = {
   setSwitchedOn(on: boolean): void;
   /** A radio line holds the set on while it plays; call the returned release when it ends. */
   hold(): () => void;
+  /** A radio line holds the set on now (its tail included). */
+  readonly holding: boolean;
   /**
    * Static as a warning (P11.7, GDD §7.3: a creature within 40 m), 0–1: the interference is the
    * louder of this and the screen's static.
@@ -89,6 +91,9 @@ export function createGameRadio(deps: {
     chain,
     get switchedOn() {
       return switchedOn;
+    },
+    get holding() {
+      return holds > 0;
     },
     setSwitchedOn: (on) => {
       switchedOn = on;
