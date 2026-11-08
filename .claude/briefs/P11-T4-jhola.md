@@ -1,9 +1,9 @@
 ---
 id: P11-T4-jhola
 task: P11.4
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"
+branch: "worktree-agent-aadbec83aca13f742"
 created: 2026-11-08
 ---
 
@@ -93,7 +93,7 @@ export function ItemIcons(props: { store: ItemIconsStore }): null;
   icons happens once per item (cache by item id).
 
 ## Steps
-- [ ] s1. `ItemIcons` + `item-icons.ts`: render every item in `ITEMS` once, write `play.icons`;
+- [x] s1. `ItemIcons` + `item-icons.ts`: render every item in `ITEMS` once, write `play.icons`;
   unit-test the pure framing (camera distance from bounds, etc.). Verify on both renderers by
   showing an icon `<img>` in the browser (Playwright MCP: `http://localhost:5173/?debug&level=world&spawn=dhaba`).
 - [ ] s2. The jhola layout and look: the cloth across the lower screen (CSS: woven texture via
@@ -144,3 +144,4 @@ _(none)_
 
 ## Resume Log
 - 2026-11-08 created by orchestrator
+- 2026-11-08T21:26 s1 done: ItemIcons draws all 11 items (studio scene, analytic TSL environment instead of a PMREM, half-float MSAA target → AgX/sRGB quad → 8-bit readback, straight alpha, PNG data URLs) once the loading warm-up is over (icons done before Click to begin), else at play start; item-icons.ts framing/pitch/readback rows + 12 unit tests; verified: `pnpm check` → green (134 files, 1130 tests); browser (own script, dev on :5175) webgl + webgpu → 11/11 icons upright and identical, 0 slow frames in play, no console errors
