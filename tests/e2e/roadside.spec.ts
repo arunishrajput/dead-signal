@@ -35,11 +35,16 @@ test('furnishes the roads and stops the player at the junction’s truck', async
   expect(counts?.plaques).toBeGreaterThan(0);
   expect(counts?.vehicles).toBe(2);
   expect(counts?.colliders).toBeGreaterThan(100);
-  // The sign fonts are the bundled ones, with their Devanagari faces.
-  const fonts = await page.evaluate(() => ({
-    road: document.fonts.check('700 32px "Mukta"', 'कालाघाट'),
-    painted: document.fonts.check('700 32px "Kalam"', 'भोला ढाबा'),
-  }));
+  // The sign fonts are the bundled ones, with their Devanagari faces. `load` (not `check`, a
+  // snapshot: on CI's slow runner a face can still be loading at that instant) waits for them.
+  const fonts = await page.evaluate(async () => {
+    const loaded = async (font: string, text: string) =>
+      (await document.fonts.load(font, text)).some((f) => f.status === 'loaded');
+    return {
+      road: await loaded('700 32px "Mukta"', 'कालाघाट'),
+      painted: await loaded('700 32px "Kalam"', 'भोला ढाबा'),
+    };
+  });
   expect(fonts).toEqual({ road: true, painted: true });
 
   // The junction (the AC screenshot): from the highway's start, looking up the road at the

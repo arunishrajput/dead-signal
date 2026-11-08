@@ -66,13 +66,17 @@ test('place and light a diya: its safe radius in debug; salt; an unlit diya lit 
   consoleErrors,
 }) => {
   test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
-  // `debug` draws the wards' volumes.
-  await openGame(page, renderer, 'level=world&spawn=dhaba&debug');
+  // Not `?debug` (its overlay and panel slow CI's software GL past the start's playing poll):
+  // the volumes are shown through the hook instead.
+  await openGame(page, renderer, 'level=world&spawn=dhaba');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded, STATE_MS);
 
   await page.evaluate(() => {
+    (window.__DS__ as unknown as { protections?: { show(on: boolean): void } }).protections?.show(
+      true,
+    );
     const inv = (window.__DS__ as unknown as Hook).inventory;
     inv?.add('item:diya-filled', 2);
     inv?.add('item:matches');

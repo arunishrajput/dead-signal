@@ -106,11 +106,16 @@ test('Bhola Dhaba: built at the spawn, decals painted; the back-room door opens 
     interior: 4,
     meshes: 2,
   });
-  // The families shape Devanagari (the fonts' devanagari subsets are loaded).
+  // The families shape Devanagari (the fonts' devanagari subsets are loaded). `load` waits for a
+  // face still loading (`check` is a snapshot: on CI's slow runner it raced the load).
   expect(
-    await page.evaluate(() =>
-      ['Kalam', 'Mukta'].every((f) => document.fonts.check(`700 24px "${f}"`, 'भोला ढाबा')),
-    ),
+    await page.evaluate(async () => {
+      for (const f of ['Kalam', 'Mukta']) {
+        const faces = await document.fonts.load(`700 24px "${f}"`, 'भोला ढाबा');
+        if (!faces.some((face) => face.status === 'loaded')) return false;
+      }
+      return true;
+    }),
   ).toBe(true);
 
   // Its rooms, roofs and lamps (the PHC stand-in is far off: these are the dhaba's).
