@@ -96,7 +96,7 @@ export function ItemIcons(props: { store: ItemIconsStore }): null;
 - [x] s1. `ItemIcons` + `item-icons.ts`: render every item in `ITEMS` once, write `play.icons`;
   unit-test the pure framing (camera distance from bounds, etc.). Verify on both renderers by
   showing an icon `<img>` in the browser (Playwright MCP: `http://localhost:5173/?debug&level=world&spawn=dhaba`).
-- [ ] s2. The jhola layout and look: the cloth across the lower screen (CSS: woven texture via
+- [x] s2. The jhola layout and look: the cloth across the lower screen (CSS: woven texture via
   gradients or an SVG pattern, stitched edge, a little shadow; dark, warm, legible), 8 slots,
   the pouch, the two in-hand items, the detail panel (name, नाम, description, count/charges).
 - [ ] s3. Selection and actions: mouse (hover, click), keys (arrows to move, Enter to use, E or
@@ -145,3 +145,4 @@ _(none)_
 ## Resume Log
 - 2026-11-08 created by orchestrator
 - 2026-11-08T21:26 s1 done: ItemIcons draws all 11 items (studio scene, analytic TSL environment instead of a PMREM, half-float MSAA target → AgX/sRGB quad → 8-bit readback, straight alpha, PNG data URLs) once the loading warm-up is over (icons done before Click to begin), else at play start; item-icons.ts framing/pitch/readback rows + 12 unit tests; verified: `pnpm check` → green (134 files, 1130 tests); browser (own script, dev on :5175) webgl + webgpu → 11/11 icons upright and identical, 0 slow frames in play, no console errors
+- 2026-11-08T21:37 s2 done: Jhola (gate) → JholaPanel (cloth: woven madder/turmeric border, warp/weft gradients, running-stitch hem, sewn pockets; in hand as leather pads, 4×2 bag, 2-col pouch; detail with name, Mukta Devanagari नाम, description, count/charges; paper tags for counts and charges), JholaCell, JholaDetail, Jhola.module.css, jhola-model.ts (+11 tests), en-jhola.ts strings; the panel already carries s3's wiring (verified in s3); verified: `pnpm check` → green (135 files, 1141 tests); 1920×1080 screenshots webgl + webgpu at the dhaba 22:00 High, no console errors
