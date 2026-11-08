@@ -235,3 +235,24 @@ describe('createAudioEngine buses and voices', () => {
     expect(engine.meter('sfx').rmsDb).toBe(Number.NEGATIVE_INFINITY);
   });
 });
+
+describe('createAudioEngine muffle (covered ears)', () => {
+  it('starts open and sweeps the master low-pass and level toward the muffled setting', () => {
+    const { ctx, engine } = setup({ running: true });
+    const filter = ctx.filters[0];
+    if (!filter) throw new Error('no muffle filter');
+    expect(filter.type).toBe('lowpass');
+    expect(filter.frequency.value).toBe(20_000);
+    expect(engine.muffle).toBe(0);
+    engine.setMuffle(1, 0.1);
+    expect(engine.muffle).toBe(1);
+    const last = filter.frequency.calls.at(-1);
+    expect(last?.[0]).toBe('setTargetAtTime');
+    expect(last?.[1]).toBeCloseTo(500, 6);
+    engine.setMuffle(0, 0.1);
+    expect(filter.frequency.calls.at(-1)?.[1]).toBeCloseTo(20_000, 6);
+    // Out of range clamps.
+    engine.setMuffle(3, 0.1);
+    expect(engine.muffle).toBe(1);
+  });
+});

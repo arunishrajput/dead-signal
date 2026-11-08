@@ -29,7 +29,7 @@ import { createFootsteps } from './footsteps';
 import type { GameAudio } from './game-audio';
 import type { Music } from './music';
 import { createMusic } from './music';
-import type { GameRadio } from './radio';
+import type { GameRadio, RadioPort } from './radio';
 import { createGameRadio } from './radio';
 import type { ReverbZones } from './reverb-zones';
 import { createReverbZones } from './reverb-zones';
@@ -71,6 +71,8 @@ export type SceneLayerDeps = {
   readonly levelId: string;
   /** Where subtitles are published (the app's store). */
   readonly subtitles: SubtitlesStore;
+  /** Where the radio and the voice system go for the radio item (P11.7), once ready. */
+  readonly radioPort?: RadioPort;
 };
 
 /**
@@ -171,6 +173,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     radioNoise = noise;
     const r = createGameRadio({ engine, noise, fx: deps.screenFx });
     radio = r;
+    if (deps.radioPort) deps.radioPort.current = { radio: r, voice };
     removers.push(
       scheduler.register({
         id: 'audio.radio',
@@ -345,6 +348,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
 
   return () => {
     cancelled = true;
+    if (deps.radioPort) deps.radioPort.current = null;
     for (const remove of removers) remove();
     ambience?.dispose();
     music?.dispose();

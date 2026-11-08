@@ -14,6 +14,7 @@ import { DebugHud } from '@ui/debug/DebugHud';
 import { DocumentReader } from '@ui/documents/DocumentReader';
 import { ExaminePanel } from '@ui/examine/ExaminePanel';
 import { InteractionPrompt } from '@ui/hud/InteractionPrompt';
+import { RadioDial } from '@ui/hud/RadioDial';
 import { Jhola } from '@ui/jhola/Jhola';
 import { Subtitles } from '@ui/subtitles/Subtitles';
 import type { ReactElement } from 'react';
@@ -171,6 +172,7 @@ export function App(props: AppProps): ReactElement {
       {state === 'playing' && !overlayOpen && (
         <InteractionPrompt interaction={play.interaction} settings={settings} />
       )}
+      {state === 'playing' && !overlayOpen && <RadioDial radio={play.radio} />}
       {state === 'playing' && <Jhola play={play} settings={settings} />}
       {state === 'playing' && <DocumentReader play={play} settings={settings} />}
       {state === 'playing' && <ExaminePanel play={play} />}

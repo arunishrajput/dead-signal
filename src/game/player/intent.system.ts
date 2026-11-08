@@ -2,6 +2,7 @@ import type { PlayerTuning } from '@content/tuning/player';
 import type { System } from '@engine/core/scheduler';
 import type { GameInput } from '@game/input/game-input';
 import type { SettingsStore } from '@game/stores/settings.store';
+import type { Hands } from './hands';
 import { moveVector } from './movement';
 import type { PlayerSim } from './player-sim';
 
@@ -14,6 +15,8 @@ type IntentDeps = {
   readonly sim: PlayerSim;
   readonly settings: SettingsStore;
   readonly tuning: PlayerTuning;
+  /** A raised radio takes Q/E for tuning (P11.7): no leaning then. */
+  readonly hands?: Hands;
 };
 
 const wrap = (rad: number): number => Math.atan2(Math.sin(rad), Math.cos(rad));
@@ -25,7 +28,7 @@ const key = (on: boolean): number => (on ? 1 : 0);
  * not per fixed step, so the view answers the mouse at once. Presses are latched here because the
  * fixed phase may run zero steps in a frame.
  */
-export function createIntentSystem({ input, sim, settings, tuning }: IntentDeps): System {
+export function createIntentSystem({ input, sim, settings, tuning, hands }: IntentDeps): System {
   return {
     id: 'player.intent',
     phase: 'preUpdate',
@@ -71,10 +74,11 @@ export function createIntentSystem({ input, sim, settings, tuning }: IntentDeps)
         sim.jump.bufferS = tuning.jump.bufferS;
       }
 
-      // No leaning mid-sprint.
-      sim.leanInput = sim.sprinting
-        ? 0
-        : key(input.held('leanRight')) - key(input.held('leanLeft'));
+      // No leaning mid-sprint, nor while Q/E tune a raised radio.
+      sim.leanInput =
+        sim.sprinting || hands?.radioRaised
+          ? 0
+          : key(input.held('leanRight')) - key(input.held('leanLeft'));
     },
   };
 }

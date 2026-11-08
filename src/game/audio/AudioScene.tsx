@@ -16,6 +16,7 @@ import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import { useEffect, useState } from 'react';
 import type { GameAudio } from './game-audio';
+import type { RadioPort } from './radio';
 import { startSceneLayers } from './scene-layers';
 
 /** Occlusion rays hit the world's static geometry (walls, terrain), never bodies or the player. */
@@ -34,6 +35,8 @@ export type AudioSceneProps = {
   /** The level's id (the reverb's enclosed volumes). */
   readonly levelId: string;
   readonly subtitles: SubtitlesStore;
+  /** Where the radio and voice go for the radio item (P11.7). */
+  readonly radioPort?: RadioPort;
 };
 
 /**
@@ -45,7 +48,7 @@ export type AudioSceneProps = {
  * noise emitter; the sfx bus's mean level in a band, dB), `__DS__.state().spatial`.
  */
 export function AudioScene(props: AudioSceneProps): null {
-  const { audio, weather, time, events, screenFx, levelId, subtitles } = props;
+  const { audio, weather, time, events, screenFx, levelId, subtitles, radioPort } = props;
   const scheduler = useScheduler();
   const env = useLevelEnv();
   const [spatial, setSpatial] = useState<SpatialAudio<AudioBusId> | null>(null);
@@ -172,8 +175,22 @@ export function AudioScene(props: AudioSceneProps): null {
       env,
       levelId,
       subtitles,
+      radioPort,
     });
-  }, [audio, spatial, scheduler, camera, weather, time, events, screenFx, env, levelId, subtitles]);
+  }, [
+    audio,
+    spatial,
+    scheduler,
+    camera,
+    weather,
+    time,
+    events,
+    screenFx,
+    env,
+    levelId,
+    subtitles,
+    radioPort,
+  ]);
 
   return null;
 }

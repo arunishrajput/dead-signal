@@ -25,6 +25,7 @@ import { createControllerSystem } from './controller.system';
 import { createLiveTuning, playerDebugFolder, playerOverlayLine } from './debug';
 import { FlashlightRig } from './FlashlightRig';
 import { createFlashlight } from './flashlight';
+import type { Hands } from './hands';
 import { createIntentSystem } from './intent.system';
 import { NoiseRings } from './NoiseRings';
 import { createNoiseSystem } from './noise.system';
@@ -49,6 +50,8 @@ type PlayerProps = {
   readonly ground: GroundGate;
   /** `?debug`: noise rings. */
   readonly debug: boolean;
+  /** What the hands are doing (P11.7: a raised radio takes Q/E). */
+  readonly hands?: Hands;
 };
 
 type TeleportTarget = string | readonly [number, number, number];
@@ -64,7 +67,7 @@ const DEG = Math.PI / 180;
  */
 export function Player(props: PlayerProps): ReactElement {
   const { input, settings, level, surfaces, events, quality, stats, pose, ground, debug } = props;
-  const { volumetrics } = props;
+  const { volumetrics, hands } = props;
   const scheduler = useScheduler();
   const { world, rapier } = useRapier();
   // The player's own camera: the default when the player mounts. Another camera made the default
@@ -120,7 +123,7 @@ export function Player(props: PlayerProps): ReactElement {
         enabled: true,
         update: writePose,
       }),
-      scheduler.register(createIntentSystem({ input, sim, settings, tuning })),
+      scheduler.register(createIntentSystem({ input, sim, settings, tuning, hands })),
       scheduler.register(
         createControllerSystem({ sim, body, tuning, rapier, surfaces, events, ground }),
       ),
@@ -183,6 +186,7 @@ export function Player(props: PlayerProps): ReactElement {
     sim,
     flashlight,
     tuning,
+    hands,
   ]);
 
   return (

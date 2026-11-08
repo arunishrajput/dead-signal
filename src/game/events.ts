@@ -160,6 +160,16 @@ export type GameEvents = {
   'flag:set': { readonly key: string; readonly value: boolean | number | string };
   /** A hidden detail was found on an examined item (P11.5); its flag is set with it. */
   'examine:discovered': { readonly itemId: ItemId; readonly detailId: string };
+  /**
+   * The radio was switched on or off by the player, or its cell died (P11.7). On, it's heard 8 m
+   * off (`noise:emitted` pulses) and warns of creatures with static; off, it's silent (GDD §7.3).
+   */
+  'radio:switched': { readonly on: boolean; readonly cause: 'player' | 'dead' };
+  /**
+   * The player covered or uncovered their ears (P11.7, hold V, GDD §7.3): all audio muffled; P14
+   * reads it (fear calms; a name isn't heard, the Nishi's call is broken).
+   */
+  'player:ears-covered': { readonly covered: boolean };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

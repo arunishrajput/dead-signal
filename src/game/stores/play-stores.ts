@@ -11,6 +11,8 @@ import type { ItemIconsStore } from './item-icons.store';
 import { createItemIconsStore } from './item-icons.store';
 import type { OverlayStore } from './overlay.store';
 import { createOverlayStore } from './overlay.store';
+import type { RadioStore } from './radio.store';
+import { createRadioStore } from './radio.store';
 
 /**
  * The game's services the UI may call while a game is mounted (null otherwise). The game sets
@@ -41,6 +43,8 @@ export type PlayStores = {
   readonly examine: ExamineStore;
   /** The story's flags (P11.5 first; P15's narrative). */
   readonly flags: FlagsStore;
+  /** The radio's dial (P11.7). */
+  readonly radio: RadioStore;
   readonly ports: PlayPorts;
 };
 
@@ -52,6 +56,7 @@ export function createPlayStores(): PlayStores {
     icons: createItemIconsStore(),
     examine: createExamineStore(),
     flags: createFlagsStore(),
+    radio: createRadioStore(),
     ports: { inventory: null, examine: null },
   };
 }

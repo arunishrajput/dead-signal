@@ -133,8 +133,8 @@ describe('createSpatialAudio', () => {
     s2.spatial.update(1 / 60, cameraAt(0, 0, 0));
     expect(behind.occlusion).toBe(1);
     expect(behind.cutoffHz).toBeCloseTo(500);
-    expect(s2.ctx.filters[0]?.frequency.last('setTargetAtTime')?.[1]).toBeCloseTo(500);
-    expect(ctx.filters[0]?.frequency.value).toBeGreaterThan(500);
+    expect(s2.ctx.filters.at(-1)?.frequency.last('setTargetAtTime')?.[1]).toBeCloseTo(500);
+    expect(ctx.filters.at(-1)?.frequency.value).toBeGreaterThan(500);
   });
 
   it('spends at most its ray budget a frame, round-robin over emitters', () => {

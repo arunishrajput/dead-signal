@@ -122,6 +122,16 @@ export const en = {
       'payal-inscription': 'Scratched inside the band in careful letters: मुन्नी, १९८५.',
     },
   },
+  /** The radio's dial (P11.7). */
+  radio: {
+    band: 'MW',
+    off: 'off',
+    antenna: 'ANT',
+    /** The dial's label for screen readers: {freq} kHz, {signal} % (or off). */
+    label: 'Radio, {freq} kilohertz, signal {signal} percent',
+    labelOff: 'Radio, switched off, {freq} kilohertz',
+    khz: 'kHz',
+  },
   /** The jhola (P11.4, `en-jhola.ts`). */
   jhola: enJhola,
   /** The documents reader (P11.6, `en-documents.ts`). */

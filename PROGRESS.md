@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 11 (Interaction & inventory)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P11.4 + P11.6 (parallel briefs, spawning after CI)
-- **Next action:** Brief P11.4 (the jhola UI, `ui/jhola/` + item renders) and P11.6 (the documents reader, `ui/documents/` + `content/documents`) for parallel task-workers in worktrees; meanwhile P11.5 (examine, in the main canvas).
+- **Current task:** P11.9 (consumables and placement; P11.4 and P11.6 running in worktrees)
+- **Next action:** P11.9 (consumables and placement: matches, diya placing and lighting with the rain rule, nail, salt line, effect volumes) while the P11.4/P11.6 workers run; merge their branches when they report; then P11.8 (watch and map) and P11.10.
 - **Waiting on user:** Optional, nothing waits on it: **M9.2** (listen to the slice in Safari and Firefox), **M8.1** (look at it there), **M9.1** (richer field recordings from Sonniss/Freesound): `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-08, Phase 11 started
 
@@ -45,7 +45,7 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 - [ ] **P11.4 Inventory UI (jhola).** The cloth-overlay UI, 3D item renders (render-to-texture or a small R3F view), keyboard and gamepad navigation, accessible labels. **AC:** E2E: open, select, use a cell.
 - [x] **P11.5 Examine view.** Rotate and zoom an item; hidden-detail discovery triggers a flag. ✔ `Examine.tsx` + `examine-scene.ts` (its own scene drawn after the post pipeline over the dimmed, paused world; key/fill/rim and a PMREM'd room so silver reads as silver), `ui/examine/ExaminePanel` (drag, wheel, arrows, + / −, R, pad nav; name, नाम, description, found lines; Put it back), pure `detailInView` (6 tests), `ItemDef.details` with an engraving plate; the payal's inscription (मुन्नी · १९८५) found at yaw 0°, pitch 23°, zoom 3 after 0.6 s → `flag:item.payal-inscription` (`play.flags`, `flag:set`), remembered on reopening. E2E `examine.spec` ✔ both renderers. First look: one 57 ms frame (14 programs) under the paused overlay.
 - [ ] **P11.6 Documents reader.** Paper UI styles (handwritten, typed, printed), Devanagari + English toggle, journal collection. **AC:** sample letters in both scripts render with the correct fonts.
-- [ ] **P11.7 Radio item v1.** Equip and hold (with the torch), on/off, tune (scroll/Q/E), a frequency registry (content), signal strength from distance and heading, static from proximity to tagged sources (creature hooks in P13), noise emission, ear-cover action. **AC:** unit tests for the signal math; tuning to a test source plays a test broadcast.
+- [x] **P11.7 Radio item v1.** Equip and hold, on/off, tune, a frequency registry, signal from distance and heading, static from tagged sources, noise, ear-cover. ✔ `game/radio/` (pure state: tap raises, 0.6 s hold powers, wheel 9 kHz channels, Q/E sweep while raised with lean dropped via `hands`, antenna only raised and on, a 20 min cell refilled by a loaded cell; pure signal math: reach, antenna lobe, nearest station, proximity static) + `radio.item` driving the AM chain through a `RadioPort` from the scene layers, the programme played through the radio, 8 m noise pulses, `radio:switched`; the engine's master muffle for covered ears (`player:ears-covered`); `content/radio/stations.ts` (a test station at 1179 kHz from the bazaar); the dial `ui/hud/RadioDial`. 24 new unit tests; E2E `radio.spec` ✔ (local and CI=1): tuned in, the test broadcast plays with a [radio] subtitle, facing the bazaar 0.69 vs away 0.17 with the antenna, static 0.56 at 10 m, ears covered.
 - [ ] **P11.8 Watch and map.** Raise-wrist watch (T) showing game time and the hold; Bhola's hand-drawn map with discovered-area annotations (no player arrow except near landmarks). **AC:** screenshots.
 - [ ] **P11.9 Consumables and placement.** Batteries, matches, diya placement and lighting (rain extinguish rule), an iron nail on thresholds, a salt line pour; events and effect volumes (creature reactions in P13/14). **AC:** E2E: place a diya, light it, and see its safe-radius volume in debug.
 - [ ] **P11.10 Keys, locks and close.** Key items, locked doors and containers, world-delta persistence hooks; E2E: pick up a key, unlock a door. Close. **AC:** tag `phase-11-done`.
@@ -55,8 +55,8 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
-| `P11-T4-jhola.md` | P11.4 jhola UI + item icons | parallel | (worktree, filled at spawn) | pending |
-| `P11-T6-documents.md` | P11.6 documents reader + fonts | parallel | (worktree, filled at spawn) | pending |
+| `P11-T4-jhola.md` | P11.4 jhola UI + item icons | parallel | worktree from 170c383 | in_progress (spawned 2026-11-08) |
+| `P11-T6-documents.md` | P11.6 documents reader + fonts | parallel | worktree from 170c383 | in_progress (spawned 2026-11-08) |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:

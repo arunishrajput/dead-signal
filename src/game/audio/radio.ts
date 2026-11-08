@@ -6,6 +6,15 @@ import type { RadioChain } from '@engine/audio/radio';
 import { createRadioChain } from '@engine/audio/radio';
 import type { ScreenFx } from '@game/render/screen-fx';
 import type { GameAudioEngine } from './game-audio';
+import type { VoiceSystem } from './voice';
+
+/**
+ * The radio's audio for the radio item (P11.7): the set and the voice system (programme lines
+ * play through it), set by the scene layers once the worklets are in, null before and after.
+ */
+export type RadioPort = {
+  current: { readonly radio: GameRadio; readonly voice: VoiceSystem } | null;
+};
 
 /** Seconds of looped white noise for the static when AudioWorklet is missing. */
 const FALLBACK_NOISE_S = 2;
@@ -17,7 +26,12 @@ export type GameRadio = {
   setSwitchedOn(on: boolean): void;
   /** A radio line holds the set on while it plays; call the returned release when it ends. */
   hold(): () => void;
-  /** Follows the screen's static as interference (only heard while the set is on). */
+  /**
+   * Static as a warning (P11.7, GDD §7.3: a creature within 40 m), 0–1: the interference is the
+   * louder of this and the screen's static.
+   */
+  setWarning(amount: number): void;
+  /** Follows the screen's static and the warning as interference (heard only while on). */
   update(): void;
   dispose(): void;
 };
@@ -63,6 +77,7 @@ export function createGameRadio(deps: {
   let switchedOn = false;
   let holds = 0;
   let interference = -1;
+  let warning = 0;
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const apply = (): void => {
     const on = switchedOn || holds > 0;
@@ -95,8 +110,11 @@ export function createGameRadio(deps: {
         timers.add(timer);
       };
     },
+    setWarning: (amount) => {
+      warning = Math.min(1, Math.max(0, amount));
+    },
     update: () => {
-      const s = fx.values.static;
+      const s = Math.max(fx.values.static, warning);
       if (Math.abs(s - interference) < 1e-3) return;
       interference = s;
       chain.setInterference(s);

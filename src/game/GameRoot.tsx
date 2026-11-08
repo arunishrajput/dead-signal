@@ -1,3 +1,4 @@
+import { STATIONS } from '@content/radio/stations';
 import { INTERACTION_TUNING } from '@content/tuning/interaction';
 import { createFrameLimiter } from '@engine/core/frame-limiter';
 import { log } from '@engine/core/log';
@@ -26,6 +27,7 @@ import { createLightning, registerLightning } from './atmosphere/lightning';
 import { createGameTime, registerGameTime } from './atmosphere/time';
 import { createWeather, parseWeatherId, registerWeather } from './atmosphere/weather';
 import { AudioScene } from './audio/AudioScene';
+import type { RadioPort } from './audio/radio';
 import { useGameAudio } from './audio/useGameAudio';
 import { createGameEvents } from './events';
 import { registerOverlayControls } from './input/overlay-controls';
@@ -39,8 +41,11 @@ import { createInventoryService } from './items/inventory-service';
 import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
+import { createHands } from './player/hands';
 import { Player } from './player/Player';
 import { createPlayerPose } from './player/pose';
+import { registerRadioItem } from './radio/radio-item.system';
+import { placeStations } from './radio/stations';
 import { createGamePost, POST_EXPOSURE, registerPostTuning } from './render/post';
 import { registerBenchmark, registerDynamicResolution } from './render/resolution';
 import type { ScreenFx } from './render/screen-fx';
@@ -145,6 +150,9 @@ export function GameRoot(props: GameRootProps): ReactElement {
     }),
   );
   useEffect(() => registerLightning(scheduler, lightning), [scheduler, lightning]);
+  // The hands (P11.7: a raised radio) and the radio's audio once the scene layers have it.
+  const [hands] = useState(createHands);
+  const [radioPort] = useState<RadioPort>(() => ({ current: null }));
   const [surfaces] = useState(createSurfaceMap);
   const [ground] = useState(createGroundGate);
   const [interactables] = useState(() => createInteractableRegistry(INTERACTION_TUNING.gridCellM));
@@ -167,6 +175,24 @@ export function GameRoot(props: GameRootProps): ReactElement {
   useEffect(() => {
     if (resolved.warning) levelLog.warn(resolved.warning);
   }, [resolved]);
+  // The radio item (P11.7): the level's stations, the set's audio when it's ready.
+  const world = resolved.world;
+  useEffect(
+    () =>
+      registerRadioItem(scheduler, {
+        input,
+        pose,
+        events,
+        port: radioPort,
+        stations: placeStations(STATIONS, world?.layout.pois ?? []),
+        store: play.radio,
+        inventory: play.inventory,
+        overlay: play.overlay,
+        hands,
+        muffle: audio ? (amount, tc) => audio.engine.setMuffle(amount, tc) : null,
+      }),
+    [scheduler, input, pose, events, radioPort, world, play, hands, audio],
+  );
 
   // Debug: simulate a slower machine to check the fixed step and interpolation.
   const [limiter] = useState(createFrameLimiter);
@@ -388,6 +414,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
               pose={pose}
               ground={ground}
               debug={debug}
+              hands={hands}
             />
             <Interaction registry={interactables} input={input} store={play.interaction} />
             {audio && screenFx && (
@@ -399,6 +426,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
                 screenFx={screenFx}
                 levelId={resolved.level.id}
                 subtitles={subtitles}
+                radioPort={radioPort}
               />
             )}
           </LevelScene>

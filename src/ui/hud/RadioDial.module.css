@@ -1,0 +1,106 @@
+/* The radio's face while raised (P11.7): a 1980s two-band set's dial, bakelite brown around a
+   cream scale, red pointer. Lower left, out of the way of the reticle; never takes the pointer. */
+.radio {
+  position: fixed;
+  left: clamp(0.75rem, 3vw, 2rem);
+  bottom: clamp(0.75rem, 4vh, 2rem);
+  z-index: 4;
+  width: min(300px, 44vw);
+  pointer-events: none;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.55));
+}
+
+.face {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.body {
+  fill: #3a2418;
+  stroke: #1d120b;
+  stroke-width: 2;
+}
+
+.scale {
+  fill: #e8dcc0;
+  stroke: #8a6a45;
+  stroke-width: 1.5;
+}
+
+.band {
+  fill: #6d4a2a;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.tick {
+  stroke: #4a3220;
+  stroke-width: 1;
+}
+
+.numeral {
+  fill: #3a2418;
+  font-size: 10px;
+  text-anchor: middle;
+}
+
+.pointer {
+  stroke: #b3261e;
+  stroke-width: 2;
+}
+
+.meterArc {
+  fill: none;
+  stroke: #e8dcc0;
+  stroke-width: 3;
+}
+
+.meterNeedle {
+  stroke: #e8dcc0;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transition: transform 0.25s ease-out;
+}
+
+.lampOn {
+  fill: #ffb547;
+  filter: drop-shadow(0 0 3px #ffb547);
+}
+
+.lampOff {
+  fill: #4b3a2e;
+}
+
+.small {
+  fill: #e8dcc0;
+  font-size: 11px;
+}
+
+.antennaOn {
+  fill: #ffb547;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.antennaOff {
+  fill: #6b5646;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.cellTrack {
+  fill: #2a1a10;
+}
+
+.cell {
+  fill: #9cbf7a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meterNeedle {
+    transition: none;
+  }
+}

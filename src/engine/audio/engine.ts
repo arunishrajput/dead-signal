@@ -3,7 +3,8 @@
  * budget. Game-agnostic: the game names the buses and passes the tuning.
  *
  * ```
- * bus faders ─ bus ducks ─ master volume ─ compressor ─ limiter ─ fade ─ destination
+ * bus faders ─ bus ducks ─ master volume ─ muffle (low-pass + gain) ─ compressor ─ limiter ─ fade
+ * ─ destination
  * ```
  * - **Lifecycle:** browsers start a context suspended until a user gesture. The engine resumes it
  *   on the first gesture (and again after Safari interrupts it) whenever it should be running:
@@ -51,6 +52,8 @@ export type AudioEngineOptions<B extends string> = {
   readonly stopFadeS: number;
   /** Volume changes ease with this time constant, s (a dragged slider doesn't zipper). */
   readonly volumeSmoothingS: number;
+  /** Covered ears (`setMuffle(1)`): the low-pass's corner and the level then. */
+  readonly muffle?: { readonly cutoffHz: number; readonly gain: number };
   /** Gentle glue on the master: only loud moments (thunder, scares) reach it. */
   readonly compressor: CompressorSettings;
   /** The last stage before the fade: keeps the sum under full scale. */
@@ -119,6 +122,12 @@ export type AudioEngine<B extends string> = {
   readonly ducks: Readonly<Record<B, number>>;
   /** A bus's duck gain right now (on its way to the target). */
   duckLevel(bus: B): number;
+  /**
+   * Muffles everything (covered ears, GDD §7.3): 0 clear … 1 the low-pass at `muffle.cutoffHz`
+   * and the level × `muffle.gain`, easing with `timeConstantS`.
+   */
+  setMuffle(amount: number, timeConstantS: number): void;
+  readonly muffle: number;
   /** The game's pause (and menus): fades out and suspends, or resumes and fades in. */
   setPaused(paused: boolean): void;
   /** Plays a buffer once (or looped) through a pooled voice; null when the pool refused it. */
@@ -169,7 +178,16 @@ export function createAudioEngine<B extends string>(
   const fade = context.createGain();
   // Silent until the first fade-in: a context that starts running makes no sound before it.
   fade.gain.value = 0;
-  masterVolume.connect(compressor);
+  // Open (well above hearing) and unity until muffled.
+  const muffleSettings = options.muffle ?? { cutoffHz: 500, gain: 0.45 };
+  const OPEN_HZ = 20_000;
+  const muffleFilter = context.createBiquadFilter();
+  muffleFilter.type = 'lowpass';
+  muffleFilter.frequency.value = OPEN_HZ;
+  muffleFilter.Q.value = 0.5;
+  const muffleGain = context.createGain();
+  let muffle = 0;
+  masterVolume.connect(muffleFilter).connect(muffleGain).connect(compressor);
   compressor.connect(limiter);
   limiter.connect(fade);
   fade.connect(context.destination);
@@ -294,6 +312,17 @@ export function createAudioEngine<B extends string>(
     setVolume: (target, gain) => {
       const node = target === 'master' ? masterVolume : buses[target];
       node.gain.setTargetAtTime(clamp01(gain), context.currentTime, volumeSmoothingS);
+    },
+    setMuffle: (amount, timeConstantS) => {
+      muffle = clamp01(amount);
+      const t = context.currentTime;
+      // The corner moves on a log scale (an even sweep to the ear).
+      const hz = OPEN_HZ * (muffleSettings.cutoffHz / OPEN_HZ) ** muffle;
+      muffleFilter.frequency.setTargetAtTime(hz, t, timeConstantS);
+      muffleGain.gain.setTargetAtTime(1 + (muffleSettings.gain - 1) * muffle, t, timeConstantS);
+    },
+    get muffle() {
+      return muffle;
     },
     setDuck: (bus, gain, timeConstantS) => {
       ducks[bus] = clamp01(gain);
