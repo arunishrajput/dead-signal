@@ -61,6 +61,7 @@ import type { SettingsStore } from './stores/settings.store';
 import type { SubtitlesStore } from './stores/subtitles.store';
 import { recordWorldDeltas } from './stores/world-deltas.store';
 import { createGroundGate } from './world/ground-gate';
+import { registerMapAndWatch } from './world/map-watch.system';
 import { createSurfaceMap } from './world/surface-map';
 
 // R3F builds JSX elements from this catalogue. The cast covers a library gap: the namespace also
@@ -187,8 +188,26 @@ export function GameRoot(props: GameRootProps): ReactElement {
   useEffect(() => {
     if (resolved.warning) levelLog.warn(resolved.warning);
   }, [resolved]);
-  // The radio item (P11.7): the level's stations, the set's audio when it's ready.
   const world = resolved.world;
+  // Bhola's map and the watch (P11.8): the level's places (the open world's POIs).
+  useEffect(
+    () =>
+      registerMapAndWatch(scheduler, {
+        places: (world?.layout.pois ?? []).map((p) => ({
+          id: p.id,
+          position: p.position,
+          ...(p.pad ? { padRadiusM: p.pad.radiusM } : {}),
+        })),
+        pose,
+        clock: time.clock,
+        input,
+        map: play.map,
+        watch: play.watch,
+        playing: () => flow.getState().state === 'playing',
+      }),
+    [scheduler, world, pose, time, input, play, flow],
+  );
+  // The radio item (P11.7): the level's stations, the set's audio when it's ready.
   useEffect(
     () =>
       registerRadioItem(scheduler, {

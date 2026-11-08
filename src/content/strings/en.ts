@@ -1,5 +1,6 @@
 import { enDocuments } from './en-documents';
 import { enJhola } from './en-jhola';
+import { enMap } from './en-map';
 
 /**
  * English UI strings (CONVENTIONS §7). Components read text by key from here, never inline.
@@ -136,6 +137,8 @@ export const en = {
   jhola: enJhola,
   /** The documents reader (P11.6, `en-documents.ts`). */
   documents: enDocuments,
+  /** Bhola's map and the wristwatch (P11.8, `en-map.ts`). */
+  map: enMap,
   /** The interaction prompt (GDD §11): a glyph for the binding and a verb near the reticle. */
   prompt: {
     verbs: {

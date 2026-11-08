@@ -6,7 +6,7 @@
 ## Status
 - **Current phase:** 11 (Interaction & inventory)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P11.10 prep (P11.4 and P11.6 running in worktrees)
+- **Current task:** P11.8 (UI brief in a worktree; P11.4 and P11.6 too)
 - **Next action:** Merge the P11.4/P11.6 branches when they report (then wire world papers to the reader); P11.8 (watch and map); P11.10 (keys and locks, the back room locked, world-delta hooks) and the close.
 - **Waiting on user:** Optional, nothing waits on it: **M9.2** (listen to the slice in Safari and Firefox), **M8.1** (look at it there), **M9.1** (richer field recordings from Sonniss/Freesound): `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-08, Phase 11 started
@@ -46,7 +46,8 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 - [x] **P11.5 Examine view.** Rotate and zoom an item; hidden-detail discovery triggers a flag. ✔ `Examine.tsx` + `examine-scene.ts` (its own scene drawn after the post pipeline over the dimmed, paused world; key/fill/rim and a PMREM'd room so silver reads as silver), `ui/examine/ExaminePanel` (drag, wheel, arrows, + / −, R, pad nav; name, नाम, description, found lines; Put it back), pure `detailInView` (6 tests), `ItemDef.details` with an engraving plate; the payal's inscription (मुन्नी · १९८५) found at yaw 0°, pitch 23°, zoom 3 after 0.6 s → `flag:item.payal-inscription` (`play.flags`, `flag:set`), remembered on reopening. E2E `examine.spec` ✔ both renderers. First look: one 57 ms frame (14 programs) under the paused overlay.
 - [ ] **P11.6 Documents reader.** Paper UI styles (handwritten, typed, printed), Devanagari + English toggle, journal collection. **AC:** sample letters in both scripts render with the correct fonts.
 - [x] **P11.7 Radio item v1.** Equip and hold, on/off, tune, a frequency registry, signal from distance and heading, static from tagged sources, noise, ear-cover. ✔ `game/radio/` (pure state: tap raises, 0.6 s hold powers, wheel 9 kHz channels, Q/E sweep while raised with lean dropped via `hands`, antenna only raised and on, a 20 min cell refilled by a loaded cell; pure signal math: reach, antenna lobe, nearest station, proximity static) + `radio.item` driving the AM chain through a `RadioPort` from the scene layers, the programme played through the radio, 8 m noise pulses, `radio:switched`; the engine's master muffle for covered ears (`player:ears-covered`); `content/radio/stations.ts` (a test station at 1179 kHz from the bazaar); the dial `ui/hud/RadioDial`. 24 new unit tests; E2E `radio.spec` ✔ (local and CI=1): tuned in, the test broadcast plays with a [radio] subtitle, facing the bazaar 0.69 vs away 0.17 with the antenna, static 0.56 at 10 m, ears covered.
-- [ ] **P11.8 Watch and map.** Raise-wrist watch (T) showing game time and the hold; Bhola's hand-drawn map with discovered-area annotations (no player arrow except near landmarks). **AC:** screenshots.
+- [~] **P11.8 Watch and map.** Raise-wrist watch (T) showing game time and the hold; Bhola's hand-drawn map with discovered-area annotations (no player arrow except near landmarks). **AC:** screenshots. Game side by the orchestrator (pure `discovery.ts`, `map.store` + `watch.store`, `world.map` / `ui.watch`); the UI in brief `P11-T8-watch-map.md`.
+  resume: the UI brief runs in a worktree; merge, then screenshots.
 - [x] **P11.9 Consumables and placement.** Batteries, matches, diya placement and lighting (rain rule), an iron nail on thresholds, a salt line; events and effect volumes. ✔ `game/protections/` (placing through the interaction registry's new `override`: verb, hold ring, preview; diya lit with a match or lit later by hand, a 6 m circle ward and an oil-lamp lamp for 60 s, out after 5 / rain s uncovered; nail in a door's frame: a line ward for 90 s; salt grown while held up to 3 m, worn twice as fast in rain; pure `wards.ts` with `inside`/`crosses` for P13–P14; wards drawn with `?debug`), `LevelEnv.lights`, events `protection:placed`, `diya:lit`, `protection:ended`. Browser (WebGPU): diya lit on the hall floor (warm pool, flame), stays lit sheltered; outside in rain 0.7 it went out; nail and salt wards. 4 unit tests; E2E `protections.spec` ✔ webgpu, webgl (alone) and CI=1.
 - [x] **P11.10a Keys and locks** (split: the close is P11.10b). Key items, locked doors and containers, world-delta persistence hooks; E2E: pick up a key, unlock a door. ✔ The dhaba's back room starts locked (key in the PCO booth): Unlock while a key is carried (`door:unlocked`), Locked for 1.5 s after a try without; containers (prefab `containers`, `game/items/containers.ts`; the back room's trunk holds the payal); world deltas (`play.world`: unlocked, taken, emptied; read when a POI builds). 4 unit tests; E2E `keys.spec` ✔ (local and CI=1); doors/dhaba/interaction specs unlock the back room first.
 - [ ] **P11.10b Close.** Full verification, exit demo on both renderers, perf, docs, tag `phase-11-done`.
@@ -56,8 +57,9 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
-| `P11-T4-jhola.md` | P11.4 jhola UI + item icons | parallel | worktree from 170c383 | in_progress (spawned 2026-11-08) |
-| `P11-T6-documents.md` | P11.6 documents reader + fonts | parallel | worktree from 170c383 | in_progress (spawned 2026-11-08) |
+| `P11-T4-jhola.md` | P11.4 jhola UI + item icons | parallel | worktree from 170c383 | in_progress (s1 uncommitted; resumed after a rate limit) |
+| `P11-T6-documents.md` | P11.6 documents reader + fonts | parallel | worktree from 170c383 | in_progress (s1–s3 committed; resumed after a rate limit) |
+| `P11-T8-watch-map.md` | P11.8 watch + map UI | parallel | worktree (filled at spawn) | pending |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:

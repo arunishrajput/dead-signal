@@ -1,0 +1,114 @@
+---
+id: P11-T8-watch-map
+task: P11.8
+status: pending      # pending | in_progress | done | blocked | abandoned
+mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
+branch: "-"
+created: 2026-11-08
+---
+
+# Brief: the wristwatch and Bhola's hand-drawn map
+
+## Goal
+Two diegetic instruments (GDD §11: "no minimap, no quest markers"). **The watch:** raising the
+wrist with T shows an old analogue wristwatch in the lower right with the game's time (the hands
+stop at the 23:55 broadcast hold, which the player should feel: the second hand frozen, a subtle
+cue). **The map:** M brings up Bhola's hand-drawn map of Kalaghat, held in real time (the world
+keeps going; you can still look and walk): ink on worn paper, the valley's roads, the river, the
+places he marked, with the player's own pencil annotations appearing on places as they are
+discovered. There's **no player arrow** except when standing near a known landmark (then a small
+pencilled mark and facing tick at the player's spot). It should feel made by hand in 1986, not
+like a GPS.
+
+## Read first
+- `CLAUDE.md` (architecture rules, DoD, layers: `ui` may import `game`, `content`, and `engine`
+  as types only), `docs/CONVENTIONS.md` §2–§4, §7–§8
+- `docs/GDD.md` §2 (setting), §6 (world design: the places), §11 (UI/UX), §14 (cultural care)
+- `docs/ARCHITECTURE.md` §7 (state), §11 (the Overlays paragraph: the map is held in real time,
+  the pointer kept; M toggles it, never over another overlay)
+- `src/game/stores/map.store.ts` (`MapView`: discovered POI ids, `here`, `player` only near a
+  landmark; `WatchView`: raised, minuteOfDay, held), `src/game/world/map-watch.system.ts`,
+  `src/game/world/discovery.ts`, `src/content/tuning/map.ts`
+- `src/content/world/layout.ts` (`KALAGHAT`: `pois` with ids, names, positions, pads; `roads`;
+  `river`; `halfExtentM`/`playableHalfExtentM`) and `src/content/schemas/world.schema.ts`
+- `src/ui/hud/RadioDial.tsx` + CSS and `src/ui/hud/InteractionPrompt.tsx` (HUD patterns: an SVG
+  instrument, `aria-label`, CSS modules, `prefers-reduced-motion`), `src/app/App.tsx` (where the
+  stubs are mounted: `<Watch>` while playing and no overlay; `<BholaMap>` while playing)
+- `tests/e2e/fixtures.ts`, `tests/e2e/radio.spec.ts` (E2E patterns)
+
+## Files owned (ONLY these may be created or modified)
+- `src/ui/hud/Watch.tsx` (stub exists; keep its export and props), `src/ui/hud/Watch.module.css`
+- `src/ui/map/**` (`BholaMap.tsx` stub exists; keep its export and props)
+- `src/content/strings/en-map.ts` (spread into `en.map`; every visible string, the place
+  annotations' wording too; Devanagari where Bhola would write it, e.g. "ढाबा", next to the
+  English names already in the layout)
+- `tests/e2e/watch-map.spec.ts` (new), unit tests next to new pure modules in `src/ui/map/`
+  (e.g. a projection from world x/z to the sheet)
+- `.claude/briefs/P11-T8-watch-map.md` (tick steps, Resume Log)
+
+Do **not** edit `App.tsx`, `GameRoot.tsx`, the stores, the systems, `en.ts`, the layout,
+PROGRESS.md or any dependency. If one of those needs a change, stop and write it under Blockers.
+
+## Interfaces / contracts to honor
+```ts
+export function Watch(props: { watch: WatchStore }): ReactElement | null;   // shows while raised
+export function BholaMap(props: { play: PlayStores }): ReactElement | null;  // shows while
+//   play.overlay.getState().open?.id === 'map'; reads play.map (MapView) and KALAGHAT (content).
+// `__DS__.map.discoverAll()` marks every place found (tests); `__DS__.state().map`, `.watch`.
+// The watch: `__DS__.input.press('watch')` toggles it (the `ui.watch` system); M: `press('map')`.
+```
+- The map is DOM/SVG (not the 3D canvas): a sheet over the centre of the screen, slightly tilted
+  as if held, paper texture from CSS gradients or SVG filters (feTurbulence is fine), ink lines
+  with a little wobble (pre-computed jitter, deterministic per segment, not per frame), the river
+  and roads from the layout, Bhola's own labels for a handful of places he'd know (the dhaba,
+  bazaar, mandir, bridge, relay mast) in ink, the rest appearing in pencil as discovered.
+  No compass rose of a modern kind; a hand-drawn N arrow is fine. Readable at 1280×800 and at
+  phone-width 375 px wide windows (it scales). `pointer-events: none` (the game keeps the
+  pointer) except nothing: it's purely visual, with an `aria-label` summary (places found, where
+  you are if known).
+- The watch: an SVG face (hour and minute hands, a seconds hand that sweeps with game seconds or
+  stays still at a hold), a worn steel case on a leather strap, lower right, `aria-label` with the
+  time ("Watch: 23:55"). It animates only on store changes (the minute) plus a CSS rotation for
+  the seconds hand that pauses while `held`; respect `prefers-reduced-motion`.
+- Strings by key from `en.map`; no inline text.
+
+## Steps
+- [ ] s1. The watch: face, hands from `minuteOfDay`, the hold cue; screenshot it raised at 22:00
+  and at 23:55 (`?time=23:54`: the clock holds at 23:55).
+- [ ] s2. The map's projection (pure, unit-tested: world x/z ↔ sheet coordinates, the valley
+  framed with a margin) and its drawing: paper, river, roads, Bhola's labels.
+- [ ] s3. Discovered places in pencil (from `play.map.discovered`), the player's mark only when
+  `here` is set (with a facing tick from `player.yawDeg`); the `aria-label` summary.
+- [ ] s4. `tests/e2e/watch-map.spec.ts` (state + DOM, CI-capable): `level=world&spawn=dhaba`;
+  press `watch` → the watch shows with the game time in its label; press it again → hidden;
+  press `map` → the map shows; the dhaba (spawn, within reach) is discovered and the player mark
+  shows; teleport 200 m off any place → no player mark; `__DS__.map.discoverAll()` → every place
+  labelled; press `map` → hidden.
+- [ ] s5. Runtime check: screenshots of the map (fresh, and after `discoverAll`) and the watch on
+  `?renderer=webgpu` and `?renderer=webgl`; no console errors. Paths in the Resume Log.
+
+## Acceptance criteria
+- [ ] T raises and lowers a readable analogue watch with the game time; it stops at the hold
+- [ ] M shows Bhola's map over a live world; places discovered appear in pencil; the player is
+  placed only near a known landmark
+- [ ] Accessible labels on both; reduced motion respected
+- [ ] E2E `watch-map.spec.ts` passes on webgl and webgpu locally (`--workers=1` if the GPU is busy)
+- [ ] `pnpm check` passes (the whole thing)
+- [ ] No console errors at runtime
+
+## Verification commands
+```bash
+pnpm check
+pnpm exec playwright test tests/e2e/watch-map.spec.ts --workers=1
+```
+
+## Out of scope
+- The map's story annotations (P15+), fog of war shading, zooming or panning the map, a 3D watch
+  model, saving discoveries (P12).
+- Any change outside Files owned; new npm dependencies; new assets.
+
+## Blockers
+_(none)_
+
+## Resume Log
+- 2026-11-08 created by orchestrator

@@ -9,6 +9,8 @@ import type { InventoryStore } from './inventory.store';
 import { createInventoryStore } from './inventory.store';
 import type { ItemIconsStore } from './item-icons.store';
 import { createItemIconsStore } from './item-icons.store';
+import type { MapStore, WatchStore } from './map.store';
+import { createMapStore, createWatchStore } from './map.store';
 import type { OverlayStore } from './overlay.store';
 import { createOverlayStore } from './overlay.store';
 import type { RadioStore } from './radio.store';
@@ -49,6 +51,10 @@ export type PlayStores = {
   readonly radio: RadioStore;
   /** How the player changed the world (P11.10; P12 saves it). */
   readonly world: WorldDeltasStore;
+  /** Bhola's map: places found, the player near a landmark (P11.8). */
+  readonly map: MapStore;
+  /** The wristwatch (P11.8). */
+  readonly watch: WatchStore;
   readonly ports: PlayPorts;
 };
 
@@ -62,6 +68,8 @@ export function createPlayStores(): PlayStores {
     flags: createFlagsStore(),
     radio: createRadioStore(),
     world: createWorldDeltasStore(),
+    map: createMapStore(),
+    watch: createWatchStore(),
     ports: { inventory: null, examine: null },
   };
 }
