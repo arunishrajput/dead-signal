@@ -22,6 +22,7 @@ An ADR records a significant decision: what was decided, why, and what it costs.
 | [0016](0016-weather-and-atmosphere.md) | Weather and atmosphere: real-time blends, analytic fog, stateless particles, lightning on the key light | Accepted |
 | [0017](0017-post-stack-and-vertical-slice.md) | The final post stack: SSAO from depth, bloom from the scene pass, post draws counted apart | Accepted |
 | [0018](0018-audio-engine.md) | The audio engine: procedural first, one graph, fades at every edge | Accepted |
+| [0019](0019-buildings-kit-prefabs-interiors.md) | Buildings: a code-generated kit batched per slot, prefabs as data built in slices, interiors as rooms, shadow cameras that name what they see | Accepted |
 
 ## Template
 ```markdown

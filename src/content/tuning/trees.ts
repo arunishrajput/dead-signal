@@ -199,7 +199,7 @@ export const TREE_TUNING: TreeTuning = {
     low: { lod0M: 18, lod1M: 60, models: 1 },
     medium: { lod0M: 25, lod1M: 80, models: 1 },
     high: { lod0M: 35, lod1M: 110, models: 2 },
-    ultra: { lod0M: 50, lod1M: 150, models: 2 },
+    ultra: { lod0M: 40, lod1M: 150, models: 2 },
   },
   fadeM: 3,
   colliders: { radiusM: 40, hysteresisM: 8, hz: 4 },
