@@ -195,6 +195,8 @@ export type GameEvents = {
   'container:locked': { readonly id: string; readonly pos: Vec3 };
   /** A container gave up the last of its items (P11.10). */
   'container:emptied': { readonly id: string };
+  /** A paper in the world was read (P11.6): filed in the letters folder; the reader opens it. */
+  'document:found': { readonly documentId: string; readonly entityId: string };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

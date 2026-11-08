@@ -122,8 +122,11 @@ export type PrefabSpot<K extends string = string> = {
   readonly yawDeg: number;
 };
 
-/** An item to pick up (P11.3): a spot whose `kind` is its item, with how many and its charges. */
-export type PrefabItem = PrefabSpot<`item:${string}`> & {
+/**
+ * An item to pick up (P11.3): a spot whose `kind` is its item (or, P11.6, a paper's document id
+ * `doc:<slug>`), with how many and its charges.
+ */
+export type PrefabItem = PrefabSpot<`item:${string}` | `doc:${string}`> & {
   readonly count: number;
   readonly charges?: number;
 };
@@ -337,7 +340,13 @@ export function expandPrefab(
     ),
     items: prefab.items.map(
       (h): PrefabItem => ({
-        ...spot('item', h.id, h.item as `item:${string}`, h.position, h.yawDeg),
+        ...spot(
+          'item',
+          h.id,
+          (h.item ?? h.document) as `item:${string}` | `doc:${string}`,
+          h.position,
+          h.yawDeg,
+        ),
         count: h.count,
         ...(h.charges === undefined ? {} : { charges: h.charges }),
       }),

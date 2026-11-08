@@ -313,14 +313,26 @@ export const PoiPrefabSchema = z
      */
     items: z
       .array(
-        z.object({
-          id: LocalId,
-          item: z.string().regex(/^item:[a-z0-9-]+$/),
-          count: z.number().int().min(1).default(1),
-          charges: z.number().int().min(1).optional(),
-          position: Vec3,
-          yawDeg: z.number().default(0),
-        }),
+        z
+          .object({
+            id: LocalId,
+            item: z
+              .string()
+              .regex(/^item:[a-z0-9-]+$/)
+              .optional(),
+            /** A paper to read instead (P11.6): it's filed in the letters folder when read. */
+            document: z
+              .string()
+              .regex(/^doc:[a-z0-9-]+$/)
+              .optional(),
+            count: z.number().int().min(1).default(1),
+            charges: z.number().int().min(1).optional(),
+            position: Vec3,
+            yawDeg: z.number().default(0),
+          })
+          .refine((i) => (i.item === undefined) !== (i.document === undefined), {
+            message: 'an item to pick up names an item or a document, not both',
+          }),
       )
       .default([]),
     /**

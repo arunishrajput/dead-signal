@@ -257,6 +257,15 @@ const BUILDERS: Readonly<Record<ProceduralItemModel, () => ItemModel>> = {
     );
     return p.done('key');
   },
+  // A folded sheet lying flat (a letter, a circular, a cutting): two leaves, one lifted a little.
+  paper() {
+    const p = parts();
+    const sheet: Finish = { color: '#d9cfb6', roughness: 1 };
+    const inside: Finish = { color: '#cfc4a8', roughness: 1 };
+    p.add(new BoxGeometry(0.15, 0.0012, 0.21), sheet, [0, 0.0006, 0]);
+    p.add(new BoxGeometry(0.15, 0.0012, 0.105), inside, [0, 0.0045, 0.05], [0.07, 0, 0]);
+    return p.done('paper');
+  },
   // A child's silver anklet, lying flat; five little bells left on it.
   payal() {
     const p = parts();

@@ -54,7 +54,7 @@ import { registerScreenFx } from './render/screen-fx';
 import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
 import { pausesWorld } from './stores/overlay';
-import { closeOverlay } from './stores/overlay.store';
+import { closeOverlay, openOverlay } from './stores/overlay.store';
 import type { PlayStores } from './stores/play-stores';
 import type { PlayerStatsStore } from './stores/player-stats.store';
 import type { SettingsStore } from './stores/settings.store';
@@ -171,6 +171,11 @@ export function GameRoot(props: GameRootProps): ReactElement {
       for (const remove of removers) remove();
     };
   }, [events, play]);
+  // A paper read in the world opens in the reader (P11.6).
+  useEffect(
+    () => events.on('document:found', (e) => openOverlay(play.overlay, 'document', e.documentId)),
+    [events, play],
+  );
   useEffect(() => {
     play.ports.inventory = inventory;
     const remove = exposeInventory(inventory, play.inventory);

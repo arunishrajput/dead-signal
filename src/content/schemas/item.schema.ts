@@ -37,6 +37,8 @@ export const PROCEDURAL_ITEM_MODELS = [
   'nail',
   'key',
   'payal',
+  /** A folded sheet: a paper lying in the world to read (P11.6), not an item. */
+  'paper',
 ] as const;
 export type ProceduralItemModel = (typeof PROCEDURAL_ITEM_MODELS)[number];
 

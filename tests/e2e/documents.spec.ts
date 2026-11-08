@@ -124,3 +124,57 @@ test('the letters folder and the reader: both scripts, keys, a pad', async ({
   expect((await overlay(page))?.open).toBeNull();
   expect(consoleErrors).toEqual([]);
 });
+
+test('a paper in the world: read, filed in the letters folder and open in the reader', async ({
+  page,
+  renderer,
+  consoleErrors,
+}) => {
+  test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
+  await openGame(page, renderer, 'level=world&spawn=dhaba');
+  await startGame(page);
+  await simulateOnlyOnCI(page);
+  // The station's circular lies by the PCO booth's phone (P11.6's wiring).
+  const PAPER = 'poi:dhaba/item:circular';
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          (id) =>
+            (window.__DS__ as unknown as { interaction?: { ids(): string[] } }).interaction
+              ?.ids()
+              .includes(id) ?? false,
+          PAPER,
+        ),
+      { timeout: CI ? 90_000 : 20_000 },
+    )
+    .toBe(true);
+  await page.evaluate(
+    (id) =>
+      (window.__DS__ as unknown as { interaction?: { use(id: string): boolean } }).interaction?.use(
+        id,
+      ),
+    PAPER,
+  );
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (
+              window.__DS__?.state() as unknown as {
+                overlay?: { open: string | null; subject: string | null };
+              }
+            )?.overlay,
+        ),
+      { timeout: CI ? 90_000 : 20_000 },
+    )
+    .toEqual({ open: 'document', subject: 'doc:monitoring-circular-1008', from: null });
+  const letters = await page.evaluate(
+    () =>
+      (window.__DS__?.state() as unknown as { inventory?: { letters: number } })?.inventory
+        ?.letters,
+  );
+  expect(letters).toBe(1);
+  expect(consoleErrors).toEqual([]);
+});

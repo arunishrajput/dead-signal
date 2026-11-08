@@ -312,6 +312,26 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
       position: at(PCO, 1.4, 0.77, 0.35),
       yawDeg: 30,
     },
+    // Papers to read (P11.6): the station's circular by the booth's phone, a newspaper cutting on
+    // a hall table, Sharda's letter to Bhola on the back room's trunk.
+    {
+      id: 'circular',
+      document: 'doc:monitoring-circular-1008',
+      position: at(PCO, 0.6, 0.77, 0.45),
+      yawDeg: 10,
+    },
+    {
+      id: 'cutting',
+      document: 'doc:darpan-kalaghat-emptied',
+      position: at(HALL, 6.85, 0.77, 4.05),
+      yawDeg: -15,
+    },
+    {
+      id: 'sharda-letter',
+      document: 'doc:sharda-to-bhola',
+      position: at(BACK, 3.05, 0.42, 0.45),
+      yawDeg: 5,
+    },
   ],
   // The back room's tin trunk (P11.10), opened from the front of its lid.
   containers: [

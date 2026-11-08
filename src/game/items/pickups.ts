@@ -1,4 +1,5 @@
 import { ITEMS } from '@content/items/items';
+import type { ItemId } from '@content/schemas/item.schema';
 import { log } from '@engine/core/log';
 import type { PrefabItem } from '@game/buildings/prefab-expand';
 import type { GameEventBus } from '@game/events';
@@ -7,7 +8,7 @@ import type { Material, Object3D } from 'three/webgpu';
 import { Box3, Group, Mesh, Vector3 } from 'three/webgpu';
 import type { InventoryService } from './inventory-service';
 import type { ItemModel, ItemModelAssets } from './item-models';
-import { createItemModel } from './item-models';
+import { buildProceduralItem, createItemModel } from './item-models';
 
 const itemsLog = log.logger('items');
 const DEG = Math.PI / 180;
@@ -70,8 +71,37 @@ export function createPickups(deps: {
     pickups.delete(p.spot.id);
   };
 
+  /** A paper (P11.6): a folded sheet; read, it's filed in the letters folder and announced. */
+  const placePaper = (p: Pickup, documentId: string): void => {
+    const [x, y, z] = p.spot.position;
+    const point = { x, y: y + 0.01, z };
+    const model = buildProceduralItem('paper');
+    p.model = model;
+    p.group.add(model.object);
+    p.unregister = registry.add({
+      id: p.spot.id,
+      kind: 'read',
+      point,
+      verb: () => 'read',
+      holdS: () => 0,
+      available: () => true,
+      hint: p.group,
+      interact: () => {
+        inventory.addLetter(documentId);
+        taken.push(p.spot.id);
+        remove(p);
+        deps.events?.emit('pickup:taken', { entityId: p.spot.id });
+        deps.events?.emit('document:found', { documentId, entityId: p.spot.id });
+      },
+    });
+  };
+
   const place = (p: Pickup): void => {
-    const def = ITEMS.get(p.spot.kind);
+    if (p.spot.kind.startsWith('doc:')) {
+      placePaper(p, p.spot.kind);
+      return;
+    }
+    const def = ITEMS.get(p.spot.kind as ItemId);
     if (!def) {
       itemsLog.warn(`${p.spot.id}: unknown item ${p.spot.kind}`);
       return;
