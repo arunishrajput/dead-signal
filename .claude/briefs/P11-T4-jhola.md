@@ -99,7 +99,7 @@ export function ItemIcons(props: { store: ItemIconsStore }): null;
 - [x] s2. The jhola layout and look: the cloth across the lower screen (CSS: woven texture via
   gradients or an SVG pattern, stitched edge, a little shadow; dark, warm, legible), 8 slots,
   the pouch, the two in-hand items, the detail panel (name, नाम, description, count/charges).
-- [ ] s3. Selection and actions: mouse (hover, click), keys (arrows to move, Enter to use, E or
+- [x] s3. Selection and actions: mouse (hover, click), keys (arrows to move, Enter to use, E or
   a button to examine, C to start a combine), gamepad `nav`; Use, Combine (select a second
   item; Esc or `back` cancels the combine, not the jhola), Examine, Letters; outcome text.
 - [ ] s4. Accessibility pass (labels, roles, focus on open, live region) and Reduce Motion (no
@@ -146,3 +146,4 @@ _(none)_
 - 2026-11-08 created by orchestrator
 - 2026-11-08T21:26 s1 done: ItemIcons draws all 11 items (studio scene, analytic TSL environment instead of a PMREM, half-float MSAA target → AgX/sRGB quad → 8-bit readback, straight alpha, PNG data URLs) once the loading warm-up is over (icons done before Click to begin), else at play start; item-icons.ts framing/pitch/readback rows + 12 unit tests; verified: `pnpm check` → green (134 files, 1130 tests); browser (own script, dev on :5175) webgl + webgpu → 11/11 icons upright and identical, 0 slow frames in play, no console errors
 - 2026-11-08T21:37 s2 done: Jhola (gate) → JholaPanel (cloth: woven madder/turmeric border, warp/weft gradients, running-stitch hem, sewn pockets; in hand as leather pads, 4×2 bag, 2-col pouch; detail with name, Mukta Devanagari नाम, description, count/charges; paper tags for counts and charges), JholaCell, JholaDetail, Jhola.module.css, jhola-model.ts (+11 tests), en-jhola.ts strings; the panel already carries s3's wiring (verified in s3); verified: `pnpm check` → green (135 files, 1141 tests); 1920×1080 screenshots webgl + webgpu at the dhaba 22:00 High, no console errors
+- 2026-11-08T21:41 s3 done: verified the s2 wiring in the browser (own script, webgl + webgpu): I/Tab open; arrows move (spatial nav over cells and buttons; fixed: a lifted selection made its row neighbours count as below, +1 test); C → ← → Enter loads a cell into the torch (charge 0.1 → 1); Use button on cells (charge 0.2 → 1); oil + diya by C + click → diya, filled; dblclick payal → "There’s nothing to do with the payal on its own."; nail + payal → "…don’t go together."; Esc and pad B cancel a combine and keep the jhola; pad A uses / clicks the focused button; pad X examines (Esc comes back, selection remembered); L opens the document folder; Tab closes; no console errors
