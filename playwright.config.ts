@@ -10,10 +10,11 @@ export default defineConfig<TestOptions>({
   testIgnore: 'perf-route.spec.ts',
   outputDir: 'test-results',
   fullyParallel: true,
-  // Locally every spec draws on the one GPU: past 4 workers the open world's cold shader compiles
-  // contend (P7.7: 7 workers pushed three WebGL loads past the 60 s budget; 4 ran the whole suite
-  // faster, 2.4 against 2.9 min). CI keeps Playwright's default for its runner.
-  workers: isCI ? undefined : 4,
+  // Locally every spec draws on the one GPU: more workers make the open world's cold shader
+  // compiles contend (P7.7: 7 workers pushed three WebGL loads past the 60 s budget; P11's close:
+  // 4 workers pushed five past it, all green with 2; the world grows every phase). CI keeps
+  // Playwright's default for its runner.
+  workers: isCI ? undefined : 2,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   // CI draws with SwiftShader (no GPU): loading and every UI wait take several times longer.

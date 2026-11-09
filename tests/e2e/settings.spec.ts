@@ -165,13 +165,15 @@ test('over a paused game: the FOV and the master volume follow, Back returns to 
       return [s.fovDeg, s.volume.master];
     }, POLL)
     .toEqual([90, 0.5]);
+  // The FOV shows behind the menu at once, the world still paused.
+  expect(await page.evaluate(() => window.__DS__?.state().camera?.fovDeg)).toBeCloseTo(90, 1);
 
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect.poll(() => flowState(page), POLL).toBe('paused');
   expect(await flowSend(page, 'resume')).toBe(true);
   await expect.poll(() => flowState(page), POLL).toBe('playing');
 
-  // The camera rig applies the FOV while simulating; the engine eases the master gain.
+  // Still 90 in play; the engine eases the master gain.
   await expect
     .poll(() => page.evaluate(() => window.__DS__?.state().camera?.fovDeg), POLL)
     .toBeCloseTo(90, 1);

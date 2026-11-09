@@ -53,6 +53,17 @@ export function createCameraRigSystem(
   let leanAmount = 0;
   let sprintWeight = 0;
   let unsubscribe = (): void => {};
+  let unsubscribeFov = (): void => {};
+  const applyFov = (fovDeg: number): void => {
+    const reduce = settings.getState().accessibility.reduceMotion;
+    const kick = cam.sprintFov.kickDeg * (reduce ? cam.reduceMotion.fovKickScale : 1);
+    const fov = fovDeg + kick * sprintWeight;
+    if (Math.abs(camera.fov - fov) > 1e-3) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    state.fovDeg = camera.fov;
+  };
 
   return {
     id: 'player.camera',
@@ -62,6 +73,11 @@ export function createCameraRigSystem(
     init: () => {
       // Yaw first, then pitch, then roll: the usual first-person order.
       camera.rotation.order = 'YXZ';
+      // The FOV setting shows at once, also behind the settings menu over a paused game (the
+      // update phase doesn't run then).
+      unsubscribeFov = settings.subscribe((s, prev) => {
+        if (s.fovDeg !== prev.fovDeg) applyFov(s.fovDeg);
+      });
       unsubscribe = events.on('player:landed', (landing) => {
         const reduce = settings.getState().accessibility.reduceMotion;
         kickLanding(
@@ -117,19 +133,16 @@ export function createCameraRigSystem(
 
       const sprintingFast = sim.sprinting && sim.groundSpeedMps > tuning.move.walkMps;
       sprintWeight = smoothToward(sprintWeight, sprintingFast ? 1 : 0, cam.sprintFov.blendS, dtS);
-      const kick = cam.sprintFov.kickDeg * (reduce ? cam.reduceMotion.fovKickScale : 1);
-      const fov = fovDeg + kick * sprintWeight;
-      if (Math.abs(camera.fov - fov) > 1e-3) {
-        camera.fov = fov;
-        camera.updateProjectionMatrix();
-      }
+      applyFov(fovDeg);
 
       state.eyeM = eyeM;
       state.bobY = bob.y;
       state.dipM = dip.x;
       state.lean = leanAmount;
-      state.fovDeg = camera.fov;
     },
-    dispose: () => unsubscribe(),
+    dispose: () => {
+      unsubscribe();
+      unsubscribeFov();
+    },
   };
 }
