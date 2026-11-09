@@ -1,4 +1,5 @@
 import { STATIONS } from '@content/radio/stations';
+import { AI_TUNING } from '@content/tuning/ai';
 import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { INTERACTION_TUNING } from '@content/tuning/interaction';
 import { MAP_TUNING } from '@content/tuning/map';
@@ -28,6 +29,8 @@ import type { ReactElement } from 'react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
+import { createPlayerHabits } from './ai/habits';
+import { registerHabits } from './ai/habits.system';
 import { AssetProvider } from './assets/AssetProvider';
 import { createLightning, registerLightning } from './atmosphere/lightning';
 import { createGameTime, registerGameTime } from './atmosphere/time';
@@ -176,6 +179,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // The torch and the radio's state live here, not in their systems: they're saved (P12.3).
   const [torch] = useState(() => createFlashlight(FLASHLIGHT_TUNING));
   const [radioState] = useState(() => createRadioItemState(RADIO_ITEM_TUNING));
+  // What the creatures learn of the player (P13.3): saved, shared by every creature.
+  const [habits] = useState(createPlayerHabits);
   const [radioPort] = useState<RadioPort>(() => ({ current: null }));
   const [surfaces] = useState(createSurfaceMap);
   const [ground] = useState(createGroundGate);
@@ -242,13 +247,18 @@ export function GameRoot(props: GameRootProps): ReactElement {
     if (applied.done) return;
     applied.done = true;
     resetPlayStores(play);
-    registerGameSlices(saves, { time, weather, pose, torch, radio: radioState, play });
+    registerGameSlices(saves, { time, weather, pose, torch, radio: radioState, play, habits });
     if (!restore) return;
     applied.result = saves.apply(restore);
     if (applied.result.kind === 'failed') {
       onLoadFailed(applied.result.failures.map((f) => `${f.key}: ${f.reason}`).join('; '));
     }
-  }, [applied, saves, restore, play, time, weather, pose, torch, radioState, onLoadFailed]);
+  }, [applied, saves, restore, play, time, weather, pose, torch, radioState, habits, onLoadFailed]);
+  // The habits tracker (routes, the torch); `__DS__.state().ai.habits`.
+  useEffect(
+    () => registerHabits(scheduler, { habits, pose, events, tuning: AI_TUNING, torch }),
+    [scheduler, habits, pose, events, torch],
+  );
   // Death (P12.7): the creatures (P13–P14) and falls say so; the flow goes to `dead`.
   useEffect(() => {
     const removers = [
