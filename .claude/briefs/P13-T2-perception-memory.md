@@ -163,7 +163,7 @@ export function habitsFromSave(h: PlayerHabits, s: AiHabitsSave): void;
 ## Steps
 - [x] s1. `engine/ai/perception.ts` + tests: cone edges (just inside/outside the half angle, behind, above/below doesn't matter: horizontal), `sightRangeM` against GDD numbers (dark 30, lit 40, crouched-dark 6, and light01 between), `sightWeight` falloff and edge weight, `hearingStrength` (×1.3 radius, occlusion shrink, out of range = 0), `integrateAwareness` (fills under steady sight in the expected time, a noise impulse, hold then decay, clamped 0–1, frame-rate independent: the same result for 10 × 0.1 s and 100 × 0.01 s within a tolerance), `awarenessLevel` hysteresis, `lightExposure`.
 - [x] s2. `engine/ai/scent.ts` + tests (ring wrap-around, freshest near, following `next` toward the head, age limit, no allocation in `push`).
-- [ ] s3. `game/ai/memory.ts` + tests.
+- [x] s3. `game/ai/memory.ts` + tests.
 - [ ] s4. `content/tuning/ai.ts`, `game/ai/habits.ts` + tests (`checkChance` 0 fooled → base, +step each, capped; routes decay and sparse cap; save round trip).
 - [ ] s5. `game/ai/habits.system.ts` + a test driving it with a fake pose and events.
 - [ ] s6. AI slice v2 in `slices.ts`, the v1 → v2 migration, tests in `slices.test.ts`; `game-saves.ts` and `GameRoot.tsx` wiring (minimal); `__DS__` exposure of the habits.
@@ -193,3 +193,4 @@ _(none)_
 - 2026-11-09T18:30 created by orchestrator
 - 2026-11-09T19:43 s1 done: `engine/ai/perception.ts` (sight cone/range/weight, hearing with occlusion, awareness integrate + hysteresis levels, light exposure) + 32 tests; added `AwarenessTuning.distanceFloor` (the "≥ a floor" the contract names); verified: `pnpm check` → 162 files / 1406 tests passed, layers ok
 - 2026-11-09T19:46 s2 done: `engine/ai/scent.ts` (Float64Array ring, `freshestNear` newest-first with an age cut, `next` oldest-first toward the head, restarts when time goes backwards) + 10 tests; perception.ts lint cleanup (Math.min/max); verified: `pnpm check` → 163 files / 1416 tests passed, no lint warnings in engine/ai
+- 2026-11-09T19:47 s3 done: `game/ai/memory.ts` (blackboard, heard ring of 8 in one Float64Array, `remember` ignores older news and reuses `lastKnown`, plus `updateAwareness(memory, tuning, sight, heard, dt)` that keeps `sinceStimulusS`, awareness and level) + 10 tests; verified: `pnpm check` → 164 files / 1426 tests passed
