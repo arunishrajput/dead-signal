@@ -1,7 +1,7 @@
 /* The slot list (P12.5): saves as cards, each a snapshot print clipped to an index card written in
    ballpoint, laid in a column over the darkened window. Paper and ink, like the game's documents;
-   the chosen card lifts toward the lamp. Contrast on the paper (WCAG): ink 13.9:1, labels 7.7:1,
-   notes 7.0:1; the heading and the hint on the dark 11.7:1 and 7.3:1. */
+   the chosen card lifts toward the lamp. Contrast on the paper (WCAG): ink 10.5:1, labels 5.8:1
+   (4.7:1 on an empty card), notes 5.4:1; the heading and the hint on the dark 14.5:1, 7.3:1. */
 
 .panel {
   --paper: #e9dfc6;

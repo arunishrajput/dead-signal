@@ -11,8 +11,10 @@ import { SlotList } from '@ui/saves/SlotList';
 import { Radio } from '@ui/title/Radio';
 import { TitleScene } from '@ui/title/TitleScene';
 import titleStyles from '@ui/title/TitleScreen.module.css';
+import type { TuningStatic } from '@ui/title/title-audio';
+import { createTuningStatic } from '@ui/title/title-audio';
 import type { ReactElement } from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type TitleScreenProps = {
   readonly flow: FlowStore;
@@ -55,6 +57,20 @@ export function TitleScreen({
 }: TitleScreenProps): ReactElement {
   const s = en.title;
   const still = useReduceMotion(settings);
+  // Tuning static as the needle crosses stations, at master × sfx (read at each burst).
+  const tuningStatic = useRef<TuningStatic | null>(null);
+  useEffect(() => {
+    const player = createTuningStatic(() => {
+      const { master, sfx } = settings.getState().volume;
+      return master * sfx;
+    });
+    tuningStatic.current = player;
+    return () => {
+      player.dispose();
+      tuningStatic.current = null;
+    };
+  }, [settings]);
+  const onTune = useCallback(() => tuningStatic.current?.burst(), []);
   const [list, setList] = useState<readonly SaveSummary[] | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -130,6 +146,7 @@ export function TitleScreen({
               <DialMenu
                 stations={stations}
                 onSelect={select}
+                onTune={onTune}
                 initial={returnTo ?? (latest ? 'continue' : 'new-game')}
                 reduceMotion={still}
               />

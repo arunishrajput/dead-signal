@@ -17,7 +17,7 @@
 }
 
 /* A failed load's message (PRD §6.4: never silently): a strip of telegram paper pinned in the
-   window's corner. Ink on paper at 12.6:1. */
+   window's corner. Ink on paper at 10:1. */
 .notice {
   position: absolute;
   top: calc(4vh + clamp(12px, 1.5vw, 30px) + 1.2vh);

@@ -225,7 +225,13 @@ export function DialMenu({
   };
   const onKnobDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    // Capture keeps the turn going past the knob's edge; a pointer the browser no longer tracks
+    // can't be captured (it throws), and the turn still works while it stays over the knob.
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Not capturable: see above.
+    }
     drag.current = { pointer: e.pointerId, angle: knobAngle(e), acc: { value: 0 } };
     e.preventDefault();
   };
