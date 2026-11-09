@@ -11,7 +11,6 @@ import type { SaveMeta } from '@engine/save/types';
 import type { GameTime } from '@game/atmosphere/time';
 import type { GameEventBus } from '@game/events';
 import type { FlowStore } from '@game/stores/flow.store';
-import type { MapStore } from '@game/stores/map.store';
 import type { OverlayStore } from '@game/stores/overlay.store';
 import { openOverlay } from '@game/stores/overlay.store';
 import type { WorldDeltasStore } from '@game/stores/world-deltas.store';
@@ -55,7 +54,11 @@ export type SavePortDeps = {
   readonly scheduler: Scheduler;
   readonly canvas: () => HTMLCanvasElement | null;
   readonly time: GameTime;
-  readonly map: MapStore;
+  /**
+   * The place the player stands by now (a POI id) or null: worked out at save time, not read from
+   * the map's published view (4 Hz, and paused with the world).
+   */
+  readonly here: () => string | null;
   readonly flow: FlowStore;
   readonly events: GameEventBus;
 };
@@ -64,10 +67,10 @@ export function createSavePort(deps: SavePortDeps): SavePort & {
   /** The autosave: saves to `auto` and says so (`game:saved { auto: true }`). */
   autosave(): Promise<SaveResult>;
 } {
-  const { manager, time, map, flow, events } = deps;
+  const { manager, time, flow, events } = deps;
   const write = async (slot: SaveSlotId, auto: boolean): Promise<SaveResult> => {
     const thumbnail = await captureNextFrame(deps.scheduler, deps.canvas, SAVE_TUNING.thumbnail);
-    const meta: SaveMeta = saveMeta(time.clock.minutes, time.night, map.getState().here);
+    const meta: SaveMeta = saveMeta(time.clock.minutes, time.night, deps.here());
     const result = await manager.save(slot, { meta, thumbnail });
     if (result.ok) {
       flow.getState().send({ type: 'saved', slot });

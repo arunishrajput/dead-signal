@@ -65,7 +65,9 @@ test('place and light a diya: its safe radius in debug; salt; an unlit diya lit 
   renderer,
   consoleErrors,
 }) => {
-  test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
+  // The world compiles cold in each fresh worker (~20 s), and CI draws in software: test.slow's
+  // 3 min ran out on the P12 close's slower runner (3.1 min).
+  test.setTimeout(CI ? 360_000 : 180_000);
   // Not `?debug` (its overlay and panel slow CI's software GL past the start's playing poll):
   // the volumes are shown through the hook instead.
   await openGame(page, renderer, 'level=world&spawn=dhaba');

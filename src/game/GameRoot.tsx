@@ -1,6 +1,7 @@
 import { STATIONS } from '@content/radio/stations';
 import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { INTERACTION_TUNING } from '@content/tuning/interaction';
+import { MAP_TUNING } from '@content/tuning/map';
 import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
 import type { SaveSlotId } from '@content/tuning/save';
 import { createFrameLimiter } from '@engine/core/frame-limiter';
@@ -70,6 +71,7 @@ import type { PlayerStatsStore } from './stores/player-stats.store';
 import type { SettingsStore } from './stores/settings.store';
 import type { SubtitlesStore } from './stores/subtitles.store';
 import { recordWorldDeltas } from './stores/world-deltas.store';
+import { discover } from './world/discovery';
 import { createGroundGate } from './world/ground-gate';
 import { registerMapAndWatch } from './world/map-watch.system';
 import { createSurfaceMap } from './world/surface-map';
@@ -213,6 +215,17 @@ export function GameRoot(props: GameRootProps): ReactElement {
     if (resolved.warning) levelLog.warn(resolved.warning);
   }, [resolved]);
 
+  // The level's places for Bhola's map (the open world's POIs), and for a save's "where".
+  const mapPlaces = useMemo(
+    () =>
+      (resolved.world?.layout.pois ?? []).map((p) => ({
+        id: p.id,
+        position: p.position,
+        ...(p.pad ? { padRadiusM: p.pad.radiusM } : {}),
+      })),
+    [resolved],
+  );
+
   // Saves (P12.3): the session's slices over a new game's state, then the loaded save's. Applied
   // in a layout effect, before anything reads that state: the R3F tree (the player's spawn at the
   // pose, streaming around it) mounts after this commit, and systems register in effects. The
@@ -260,11 +273,12 @@ export function GameRoot(props: GameRootProps): ReactElement {
         scheduler,
         canvas: () => canvasRef.current,
         time,
-        map: play.map,
+        here: () =>
+          discover(mapPlaces, pose.x, pose.z, play.map.getState().discovered, MAP_TUNING).here,
         flow,
         events,
       }),
-    [saves, scheduler, time, play, flow, events],
+    [saves, scheduler, time, play, flow, events, mapPlaces, pose],
   );
   useEffect(() => {
     play.ports.saves = savePort;
@@ -294,11 +308,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
   useEffect(
     () =>
       registerMapAndWatch(scheduler, {
-        places: (world?.layout.pois ?? []).map((p) => ({
-          id: p.id,
-          position: p.position,
-          ...(p.pad ? { padRadiusM: p.pad.radiusM } : {}),
-        })),
+        places: mapPlaces,
         pose,
         clock: time.clock,
         input,
@@ -306,7 +316,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
         watch: play.watch,
         playing: () => flow.getState().state === 'playing',
       }),
-    [scheduler, world, pose, time, input, play, flow],
+    [scheduler, mapPlaces, pose, time, input, play, flow],
   );
   // The radio item (P11.7): the level's stations, the set's audio when it's ready.
   useEffect(

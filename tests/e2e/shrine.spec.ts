@@ -44,12 +44,18 @@ test('light a Deep Sthaan’s diya, save to a slot, and Continue there after a r
 }) => {
   // Two loads of the open world: on CI each takes minutes in software.
   test.setTimeout(CI ? 480_000 : 180_000);
-  await openGame(page, renderer, 'level=world&spawn=sthaan-highway&time=22:00');
+  // The dhaba's spawn, then a teleport to the shrine once CI has stopped drawing: Click to begin
+  // waits for a drawn frame, and a forest view takes minutes in software (CI notes).
+  await openGame(page, renderer, 'level=world&time=22:00');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, STATE_MS);
-  // The spawn marker stands before the shrine's mouth: facing it and looking down, the diya
-  // takes focus (in reach), then the interaction uses it.
+  // Its spawn marker stands before the shrine's mouth: facing it and looking down, the diya takes
+  // focus (in reach) once the shrine is built, then the interaction uses it.
+  await page.evaluate(() =>
+    window.__DS__?.teleport('sthaan-highway', { yawDeg: 150, pitchDeg: -32 }),
+  );
+  await expectPlayer(page, (p) => p.grounded && !p.held, STATE_MS);
   await page.evaluate(() => {
     const ds = window.__DS__;
     const feet = ds?.state().player?.feet;
@@ -79,7 +85,9 @@ test('light a Deep Sthaan’s diya, save to a slot, and Continue there after a r
   const list = await page.evaluate(() => (window.__DS__ as unknown as Hook).save?.list());
   const saved = list?.find((s) => s.slot === 'slot-2');
   expect(saved?.status).toBe('ok');
-  expect(saved?.meta).toMatchObject({ time: '22:00', place: 'The shrine on the highway' });
+  // The game time it was saved at (the clock runs on while the shrine builds: 22:00 or a little after).
+  expect(saved?.meta).toMatchObject({ place: 'The shrine on the highway' });
+  expect(String(saved?.meta?.time)).toMatch(/^22:\d\d$/);
   expect(typeof saved?.meta?.chapter).toBe('number');
   expect(saved?.thumbnail).toMatch(/^data:image\/jpeg;base64,/);
 
@@ -92,7 +100,8 @@ test('light a Deep Sthaan’s diya, save to a slot, and Continue there after a r
   expect(await flowState(page)).toBe('loading');
   const begin = page.getByRole('button', { name: /Click to begin/ });
   await begin.waitFor({ timeout: LOAD_TIMEOUT_MS });
-  await begin.click({ timeout: CI ? 60_000 : 10_000 });
+  // Restored at the shrine, in the forest: the click waits for a frame drawn there.
+  await begin.click({ timeout: CI ? 180_000 : 10_000 });
   await expect.poll(() => flowState(page), { timeout: CI ? 90_000 : 5_000 }).toBe('playing');
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, STATE_MS);

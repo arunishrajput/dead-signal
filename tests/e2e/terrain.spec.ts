@@ -100,7 +100,8 @@ test('holds the player after a teleport until the ground there has streamed in',
     const [x, , z] = ds.level.markers.haveli ?? [0, 0, 0];
     ds.teleport([x, ds.terrain.heightAt(x, z) + 0.05, z]);
   });
-  await expectPlayer(page, (p) => p.held, 5_000);
+  // On CI a state read can wait several software-drawn frames (the P12 close's runner: 5 s ran out).
+  await expectPlayer(page, (p) => p.held, CI ? 30_000 : 5_000);
   await page.waitForTimeout(500);
   const waiting = await playerState(page);
   expect(waiting?.held).toBe(true);
