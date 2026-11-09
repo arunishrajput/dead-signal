@@ -1,9 +1,9 @@
 ---
 id: P13-T4-ai-core
 task: P13.4 (+ the pure parts of P13.5 and P13.6)
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"          # parallel mode: the worktree branch, filled in by the orchestrator once known
+branch: worktree-agent-af5ba8c65112e6ef5
 created: 2026-11-09
 ---
 
@@ -162,7 +162,7 @@ export function travel(graph: WaypointGraph, route: Int32Array, count: number, p
 ```
 
 ## Steps
-- [ ] s1. `hfsm.ts` + tests with a **toy creature** (a guard dog: `idle`, `patrol`, composite `alert` with `investigate` and `chase`, `flee`, and a `'*'` → `flee` transition): enter/exit order, nested initial, `is()`, `'*'` priority, outer-before-inner evaluation, self and ancestor transitions, `go()`, `timeIn`, `label()` (assert it doesn't rebuild the string between ticks without a change: e.g. the same string instance), history ring, `reset`, definition errors, the per-tick transition cap (a ping-pong pair stops after the cap).
+- [x] s1. `hfsm.ts` + tests with a **toy creature** (a guard dog: `idle`, `patrol`, composite `alert` with `investigate` and `chase`, `flee`, and a `'*'` → `flee` transition): enter/exit order, nested initial, `is()`, `'*'` priority, outer-before-inner evaluation, self and ancestor transitions, `go()`, `timeIn`, `label()` (assert it doesn't rebuild the string between ticks without a change: e.g. the same string instance), history ring, `reset`, definition errors, the per-tick transition cap (a ping-pong pair stops after the cap).
 - [ ] s2. `lod.ts` + tests: thresholds with hysteresis both ways (no flicker at the boundary over many ticks), `maxNear` (closest win, stable ordering for ties), engaged creatures stay near up to `engagedMaxM`, dormant beyond `farM` (+ hysteresis), allocation-free (call it 10k times; no growth is fine to assert loosely or skip, but don't allocate in the loop).
 - [ ] s3. `steering.ts` + tests: follows an L-shaped path to the end and stops within `arriveM`; never exceeds the mode's speed or the turn rate; turns in place for a U-turn; slows near the end; reports a link id once when reaching a link corner; frame-rate independence (the same path at 30 and 120 Hz ends within a small distance of each other); `angleDelta` wrap-around.
 - [ ] s4. `waypoint-graph.ts` + tests: A* finds the shortest of two routes, unreachable returns 0, `nearest`, `travel` interpolates and reports `done`.
@@ -188,3 +188,4 @@ _(none)_
 
 ## Resume Log
 - 2026-11-09T18:30 created by orchestrator
+- 2026-11-09T14:14Z s1 done: hfsm.ts (compiled index tables, lazy start, '*' skips an active target, local transitions to active ancestors, label paths prebuilt) + 28 tests on a guard dog; verified: pnpm check → green (162 files, 1402 tests)
