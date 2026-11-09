@@ -1,9 +1,9 @@
 ---
 id: P13-T2-perception-memory
 task: P13.2 + P13.3
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"          # parallel mode: the worktree branch, filled in by the orchestrator once known
+branch: worktree-agent-aefc0fa99918f1624  # parallel mode: the worktree branch, filled in by the orchestrator once known
 created: 2026-11-09
 ---
 
@@ -161,7 +161,7 @@ export function habitsFromSave(h: PlayerHabits, s: AiHabitsSave): void;
 - AI save slice **v2**: `{ habits: AiHabitsSave }` with a migration from v1 `{}` (empty habits). Keep `createAiSlice` as the factory name; its signature becomes `createAiSlice(habits: PlayerHabits)`. P13.6 will bump it again to add creatures: leave room (an object schema, not a bare record).
 
 ## Steps
-- [ ] s1. `engine/ai/perception.ts` + tests: cone edges (just inside/outside the half angle, behind, above/below doesn't matter: horizontal), `sightRangeM` against GDD numbers (dark 30, lit 40, crouched-dark 6, and light01 between), `sightWeight` falloff and edge weight, `hearingStrength` (×1.3 radius, occlusion shrink, out of range = 0), `integrateAwareness` (fills under steady sight in the expected time, a noise impulse, hold then decay, clamped 0–1, frame-rate independent: the same result for 10 × 0.1 s and 100 × 0.01 s within a tolerance), `awarenessLevel` hysteresis, `lightExposure`.
+- [x] s1. `engine/ai/perception.ts` + tests: cone edges (just inside/outside the half angle, behind, above/below doesn't matter: horizontal), `sightRangeM` against GDD numbers (dark 30, lit 40, crouched-dark 6, and light01 between), `sightWeight` falloff and edge weight, `hearingStrength` (×1.3 radius, occlusion shrink, out of range = 0), `integrateAwareness` (fills under steady sight in the expected time, a noise impulse, hold then decay, clamped 0–1, frame-rate independent: the same result for 10 × 0.1 s and 100 × 0.01 s within a tolerance), `awarenessLevel` hysteresis, `lightExposure`.
 - [ ] s2. `engine/ai/scent.ts` + tests (ring wrap-around, freshest near, following `next` toward the head, age limit, no allocation in `push`).
 - [ ] s3. `game/ai/memory.ts` + tests.
 - [ ] s4. `content/tuning/ai.ts`, `game/ai/habits.ts` + tests (`checkChance` 0 fooled → base, +step each, capped; routes decay and sparse cap; save round trip).
@@ -191,3 +191,4 @@ _(none)_
 
 ## Resume Log
 - 2026-11-09T18:30 created by orchestrator
+- 2026-11-09T19:43 s1 done: `engine/ai/perception.ts` (sight cone/range/weight, hearing with occlusion, awareness integrate + hysteresis levels, light exposure) + 32 tests; added `AwarenessTuning.distanceFloor` (the "≥ a floor" the contract names); verified: `pnpm check` → 162 files / 1406 tests passed, layers ok
