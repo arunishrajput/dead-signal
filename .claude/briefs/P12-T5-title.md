@@ -1,9 +1,9 @@
 ---
 id: P12-T5-title
 task: P12.5
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"
+branch: "worktree-agent-a94875af954f5e4e0"
 created: 2026-11-09
 ---
 
@@ -144,7 +144,7 @@ export type SlotListProps = {
   selection changes).
 
 ## Steps
-- [ ] s1. `DialMenu` + `use-menu-pad` (pure parts in `.ts` with unit tests: station layout on the
+- [x] s1. `DialMenu` + `use-menu-pad` (pure parts in `.ts` with unit tests: station layout on the
   dial, needle position, wrap/stop at the ends, pad repeat timing).
 - [ ] s2. The title scene: window, rain canvas, radio, the dial in its window; `TitleScreen`
   wiring (New Game, Continue with the latest save, Load, Settings, Credits; the notice).
@@ -198,3 +198,4 @@ _(none)_
 
 ## Resume Log
 - 2026-11-09 created by orchestrator
+- 2026-11-09T09:54Z s1 done: `ui/menu/` DialMenu (toolbar of buttons with roving focus: the fixtures click `getByRole('button', /New Game/)`, so stations are buttons, not radios), dial.ts + menu-pad.ts pure with tests, use-menu-pad hook (rAF poll, held-at-mount ignored), menu-fonts.css; en-title strings for every P12.5 screen; verified: `pnpm check` → 153 files / 1304 tests passed, layers ok
