@@ -1,0 +1,200 @@
+---
+id: P12-T5-title
+task: P12.5
+status: pending      # pending | in_progress | done | blocked | abandoned
+mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
+branch: "-"
+created: 2026-11-09
+---
+
+# Brief: the title screen, a radio on a rainy windowsill, with its dial menu and the slot list
+
+## Goal
+The title (GDD §11): **a radio on a rainy windowsill**, at night. Tuning its dial selects
+*Naya Khel* (New Game), *Jaari Rakhein* (Continue), *Load*, *Settings*, *Credits*; labels are
+bilingual (Hindi in Devanagari or Roman as given, with English). It is the first thing the player
+sees after the content warning, so it sets the tone: dark, wet, warm valve light, nothing that
+reads as a web form. Build the dial menu as a **reusable component** (the pause menu, P12.7, puts
+the same dial over static), the **save-slot list** (the title's Load here; the Deep Sthaan
+shrine's save picker reuses it in P12.4) and the **credits** screen.
+
+## Read first
+- `CLAUDE.md` (architecture rules, DoD), `docs/CONVENTIONS.md` §2–§5, §7–§8
+- `docs/GDD.md` §1–§3 (tone, 1997 Kumaon), §11 (UI/UX: diegetic first; the title and pause as a
+  radio), §14 (cultural care)
+- `docs/ARCHITECTURE.md` §11 (flow: actions, sessions), §17 (saves: `SaveSummary`, meta)
+- `docs/PRD.md` §6.2 (time to title ≤ 5 s; initial JS ≤ 1.2 MB gzip, now ~141 KB: **the title
+  lives in the entry chunk; no three.js, no R3F, no big assets on the title**), §6.5
+- `src/app/App.tsx` (how `TitleScreen` and `CreditsScreen` are mounted, `notice`), the
+  placeholders `src/app/screens/TitleScreen.tsx` (keep its export, props and `latestSave`),
+  `CreditsScreen.tsx`, `Screen.module.css`, `BootScreen.tsx`
+- `src/game/stores/flow.ts`, `flow.store.ts` (`send('newGame')`, `send({ type: 'loadGame', slot })`,
+  `send('openSettings')`, `send('showCredits')`, `send('creditsComplete')`)
+- `src/engine/save/manager.ts` (`SaveManager.list()`, `SaveSummary`), `src/content/tuning/save.ts`
+  (`SaveSlotId`, `MANUAL_SLOTS`, `AUTOSAVE_SLOT`, `isSaveSlotId`)
+- `src/content/strings/en.ts` + `en-title.ts` (yours), `src/ui/hud/RadioDial.tsx` + `.module.css`
+  (the in-game radio's dial, for a consistent look), `src/ui/jhola/*` and `src/ui/map/*` (how the
+  game draws tactile UI in DOM/SVG/CSS), `src/ui/documents/document-fonts.ts` (`@font-face` for
+  the shipped fonts in `public/assets/fonts/`)
+- `src/engine/input/gamepad.ts` (`pickGamepad`, `radialDeadzone`: pad helpers you can reuse)
+- `public/credits.json` (every third-party asset: title, author, license, url, attribution)
+- `tests/e2e/fixtures.ts` (`openGame`, `newGame`, `startGame`), `tests/e2e/boot.spec.ts`,
+  `tests/e2e/save.spec.ts` (how a save is made and loaded in a spec)
+
+## Files owned (ONLY these may be created or modified)
+- `src/app/screens/TitleScreen.tsx`, `src/app/screens/CreditsScreen.tsx` (replace the
+  placeholders; keep exports and props)
+- `src/ui/title/**` (new: the scene, the radio, the rain, title audio)
+- `src/ui/menu/**` (new: `DialMenu`, the menu's gamepad hook)
+- `src/ui/saves/**` (new: `SlotList`)
+- `src/content/strings/en-title.ts` (every string of the above; it's `en.title`)
+- `tests/e2e/title.spec.ts` (new)
+- `.claude/briefs/P12-T5-title.md` (this file: tick steps, Resume Log)
+
+Do **not** edit `App.tsx`, `main.tsx`, the flow, the save code, `en.ts`, the fixtures, other
+specs, PROGRESS.md, the asset manifest or any dependency. If one needs a change, stop and write
+it under Blockers. Another worker builds the settings screen at the same time (it owns
+`SettingsScreen.tsx`, `src/ui/settings/**`, `en-settings.ts`, `InteractionPrompt.*`).
+
+## Interfaces / contracts to honor
+```ts
+// src/app/screens/TitleScreen.tsx (props as now):
+export type TitleScreenProps = {
+  readonly flow: FlowStore;
+  readonly saves: SaveManager;            // saves.list(): readonly SaveSummary[]
+  readonly settings: SettingsStore;       // volume, reduceMotion, language
+  readonly notice: string | null;         // a failed load's message: show it, dismissable
+  readonly onDismissNotice: () => void;
+};
+export function latestSave(list: readonly SaveSummary[]): SaveSummary | null; // keep (tested)
+
+// Actions: New Game → send('newGame'); Continue → the latest 'ok' save:
+//   send({ type: 'loadGame', slot }) (disabled, and says so, when there is none);
+// Load → the slot list (load mode) → send({ type: 'loadGame', slot });
+// Settings → send('openSettings'); Credits → send('showCredits').
+
+// src/app/screens/CreditsScreen.tsx (props as now): onDone → back to the title (the App sends
+// 'creditsComplete'), also when the roll ends.
+export type CreditsScreenProps = { readonly onDone: () => void };
+
+// src/ui/menu/DialMenu.tsx — reusable (the pause menu, P12.7, mounts it over static):
+export type DialStation = {
+  readonly id: string;
+  readonly label: { readonly hi: string; readonly en: string };
+  readonly disabled?: boolean;
+  /** Why it's disabled, read to screen readers and shown on the dial ("No saves yet"). */
+  readonly note?: string;
+};
+export type DialMenuProps = {
+  readonly stations: readonly DialStation[];
+  readonly onSelect: (id: string) => void;
+  /** Esc / pad B; omit where there's nothing to go back to (the title). */
+  readonly onBack?: () => void;
+  readonly initial?: string;
+  readonly reduceMotion: boolean;
+  /** For the pause menu's static look; the title draws it on its radio. */
+  readonly variant?: 'title' | 'pause';
+  /** Called as the needle moves between stations (the title's tuning static). */
+  readonly onTune?: (from: string | null, to: string) => void;
+};
+// Tuning: ←/→ (and ↑/↓), the mouse wheel over the dial, dragging the knob, a click on a station's
+// mark, the pad's d-pad / left stick; Enter / Space / click / pad A selects; Esc / pad B backs.
+// The needle glides between stations (snaps with Reduce Motion). Each station is a real control
+// whose accessible name contains its English label (E2E clicks /New Game/, /Continue/, …).
+
+// src/ui/menu/use-menu-pad.ts — polls navigator.getGamepads() on requestAnimationFrame while
+// mounted (no input system exists on the title: the game's is in the game chunk), with repeat on
+// hold, emitting 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back'. Reused by P12.7's pause.
+
+// src/ui/saves/SlotList.tsx — reused by P12.4's shrine (save mode):
+export type SlotListProps = {
+  readonly mode: 'load' | 'save';
+  /** From saves.list(). Load: every slot with a save, the autosave included, newest first.
+   *  Save: the three manual slots in order, empty ones included ("Empty"); never the autosave. */
+  readonly slots: readonly SaveSummary[];
+  readonly onChoose: (slot: SaveSlotId) => void;
+  readonly onBack: () => void;
+  readonly reduceMotion: boolean;
+};
+// Each row: the thumbnail (data URL, may be missing: draw a placeholder), the chapter, the game
+// time, the place and the real date saved. A 'damaged' summary shows as damaged (not choosable in
+// save mode? It is: overwriting a damaged slot is how it gets replaced; in load mode choosing it
+// lets the load fail and quarantine it, which the App reports). Meta the game writes (P12.4):
+//   meta.chapter: number  (0 → "Prologue", n → "Night n")
+//   meta.time: string     (game time "HH:MM")
+//   meta.place: string    (a place name, may be '')
+// Treat missing or odd meta gracefully (older saves).
+```
+- Look: a DOM/SVG/CSS + Canvas 2D scene, full screen: the window frame and its sill, rain running
+  down the glass (drops that gather and slide; the night beyond, a far streetlight blurred by
+  water), the radio on the sill (a 1990s Indian valve or transistor set: wooden or Bakelite
+  cabinet, cloth grille, a lit dial window with the stations' marks, a red needle, a knob). The
+  dial's glow and a faint warm spill on the sill are the light. The fonts in
+  `public/assets/fonts/` are free to use (Lekton, Martel, Mukta, Kalam, Glegoo). No new assets.
+- Motion: rain at a steady low cost (one canvas, ≤ ~1 ms a frame on an M-class Mac; pause it when
+  the tab is hidden); with Reduce Motion (setting or `prefers-reduced-motion`), still rain
+  streaks, no glide.
+- Audio (optional, quiet): a short burst of tuning static as the needle crosses stations (Web
+  Audio filtered noise, a few ms of fade), at `master × sfx` volume from settings; start the
+  context on the first user gesture (the boot screen's Continue is one, but resume on a gesture
+  in case). **No rain sound**: the owner rejected synthesized rain; it waits for recordings.
+- Accessibility: the dial is a labelled `radiogroup` or `listbox` (roving focus), every station
+  reachable by keyboard alone, the notice in `role="alert"`, visible focus, ≥ 4.5:1 text.
+- Performance: no React re-render per animation frame (canvas and CSS animate; React only on
+  selection changes).
+
+## Steps
+- [ ] s1. `DialMenu` + `use-menu-pad` (pure parts in `.ts` with unit tests: station layout on the
+  dial, needle position, wrap/stop at the ends, pad repeat timing).
+- [ ] s2. The title scene: window, rain canvas, radio, the dial in its window; `TitleScreen`
+  wiring (New Game, Continue with the latest save, Load, Settings, Credits; the notice).
+- [ ] s3. `SlotList` (both modes; unit-test the pure parts: ordering, labels from meta,
+  "Prologue"/"Night n", missing meta) and the title's Load view; `CreditsScreen` from
+  `public/credits.json` (fetch it; asset credits grouped by license, plus the libraries the game
+  runs on: three.js, React, Rapier, zustand, zod, idb-keyval…; a slow roll with Reduce Motion as
+  a static list; Esc / Back / pad B returns).
+- [ ] s4. Title audio (optional) and the Reduce Motion / accessibility pass.
+- [ ] s5. `tests/e2e/title.spec.ts` (DOM and flow state; CI-capable, nothing 3D): New Game by
+  keyboard only (→ loading); Continue disabled with no saves; with a save made in a game (see
+  `save.spec.ts`: start, `__DS__.save.save('slot-2')`, reload) Continue loads it (flow `loading`,
+  then `playing` after Click to begin) and Load lists it with its chapter and time; a simulated
+  gamepad (`page.addInitScript` overriding `navigator.getGamepads` with a pad whose d-pad and A you
+  press) tunes and selects; Settings opens the settings screen (`data-testid="settings-screen"`)
+  and Back returns; Credits shows and returns; no console errors.
+- [ ] s6. Runtime check: screenshots of the title (1920×1080 and 1280×720), the Load list, the
+  credits, with `?renderer=webgpu` and `?renderer=webgl` (the title draws no 3D, but boot runs on
+  either); no console errors. Paths in the Resume Log.
+
+## Acceptance criteria
+- [ ] The title is the radio on the rainy windowsill; tuning selects all five stations by
+  keyboard, mouse and gamepad; labels bilingual
+- [ ] Continue loads the latest save; Load lists saves with thumbnail, chapter, time; a failed
+  load's notice shows on return
+- [ ] `DialMenu`, `use-menu-pad` and `SlotList` are reusable as specified (P12.4, P12.7 use them)
+- [ ] E2E `title.spec.ts` passes on webgl and webgpu locally, and `CI=1 … --project=webgl`
+- [ ] `pnpm check` passes (the whole thing: `pnpm typecheck` covers the app config)
+- [ ] The entry chunk grows by less than ~40 KB gzip (`pnpm build` prints chunk sizes; compare
+  with `main`); no console errors at runtime
+
+## Verification commands
+```bash
+pnpm check
+pnpm exec playwright test tests/e2e/title.spec.ts tests/e2e/boot.spec.ts --workers=2
+```
+
+## Notes for a worktree
+- `playwright.config.ts` reuses any server on port 4173 locally, which may be another worktree's
+  build: run E2E from a scratch copy of the config on its own port (e.g. 4185; don't commit it).
+- The worktree's symlinked `node_modules` makes pnpm want to reinstall: run commands as
+  `pnpm --config.verify-deps-before-run=false …`.
+- `pnpm dev` on its own port too (`--port 5185`) for screenshots.
+
+## Out of scope
+- The pause menu (P12.7), the shrine and saving (P12.4), the settings screen (the other worker),
+  the loading screen. New npm dependencies, new assets, changes outside Files owned.
+
+## Blockers
+_(none)_
+
+## Resume Log
+- 2026-11-09 created by orchestrator

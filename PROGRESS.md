@@ -57,7 +57,8 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| `.claude/briefs/P12-T5-title.md` | P12.5 | parallel (worktree) | (set at spawn) | pending |
+| `.claude/briefs/P12-T6-settings.md` | P12.6 | parallel (worktree) | (set at spawn) | pending |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
