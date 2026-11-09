@@ -219,6 +219,7 @@ There's no health bar. The **Chudail** and **Nishi** kill on a catch (short firs
 
 ### 7.11 Saving
 Light the diya at a **Deep Sthaan** roadside shrine to save (diegetic). There are three manual slots plus an autosave at chapter transitions and after the broadcasts. The save captures the world state (§ARCH SaveSlice).
+- **As built (P12.4):** three Deep Sthaan stand on the verges of the highway (between the dhaba and the bazaar), the ghat road (before the iron bridge) and the relay road's switchbacks: a limewashed stone niche a metre square under a slate gable, on a stone plinth, a sindoor-smeared stone and a clay diya inside. Holding *interact* on the diya lights it (the first time; it burns from then on, a warm pool on the verge that marks a found shrine at night) and opens the slot list over a paused world. The map pencils each shrine in when found. Autosave at dusk (a chapter until P15's) and after a broadcast.
 
 ## 8. Creatures
 ### 8.1 Chudail (Kamini): the Stalker
