@@ -1,9 +1,9 @@
 ---
 id: P13-T1-nav
 task: P13.1
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"          # parallel mode: the worktree branch, filled in by the orchestrator once known
+branch: "worktree-agent-a14692ef4c4720a4d"          # parallel mode: the worktree branch, filled in by the orchestrator once known
 created: 2026-11-09
 ---
 
@@ -71,7 +71,7 @@ export type NavQuery = {
 - Debug: `__DS__.nav` with at least `show(on)` (draws the navmesh's polygon edges near the player, and the last debug path, as lines; off by default; also a toggle in the Physics or a new Nav panel folder via `registerDebugFolder`), `path(from, to)` (returns the points and draws them), `stats()` (tiles built/pending/failed, worker build ms (mean, max), main-thread add ms (max), links connected/total, version), and `ready(x, z)` (a tile covers it). Add `nav` to `__DS__.state()` via `exposeDebugState`.
 
 ## Steps
-- [ ] s1. **Engine: tile generation from triangles** (`src/engine/nav/`): a pure function that takes a tile's triangles (world space, including a border margin), the tile coordinates and the config, runs navcat's generation steps (ejected from `navcat/blocks`), and returns plain `NavMeshTileParams`-like data (or null for an empty tile). Unit test: a flat 64 m tile with a box obstacle yields polygons that avoid the box (a point inside the box is not on the mesh; points around it are), and two adjacent tiles generated separately connect (a path crosses the border). Measure the time in the test output.
+- [x] s1. **Engine: tile generation from triangles** (`src/engine/nav/`): a pure function that takes a tile's triangles (world space, including a border margin), the tile coordinates and the config, runs navcat's generation steps (ejected from `navcat/blocks`), and returns plain `NavMeshTileParams`-like data (or null for an empty tile). Unit test: a flat 64 m tile with a box obstacle yields polygons that avoid the box (a point inside the box is not on the mesh; points around it are), and two adjacent tiles generated separately connect (a path crosses the border). Measure the time in the test output.
 - [ ] s2. **Engine: shapes → triangles** for what the levels' colliders use (heightfield in Rapier's column-major order, cuboid with rotation, capsule/cylinder as a coarse prism, trimesh/convex if the greybox uses them), pure and unit-tested (counts, winding: navcat wants counter-clockwise, y up).
 - [ ] s3. **Engine: the navmesh world + queries**: a wrapper owning a navcat `NavMesh` (tile size/origin from config) with `addTile(params)`, `removeTile(tx, tz)`, `addLink`/`removeLink`, and the `NavQuery` above (navcat's `findPath`/`findNearestPoly`/`findRandomPointAroundCircle`/`raycast`; mark off-mesh corners with their link id). Unit tests over tiles from s1.
 - [ ] s4. **The worker** (`src/workers/navmesh.worker.ts`, hosted like the chunk workers; one worker is enough): receives compact shape descriptions per tile (not triangle soup from the main thread), triangulates them (s2), generates (s1), posts the tile data back (structured clone; transfer typed arrays where you can). Jobs can be cancelled/superseded (a newer request for the same tile wins).
@@ -110,3 +110,4 @@ _(none)_
 
 ## Resume Log
 - 2026-11-09T18:30 created by orchestrator
+- 2026-11-09T19:52 s1 done: `engine/nav/{config,tile-gen,shapes,test-geometry}.ts`; navcat's per-tile steps ejected; solid shapes are filled (non-walkable) after their surfaces, else a closed box's inside reads as floor (Recast sees surfaces only); flat tile + box 103 ms cold in Vitest, two neighbouring tiles 57 + 41 ms; verified: `vitest run src/engine/nav` → 4/4, `pnpm check` → green (162 files, 1378 tests)
