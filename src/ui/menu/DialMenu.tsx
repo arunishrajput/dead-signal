@@ -51,12 +51,16 @@ export type DialMenuProps = {
 type Tuned = { readonly index: number; readonly glideMs: number };
 
 /** The MW scale's numerals in tens of kHz (550–1600), placed as a tuning capacitor spreads them. */
-const NUMERALS = [55, 60, 70, 80, 100, 120, 140, 160] as const;
+const NUMERALS = [60, 70, 80, 100, 120, 140, 160] as const;
 const MINOR_TICKS = Array.from({ length: (160 - 55) / 5 + 1 }, (_, i) => 55 + i * 5);
 const SCALE_LOW = Math.log(53);
 const SCALE_SPAN = Math.log(162) - SCALE_LOW;
+/** The printed scale runs inside the glass's ends (the band name sits at the left). */
+const SCALE_FROM = 0.05;
+const SCALE_TO = 0.965;
 /** Where a frequency (tens of kHz) sits on the scale: logarithmic, crowded toward the top. */
-const scaleAt = (tens: number): number => (Math.log(tens) - SCALE_LOW) / SCALE_SPAN;
+const scaleAt = (tens: number): number =>
+  SCALE_FROM + ((Math.log(tens) - SCALE_LOW) / SCALE_SPAN) * (SCALE_TO - SCALE_FROM);
 
 const STEP_KEYS: Readonly<Record<string, number>> = {
   ArrowLeft: -1,
@@ -272,7 +276,7 @@ export function DialMenu({
         >
           {MINOR_TICKS.map((n) => {
             const x = scaleAt(n) * 1000;
-            const major = (NUMERALS as readonly number[]).includes(n);
+            const major = n === 55 || (NUMERALS as readonly number[]).includes(n);
             return (
               <line key={n} x1={x} x2={x} y1={major ? 4 : 11} y2={20} className={styles.tick} />
             );

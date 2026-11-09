@@ -146,7 +146,7 @@ export type SlotListProps = {
 ## Steps
 - [x] s1. `DialMenu` + `use-menu-pad` (pure parts in `.ts` with unit tests: station layout on the
   dial, needle position, wrap/stop at the ends, pad repeat timing).
-- [ ] s2. The title scene: window, rain canvas, radio, the dial in its window; `TitleScreen`
+- [x] s2. The title scene: window, rain canvas, radio, the dial in its window; `TitleScreen`
   wiring (New Game, Continue with the latest save, Load, Settings, Credits; the notice).
 - [ ] s3. `SlotList` (both modes; unit-test the pure parts: ordering, labels from meta,
   "Prologue"/"Night n", missing meta) and the title's Load view; `CreditsScreen` from
@@ -199,3 +199,4 @@ _(none)_
 ## Resume Log
 - 2026-11-09 created by orchestrator
 - 2026-11-09T09:54Z s1 done: `ui/menu/` DialMenu (toolbar of buttons with roving focus: the fixtures click `getByRole('button', /New Game/)`, so stations are buttons, not radios), dial.ts + menu-pad.ts pure with tests, use-menu-pad hook (rAF poll, held-at-mount ignored), menu-fonts.css; en-title strings for every P12.5 screen; verified: `pnpm check` → 153 files / 1304 tests passed, layers ok
+- 2026-11-09T10:18Z s2 done: `ui/title/` TitleScene (painted window: fanlight + two casements, teak sill), RainWindow (3 canvases: static night with ridge, mast + red beacon, sodium lamp; animated rain sim `rain.ts` (tested) drawn by `rain-draw.ts`; static condensation with the wordmark wiped into the fanlight), Radio (teak valve set, cloth grille, brass badge, the DialMenu as its dial), `ui/menu/use-reduce-motion.ts`; TitleScreen wired (New Game, Continue = latest ok save or disabled 'No saves yet', Settings, Credits, the notice as role=alert); Load opens in s3; verified: `pnpm check` → 154 files / 1314 tests passed; dev screenshot at 1920×1080 (webgl), no console errors
