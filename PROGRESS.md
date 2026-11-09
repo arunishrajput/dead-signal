@@ -55,9 +55,9 @@ Phase 13: AI foundations (Chudail). Read first: GDD §8.1, §7.4–7.5, §7.7; A
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
-| `P13-T1-nav.md` | P13.1 | parallel | (worktree, pending) | pending |
-| `P13-T2-perception-memory.md` | P13.2 + P13.3 | parallel | (worktree, pending) | pending |
-| `P13-T4-ai-core.md` | P13.4 (+ pure P13.5/P13.6) | parallel | (worktree, pending) | pending |
+| `P13-T1-nav.md` | P13.1 | parallel | `worktree-agent-a14692ef4c4720a4d` | running |
+| `P13-T2-perception-memory.md` | P13.2 + P13.3 | parallel | `worktree-agent-aefc0fa99918f1624` | running |
+| `P13-T4-ai-core.md` | P13.4 (+ pure P13.5/P13.6) | parallel | `worktree-agent-af5ba8c65112e6ef5` | running |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
@@ -80,6 +80,7 @@ Verified by P0.1 on 2026-10-24:
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
 - **navcat 0.4.1 over recast-navigation 0.44.0** (ADR-0007; P13.1's spike, scratchpad benchmarks on a synthetic 64 m chunk of 9.2k triangles, cell 0.25 m): a tile in 53–65 ms against 620 ms (280 ms at cell 0.3), plain-data tiles that `structuredClone` from a worker (1.4 ms), no WASM init; paths 0.165 ms against 0.058 ms over 128 m (fine for a few creatures). recast's WASM also crashed (out-of-bounds) with `detailSampleDist: 0`.
+- **The Chudail's body (P13.5):** Quaternius's Universal Base Characters and Modular Character Outfits (CC0) are only downloadable from itch.io (not scriptable), but public GitHub repos mirror the glTF files with real data (`Superhero_Female_FullBody`, `Female_Peasant`: a long dress, `Regular_Female_OnlyHead`, textures). Plan: fetch from a mirror's raw URL, pinned by the fetch lock's sha256, credited to Quaternius, with the pack page as `sourceUrl`; an optional owner step can swap in the official download.
 - **The pure AI parts go to workers first:** T4 also takes the pure halves of P13.5 (path following, steering) and P13.6 (LOD switching, the waypoint graph), so the integration tasks start from tested parts.
 
 ## Known Issues / Tech Debt
