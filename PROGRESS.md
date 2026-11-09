@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 12 (Game flow, save/load & menus)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P12.1
-- **Next action:** P12.1, the final flow state machine. Watch WebGL Low and High in a storm at the dhaba: **6 and 7 draws of margin** (Known Issues): the Deep Sthaan shrines (P12.4) stand on roadsides, not there.
+- **Current task:** P12.2
+- **Next action:** P12.2, the save framework (`engine/save`). Watch WebGL Low and High in a storm at the dhaba: **6 and 7 draws of margin** (Known Issues): the Deep Sthaan shrines (P12.4) stand on roadsides, not there.
 - **Waiting on user:** Optional, nothing waits on it: **M9.2** (listen to the slice in Safari and Firefox), **M8.1** (look at it there), **M9.1** (richer field recordings from Sonniss/Freesound): `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-09, Phase 11 complete (tag `phase-11-done`)
 
@@ -41,7 +41,7 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 **Phase 12: Game flow, save/load & menus** (BUILD_PLAN; Read first: ARCHITECTURE §11, §17; GDD §7.11, §11; PRD §6.4–6.5). Milestone M4.
 
 - [x] **P12.0 fix: CI red on the last push** (run 42531659629 at 9fa7916, a PROGRESS-only commit after the green ef8e8b0): `ambience.spec`'s walk ended at forest 0.38 against > 0.9: the crossfade eases in game time, which CI's software GL runs slower than the wall clock, and the spec trusted the walk's last sample. Now it polls (CI-length) for the settled forest before reading the end state; the smoothness check still runs over the walk's samples. Local WebGL ✔ (2 passed).
-- [ ] **P12.1 Flow state machine (final).** All states and transitions, guards, side effects (pause scheduler phases, suspend audio). A game session carries what it starts from (a new game, a save slot, the last save on retry) and a session number the shell keys the game scene by. **AC:** unit tests for every transition.
+- [x] **P12.1 Flow state machine (final).** `newGame`, `loadGame { slot }` (title, paused, dead), `retry` (the last save, else the session's start), `saved { slot }` (records `lastSave`), `quitToTitle` and the credits end the session; `flow.session = { id, source }`; the shell keys `GameRoot` by the session id and restarts loading at `code`. Slots in `content/tuning/save.ts`. 30 unit tests (every action from every state against the table, sessions, retry sources); boot + smoke E2E ✔; ARCHITECTURE §11.
 - [ ] **P12.2 Save framework.** `SaveSlice`, `SaveManager`, IndexedDB adapter, validation, migration chain, quarantine, thumbnails. **AC:** unit tests: round-trip, migration v1→v3, corrupted data quarantined, partial-slice failure handling.
 - [ ] **P12.3 Slices.** player, inventory, world deltas, clock and weather, AI stub, narrative stub (flags, map discoveries); the radio; settings migrated from localStorage to their own store key. **AC:** unit tests per slice.
 - [ ] **P12.4 Save points and autosave.** Deep Sthaan shrines (light the diya → save; a roadside prefab, none exist yet), 3 manual slots + autosave (dusk = a chapter until P15's chapters; after broadcasts); the save-slot UI with thumbnail, chapter and time. **AC:** E2E: save → reload page → continue restores position, inventory and a door state.

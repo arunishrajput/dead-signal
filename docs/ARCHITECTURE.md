@@ -387,20 +387,23 @@ A level may set `showcase`: `assets` (`?level=assets`, P3.4: every registry mode
 State machine in `game/stores/flow.ts`:
 `boot → title ⇄ settings → loading → playing ⇄ paused → dead → loading → playing … → ending → credits → title`.
 Transitions are explicit functions with guards (e.g. you can't pause while dead). Scheduler systems check `flow.state` (most only run in `playing`).
-Implemented in P1.5 as a pure table in `game/stores/flow.ts` (`transition(flow, action) → Flow | null`) wrapped by `createFlowStore()` (`send(action) → boolean`; refused actions are logged at debug and change nothing):
+Implemented in P1.5 as a pure table in `game/stores/flow.ts` (`transition(flow, action) → Flow | null`) wrapped by `createFlowStore()` (`send(action) → boolean`; refused actions are logged at debug and change nothing); final since P12.1. An action is a name or, with a payload, `{ type: 'loadGame', slot }` / `{ type: 'saved', slot }` (slots: `content/tuning/save.ts`).
 
 | Action | From → to |
 |---|---|
 | `bootComplete` | boot → title |
 | `openSettings` / `closeSettings` | title or paused → settings → back where it was opened (`settingsReturn`) |
-| `startGame` · `loadComplete` | title → loading → playing |
+| `newGame` · `loadComplete` | title → loading → playing (a new session from a new game) |
+| `loadGame { slot }` | title, paused or dead → loading (a new session from the save) |
 | `pause` · `resume` | playing ⇄ paused |
-| `die` · `retry` | playing → dead → loading |
-| `quitToTitle` | paused or dead → title |
+| `die` · `retry` | playing → dead → loading (a new session from `lastSave`, else the session's own start) |
+| `saved { slot }` | playing or paused, unchanged: records `lastSave` |
+| `quitToTitle` | paused or dead → title (ends the session) |
 | `reachEnding` · `endingComplete` · `creditsComplete` | playing → ending → credits → title |
 | `showCredits` | title → credits |
 
-`isSimulating(state)` (only `playing`) drives `scheduler.paused`; `isInGame(flow)` (loading through ending, plus settings opened from pause) decides whether the game scene stays mounted. A fatal error is not a flow state: the fatal screen replaces the whole app.
+**Sessions (P12.1):** `flow.session = { id, source }` is the game session in progress (`source`: `{ kind: 'new' }` or `{ kind: 'save', slot }`), null outside one; every `newGame`, `loadGame` and `retry` starts a new one with the next `id`. The shell keys `GameRoot` by the session id, so a load or a retry mounts a fresh game scene built from its source (loading restarts at `code`, which is already in memory). `lastSave` is the slot last written (`saved`) or loaded this session; a new game clears it, so a retry before any save starts the new game again.
+**Side effects:** `isSimulating(state)` (only `playing`) drives `scheduler.paused` (with the world-pausing overlays) and the audio engine's pause (`game/audio/game-audio.ts`: every suspend fades out first); leaving `playing` releases pointer lock (`app/pause-controls.ts`); `isInGame(flow)` (loading through ending, plus settings opened from pause) decides whether the game scene stays mounted. A fatal error is not a flow state: the fatal screen replaces the whole app.
 **Pause and pointer lock** (`app/pause-controls.ts`, P1.9): losing pointer lock while playing pauses (that's how a real Esc arrives: the browser eats the keydown while locked). Esc while unlocked pauses; Esc while paused resumes and re-requests the lock. Esc within 250 ms of an unlock is ignored, in case a browser delivers the keydown too. Leaving `playing` for any reason calls `exitPointerLock()` so menus get a cursor (headless Chromium grants the lock but a synthetic Esc doesn't release it, which hid this). Clicking the canvas while playing and unlocked re-requests the lock. Lock requests are best-effort (refusals are logged at debug).
 **Overlays (P11.3b):** over `playing` (not flow states) sit the jhola, examine, a document and the map (`game/stores/overlay.ts`, pure `nextOverlay(open, action, from)`; `overlay.store.ts` in `PlayStores`: `{ open: { id, subject } | null, from, nav }`; rules in `content/tuning/overlays.ts`). The jhola, examine and documents **pause the world** (`scheduler.paused` = not simulating ∨ `pausesWorld(open)`; audio keeps playing) and **want the cursor**: opening one exits pointer lock and the pause controls don't pause on that loss; closing one re-requests the lock (Tab or I is a user gesture; after Esc, which isn't, a click on the game takes it back). The map is held in real time with the lock kept; losing the lock under it pauses and closes it. `ui.overlays` (input phase, order 10, runs while paused): while playing, `inventory` toggles the jhola (also from the map), `map` toggles the map (never over another); while a cursor overlay is open, a gamepad's buttons become `nav` (`up/down/left/right` from the d-pad's actions, `confirm` A, `back` B, `alt` X) for the UI, which gets keys and the mouse from its own DOM. Esc closes an overlay before it pauses anything (examine or a document opened from the jhola goes back to it). The interaction prompt hides under any overlay. Debug: `__DS__.overlay.{open(id, subject?), close(), nav(dir)}`, `__DS__.state().overlay`.
 

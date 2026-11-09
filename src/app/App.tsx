@@ -111,14 +111,22 @@ export function App(props: AppProps): ReactElement {
     };
   }, [inGame, game, markLoaded, report]);
 
+  // A new session (a load, a retry) mounts a fresh game scene: its loading starts over, but the
+  // game chunk is already here.
+  const sessionId = flowSnapshot.session?.id ?? 0;
+  useEffect(() => {
+    if (sessionId === 0) return;
+    setLoaded((prev) => (prev.has('code') ? new Set<LoadStep>(['code']) : new Set<LoadStep>()));
+  }, [sessionId]);
+
   const loadedAll = pendingStep(loaded) === null;
   useEffect(() => (loadedAll ? exposeDebug('ready', true) : undefined), [loadedAll]);
 
   const startGame = useCallback(() => {
     const { send } = flow.getState();
-    // The radio title screen arrives in P12; until then Continue starts a new game directly.
+    // The radio title screen arrives in P12.5; until then Continue starts a new game directly.
     send('bootComplete');
-    send('startGame');
+    send('newGame');
   }, [flow]);
   // Clicks are user gestures, which pointer lock requires.
   const begin = useCallback(() => {
@@ -146,7 +154,7 @@ export function App(props: AppProps): ReactElement {
     <>
       {Game && setup.kind === 'ready' && inGame && (
         <Game
-          key={rendererGeneration}
+          key={`${sessionId}:${rendererGeneration}`}
           backend={setup.backend}
           quality={setup.quality}
           flow={flow}
