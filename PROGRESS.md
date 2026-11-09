@@ -5,9 +5,9 @@
 
 ## Status
 - **Current phase:** 12 (Game flow, save/load & menus)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** —
-- **Next action:** Start Phase 12 (Game flow, save/load & menus) with P12.1, the final flow state machine. Hooks waiting from P11: the stores P12's slices persist (`play.inventory`, `play.world` world deltas: unlocked doors, taken pickups, emptied containers; `play.flags`; `play.map.discovered`; the radio's dial and cell), the overlays to fold into the flow (pause under jhola/examine/document, the map held in real time: ARCHITECTURE §11), the settings menu's new options (`prompts` hides the interaction prompt). Watch WebGL Low and High in a storm at the dhaba: **6 and 7 draws of margin** now (Known Issues).
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P12.0
+- **Next action:** P12.0 (CI's ambience spec), then P12.1, the final flow state machine. Watch WebGL Low and High in a storm at the dhaba: **6 and 7 draws of margin** (Known Issues): the Deep Sthaan shrines (P12.4) stand on roadsides, not there.
 - **Waiting on user:** Optional, nothing waits on it: **M9.2** (listen to the slice in Safari and Firefox), **M8.1** (look at it there), **M9.1** (richer field recordings from Sonniss/Freesound): `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-09, Phase 11 complete (tag `phase-11-done`)
 
@@ -26,7 +26,7 @@
 | 9 | Audio engine | complete | `phase-09-done` |
 | 10 | Buildings & interiors | complete | `phase-10-done` |
 | 11 | Interaction & inventory | complete | `phase-11-done` |
-| 12 | Game flow, save/load & menus | not_started | — |
+| 12 | Game flow, save/load & menus | in_progress | — |
 | 13 | AI foundations (Chudail) | not_started | — |
 | 14 | Creature roster & Horror Director | not_started | — |
 | 15 | Narrative systems | not_started | — |
@@ -38,7 +38,19 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 11 complete (tag `phase-11-done`); its tasks and their notes are in the git history (`git log phase-10-done..phase-11-done`, and this file at `phase-11-done~1`). Phase 12 starts next session.
+**Phase 12: Game flow, save/load & menus** (BUILD_PLAN; Read first: ARCHITECTURE §11, §17; GDD §7.11, §11; PRD §6.4–6.5). Milestone M4.
+
+- [~] **P12.0 fix: CI red on the last push** (run 42531659629 at 9fa7916, a PROGRESS-only commit after the green ef8e8b0): `ambience.spec`'s walk ended at forest 0.38 against > 0.9: the crossfade eases in game time, which CI's software GL runs slower than the wall clock, and the spec trusted the walk's last sample.
+- [ ] **P12.1 Flow state machine (final).** All states and transitions, guards, side effects (pause scheduler phases, suspend audio). A game session carries what it starts from (a new game, a save slot, the last save on retry) and a session number the shell keys the game scene by. **AC:** unit tests for every transition.
+- [ ] **P12.2 Save framework.** `SaveSlice`, `SaveManager`, IndexedDB adapter, validation, migration chain, quarantine, thumbnails. **AC:** unit tests: round-trip, migration v1→v3, corrupted data quarantined, partial-slice failure handling.
+- [ ] **P12.3 Slices.** player, inventory, world deltas, clock and weather, AI stub, narrative stub (flags, map discoveries); the radio; settings migrated from localStorage to their own store key. **AC:** unit tests per slice.
+- [ ] **P12.4 Save points and autosave.** Deep Sthaan shrines (light the diya → save; a roadside prefab, none exist yet), 3 manual slots + autosave (dusk = a chapter until P15's chapters; after broadcasts); the save-slot UI with thumbnail, chapter and time. **AC:** E2E: save → reload page → continue restores position, inventory and a door state.
+- [ ] **P12.5 Title screen.** The radio-on-windowsill scene with rain; dial-tuning menu (Naya Khel, Jaari Rakhein, Load, Settings, Credits); bilingual labels. **AC:** keyboard, mouse and gamepad navigation; screenshots.
+- [ ] **P12.6 Settings UI.** Graphics (tier + overrides; "Applying…" on a tier switch, Known Issues), audio volumes, controls (rebinding UI), sensitivity, invert, raw mouse input (`unadjustedMovement`, off by default), FOV, accessibility (subtitles size and background, reduce motion, photosensitivity, colour-blind-safe glyphs, hold/toggle, gentle mode), prompts on/off, motion blur, dynamic resolution, rerun the benchmark, language stub. **AC:** every setting applies live and persists.
+- [ ] **P12.7 Pause, death and loading.** Static-screen pause with the dial menu, death fade and reload of the last save, loading screen with lore tips. **AC:** E2E: die (`__DS__` kill) → reload.
+- [ ] **P12.8 Close.** Full E2E: new game → shrine save → reload → continue. A Safari check (owner-assisted). **AC:** tag `phase-12-done`.
+
+**Delegation plan:** P12.1–P12.3 by the orchestrator (shared contracts: flow, save framework, slices, the settings schema). Then P12.5 (title) and P12.6 (settings UI) as parallel worktree briefs with disjoint files (own components, own strings files, the shell's slots for them prepared first), while the orchestrator does P12.4. P12.7 after, reusing the title's dial menu. Worktree notes (Known Issues): a throwaway Playwright config on its own port, `--config.verify-deps-before-run=false`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
