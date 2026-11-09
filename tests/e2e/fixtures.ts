@@ -506,9 +506,9 @@ export const flowState = (page: Page): Promise<string | undefined> =>
 /**
  * On CI, how long the page may take to answer once play starts: SwiftShader draws the textured
  * open world at one frame per ~1.7 s, and a `page.evaluate` can wait several frames for its turn
- * (P4.7's CI run timed out at the default 5 s).
+ * (P4.7's CI run timed out at the default 5 s; 30 s ran out for the dhaba's interiors in P10–P12).
  */
-const PLAYING_TIMEOUT_MS = process.env.CI ? 30_000 : 5_000;
+const PLAYING_TIMEOUT_MS = process.env.CI ? 90_000 : 5_000;
 
 /**
  * How long loading may take before Click to begin, and then the click itself. On CI the software

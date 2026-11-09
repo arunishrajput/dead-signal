@@ -29,7 +29,8 @@ test('dying fades to black, and Try again reloads the last save', async ({
   renderer,
   consoleErrors,
 }) => {
-  test.slow(true, 'the world loads twice, cold in a fresh worker; CI draws in software');
+  // Two loads of the open world: on CI each takes minutes in software (test.slow's 3 min ran out).
+  test.setTimeout(CI ? 480_000 : 180_000);
   await openGame(page, renderer, 'level=world&spawn=dhaba');
   await startGame(page);
   await simulateOnlyOnCI(page);
