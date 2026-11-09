@@ -245,7 +245,7 @@ describe('WorldLayoutSchema', () => {
       const level = placeOnTerrain(LEVELS_FOR_TEST, world);
       const m = level.markers[id.slice('poi:'.length)];
       expect(
-        m && Math.hypot(m[0] - x - 2.2 * Math.sin(yaw), m[2] - z - 2.2 * Math.cos(yaw)),
+        m && Math.hypot(m[0] - x - 1.4 * Math.sin(yaw), m[2] - z - 1.4 * Math.cos(yaw)),
         id,
       ).toBeLessThan(1e-6);
     }

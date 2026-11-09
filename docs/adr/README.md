@@ -24,6 +24,7 @@ An ADR records a significant decision: what was decided, why, and what it costs.
 | [0018](0018-audio-engine.md) | The audio engine: procedural first, one graph, fades at every edge | Accepted |
 | [0019](0019-buildings-kit-prefabs-interiors.md) | Buildings: a code-generated kit batched per slot, prefabs as data built in slices, interiors as rooms, shadow cameras that name what they see | Accepted |
 | [0020](0020-interaction-items-overlays.md) | Interaction, items and overlays: one focus for everything you touch, an immutable inventory behind a service, overlays that pause the world, UI ports | Accepted |
+| [0021](0021-sessions-saves-menus.md) | Game sessions, saves and the menus: a session per scene mount, slices applied before anything reads them, quarantine instead of deletion, the radio dial as the menu | Accepted |
 
 ## Template
 ```markdown

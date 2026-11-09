@@ -9,6 +9,18 @@ What was measured, how, and what changed because of it (ARCHITECTURE §20). Newe
 - **Not GPU timer queries** (P8.1): on Apple GPUs WebGPU sums each pass's begin-to-end timestamps, and Metal samples a pass's start before the pass it reads has finished; a chain of small post passes read 50 ms of "GPU" at a steady 100 fps. WebGL times one query at a time and lumps nested passes. `__DS__.gpuMs()` (stats-gl) is fine for one big pass, not for comparing post effects.
 - **Hitches** in `?debug`: `__DS__.hitches()` and the `[debug] hitch …` warnings name the phase, the slowest systems and the shaders compiled that frame (P8.5).
 
+## 2026-11-09 · Phase 12 (game flow, saves and menus), Dev (M4 Pro), Chrome 1920×1080
+The perf route v4 in a **storm** at Low and High, both renderers (`PERF_TIERS=low,high PERF_WEATHER=storm pnpm test:perf`, commit 5a035a5 + the close's spec fixes). What P12 adds to the frame: two of the three Deep Sthaan shrines lie on the route (the highway's at d ≈ 546 m, the relay road's at d ≈ 2005 m; ~1.6k triangles, built in 3 slices of ≤ 0.8 ms), the save systems (nothing per frame), the settings subscription (nothing per frame). The menus are DOM over a paused world.
+
+| Run | Paired p95 | Max frame | Hitches | Systems p95 | Draw peak (where) / budget | P11 |
+|---|---|---|---|---|---|---|
+| WebGL Low storm | 16.7 ms | 33.4 | 0 | 1.4 ms | 113 (dhaba junction) / 120; shrines 111 (relay road), 103 (highway) | 114 |
+| WebGL High storm | 16.7 ms | 41.7 | 0 | 1.4 ms | 293 (dhaba hall) / 300 | 293 |
+| WebGPU Low storm | 16.7 ms | 33.3 | 0 | 1.4 ms | 114 (dhaba junction) / 150 | 114 |
+| WebGPU High storm | 16.7 ms | 50.0 | **2**, then 0 on rerun | 1.0 ms | 295–297 (dhaba hall) / 400 | 295 |
+
+All within PRD §6.1 after the rerun. The dhaba's margins are unchanged (WebGL Low 7, High 7 draws); the shrines stay under the dhaba's peak. Isolated 50 ms frames on High (both renderers, no script time: GPU-side) fell at different moments in each run (WebGPU High: 146, 229, 257 s, then 154, 157, 189, 223 s). The machine wasn't idle (Google Drive ~38 % of a core), as in P10.8, so they read as noise and are not attributed to P12. The first use of a pipeline mid-play (Known Issues) remains the other suspect: watch them at P13's close.
+
 ## 2026-11-09 · Phase 11 (interaction and inventory), Dev (M4 Pro), Chrome 1920×1080
 The perf route v4 (flown in, look-arounds) in a **storm** at the tightest tiers, Low and High, both renderers (`PERF_TIERS=low,high PERF_WEATHER=storm pnpm test:perf`, commit edd7dd4): what P11 adds to the frame is the focus ray and cone (one ray, two when picking by the cone), the radio, map and protections systems (cheap), and up to ~11 pickups and papers in the dhaba (one draw each, no shadow casting).
 

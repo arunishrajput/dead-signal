@@ -26,7 +26,7 @@ type Summary = {
   thumbnail?: string;
 };
 type Hook = {
-  interaction?: { use(id: string): boolean };
+  interaction?: { focus(): string | null; use(id: string): boolean };
   save?: { list(): Promise<Summary[]> };
 };
 
@@ -48,15 +48,21 @@ test('light a Deep Sthaan’s diya, save to a slot, and Continue there after a r
   await startGame(page);
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, STATE_MS);
-  // The spawn marker stands before the shrine's mouth: it's in reach.
+  // The spawn marker stands before the shrine's mouth: facing it and looking down, the diya
+  // takes focus (in reach), then the interaction uses it.
+  await page.evaluate(() => {
+    const ds = window.__DS__;
+    const feet = ds?.state().player?.feet;
+    if (ds && feet) ds.teleport([feet[0], feet[1] + 0.02, feet[2]], { yawDeg: 150, pitchDeg: -32 });
+  });
   await expect
-    .poll(
-      () => page.evaluate((id) => (window.__DS__ as unknown as Hook).interaction?.use(id), DIYA),
-      {
-        timeout: STATE_MS,
-      },
-    )
-    .toBe(true);
+    .poll(() => page.evaluate(() => (window.__DS__ as unknown as Hook).interaction?.focus()), {
+      timeout: STATE_MS,
+    })
+    .toBe(DIYA);
+  expect(
+    await page.evaluate((id) => (window.__DS__ as unknown as Hook).interaction?.use(id), DIYA),
+  ).toBe(true);
 
   const panel = page.getByTestId('shrine-save');
   await expect(panel).toBeVisible();

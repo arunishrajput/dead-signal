@@ -81,6 +81,8 @@ for (const [name, type, options] of ENGINES) {
     try {
       await page.goto(`${values.url}/?level=${level}`);
       await page.getByRole('button', { name: 'Continue' }).click({ timeout: 30_000 });
+      // The title (P12.5): its dial's New Game station.
+      await page.getByRole('button', { name: /New Game/ }).click({ timeout: 30_000 });
       const begin = page.getByRole('button', { name: /Click to begin/ });
       await begin.waitFor({ timeout: 180_000 });
       await begin.click();

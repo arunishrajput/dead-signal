@@ -29,6 +29,10 @@ test('rains outside and never in the greybox room', async ({ page, renderer, con
   // wall, and does outside. Grain is off, so only rain could differ.
   if (!CI) {
     await page.evaluate(() => window.__DS__?.post.toggle('grain', false));
+    // The pause's static (P12.7) holds still with Reduce Motion, so two frames under it compare.
+    await page.evaluate(() =>
+      window.__DS__?.settings.update({ accessibility: { reduceMotion: true } }),
+    );
     const frames = (n: number) =>
       page.evaluate(async (count) => {
         for (let i = 0; i < count; i++) await new Promise((r) => requestAnimationFrame(r));

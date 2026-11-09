@@ -123,6 +123,7 @@ Reference hardware: **"Target"** = Apple M1/M2 (8-core GPU) or GTX 1660 / RTX 20
 ### 6.4 Persistence
 - Saves never corrupt silently. Each save validates on load; invalid saves are quarantined, never deleted; older save versions migrate automatically.
 - Settings persist separately from saves.
+- *As built (P12, ADR-0021):* saves in IndexedDB (`ds:save:<slot>`: three manual slots at the Deep Sthaan shrines and an autosave), each slice versioned with migrations and validated before any is applied; a damaged save is moved to `ds:quarantine:<ms>-<slot>` (an optional slice's failure keeps a copy there and loads the rest); a save is written only when every slice's snapshot validates. Settings live under their own key (`ds:settings`, migrated once from the P1 localStorage file).
 
 ### 6.5 Accessibility
 Remappable controls, toggle/hold options, subtitles (on by default) with size and background options, reduce motion, photosensitivity mode, FOV slider, mouse sensitivity/invert, colour-blind-safe UI glyphs, and a content and photosensitivity warning at boot.

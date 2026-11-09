@@ -94,6 +94,20 @@ Why: Claude can measure the sound but can't hear it, and couldn't start Firefox 
 5. Stop the server in Terminal with **Ctrl+C**.
 Claude verifies: your notes, recorded in PROGRESS and ADR-0004 (the format decision).
 
+### M12.1: Save and continue in Safari (Phase 12) ⏳ (asked by P12.8; nothing else waits on it)
+Why: saves live in the browser's IndexedDB, and Safari's storage rules differ from Chrome's; Claude can run WebKit headless but not your real Safari. Ten minutes.
+1. Open **Terminal**, go to the project folder (`cd ~/Developer/02Projects/Dead-Signal`) and run `pnpm dev`. Leave it running.
+2. In **Safari**, open `http://localhost:5173/?spawn=sthaan-highway&time=21:00`. Click **Continue** on the warning. The title should show a radio on a rainy windowsill; turn its dial with the arrow keys or the mouse wheel and choose **नया खेल · New Game**.
+3. When **Click to begin** appears, click it. You stand in front of a small whitewashed roadside shrine. Look down at the clay lamp inside it until the prompt says **Light**, then hold the **left mouse button** for a second. The lamp lights and a list of three save slots appears. Click **Slot 1**. It should say *Saved to Slot 1*.
+4. Walk a few steps, then press **Esc**: the screen fills with static and the dial shows *Resume, Settings, Load, Quit to title*. Try **Settings**, change the field of view, press **Back**.
+5. **Reload the page** (⌘R). Click **Continue**, then on the radio choose **जारी रखें · Continue**, then **Click to begin**. You should be back at the shrine, its lamp still burning.
+6. Tell Claude: did each step work? Anything odd (text, sound, the rain on the window, the static)? If something failed, the exact step.
+7. Stop the server in Terminal with **Ctrl+C**.
+Claude verifies: your notes, recorded in PROGRESS (and a fix if Safari differs).
+
+### M12.2: The credits' "made by" line (Phase 12) ⏳ (a decision; nothing waits on it)
+The credits screen lists every third-party asset and library, but has no line for who made the game. Tell Claude what you'd like there (for example your name, a studio name, or nothing), and Claude adds it.
+
 ### M15.1: Voice lines (Phase 15)
 The game has about 250 short voice lines (Hindi/Hinglish), listed in `docs/VOICE_SCRIPT.md`.
 - ✅ **Decided 2026-10-24:** Claude generates them with **ElevenLabs Eleven v4** (`eleven_v4`, ADR-0009). Your API key is stored in `.env.local` on this Mac (never committed). Plan: Creator (131k characters/month; a full pass needs about 15–20k).
