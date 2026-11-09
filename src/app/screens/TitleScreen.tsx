@@ -78,9 +78,13 @@ export function TitleScreen({
     const fallback = window.setTimeout(() => {
       if (!cancelled) setList((l) => l ?? []);
     }, LIST_WAIT_MS);
-    void saves.list().then((l) => {
-      if (!cancelled) setList(l);
-    });
+    // After any pending quarantine move (a damaged save just read): it lists as gone, not damaged.
+    void saves
+      .idle()
+      .then(() => saves.list())
+      .then((l) => {
+        if (!cancelled) setList(l);
+      });
     return () => {
       cancelled = true;
       window.clearTimeout(fallback);
