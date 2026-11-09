@@ -1,7 +1,7 @@
 ---
 id: P12-T5-title
 task: P12.5
-status: in_progress  # pending | in_progress | done | blocked | abandoned
+status: done         # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
 branch: "worktree-agent-a94875af954f5e4e0"
 created: 2026-11-09
@@ -161,19 +161,19 @@ export type SlotListProps = {
   gamepad (`page.addInitScript` overriding `navigator.getGamepads` with a pad whose d-pad and A you
   press) tunes and selects; Settings opens the settings screen (`data-testid="settings-screen"`)
   and Back returns; Credits shows and returns; no console errors.
-- [ ] s6. Runtime check: screenshots of the title (1920×1080 and 1280×720), the Load list, the
+- [x] s6. Runtime check: screenshots of the title (1920×1080 and 1280×720), the Load list, the
   credits, with `?renderer=webgpu` and `?renderer=webgl` (the title draws no 3D, but boot runs on
   either); no console errors. Paths in the Resume Log.
 
 ## Acceptance criteria
-- [ ] The title is the radio on the rainy windowsill; tuning selects all five stations by
+- [x] The title is the radio on the rainy windowsill; tuning selects all five stations by
   keyboard, mouse and gamepad; labels bilingual
-- [ ] Continue loads the latest save; Load lists saves with thumbnail, chapter, time; a failed
+- [x] Continue loads the latest save; Load lists saves with thumbnail, chapter, time; a failed
   load's notice shows on return
-- [ ] `DialMenu`, `use-menu-pad` and `SlotList` are reusable as specified (P12.4, P12.7 use them)
-- [ ] E2E `title.spec.ts` passes on webgl and webgpu locally, and `CI=1 … --project=webgl`
-- [ ] `pnpm check` passes (the whole thing: `pnpm typecheck` covers the app config)
-- [ ] The entry chunk grows by less than ~40 KB gzip (`pnpm build` prints chunk sizes; compare
+- [x] `DialMenu`, `use-menu-pad` and `SlotList` are reusable as specified (P12.4, P12.7 use them)
+- [x] E2E `title.spec.ts` passes on webgl and webgpu locally, and `CI=1 … --project=webgl`
+- [x] `pnpm check` passes (the whole thing: `pnpm typecheck` covers the app config)
+- [x] The entry chunk grows by less than ~40 KB gzip (`pnpm build` prints chunk sizes; compare
   with `main`); no console errors at runtime
 
 ## Verification commands
@@ -196,6 +196,21 @@ pnpm exec playwright test tests/e2e/title.spec.ts tests/e2e/boot.spec.ts --worke
 ## Blockers
 _(none)_
 
+## Follow-ups for the orchestrator (outside Files owned)
+- `App.tsx`: pass `reduceMotion={useStore(settings, (s) => s.accessibility.reduceMotion)}` to
+  `CreditsScreen` (new optional prop). Until then the credits follow only the system's
+  `prefers-reduced-motion`; the title and the slot list follow the setting too.
+- P12.4 (shrine): write `meta: { chapter, time: 'HH:MM', place }` and a thumbnail with each save
+  (`__DS__.save.save` writes neither; the slot list shows "Saved game" and a placeholder for
+  them). `SaveManager.read()` returns before its quarantine move settles: call `saves.idle()`
+  before `saves.list()` (the title does) or a just-quarantined slot still lists as damaged.
+- P12.7 (pause): `<DialMenu variant="pause" onBack={…}>` is styled and ready. It handles Esc in
+  its toolbar (and on window while nothing has focus), calls `preventDefault()` and stops the
+  React event: make sure `app/pause-controls.ts` doesn't also resume on the same Esc.
+- The menu's feel constants (pad repeat 380/120 ms, glide, knob step) live in `ui/menu/dial.ts`
+  and `menu-pad.ts` as UI-local constants (like `ui/map`); move them to `content/tuning` if wanted.
+- Owner decision: the credits have no "made by" line (no real names besides third-party authors).
+
 ## Resume Log
 - 2026-11-09 created by orchestrator
 - 2026-11-09T09:54Z s1 done: `ui/menu/` DialMenu (toolbar of buttons with roving focus: the fixtures click `getByRole('button', /New Game/)`, so stations are buttons, not radios), dial.ts + menu-pad.ts pure with tests, use-menu-pad hook (rAF poll, held-at-mount ignored), menu-fonts.css; en-title strings for every P12.5 screen; verified: `pnpm check` → 153 files / 1304 tests passed, layers ok
@@ -203,3 +218,4 @@ _(none)_
 - 2026-11-09T10:25Z s3 done: `ui/saves/` SlotList (cards: snapshot print, chapter/time/place in Kalam, saved date; load + save modes; roving ↑/↓, Esc/B back, pad) + `slot-list.ts` (tested: order, Prologue/Night n, odd meta, data-URL-only thumbnails); title Load view (back returns the needle to Load); CreditsScreen: fetches credits.json (zod-checked, grouped by license: OFL, CC0, Own), the libraries, a slow roll over the shaded window that ends back at the title, a still scrollable list with Reduce Motion, Esc/Back/pad B; CreditsScreenProps gains an optional `reduceMotion` (App passes nothing yet: only the system preference applies, see Blockers/follow-ups); verified: `pnpm check` → 156 files / 1333 tests passed; dev screenshots of the Load list (4 kinds of slot) and the roll, no console errors
 - 2026-11-09T10:32Z s4 done: `ui/title/title-audio.ts` tuning static (band-passed noise + a sliding heterodyne whistle, 6 ms attack, 150 ms, master × sfx, context on first burst, resumed on a gesture, closed on unmount; envelope tested), wired to DialMenu `onTune`; a11y pass: contrast measured and noted per stylesheet (all text ≥ 4.6:1), knob pointer capture made best-effort (a stale pointer threw into the fatal handler), Reduce Motion checked live (`--glide` 0 s, still rain, no deal-in, credits as a still list); rain cost measured in-page at 1814×722: 0.1 ms median, 0.3 ms p95 per frame (budget ~1 ms); verified: `pnpm check` → 157 files / 1335 tests passed; wheel, knob drag, scale press and keys tune in the dev page with no console errors
 - 2026-11-09T10:58Z s5 done: `tests/e2e/title.spec.ts`, 4 tests: keyboard-only New Game (→ loading), Continue disabled + 'No saves yet', dial end stops; a fake standard pad (addInitScript; a tap holds a button for exactly one `getGamepads()` read, so slow frames can't turn it into a repeat) tunes, opens Load, backs out, opens Settings (settings-screen; its Back returns), Credits by mouse (libraries + assets) and back by Esc and by Back; a game save (`__DS__.save.save('slot-2')` + the meta and a picture P12.4 will write) → reload → Continue enabled and tuned → Load card shows Slot 2 / Night 2 / 23:40 / The dhaba / the JPEG → Continue → loading → Click to begin → playing; a damaged slot chosen → notice (role=alert) → OK → slot empty. Fixed on the way: the title lists after `saves.idle()` (the quarantine move is fire-and-forget, so a fresh title still listed the damaged slot); verified: scratch config (port 4185, `dist-test/p125`) `playwright test title.spec.ts boot.spec.ts --workers=2 --repeat-each=3` → 48 passed (webgl + webgpu); `CI=1 … title.spec.ts --project=webgl` → 4 passed (11.3 s); `pnpm check` → green
+- 2026-11-09T11:08Z s6 done: screenshots (dev server, 0 console errors on the final pages) in the worktree's `test-results/p12-5/`: `title-webgpu-1920.png`, `title-webgpu-1280.png`, `title-webgl-1920.png`, `title-webgl-1280.png`, `load-webgpu-1920.png`, `load-webgl-1920.png` (autosave, a save with thumbnail, one without meta, a damaged one), `credits-webgpu-1920.png`, `credits-webgl-1920.png`; English dial labels raised to ≥ 10.5 px after the 1280×720 look. Entry chunks (gzip, `vite build`, vs main): index.js 29.24 → 41.41 KB, the shared store chunk 48.96 → 49.76, CSS 8.37 → 13.40: +18 KB initial (limit ~40). verified: final `playwright test title.spec.ts boot.spec.ts --workers=2` → 16 passed (webgl + webgpu), `CI=1 … --project=webgl` → 4 passed, `pnpm check` → 157 files / 1335 tests passed

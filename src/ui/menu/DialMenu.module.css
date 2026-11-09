@@ -240,7 +240,7 @@
 
 .en {
   font:
-    400 clamp(9px, 1.95cqi, 15px) / 1.1 "DS Menu Type",
+    400 clamp(10.5px, 2.1cqi, 15px) / 1.1 "DS Menu Type",
     ui-monospace,
     monospace;
   letter-spacing: 0.16em;
@@ -259,7 +259,7 @@
   position: absolute;
   top: 100%;
   font:
-    400 clamp(8px, 1.55cqi, 12px) / 1.1 "DS Menu Type",
+    400 clamp(9.5px, 1.7cqi, 12px) / 1.1 "DS Menu Type",
     ui-monospace,
     monospace;
   letter-spacing: 0.06em;
