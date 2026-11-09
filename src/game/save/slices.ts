@@ -117,20 +117,28 @@ const WorldSaveSchema = z.object({
   unlocked: z.array(z.string()),
   taken: z.array(z.string()),
   emptied: z.array(z.string()),
+  lit: z.array(z.string()),
 });
 export type WorldSave = z.output<typeof WorldSaveSchema>;
 
-/** How the player changed the world (P11.10): doors unlocked, pickups taken, containers emptied. */
+/**
+ * How the player changed the world (P11.10): doors unlocked, pickups taken, containers emptied;
+ * v2 (P12.4) adds the Deep Sthaan shrines lit.
+ */
 export function createWorldSlice(store: WorldDeltasStore): SaveSlice<WorldSave> {
   return {
     key: 'world',
-    version: 1,
+    version: 2,
     schema: WorldSaveSchema,
     serialize: () => {
-      const { unlocked, taken, emptied } = store.getState();
-      return { unlocked: [...unlocked], taken: [...taken], emptied: [...emptied] };
+      const { unlocked, taken, emptied, lit } = store.getState();
+      return { unlocked: [...unlocked], taken: [...taken], emptied: [...emptied], lit: [...lit] };
     },
     deserialize: (data) => store.setState(data, true),
+    migrations: {
+      // v1 → v2: no shrine had been lit.
+      1: (old) => ({ ...(typeof old === 'object' && old !== null ? old : {}), lit: [] }),
+    },
   };
 }
 

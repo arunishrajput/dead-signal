@@ -4,7 +4,7 @@ import { SpotInteractionsSchema } from '../schemas/interaction.schema';
 /**
  * The POIs' interactable spots by kind (P11.1). Using one announces `interactable:used`; what
  * follows is the story's (P15–P17: the PCO phone's calls, the radio shop's set) or a protection's
- * (P14: a temple bell stuns, GDD §7.6).
+ * (P14: a temple bell stuns, GDD §7.6) or the save's (P12.4: a Deep Sthaan's diya).
  */
 export const SPOT_INTERACTIONS: Readonly<Record<string, SpotInteraction>> =
   SpotInteractionsSchema.parse({
@@ -12,4 +12,6 @@ export const SPOT_INTERACTIONS: Readonly<Record<string, SpotInteraction>> =
     phone: { kind: 'use', verb: 'lift' },
     radio: { kind: 'tune', verb: 'tune' },
     'fuse-box': { kind: 'use', verb: 'use' },
+    // A Deep Sthaan's diya (P12.4, GDD §7.11): hold to light it, then save.
+    'deep-sthaan': { kind: 'use', verb: 'light', holdS: 1.2 },
   });

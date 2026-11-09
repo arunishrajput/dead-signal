@@ -27,6 +27,10 @@ const PLACES: Readonly<Record<string, MapPlaceWords>> = {
   'poi:staff-quarters': { pencil: 'Staff quarters', name: 'the staff quarters' },
   'poi:terraces': { pencil: 'Terraces', name: 'the terraced fields' },
   'poi:landslide-scar': { pencil: 'Landslide', name: 'the landslide scar' },
+  // The Deep Sthaan shrines (P12.4): the save points, pencilled as the player finds them.
+  'poi:sthaan-highway': { pencil: 'Shrine', name: 'the shrine on the highway' },
+  'poi:sthaan-ghat': { pencil: 'Shrine', name: 'the shrine on the ghat road' },
+  'poi:sthaan-ridge': { pencil: 'Shrine', name: 'the shrine on the relay road' },
 };
 
 /**

@@ -59,6 +59,7 @@ import { registerBenchmark, registerDynamicResolution } from './render/resolutio
 import type { ScreenFx } from './render/screen-fx';
 import { registerScreenFx } from './render/screen-fx';
 import { createGameSaveManager, registerGameSlices } from './save/game-saves';
+import { createSavePort, registerSavePoints } from './save/save-points';
 import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
 import { pausesWorld } from './stores/overlay';
@@ -235,16 +236,44 @@ export function GameRoot(props: GameRootProps): ReactElement {
       onLoadFailed(applied.result.failures.map((f) => `${f.key}: ${f.reason}`).join('; '));
     }
   }, [applied, saves, restore, play, time, weather, pose, torch, radioState, onLoadFailed]);
-  useEffect(
+  // Saving in play (P12.4): the port the shrine's slot list calls, the shrines and the autosave.
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const savePort = useMemo(
     () =>
+      createSavePort({
+        manager: saves,
+        scheduler,
+        canvas: () => canvasRef.current,
+        time,
+        map: play.map,
+        flow,
+        events,
+      }),
+    [saves, scheduler, time, play, flow, events],
+  );
+  useEffect(() => {
+    play.ports.saves = savePort;
+    const removers = [
+      registerSavePoints({
+        events,
+        overlay: play.overlay,
+        deltas: play.world,
+        flow,
+        autosave: savePort.autosave,
+      }),
       exposeDebug('save', {
-        save: (slot: SaveSlotId) => saves.save(slot),
+        save: (slot: SaveSlotId) => savePort.save(slot),
+        autosave: () => savePort.autosave(),
         slices: () => saves.slices(),
         list: () => saves.list(),
         applied: () => applied.result,
       }),
-    [saves, applied],
-  );
+    ];
+    return () => {
+      for (const remove of removers) remove();
+      if (play.ports.saves === savePort) play.ports.saves = null;
+    };
+  }, [savePort, play, events, flow, saves, applied]);
   const world = resolved.world;
   // Bhola's map and the watch (P11.8): the level's places (the open world's POIs).
   useEffect(
@@ -385,6 +414,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
     async ({ canvas }: { readonly canvas: unknown }): Promise<THREE.WebGPURenderer> => {
       if (!(canvas instanceof HTMLCanvasElement)) throw new Error('expected an HTMLCanvasElement');
       const renderer = await createRenderer(canvas, { backend, antialias: false, onDeviceLost });
+      canvasRef.current = canvas;
       onCanvas(canvas);
       onLoadStep('renderer');
       return renderer;

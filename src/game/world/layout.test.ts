@@ -1,6 +1,8 @@
+import { DEEP_STHAAN_POIS, isDeepSthaan } from '@content/pois/deep-sthaan';
 import { WorldLayoutSchema } from '@content/schemas/world.schema';
 import { KALAGHAT } from '@content/world/layout';
 import { describe, expect, it } from 'vitest';
+import { createOpenWorld } from './world-level';
 
 type Point = readonly [number, number];
 
@@ -54,7 +56,9 @@ const GDD_POSITIONS: Readonly<Record<string, Point>> = {
 
 describe('the Kalaghat layout', () => {
   it('places every GDD §6.1 POI at its map coordinates', () => {
-    expect(KALAGHAT.pois.map((p) => p.id).sort()).toEqual(Object.keys(GDD_POSITIONS).sort());
+    // The Deep Sthaan shrines (P12.4) are roadside save points, placed by the roads (below).
+    const places = KALAGHAT.pois.filter((p) => !isDeepSthaan(p.id));
+    expect(places.map((p) => p.id).sort()).toEqual(Object.keys(GDD_POSITIONS).sort());
     for (const [id, position] of Object.entries(GDD_POSITIONS)) {
       expect(poi(id).position, id).toEqual(position);
     }
@@ -202,5 +206,34 @@ describe('WorldLayoutSchema', () => {
     expect(issues(withChange((w) => (w.bankGround = { mud: 0 })))).toContain(
       'a ground mix needs a non-zero weight',
     );
+  });
+
+  it('stands each Deep Sthaan on a road verge, level with the road, its mouth to the road', () => {
+    const world = createOpenWorld(KALAGHAT);
+    const T = world.terrain;
+    for (const id of DEEP_STHAAN_POIS) {
+      const p = poi(id);
+      const [x, z] = p.position;
+      // The nearest point of any road's compiled centreline.
+      let best = { d: Number.POSITIVE_INFINITY, x: 0, z: 0, half: 0 };
+      KALAGHAT.roads.forEach((road, i) => {
+        const line = T.roads[i]?.line;
+        if (!line) return;
+        for (let k = 0; k < line.count; k++) {
+          const lx = line.x[k] ?? 0;
+          const lz = line.z[k] ?? 0;
+          const d = Math.hypot(lx - x, lz - z);
+          if (d < best.d) best = { d, x: lx, z: lz, half: road.widthM / 2 };
+        }
+      });
+      // Off the carriageway (the niche is a metre deep), within a few metres of its edge.
+      expect(best.d, id).toBeGreaterThan(best.half + 0.8);
+      expect(best.d, id).toBeLessThan(best.half + 5);
+      expect(Math.abs(T.height(x, z) - T.height(best.x, best.z)), id).toBeLessThan(0.4);
+      // Local +z (sin yaw, cos yaw) points at the road.
+      const yaw = (p.yawDeg * Math.PI) / 180;
+      const facing = (Math.sin(yaw) * (best.x - x) + Math.cos(yaw) * (best.z - z)) / best.d;
+      expect(facing, id).toBeGreaterThan(0.95);
+    }
   });
 });

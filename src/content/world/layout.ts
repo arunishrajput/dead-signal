@@ -153,6 +153,27 @@ export const KALAGHAT = WorldLayoutSchema.parse({
     },
     { id: 'poi:terraces', name: 'Terraced fields', position: [-320, -520] },
     { id: 'poi:landslide-scar', name: 'Landslide scar', position: [-600, 420] },
+    // The Deep Sthaan shrines (P12.4, `content/pois/deep-sthaan.ts`): save points on the road
+    // verges (where the ground is level with the road), their mouths to the road. No pads: the
+    // plinth runs down into the ground.
+    {
+      id: 'poi:sthaan-highway',
+      name: 'Deep Sthaan (highway)',
+      position: [-508.9, -488.3],
+      yawDeg: 150,
+    },
+    {
+      id: 'poi:sthaan-ghat',
+      name: 'Deep Sthaan (ghat road)',
+      position: [236.3, -194.3],
+      yawDeg: 30,
+    },
+    {
+      id: 'poi:sthaan-ridge',
+      name: 'Deep Sthaan (relay road)',
+      position: [-23.9, 418],
+      yawDeg: -152,
+    },
     {
       id: 'poi:dhaba',
       name: 'Bhola Dhaba & junction',

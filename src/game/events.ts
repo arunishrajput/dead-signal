@@ -195,6 +195,18 @@ export type GameEvents = {
   'container:locked': { readonly id: string; readonly pos: Vec3 };
   /** A container gave up the last of its items (P11.10). */
   'container:emptied': { readonly id: string };
+  /**
+   * A Deep Sthaan's diya was lit for the first time (P12.4): `poi` the shrine's POI; its lamp
+   * burns from now on (the world deltas' `lit`).
+   */
+  'shrine:lit': { readonly poi: string; readonly pos: Vec3 };
+  /**
+   * The midnight broadcast is over (GDD §5): the autosave listens (P12.4); P15's broadcasts emit
+   * it.
+   */
+  'broadcast:ended': { readonly night: number };
+  /** The game was saved (P12.4): a shrine's slot, or the autosave (`auto`: dusk, a broadcast). */
+  'game:saved': { readonly slot: string; readonly auto: boolean };
   /** A paper in the world was read (P11.6): filed in the letters folder; the reader opens it. */
   'document:found': { readonly documentId: string; readonly entityId: string };
   /** The player touched down after being airborne. */

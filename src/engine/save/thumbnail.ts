@@ -1,3 +1,5 @@
+import type { Scheduler } from '@engine/core/scheduler';
+
 /** A save's thumbnail (ARCHITECTURE §17): the frame, cropped to fill, as a small JPEG data URL. */
 
 export type ThumbnailSize = {
@@ -43,4 +45,40 @@ export function captureThumbnail(
   } catch {
     return undefined;
   }
+}
+
+let captures = 0;
+
+/**
+ * The next frame the scheduler draws, as a thumbnail: a one-shot render-phase system after the
+ * post pipeline's (order 0), so it reads the canvas in the task that drew it. Resolves undefined
+ * when no frame is drawn within `timeoutMs` (a hidden tab) or the capture fails.
+ */
+export function captureNextFrame(
+  scheduler: Scheduler,
+  canvas: () => HTMLCanvasElement | null,
+  size: ThumbnailSize,
+  timeoutMs = 1500,
+): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (url: string | undefined): void => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      unregister();
+      resolve(url);
+    };
+    const unregister = scheduler.register({
+      id: `save.thumbnail.${++captures}`,
+      phase: 'render',
+      order: 1000,
+      enabled: true,
+      update: () => {
+        const source = canvas();
+        finish(source ? captureThumbnail(source, size) : undefined);
+      },
+    });
+    const timer = setTimeout(() => finish(undefined), timeoutMs);
+  });
 }

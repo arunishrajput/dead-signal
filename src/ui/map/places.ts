@@ -46,6 +46,10 @@ export const SHEET_PLACES: Readonly<Record<string, SheetPlace>> = {
   'poi:staff-quarters': { glyph: null, label: at(-22, 9, 'end') },
   'poi:terraces': { glyph: null, label: at(0, 36, 'middle') },
   'poi:landslide-scar': { glyph: null, label: at(0, 38, 'middle') },
+  // The Deep Sthaan shrines (P12.4): only the player's pencil, on the uphill side of the road.
+  'poi:sthaan-highway': { glyph: null, label: at(-12, -12, 'end') },
+  'poi:sthaan-ghat': { glyph: null, label: at(12, 16, 'start') },
+  'poi:sthaan-ridge': { glyph: null, label: at(-14, 4, 'end') },
 };
 
 /** A place the sheet doesn't know: pencilled with its label below. */

@@ -1,5 +1,6 @@
 import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
+import { prepareSlice } from '@engine/save/manager';
 import { createMemoryStorage } from '@engine/save/storage';
 import type { SaveSlice } from '@engine/save/types';
 import { createGameTime } from '@game/atmosphere/time';
@@ -108,15 +109,33 @@ describe('inventory slice', () => {
 describe('world, narrative, radio and AI slices', () => {
   it('round-trips the world deltas', () => {
     const play = createPlayStores();
-    play.world.setState({ unlocked: ['door:a'], taken: ['pickup:b', 'pickup:c'], emptied: [] });
+    play.world.setState({
+      unlocked: ['door:a'],
+      taken: ['pickup:b', 'pickup:c'],
+      emptied: [],
+      lit: ['poi:sthaan-ghat'],
+    });
     const slice = createWorldSlice(play.world);
     const data = slice.serialize();
-    play.world.setState({ unlocked: [], taken: [], emptied: [] });
+    play.world.setState({ unlocked: [], taken: [], emptied: [], lit: [] });
     slice.deserialize(slice.schema.parse(data));
     expect(play.world.getState()).toEqual({
       unlocked: ['door:a'],
       taken: ['pickup:b', 'pickup:c'],
       emptied: [],
+      lit: ['poi:sthaan-ghat'],
+    });
+  });
+
+  it('migrates v1 world deltas (before the shrines) to v2', () => {
+    const slice = createWorldSlice(createPlayStores().world);
+    const prepared = prepareSlice(slice, {
+      v: 1,
+      data: { unlocked: ['door:a'], taken: [], emptied: ['box:b'] },
+    });
+    expect(prepared).toEqual({
+      ok: true,
+      data: { unlocked: ['door:a'], taken: [], emptied: ['box:b'], lit: [] },
     });
   });
 
@@ -181,7 +200,12 @@ describe('a session’s slices', () => {
     const a = session();
     a.time.setTimeOfDay(22 * 60 + 10);
     Object.assign(a.pose, { x: -820, y: 41, z: -705, yawRad: 1 });
-    a.play.world.setState({ unlocked: ['door:dhaba:back-room'], taken: [], emptied: [] });
+    a.play.world.setState({
+      unlocked: ['door:dhaba:back-room'],
+      taken: [],
+      emptied: [],
+      lit: ['poi:sthaan-highway'],
+    });
     a.play.inventory.setState(addItem(a.play.inventory.getState(), 'item:salt', 1).inv, true);
     const file = a.manager.capture('slot-1', { meta: { chapter: 1 } });
 
@@ -198,7 +222,7 @@ describe('a session’s slices', () => {
     const play = createPlayStores();
     const fresh = createPlayStores();
     play.flags.setState({ x: true });
-    play.world.setState({ unlocked: ['door:a'], taken: [], emptied: [] });
+    play.world.setState({ unlocked: ['door:a'], taken: [], emptied: [], lit: ['poi:x'] });
     play.inventory.setState(addItem(play.inventory.getState(), 'item:nail', 2).inv, true);
     resetPlayStores(play);
     expect(play.flags.getState()).toEqual({});

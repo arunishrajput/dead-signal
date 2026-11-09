@@ -1,4 +1,5 @@
 import type { InventoryService } from '@game/items/inventory-service';
+import type { SavePort } from '@game/save/save-points';
 import type { ExamineControls, ExamineStore } from './examine.store';
 import { createExamineStore } from './examine.store';
 import type { FlagsStore } from './flags.store';
@@ -27,6 +28,8 @@ export type PlayPorts = {
   inventory: InventoryService | null;
   /** Turning and zooming the examined item (P11.5), while one is shown. */
   examine: ExamineControls | null;
+  /** Saving from a Deep Sthaan's slot list (P12.4). */
+  saves: SavePort | null;
 };
 
 /**
@@ -70,7 +73,7 @@ export function createPlayStores(): PlayStores {
     world: createWorldDeltasStore(),
     map: createMapStore(),
     watch: createWatchStore(),
-    ports: { inventory: null, examine: null },
+    ports: { inventory: null, examine: null, saves: null },
   };
 }
 

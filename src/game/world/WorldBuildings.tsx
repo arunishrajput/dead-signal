@@ -641,6 +641,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         tuning: T.interiors,
       });
       e.view = view;
+      // A Deep Sthaan lit before (this session or a loaded save's) burns from the start (P12.4).
+      if (deltas.getState().lit.includes(e.poi)) view.switchLamps(true);
       if (view.glow) {
         const glow = new Mesh(view.glow, glowMaterial);
         glow.name = `${e.poi}:glow`;
@@ -763,6 +765,10 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     };
 
     const removers = [
+      // A shrine's diya lit now: its lamp comes up (P12.4).
+      events.on('shrine:lit', ({ poi }) =>
+        entries.find((x) => x.poi === poi)?.view?.switchLamps(true, T.shrineLightS),
+      ),
       registerDoorSystems(scheduler, doors),
       exposeDebug('pickups', { list: () => pickups.list(), picked: () => [...pickups.picked()] }),
       scheduler.register({
