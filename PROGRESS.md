@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 13 (AI foundations: Chudail)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** —
-- **Next action:** Start Phase 13 (AI foundations: the Chudail) with P13.1, the navigation spike (recast-navigation vs navcat, ADR-0007) and the tiled navmesh. Hooks waiting from P12: `player:died { cause, pos }` (the flow handles death), the `ai` save slice (a v1 stub to extend), `accessibility.gentle` (slower chases), placed protections not yet saved (wards). Watch WebGL Low and High in a storm at the dhaba: **7 draws of margin** each (Known Issues), and CI's shard times (five shards since the P12 close).
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P13.1 (the navigation spike)
+- **Next action:** P13.1's spike (recast-navigation vs navcat, benchmarked in the scratchpad), ADR-0007 and the dependency, then briefs for P13-T1 (navmesh), P13-T2 (perception + memory) and P13-T4 (HFSM) in parallel worktrees. Hooks waiting from P12: `player:died { cause, pos }`, the `ai` save slice (a v1 stub), `accessibility.gentle` (slower chases), the wards (`game/protections/wards.ts`). Watch WebGL Low and High in a storm at the dhaba: **7 draws of margin** each (Known Issues), and CI's shard times (five shards).
 - **Waiting on user:** **M12.1** (save and continue in Safari, asked by P12.8; WebKit headless passed) and **M12.2** (the credits' "made by" line: a decision). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
-- **Last updated:** 2026-11-09, Phase 12 complete (tag `phase-12-done`)
+- **Last updated:** 2026-11-09, Phase 13 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -27,7 +27,7 @@
 | 10 | Buildings & interiors | complete | `phase-10-done` |
 | 11 | Interaction & inventory | complete | `phase-11-done` |
 | 12 | Game flow, save/load & menus | complete | `phase-12-done` |
-| 13 | AI foundations (Chudail) | not_started | — |
+| 13 | AI foundations (Chudail) | in_progress | — |
 | 14 | Creature roster & Horror Director | not_started | — |
 | 15 | Narrative systems | not_started | — |
 | 16 | Content: Prologue + Nights 1–2 | not_started | — |
@@ -38,7 +38,19 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 12 complete (tag `phase-12-done`); its tasks and their notes are in the git history (`git log phase-11-done..phase-12-done`, and this file at `phase-12-done~1`). Phase 13 starts next session.
+Phase 13: AI foundations (Chudail). Read first: GDD §8.1, §7.4–7.5, §7.7; ARCHITECTURE §15, §12.
+
+- [~] **P13.1 Navigation spike → implementation.** Compare recast-navigation (WASM, tiled) with navcat (pure JS) on tile build time in a worker, query speed and API fit; write ADR-0007. Implement a tiled navmesh per chunk from collision geometry in `navmesh.worker`, tile add/remove with streaming, off-mesh links for doors, and path queries. **AC:** ADR-0007; navmesh debug draw; paths across chunk borders.
+- [ ] **P13.2 Perception.** Sight (cone, range modulated by the target's light level and crouch, LOS via the shared ray budget), hearing (`noise:emitted` with distance and occlusion attenuation), awareness meter with decay, scent trail hook. **AC:** unit tests for the math (cone, attenuation, awareness integration).
+- [ ] **P13.3 Blackboard and memory.** Last known position, heard positions, player habit stats (hide-spot types used, routes, flashlight use); SaveSlice. **AC:** unit tests.
+- [ ] **P13.4 HFSM framework.** Typed states, enter/exit/update, transition conditions, nested states, debug labels and history. **AC:** unit tests with a toy creature.
+- [ ] **P13.5 Locomotion and animation.** Path following + steering, speed modes, turning and root alignment; creature body from a rigged CC0 base plus procedural animation (IK feet, head look-at, jerky "wrong" motion layers); backward feet (foot bones rotated 180°). **AC:** screenshots and short frame sequences; no foot sliding at the walk speed.
+- [ ] **P13.6 AI LOD and spawner.** Near/Far/Dormant, abstract far movement on a waypoint graph, spawn out of sight on the navmesh, despawn rules, creature registry, SaveSlice. **AC:** unit tests for the LOD switching logic.
+- [ ] **P13.7 Chudail.** All states per GDD §8.1, lure audio (placeholder until VO), iron counters, hide-spot search with learning, catch → death sequence placeholder → reload, tuning from content. **AC:** E2E: `__DS__.spawn('chudail')` near the player → make noise → `investigate` → line of sight → `chase` → hide → `search` → lose → `wander`; state transitions asserted.
+- [ ] **P13.8 Backward footprints.** Decals (TSL projected quads) along her path in mud and wet ground, oriented backwards, fading over time. **AC:** screenshots; a perf cap on the decal count.
+- [ ] **P13.9 AI debug overlay and close.** Paths, cones, awareness bars, current state labels in `?debug`. Close. **AC:** tag `phase-13-done`.
+
+**Delegation plan:** the spike is the orchestrator's (it picks a dependency). Then three parallel worktree briefs with disjoint files: P13-T1 (the navmesh worker, tiles streamed with the chunks, door links, queries, debug draw), P13-T2 (perception and memory: P13.2 + P13.3, pure logic plus the save slice) and P13-T4 (the HFSM). The orchestrator then lays down the creature core contracts (registry, `CreatureSim`, events, `__DS__.spawn`) before P13.5's body (a worker) and P13.6–P13.8. **Hiding:** P14.7 is "hiding (full)"; P13.7 needs only enough of it for the E2E and the exit demo (enter and leave a prefab's hide spot through the interaction system, the creature told which spot; no peek camera or held breath).
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
