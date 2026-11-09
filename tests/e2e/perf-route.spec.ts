@@ -1,7 +1,15 @@
 import { execSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import type { PerfRecording } from './fixtures.ts';
-import { expect, expectPlayer, flowState, LOAD_TIMEOUT_MS, openGame, test } from './fixtures.ts';
+import {
+  expect,
+  expectPlayer,
+  flowState,
+  LOAD_TIMEOUT_MS,
+  newGame,
+  openGame,
+  test,
+} from './fixtures.ts';
 
 // The perf route v4 (BUILD_PLAN P4.9, P5.8, P10.8): records the start of play, then flies the
 // player from the spawn into Bhola Dhaba's lit hall and out, along the highway from the junction,
@@ -172,7 +180,7 @@ for (const tier of TIERS) {
     await openGame(page, renderer, `level=${LEVEL}&quality=${tier}${weather}`);
     // The start, recorded on its own: the click on Click to begin and the first seconds of play,
     // where first-time shader compiles would show (a fresh browser profile has no shader cache).
-    await page.getByRole('button', { name: 'Continue' }).click();
+    await newGame(page);
     const begin = page.getByRole('button', { name: /Click to begin/ });
     // Not part of the recording: a first load after shader changes compiles cold (P6.8: Ultra on
     // WebGL took over 30 s).

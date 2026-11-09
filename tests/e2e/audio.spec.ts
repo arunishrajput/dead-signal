@@ -3,6 +3,7 @@ import {
   expect,
   flowState,
   LOAD_TIMEOUT_MS,
+  newGame,
   openGame,
   simulateOnlyOnCI,
   startGame,
@@ -91,7 +92,7 @@ test('audio runs while playing and follows the volume settings', async ({
 }) => {
   test.skip(renderer === 'webgpu', 'audio does not depend on the renderer');
   await openGame(page, renderer, 'level=greybox');
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await newGame(page);
   // Loading: the context exists but stays silent.
   await expect
     .poll(async () => (await audioState(page))?.active, { timeout: LOAD_TIMEOUT_MS })

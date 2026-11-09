@@ -12,12 +12,27 @@ const inputLog = log.logger('input');
  */
 const ESC_AFTER_UNLOCK_MS = 250;
 
-/** Best effort: the browser may refuse (no user gesture, cooldown after Esc, headless). */
-export function requestPointerLock(target: HTMLElement | null): void {
+/**
+ * Best effort: the browser may refuse (no user gesture, cooldown after Esc, headless). `raw` asks
+ * for unadjusted movement (the Raw mouse input setting); where that isn't supported, a plain lock.
+ */
+export function requestPointerLock(target: HTMLElement | null, raw = false): void {
   if (!target || document.pointerLockElement === target) return;
-  try {
+  const plain = (): void => {
     target.requestPointerLock().catch((error: unknown) => {
       inputLog.debug('pointer lock refused', error);
+    });
+  };
+  try {
+    if (!raw) {
+      plain();
+      return;
+    }
+    target.requestPointerLock({ unadjustedMovement: true }).catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === 'NotSupportedError') {
+        inputLog.debug('raw mouse input unsupported; locking without it');
+        plain();
+      } else inputLog.debug('pointer lock refused', error);
     });
   } catch (error) {
     inputLog.debug('pointer lock unavailable', error);
@@ -36,7 +51,9 @@ export function installPauseControls(
   flow: FlowStore,
   getCanvas: () => HTMLCanvasElement | null,
   overlay: OverlayStore,
+  rawMouse: () => boolean = () => false,
 ): () => void {
+  const lock = (): void => requestPointerLock(getCanvas(), rawMouse());
   let locked = false;
   let unlockedAt = Number.NEGATIVE_INFINITY;
 
@@ -58,7 +75,7 @@ export function installPauseControls(
       applyOverlayAction(overlay, 'escape');
     } else if (state === 'playing') send('pause');
     else if (state === 'paused') {
-      requestPointerLock(getCanvas());
+      lock();
       send('resume');
     }
   };
@@ -70,7 +87,7 @@ export function installPauseControls(
       flow.getState().state === 'playing' &&
       !wantsCursor(overlay.getState().open)
     ) {
-      requestPointerLock(canvas);
+      lock();
     }
   };
   const onLockError = (): void => inputLog.debug('pointer lock error');
@@ -84,9 +101,7 @@ export function installPauseControls(
       const wanted = wantsCursor(next.open);
       const was = wantsCursor(prev.open);
       if (wanted && !was && document.pointerLockElement) document.exitPointerLock();
-      else if (!wanted && was && flow.getState().state === 'playing') {
-        requestPointerLock(getCanvas());
-      }
+      else if (!wanted && was && flow.getState().state === 'playing') lock();
     }),
   ];
 

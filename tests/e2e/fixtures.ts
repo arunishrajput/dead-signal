@@ -520,9 +520,15 @@ const PLAYING_TIMEOUT_MS = process.env.CI ? 30_000 : 5_000;
 export const LOAD_TIMEOUT_MS = process.env.CI ? 120_000 : 60_000;
 const CLICK_TIMEOUT_MS = process.env.CI ? 60_000 : 10_000;
 
-/** Boot screen → Continue → loading → Click to begin → playing. */
-export async function startGame(page: Page): Promise<void> {
+/** Boot screen → Continue → the title's New Game: loading starts. */
+export async function newGame(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: /New Game/ }).click();
+}
+
+/** Boot screen → Continue → the title's New Game → loading → Click to begin → playing. */
+export async function startGame(page: Page): Promise<void> {
+  await newGame(page);
   const begin = page.getByRole('button', { name: /Click to begin/ });
   await begin.waitFor({ timeout: LOAD_TIMEOUT_MS });
   await begin.click({ timeout: CLICK_TIMEOUT_MS });

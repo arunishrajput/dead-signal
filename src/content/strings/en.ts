@@ -1,6 +1,8 @@
 import { enDocuments } from './en-documents';
 import { enJhola } from './en-jhola';
 import { enMap } from './en-map';
+import { enSettings } from './en-settings';
+import { enTitle } from './en-title';
 
 /**
  * English UI strings (CONVENTIONS §7). Components read text by key from here, never inline.
@@ -32,6 +34,12 @@ export const en = {
     },
     begin: 'Click to begin',
     controls: 'Mouse to look · Esc to pause',
+  },
+  saves: {
+    /** The title says this once after a load went back to it (PRD §6.4: never silently). */
+    damaged:
+      'That save couldn’t be read. It has been set aside, not deleted; your other saves are safe.',
+    empty: 'That save slot is empty.',
   },
   pause: {
     title: 'Paused',
@@ -139,6 +147,8 @@ export const en = {
   documents: enDocuments,
   /** Bhola's map and the wristwatch (P11.8, `en-map.ts`). */
   map: enMap,
+  title: enTitle,
+  settings: enSettings,
   /** The interaction prompt (GDD §11): a glyph for the binding and a verb near the reticle. */
   prompt: {
     verbs: {

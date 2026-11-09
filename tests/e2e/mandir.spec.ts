@@ -7,6 +7,7 @@ import {
   expectPlayer,
   flowState,
   LOAD_TIMEOUT_MS,
+  newGame,
   openGame,
   simulateOnlyOnCI,
   test,
@@ -74,7 +75,7 @@ const room = async (page: Page): Promise<string | null> => (await interiors(page
  * and its 30 s poll for `playing` both ran out (P10.8).
  */
 async function startMandir(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await newGame(page);
   const begin = page.getByRole('button', { name: /Click to begin/ });
   await begin.waitFor({ timeout: LOAD_TIMEOUT_MS });
   await begin.click({ timeout: STATE_MS });

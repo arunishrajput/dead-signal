@@ -41,6 +41,10 @@ const AccessibilitySchema = z.object({
   /** Lightning and strobes softened (GDD §11). */
   photosensitivity: flag(false),
   mouseSmoothing: flag(false),
+  /** UI glyphs that never rely on red against green (GDD §11; the prompt and the hold ring). */
+  colorBlindGlyphs: flag(false),
+  /** "Gentle" difficulty (GDD §11): slower chases, more supplies (P13–P14 read it). */
+  gentle: flag(false),
 });
 
 const ControlsSchema = z.object({
@@ -89,6 +93,13 @@ export const SettingsSchema = z.object({
   fovDeg: bounded(SETTINGS_TUNING.fovDeg),
   mouseSensitivity: bounded(SETTINGS_TUNING.mouseSensitivity),
   invertY: flag(false),
+  /**
+   * Raw mouse input (pointer lock's `unadjustedMovement`: no OS acceleration). Off by default:
+   * it feels very different on a Mac trackpad (P2.1). Takes effect at the next pointer lock.
+   */
+  rawMouse: flag(false),
+  /** The UI's language (a stub until translations: labels are bilingual where GDD §11 asks). */
+  language: z.enum(['en', 'hi']).catch('en'),
   /** The interaction prompt near the reticle (GDD §11: an option hides prompts entirely). */
   prompts: flag(true),
   volume: nested(VolumeSchema),

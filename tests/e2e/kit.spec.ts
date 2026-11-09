@@ -3,6 +3,7 @@ import {
   expect,
   flowState,
   LOAD_TIMEOUT_MS,
+  newGame,
   openGame,
   simulateOnlyOnCI,
   test,
@@ -34,7 +35,7 @@ const READY_MS = process.env.CI ? 90_000 : 30_000;
  * here that the fixture's 30 s poll for `playing` ran out (P10.8).
  */
 async function startKit(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await newGame(page);
   const begin = page.getByRole('button', { name: /Click to begin/ });
   await begin.waitFor({ timeout: LOAD_TIMEOUT_MS });
   await begin.click({ timeout: READY_MS });

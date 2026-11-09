@@ -50,6 +50,8 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 - [ ] **P12.7 Pause, death and loading.** Static-screen pause with the dial menu, death fade and reload of the last save, loading screen with lore tips. **AC:** E2E: die (`__DS__` kill) → reload.
 - [ ] **P12.8 Close.** Full E2E: new game → shrine save → reload → continue. A Safari check (owner-assisted). **AC:** tag `phase-12-done`.
 
+- [x] **P12.5a Shell slots (orchestrator, before the briefs):** boot's Continue now goes to the title; `title`, `settings` and `credits` states render `TitleScreen`, `SettingsScreen`, `CreditsScreen` (functional placeholders the workers replace), a load that fails comes back to the title with a notice; settings gain `rawMouse` (pointer lock `unadjustedMovement`, wired), `language`, `accessibility.colorBlindGlyphs`, `accessibility.gentle`; strings in `en-title.ts`, `en-settings.ts`; E2E `newGame` fixture (Continue → New Game), used by audio, kit, mandir, perf-route.
+
 **Delegation plan:** P12.1–P12.3 by the orchestrator (shared contracts: flow, save framework, slices, the settings schema). Then P12.5 (title) and P12.6 (settings UI) as parallel worktree briefs with disjoint files (own components, own strings files, the shell's slots for them prepared first), while the orchestrator does P12.4. P12.7 after, reusing the title's dial menu. Worktree notes (Known Issues): a throwaway Playwright config on its own port, `--config.verify-deps-before-run=false`.
 
 ## Active Subagents

@@ -1,3 +1,4 @@
+import { en } from '@content/strings/en';
 import type { Flags } from '@engine/core/flags';
 import { log } from '@engine/core/log';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
@@ -28,9 +29,12 @@ import { useStore } from 'zustand';
 import type { FatalStore } from './fatal';
 import { installPauseControls, requestPointerLock } from './pause-controls';
 import { BootScreen } from './screens/BootScreen';
+import { CreditsScreen } from './screens/CreditsScreen';
 import { DeviceLostScreen } from './screens/DeviceLostScreen';
 import { LoadingScreen } from './screens/LoadingScreen';
 import { PauseScreen } from './screens/PauseScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
+import { TitleScreen } from './screens/TitleScreen';
 import { UnsupportedScreen } from './screens/UnsupportedScreen';
 import { useRenderSetup } from './useRenderSetup';
 
@@ -91,7 +95,16 @@ export function App(props: AppProps): ReactElement {
       }),
     [settings],
   );
-  useEffect(() => installPauseControls(flow, () => canvas.current, play.overlay), [flow, play]);
+  useEffect(
+    () =>
+      installPauseControls(
+        flow,
+        () => canvas.current,
+        play.overlay,
+        () => settings.getState().rawMouse,
+      ),
+    [flow, play, settings],
+  );
 
   // ?debug HUD: count its commits, to check it re-renders at the store's ≤10 Hz (P2.8).
   const hudCommits = useRef(0);
@@ -127,6 +140,8 @@ export function App(props: AppProps): ReactElement {
     createGameSaveManager(saveStorage, { gameVersion: __APP_VERSION__ }),
   );
   const [restore, setRestore] = useState<{ session: number; file: SaveFile | null } | null>(null);
+  // Why the last load went back to the title, for the title screen to say once.
+  const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
     if (!session) return;
     if (session.source.kind === 'new') {
@@ -144,6 +159,7 @@ export function App(props: AppProps): ReactElement {
       saveLog.warn(
         `slot ${slot}: ${result.kind === 'empty' ? 'empty' : `damaged (${result.reason})`}`,
       );
+      setNotice(result.kind === 'empty' ? en.saves.empty : en.saves.damaged);
       flow.getState().send('loadFailed');
     });
     return () => {
@@ -153,6 +169,7 @@ export function App(props: AppProps): ReactElement {
   const onLoadFailed = useCallback(
     (reason: string) => {
       saveLog.warn(`the save could not be loaded: ${reason}`);
+      setNotice(en.saves.damaged);
       flow.getState().send('loadFailed');
     },
     [flow],
@@ -170,21 +187,19 @@ export function App(props: AppProps): ReactElement {
   const loadedAll = pendingStep(loaded) === null;
   useEffect(() => (loadedAll ? exposeDebug('ready', true) : undefined), [loadedAll]);
 
-  const startGame = useCallback(() => {
-    const { send } = flow.getState();
-    // The radio title screen arrives in P12.5; until then Continue starts a new game directly.
-    send('bootComplete');
-    send('newGame');
-  }, [flow]);
+  const toTitle = useCallback(() => flow.getState().send('bootComplete'), [flow]);
+  const closeSettings = useCallback(() => flow.getState().send('closeSettings'), [flow]);
+  const creditsDone = useCallback(() => flow.getState().send('creditsComplete'), [flow]);
+  const dismissNotice = useCallback(() => setNotice(null), []);
   // Clicks are user gestures, which pointer lock requires.
   const begin = useCallback(() => {
-    requestPointerLock(canvas.current);
+    requestPointerLock(canvas.current, settings.getState().rawMouse);
     flow.getState().send('loadComplete');
-  }, [flow]);
+  }, [flow, settings]);
   const resume = useCallback(() => {
-    requestPointerLock(canvas.current);
+    requestPointerLock(canvas.current, settings.getState().rawMouse);
     flow.getState().send('resume');
-  }, [flow]);
+  }, [flow, settings]);
 
   const onDeviceLost = useCallback((loss: DeviceLoss) => {
     losses.current += 1;
@@ -227,8 +242,25 @@ export function App(props: AppProps): ReactElement {
         />
       )}
       {state === 'boot' && (
-        <BootScreen ready={setup.kind === 'ready'} settings={settings} onContinue={startGame} />
+        <BootScreen ready={setup.kind === 'ready'} settings={settings} onContinue={toTitle} />
       )}
+      {state === 'title' && (
+        <TitleScreen
+          flow={flow}
+          saves={saves}
+          settings={settings}
+          notice={notice}
+          onDismissNotice={dismissNotice}
+        />
+      )}
+      {state === 'settings' && (
+        <SettingsScreen
+          settings={settings}
+          inGame={flowSnapshot.settingsReturn === 'paused'}
+          onClose={closeSettings}
+        />
+      )}
+      {state === 'credits' && <CreditsScreen onDone={creditsDone} />}
       {state === 'loading' && <LoadingScreen done={loaded} onBegin={begin} />}
       {state === 'playing' && !overlayOpen && (
         <InteractionPrompt interaction={play.interaction} settings={settings} />
