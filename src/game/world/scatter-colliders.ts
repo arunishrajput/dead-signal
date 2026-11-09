@@ -2,7 +2,7 @@ import type { PropCollider } from '@content/tuning/undergrowth';
 import type { SurfaceId } from '@content/world/surfaces';
 import { COLLISION } from '@engine/physics/groups';
 import type { Collider, PhysicsWorld, RapierModule } from '@engine/physics/rapier';
-import { removeColliders } from '@engine/physics/rapier';
+import { isLive, removeColliders } from '@engine/physics/rapier';
 import { SCATTER_STRIDE } from '@engine/procgen';
 import type { SurfaceMap } from './surface-map';
 
@@ -66,6 +66,8 @@ export function createScatterColliders(options: {
   const parked: Collider[] = [];
   const all: Collider[] = [];
   const park = (collider: Collider): void => {
+    // A chunk unloaded as the scene goes away, after its world was freed: nothing to park.
+    if (!isLive(collider)) return;
     collider.setTranslation({ x: all.indexOf(collider) * PARK_SPACING_M, y: PARK_Y_M, z: 0 });
     collider.setRotation({ x: 0, y: 0, z: 0, w: 1 });
     parked.push(collider);

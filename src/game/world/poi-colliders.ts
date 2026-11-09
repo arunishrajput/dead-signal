@@ -1,6 +1,6 @@
 import { COLLISION } from '@engine/physics/groups';
 import type { Collider, PhysicsWorld, RapierModule } from '@engine/physics/rapier';
-import { removeColliders } from '@engine/physics/rapier';
+import { isLive, removeColliders } from '@engine/physics/rapier';
 import type { PlacedCollider } from '@game/buildings/kit-colliders';
 import type { SurfaceMap } from './surface-map';
 
@@ -47,7 +47,8 @@ export function createPoiColliders(options: {
       t.x = box.center[0];
       t.y = box.center[1] - dropM;
       t.z = box.center[2];
-      colliders[i]?.setTranslation(t);
+      const collider = colliders[i];
+      if (collider && isLive(collider)) collider.setTranslation(t);
     }
   };
 

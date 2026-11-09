@@ -34,6 +34,27 @@ export const en = {
     },
     begin: 'Click to begin',
     controls: 'Mouse to look · Esc to pause',
+    /** Shown while a game loads, one at a time (P12.7): lore and quiet hints, no spoilers. */
+    tips: [
+      'Kalaghat emptied in a single night in August 1986. The relay tower still broadcasts at midnight.',
+      'Light the diya at a Deep Sthaan, a roadside shrine, to save your way.',
+      'Bhola’s map shows only the places you have found, and you only near a landmark.',
+      'Iron nailed into a door frame, a line of salt, a lit diya: small things, but they hold for a while.',
+      'Her feet are turned backwards. Her footprints point the way she came from.',
+      'Some voices can only take what is heard. Hold V to cover your ears.',
+      'The radio’s antenna finds where a signal comes from. Hold R and turn slowly.',
+      'A demon calls a name only twice.',
+      'A dying torch can be shaken back to full for a few seconds: press F rapidly.',
+      'Fresh cells go into the torch or the radio from the jhola (Tab).',
+      'Heavy rain softens your footsteps. Tin and glass underfoot do the opposite.',
+      'In 1997 there are no mobile phones here. There is a PCO booth at Bhola’s dhaba.',
+    ],
+  },
+  dead: {
+    title: { hi: 'अँधेरा', en: 'The night took you' },
+    retry: { hi: 'Phir Se', en: 'Try again' },
+    retryHint: 'From your last save, or the start if you haven’t saved.',
+    quit: 'Quit to title',
   },
   saves: {
     /** The title says this once after a load went back to it (PRD §6.4: never silently). */

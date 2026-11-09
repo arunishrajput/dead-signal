@@ -1,6 +1,6 @@
 import { COLLISION } from '@engine/physics/groups';
 import type { Collider, PhysicsWorld, RapierModule } from '@engine/physics/rapier';
-import { removeColliders } from '@engine/physics/rapier';
+import { isLive, removeColliders } from '@engine/physics/rapier';
 import type { TerrainChunkData, TerrainGrid } from '@engine/procgen';
 import { chunksPerSide } from '@engine/procgen';
 import type { SurfaceMap, SurfaceResolver } from './surface-map';
@@ -52,6 +52,8 @@ export function createTerrainColliders(options: {
   const scale = { x: size, y: 1, z: size };
 
   const park = (collider: Collider): void => {
+    // A chunk unloaded as the scene goes away, after its world was freed: nothing to park.
+    if (!isLive(collider)) return;
     const slot = all.indexOf(collider);
     collider.setTranslation({ x: slot * PARK_SPACING_M, y: PARK_Y_M, z: 0 });
     parked.push(collider);

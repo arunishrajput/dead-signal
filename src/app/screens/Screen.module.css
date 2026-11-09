@@ -101,6 +101,14 @@
   transition: transform 200ms ease-out;
 }
 
+/* A lore tip under the loading bar (P12.7). */
+.tip {
+  max-width: 28rem;
+  margin-top: 2.5rem;
+  font-style: italic;
+  color: var(--ink-dim);
+}
+
 /* Click to begin: the whole screen is the button, so any click starts the game. */
 .begin {
   position: fixed;
@@ -145,5 +153,45 @@
 @media (prefers-reduced-motion: reduce) {
   .progressFill {
     transition: none;
+  }
+
+  .dead,
+  .dead .deadPanel {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}
+
+/* Death (P12.7): the frozen frame fades to black, then the choice comes up. */
+.dead {
+  background: #000;
+  animation: dead-fade 2.4s ease-in both;
+}
+
+.deadPanel {
+  animation: dead-panel 1.2s ease-out 2.2s both;
+}
+
+.dead[data-motion="reduced"],
+.dead[data-motion="reduced"] .deadPanel {
+  animation-duration: 0.01s;
+  animation-delay: 0s;
+}
+
+@keyframes dead-fade {
+  from {
+    background: rgb(0 0 0 / 0);
+  }
+  to {
+    background: rgb(0 0 0 / 1);
+  }
+}
+
+@keyframes dead-panel {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

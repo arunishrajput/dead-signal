@@ -1,6 +1,7 @@
 import type { PlayerTuning } from '@content/tuning/player';
 import { COLLISION, queryGroups } from '@engine/physics/groups';
 import type { Collider, PhysicsWorld, RapierModule } from '@engine/physics/rapier';
+import { isLive } from '@engine/physics/rapier';
 import type { Vector3 } from 'three/webgpu';
 import type { Stance } from './movement';
 import { capsuleFor } from './movement';
@@ -181,7 +182,7 @@ export function createPlayerBody(
     },
     dispose: () => {
       // Same guard as removeColliders: the world may already be freed and replaced.
-      if (world.getRigidBody(body.handle) !== body) return;
+      if (!isLive(body) || world.getRigidBody(body.handle) !== body) return;
       world.removeCharacterController(controller);
       world.removeRigidBody(body);
     },

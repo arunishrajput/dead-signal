@@ -3,6 +3,7 @@
 import { KALAGHAT } from '@content/world/layout';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { PhysicsWorld, RapierModule } from '@engine/physics/rapier';
+import { isLive } from '@engine/physics/rapier';
 import { generateTerrainChunk } from '@engine/procgen';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createSurfaceMap } from './surface-map';
@@ -103,6 +104,20 @@ describe('terrain colliders', () => {
     expect(castDown(10, 10)).toBeNull();
     colliders.set(chunk(16, 16));
     expect(colliders.pooled).toBe(2);
+  });
+
+  it('unloads and disposes quietly after its world was freed (a scene going away)', () => {
+    const { physics, colliders } = setup();
+    colliders.set(
+      generateTerrainChunk(world.terrain, world.grid, { cx: 16, cz: 16, lod: 0, collider: true }),
+    );
+    const collider = physics.getCollider(0);
+    expect(collider && isLive(collider)).toBe(true);
+    // @react-three/rapier frees the world before its children's effects clean up (P12.7).
+    (physics as unknown as { free(): void }).free();
+    expect(collider && isLive(collider)).toBe(false);
+    expect(() => colliders.remove(16, 16)).not.toThrow();
+    expect(() => colliders.dispose()).not.toThrow();
   });
 
   it('registers a positional surface for footsteps', () => {

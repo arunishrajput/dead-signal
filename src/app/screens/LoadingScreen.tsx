@@ -2,6 +2,7 @@ import { en } from '@content/strings/en';
 import type { LoadStep } from '@game/loading';
 import { loadProgress, pendingStep } from '@game/loading';
 import type { ReactElement } from 'react';
+import { useState } from 'react';
 import styles from './Screen.module.css';
 
 type LoadingScreenProps = {
@@ -10,11 +11,13 @@ type LoadingScreenProps = {
   readonly onBegin: () => void;
 };
 
-/** Loading progress over the warming-up scene, then "click to begin". */
+/** Loading progress over the warming-up scene with a tip (P12.7), then "click to begin". */
 export function LoadingScreen({ done, onBegin }: LoadingScreenProps): ReactElement {
   const s = en.loading;
   const step = pendingStep(done);
   const progress = loadProgress(done);
+  // One tip per load, picked when loading starts.
+  const [tip] = useState(() => s.tips[Math.floor(Math.random() * s.tips.length)] ?? '');
 
   if (step === null) {
     return (
@@ -42,6 +45,9 @@ export function LoadingScreen({ done, onBegin }: LoadingScreenProps): ReactEleme
           <div className={styles.progressFill} style={{ transform: `scaleX(${progress})` }} />
         </div>
         <p className={styles.hint}>{s.steps[step]}</p>
+        <p className={styles.tip} data-testid="loading-tip">
+          {tip}
+        </p>
       </div>
     </main>
   );

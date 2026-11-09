@@ -30,6 +30,7 @@ import type { FatalStore } from './fatal';
 import { installPauseControls, requestPointerLock } from './pause-controls';
 import { BootScreen } from './screens/BootScreen';
 import { CreditsScreen } from './screens/CreditsScreen';
+import { DeadScreen } from './screens/DeadScreen';
 import { DeviceLostScreen } from './screens/DeviceLostScreen';
 import { LoadingScreen } from './screens/LoadingScreen';
 import { PauseScreen } from './screens/PauseScreen';
@@ -188,6 +189,9 @@ export function App(props: AppProps): ReactElement {
   useEffect(() => (loadedAll ? exposeDebug('ready', true) : undefined), [loadedAll]);
 
   const toTitle = useCallback(() => flow.getState().send('bootComplete'), [flow]);
+  const retry = useCallback(() => flow.getState().send('retry'), [flow]);
+  const quitToTitle = useCallback(() => flow.getState().send('quitToTitle'), [flow]);
+  const reduceMotion = useStore(settings, (s) => s.accessibility.reduceMotion);
   const closeSettings = useCallback(() => flow.getState().send('closeSettings'), [flow]);
   const creditsDone = useCallback(() => flow.getState().send('creditsComplete'), [flow]);
   const dismissNotice = useCallback(() => setNotice(null), []);
@@ -273,6 +277,9 @@ export function App(props: AppProps): ReactElement {
       {state === 'playing' && <ExaminePanel play={play} />}
       {state === 'playing' && <Subtitles subtitles={subtitles} settings={settings} />}
       {state === 'paused' && <PauseScreen onResume={resume} />}
+      {state === 'dead' && (
+        <DeadScreen onRetry={retry} onQuit={quitToTitle} reduceMotion={reduceMotion} />
+      )}
       {flags.debug && (state === 'playing' || state === 'paused') && (
         <DebugHud stats={stats} onCommit={onHudCommit} />
       )}

@@ -6,6 +6,7 @@ import type { Scheduler } from '@engine/core/scheduler';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { COLLISION, queryGroups } from '@engine/physics/groups';
 import type { Collider, PhysicsWorld, RapierModule } from '@engine/physics/rapier';
+import { isLive } from '@engine/physics/rapier';
 import { doorLeafGeometry } from '@game/buildings/kit';
 import { batchKit } from '@game/buildings/kit-batch';
 import type { V3 } from '@game/buildings/kit-types';
@@ -569,7 +570,7 @@ export function createDoorRegistry(deps: {
         if (!body) continue;
         if (d.collider) surfaces.delete(d.collider.handle);
         // Same guard as removeColliders: the world may already be freed and replaced.
-        if (world.getRigidBody(body.handle) === body) world.removeRigidBody(body);
+        if (isLive(body) && world.getRigidBody(body.handle) === body) world.removeRigidBody(body);
         d.body = null;
         d.collider = null;
       }

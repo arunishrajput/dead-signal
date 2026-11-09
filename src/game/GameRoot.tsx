@@ -236,6 +236,21 @@ export function GameRoot(props: GameRootProps): ReactElement {
       onLoadFailed(applied.result.failures.map((f) => `${f.key}: ${f.reason}`).join('; '));
     }
   }, [applied, saves, restore, play, time, weather, pose, torch, radioState, onLoadFailed]);
+  // Death (P12.7): the creatures (P13–P14) and falls say so; the flow goes to `dead`.
+  useEffect(() => {
+    const removers = [
+      events.on('player:died', () => {
+        closeOverlay(play.overlay);
+        flow.getState().send('die');
+      }),
+      exposeDebug('kill', (cause = 'debug') =>
+        events.emit('player:died', { cause, pos: { x: pose.x, y: pose.y, z: pose.z } }),
+      ),
+    ];
+    return () => {
+      for (const remove of removers) remove();
+    };
+  }, [events, flow, play, pose]);
   // Saving in play (P12.4): the port the shrine's slot list calls, the shrines and the autosave.
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const savePort = useMemo(
