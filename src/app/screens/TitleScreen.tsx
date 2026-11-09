@@ -1,4 +1,5 @@
 import { en } from '@content/strings/en';
+import type { SaveSlotId } from '@content/tuning/save';
 import { isSaveSlotId } from '@content/tuning/save';
 import type { SaveManager, SaveSummary } from '@engine/save/manager';
 import type { FlowStore } from '@game/stores/flow.store';
@@ -6,6 +7,7 @@ import type { SettingsStore } from '@game/stores/settings.store';
 import type { DialStation } from '@ui/menu/DialMenu';
 import { DialMenu } from '@ui/menu/DialMenu';
 import { useReduceMotion } from '@ui/menu/use-reduce-motion';
+import { SlotList } from '@ui/saves/SlotList';
 import { Radio } from '@ui/title/Radio';
 import { TitleScene } from '@ui/title/TitleScene';
 import titleStyles from '@ui/title/TitleScreen.module.css';
@@ -35,6 +37,9 @@ export function latestSave(list: readonly SaveSummary[]): SaveSummary | null {
 const LIST_WAIT_MS = 1500;
 
 type StationId = 'new-game' | 'continue' | 'load' | 'settings' | 'credits';
+
+/** The dial, or the slot list over the window (Load). */
+type View = 'dial' | 'load';
 
 /**
  * The title (GDD §11, P12.5): a radio on a rainy windowsill at night; tuning its dial chooses
@@ -66,6 +71,9 @@ export function TitleScreen({
     };
   }, [saves]);
   const latest = list ? latestSave(list) : null;
+  const [view, setView] = useState<View>('dial');
+  // Back from the slot list, the needle returns to Load.
+  const [returnTo, setReturnTo] = useState<StationId | null>(null);
 
   const select = useCallback(
     (id: string) => {
@@ -84,11 +92,21 @@ export function TitleScreen({
           send('showCredits');
           break;
         case 'load':
+          setView('load');
           break;
       }
     },
     [flow, latest],
   );
+
+  const loadSlot = useCallback(
+    (slot: SaveSlotId) => flow.getState().send({ type: 'loadGame', slot }),
+    [flow],
+  );
+  const closeLoad = useCallback(() => {
+    setReturnTo('load');
+    setView('dial');
+  }, []);
 
   const stations: readonly DialStation[] = [
     { id: 'new-game', label: s.menu.newGame },
@@ -108,17 +126,26 @@ export function TitleScreen({
         wordmark={en.boot.title}
         onSill={
           <Radio>
-            {list && (
+            {list && view === 'dial' && (
               <DialMenu
                 stations={stations}
                 onSelect={select}
-                initial={latest ? 'continue' : 'new-game'}
+                initial={returnTo ?? (latest ? 'continue' : 'new-game')}
                 reduceMotion={still}
               />
             )}
           </Radio>
         }
       >
+        {view === 'load' && list && (
+          <SlotList
+            mode="load"
+            slots={list}
+            onChoose={loadSlot}
+            onBack={closeLoad}
+            reduceMotion={still}
+          />
+        )}
         {notice && (
           <div className={titleStyles.notice} role="alert">
             <p>{notice}</p>

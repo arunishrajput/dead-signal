@@ -2,6 +2,7 @@ import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { NIGHT } from './night';
 import { RainWindow } from './RainWindow';
 import styles from './TitleScene.module.css';
+import '../menu/menu-fonts.css';
 
 export type TitleSceneProps = {
   /** Reduce Motion: still rain, a steady mast light. */

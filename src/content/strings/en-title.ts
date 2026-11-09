@@ -48,8 +48,6 @@ export const enTitle = {
     damagedLoad: 'Can’t be read. Choosing it sets it aside, safely.',
     damagedSave: 'Can’t be read. Saving here replaces it.',
     savedAt: 'Saved {date}',
-    /** The picture's alt text when there is one. */
-    picture: 'The moment it was saved',
     hint: '↑ ↓ to choose · Enter to load · Esc to go back',
     hintSave: '↑ ↓ to choose · Enter to save · Esc to go back',
   },
@@ -79,8 +77,8 @@ export const enTitle = {
       idbKeyval: { name: 'idb-keyval', by: 'Jake Archibald', license: 'Apache-2.0' },
       simplexNoise: { name: 'simplex-noise', by: 'Jonas Wagner', license: 'MIT' },
     },
-    /** How an asset's line reads when its author is known. */
-    by: 'by {author}',
+    /** The roll's last line: the set signs off. */
+    signOff: 'Thank you for listening.',
     hint: 'Esc or Back to return',
   },
 } as const;

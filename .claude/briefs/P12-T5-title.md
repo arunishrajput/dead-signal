@@ -148,7 +148,7 @@ export type SlotListProps = {
   dial, needle position, wrap/stop at the ends, pad repeat timing).
 - [x] s2. The title scene: window, rain canvas, radio, the dial in its window; `TitleScreen`
   wiring (New Game, Continue with the latest save, Load, Settings, Credits; the notice).
-- [ ] s3. `SlotList` (both modes; unit-test the pure parts: ordering, labels from meta,
+- [x] s3. `SlotList` (both modes; unit-test the pure parts: ordering, labels from meta,
   "Prologue"/"Night n", missing meta) and the title's Load view; `CreditsScreen` from
   `public/credits.json` (fetch it; asset credits grouped by license, plus the libraries the game
   runs on: three.js, React, Rapier, zustand, zod, idb-keyval…; a slow roll with Reduce Motion as
@@ -200,3 +200,4 @@ _(none)_
 - 2026-11-09 created by orchestrator
 - 2026-11-09T09:54Z s1 done: `ui/menu/` DialMenu (toolbar of buttons with roving focus: the fixtures click `getByRole('button', /New Game/)`, so stations are buttons, not radios), dial.ts + menu-pad.ts pure with tests, use-menu-pad hook (rAF poll, held-at-mount ignored), menu-fonts.css; en-title strings for every P12.5 screen; verified: `pnpm check` → 153 files / 1304 tests passed, layers ok
 - 2026-11-09T10:18Z s2 done: `ui/title/` TitleScene (painted window: fanlight + two casements, teak sill), RainWindow (3 canvases: static night with ridge, mast + red beacon, sodium lamp; animated rain sim `rain.ts` (tested) drawn by `rain-draw.ts`; static condensation with the wordmark wiped into the fanlight), Radio (teak valve set, cloth grille, brass badge, the DialMenu as its dial), `ui/menu/use-reduce-motion.ts`; TitleScreen wired (New Game, Continue = latest ok save or disabled 'No saves yet', Settings, Credits, the notice as role=alert); Load opens in s3; verified: `pnpm check` → 154 files / 1314 tests passed; dev screenshot at 1920×1080 (webgl), no console errors
+- 2026-11-09T10:25Z s3 done: `ui/saves/` SlotList (cards: snapshot print, chapter/time/place in Kalam, saved date; load + save modes; roving ↑/↓, Esc/B back, pad) + `slot-list.ts` (tested: order, Prologue/Night n, odd meta, data-URL-only thumbnails); title Load view (back returns the needle to Load); CreditsScreen: fetches credits.json (zod-checked, grouped by license: OFL, CC0, Own), the libraries, a slow roll over the shaded window that ends back at the title, a still scrollable list with Reduce Motion, Esc/Back/pad B; CreditsScreenProps gains an optional `reduceMotion` (App passes nothing yet: only the system preference applies, see Blockers/follow-ups); verified: `pnpm check` → 156 files / 1333 tests passed; dev screenshots of the Load list (4 kinds of slot) and the roll, no console errors

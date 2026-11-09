@@ -36,7 +36,8 @@ export function Radio({ children }: RadioProps): ReactElement {
           </div>
         </div>
         <div className={styles.dial}>
-          {children ?? (
+          {/* `false` and null both mean no dial yet (a conditional child). */}
+          {children || (
             <div className={styles.idle} aria-hidden="true">
               <div className={styles.idleFace} />
               <div className={styles.idleControls} />

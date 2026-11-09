@@ -9,12 +9,8 @@ const systemPrefers = (): boolean =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia(QUERY).matches;
 
-/**
- * Whether the menus hold still (GDD §11 Reduce Motion): the setting, or the system's
- * `prefers-reduced-motion`, followed live.
- */
-export function useReduceMotion(settings: SettingsStore): boolean {
-  const setting = useStore(settings, (s) => s.accessibility.reduceMotion);
+/** The system's `prefers-reduced-motion`, followed live. */
+export function useSystemReducedMotion(): boolean {
   const [system, setSystem] = useState(systemPrefers);
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
@@ -24,5 +20,12 @@ export function useReduceMotion(settings: SettingsStore): boolean {
     update();
     return () => query.removeEventListener('change', update);
   }, []);
+  return system;
+}
+
+/** Whether the menus hold still (GDD §11 Reduce Motion): the setting, or the system's wish. */
+export function useReduceMotion(settings: SettingsStore): boolean {
+  const setting = useStore(settings, (s) => s.accessibility.reduceMotion);
+  const system = useSystemReducedMotion();
   return setting || system;
 }
