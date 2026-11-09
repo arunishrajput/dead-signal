@@ -193,7 +193,7 @@ export function SettingsMenu({ settings, inGame, onClose }: SettingsMenuProps): 
                 aria-controls={panelId}
                 tabIndex={section === k ? 0 : -1}
                 className={styles.tab}
-                onClick={() => setSection(k)}
+                onClick={() => showSection(k)}
               >
                 <span className={styles.tabNo} aria-hidden="true">
                   {String(i + 1).padStart(2, '0')}

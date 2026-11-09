@@ -1,0 +1,225 @@
+/* The settings card's rows (P12.6): a typed label on the left, the control on the right, the hint
+   under it, a dashed rule between rows like a printed form. Native inputs, restyled: the
+   keyboard, a pad and screen readers all work as they would on plain ones. Colours come from
+   the card (`SettingsMenu.module.css`). */
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 15rem) minmax(0, 1fr);
+  gap: 0.25rem 1.5rem;
+  align-items: center;
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px dashed var(--rule-faint);
+}
+
+/* The row in hand (a pad shows no pointer): a bar at its edge, as well as the control's outline. */
+.row:focus-within {
+  background: rgb(241 184 91 / 0.05);
+  box-shadow: inset 2px 0 0 var(--focus);
+}
+
+.label {
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.hint {
+  grid-column: 2;
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--ink-dim);
+}
+
+.hint:empty {
+  display: none;
+}
+
+/* A switch you can read without colour: an empty box is off, a filled box with a tick is on, and
+   the word beside it says which. */
+.check {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin: 0;
+  border: 1.5px solid var(--ink-dim);
+  border-radius: 2px;
+  background: var(--well);
+  cursor: pointer;
+}
+
+.check::before {
+  content: "";
+  width: 0.72rem;
+  height: 0.38rem;
+  border-bottom: 2.5px solid var(--card);
+  border-left: 2.5px solid var(--card);
+  transform: translateY(-0.08rem) rotate(-45deg);
+  visibility: hidden;
+}
+
+.check:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.check:checked::before {
+  visibility: visible;
+}
+
+.check:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.state {
+  min-width: 3ch;
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* A fader: a thin printed scale filled up to the value (the fill's width is set inline), with a
+   flat cap for a thumb. */
+.range {
+  appearance: none;
+  flex: 1 1 12rem;
+  max-width: 22rem;
+  height: 1.6rem;
+  margin: 0;
+  background-color: transparent;
+  background-image:
+    linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--rule), var(--rule));
+  background-position:
+    left center,
+    center;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 1.6rem;
+  background: transparent;
+}
+
+.range::-moz-range-track {
+  height: 1.6rem;
+  background: transparent;
+}
+
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.75rem;
+  height: 1.45rem;
+  margin-top: 0.075rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  background:
+    linear-gradient(90deg, transparent 45%, var(--ink-dim) 45% 55%, transparent 55%),
+    var(--card-raised);
+}
+
+.range::-moz-range-thumb {
+  width: 0.75rem;
+  height: 1.45rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  background:
+    linear-gradient(90deg, transparent 45%, var(--ink-dim) 45% 55%, transparent 55%),
+    var(--card-raised);
+}
+
+.value {
+  min-width: 5ch;
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  text-align: right;
+}
+
+.select {
+  appearance: none;
+  min-width: 14rem;
+  max-width: 100%;
+  padding: 0.4rem 2.3rem 0.4rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background-color: var(--well);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-dim) 50%),
+    linear-gradient(135deg, var(--ink-dim) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.1rem) 55%,
+    calc(100% - 0.8rem) 55%;
+  background-size: 0.3rem 0.3rem;
+  background-repeat: no-repeat;
+  color: var(--ink);
+  font-family: "DS Card", "DS Card Serif", ui-monospace, monospace;
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.select option {
+  background: var(--well);
+  color: var(--ink);
+}
+
+.select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.check:focus-visible,
+.range:focus-visible,
+.select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* "Applying…" under the quality row: a stamped note, not a spinner (nothing moves). */
+.applying {
+  grid-column: 2;
+  margin: 0;
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  color: var(--warn);
+}
+
+.applying:empty {
+  display: none;
+}
+
+.applying::before {
+  content: "◆ ";
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .hint,
+  .applying {
+    grid-column: 1;
+  }
+}

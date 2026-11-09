@@ -104,7 +104,7 @@ pattern (e.g. a filled vs outlined dot, a dashed hold ring, higher contrast). Re
 ## Steps
 - [x] s1. The screen's frame: sections, navigation (keyboard: Tab/arrow keys, Esc = Back;
   pad: d-pad/A/B via a small `navigator.getGamepads()` poll while open), Back.
-- [ ] s2. Graphics, Audio, Accessibility, Language sections; the "Applying…" tier switch; unit
+- [x] s2. Graphics, Audio, Accessibility, Language sections; the "Applying…" tier switch; unit
   tests for the pure parts (labels, percent ↔ gain, ranges).
 - [ ] s3. Controls and the rebinding UI (pure parts in `.ts` with tests: a code's readable label
   "W", "Left mouse", "Pad A"; conflicts; the effective list per action).
@@ -157,3 +157,4 @@ _(none)_
 ## Resume Log
 - 2026-11-09 created by orchestrator
 - 2026-11-09T04:25Z s1 done: SettingsMenu frame (service card, vertical tablist index, footer with Back + reset confirm), window capture-phase Esc (beats the pause controls), arrow-key row/column nav (`menu-focus.ts`), pad poll (`usePadNav`, pure `menu-nav.ts`: edges, repeat, buttons held at open ignored), stub sections; verified: `pnpm check` → 152 files / 1287 tests ✔, layers ✔; dev server :5186 webgl: arrows switch sections, Esc → title, fake pad RB/LB/B switch sections and close ✔
+- 2026-11-09T04:31Z s2 done: Toggle/Range/Select/Action field rows (native inputs restyled, `SettingsFields.module.css`), Graphics (quality via `useHeavyApply`: note drawn 2 frames, change applied, note kept 2 frames after; auto hint from `benchmarkTier`; renderer next start; motion blur disabled under Reduce Motion; dynamic resolution; Measure again; FOV), Audio (5 volumes, %), Accessibility (subtitles ×3, reduce motion, photosensitivity, glyphs, smoothing, gentle, prompts), Language stub; pure `settings-model.ts` + tests (percent↔gain, log sensitivity, option lists exhaustive vs the schema); verified: `pnpm check` → 153 files / 1298 tests ✔; dev :5186 webgl screenshots of Graphics/Audio/Accessibility, arrow nav rows ✔

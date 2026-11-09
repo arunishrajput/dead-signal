@@ -66,11 +66,14 @@ export function sensitivityToPosition(value: number, range: Range): number {
   );
 }
 
-/** A slider position as the sensitivity multiplier, rounded to hundredths (the readout's). */
+/**
+ * A slider position as the sensitivity multiplier, rounded to thousandths (fine enough that every
+ * position keeps its own value at the low end, where a step is under a hundredth).
+ */
 export function positionToSensitivity(position: number, range: Range): number {
   const t = clamp(position, 0, SENSITIVITY_STEPS) / SENSITIVITY_STEPS;
   const v = range.min * (range.max / range.min) ** t;
-  return clamp(Math.round(v * 100) / 100, range.min, range.max);
+  return clamp(Math.round(v * 1000) / 1000, range.min, range.max);
 }
 
 /** A slider's fill, as the CSS percentage its track paints up to. */
