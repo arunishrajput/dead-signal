@@ -1,0 +1,109 @@
+---
+id: P13-T5-body
+task: P13.5 (body, procedural animation, backward feet; the steering itself is P13-T4's)
+status: pending      # pending | in_progress | done | blocked | abandoned
+mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
+branch: "-"          # parallel mode: the worktree branch, filled in by the orchestrator once known
+created: 2026-11-09
+---
+
+# Brief: the Chudail's body: a CC0 rigged woman made wrong, procedural animation with planted feet, backward feet, a showcase level
+
+## Goal
+The Chudail (GDD §8.1, §2's tone) is a woman in a dirty white sari, long black hair hanging over her face, too thin, moving *almost* right, and her feet point **backwards** (her tell: her prints point opposite to her travel). Build her **body**: a rigged CC0 base through the asset pipeline, dressed and made wrong, driven by **procedural animation**: feet planted on the ground with two-bone IK (no foot sliding at walk speed), hips and spine following the stride, limp arms, a head that looks at a target within limits, an all-fours **crawl** gait for her 7.2 m/s bursts, and jerky "wrong" motion layers (stutters, twitches, a head that snaps). Feet are rotated 180° at the ankle at runtime. Show it in a new showcase level `?level=creature`, where she walks a loop path at every speed (using P13-T4's `engine/ai/steering`), for screenshots, frame sequences and an E2E foot-sliding check. The creature systems (brain, perception, spawning) are the orchestrator's: you deliver the body component and its animation system against the contract below.
+
+## Read first
+- `CLAUDE.md` (architecture rules, DoD: both renderers, TSL only, no allocations per frame, dispose), `docs/CONVENTIONS.md`
+- `docs/GDD.md` §2 (tone), §8.1 (the Chudail: speeds 5.8 upright, 7.2 on all fours for ≤ 4 s; peeks from behind trees; backward footprints), §6.3 (night, rain: wet cloth)
+- `docs/ASSETS.md` (sources: Quaternius CC0; the manifest; §5 budgets: creature ≤ 25k tris, ≤ 60 bones, 2K texture set), `docs/adr/0012-asset-pipeline-implementation.md`
+- `docs/ARCHITECTURE.md` §6 (Scheduler phases; `ctx.alpha`), §9 (materials: TSL; render layers; shadows and draw counts: PRD §6.1 counts shadow maps too), §10.6 (test/showcase levels), §15 (AI), §18 (runtime assets: `useModel`, the cache)
+- `src/engine/ai/steering.ts` (P13-T4: `Mover`, `stepMover`, `SpeedMode`; merged before you start)
+- `scripts/assets/` (`schema.ts`: sources `quaternius`/`url` take a `url`; `fetch.ts`, `build-model.ts`: skinned models can't have LOD chains, so use a single-LOD preset; it reports bones), `scripts/blender/` (generators run headless by `run.sh`: `props.py` as the pattern), `assets/manifest.json`
+- `src/game/level/LevelScene.tsx`, `src/game/level/levels.ts`, `src/content/levels/kit.ts` + `src/game/level/KitShowcase.tsx` (a showcase level to copy), `src/content/schemas/level.schema.ts` (`showcase`)
+- `src/game/assets/useAsset.ts` (`useModel`), `src/game/world/prop-materials.ts` (how GLB materials become node materials here)
+
+## Source asset (decided by the orchestrator)
+Quaternius's packs are CC0 but downloadable only from itch.io (not scriptable). Public GitHub repos mirror the glTF files with real data; fetch from a mirror's raw URL, pinned by the fetch lock's sha256, `source: "quaternius"`, `license: "CC0"`, `author: "Quaternius"`, `sourceUrl` the official pack page, and say in `notes` which mirror it came from:
+- Modular Character Outfits – Fantasy (https://quaternius.com/packs/modularcharacteroutfitsfantasy.html): `Female_Peasant.gltf` + `.bin` + `T_Peasant_*.png`, mirrored at `https://raw.githubusercontent.com/kirbycope/godot-npc-village/HEAD/assets/quaternius/characters/` (a long dress: the base for the sari).
+- Universal Base Characters (https://quaternius.com/packs/universalbasecharacters.html): `Regular_Female_OnlyHead.gltf` + `.bin` + `T_Regular_Female_*.png` in the same repo under `assets/quaternius/heads/` and `characters/`; or `Superhero_Female_FullBody.gltf` + `.bin` at `https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/HEAD/assets-source/universal-base-characters/gltf/` if a full body works better.
+Check the files are real (not Git LFS pointers), the rig (bone count ≤ 60 after pruning fingers/twist bones if needed), and the triangle count. A glTF is several files: if the fetcher only takes one URL per entry, add multi-file support (`urls`) to the fetcher with a test, or compose the parts in a **Blender generator** that takes the fetched files as inputs and writes one GLB (recolour the dress to an off-white sari with a pallu over one shoulder if you can, add long hair cards skinned to the head/neck/upper spine that hang over the face, make the limbs a little too long and thin). Keep the source and the steps reproducible (`pnpm assets:fetch`, `pnpm assets:build`).
+
+## Files owned (ONLY these may be created or modified)
+- `src/game/ai/body/**` (new: the body component, its animation system, IK, gaits, wrong-motion layers, materials) with unit tests for the pure parts (IK solve, stride planner, foot-lock)
+- `src/content/creatures/chudail-body.ts` (new: every body/animation number)
+- `src/content/levels/creature.ts` (new), `src/content/levels/levels.ts` (register it), `src/content/schemas/level.schema.ts` (add `'creature'` to `showcase`), `src/game/level/levels.ts` (if registration needs it), `src/game/level/LevelScene.tsx` (mount the showcase only), `src/game/level/CreatureShowcase.tsx` (new)
+- `assets/manifest.json`, `assets/fetch.lock.json`, `public/assets/models/creatures/**`, `src/generated/assets.ts`, `public/credits.json` (generated by the asset scripts), `scripts/blender/chudail.py` (new, if you compose in Blender), `scripts/assets/**` (only for multi-file fetch support, with tests)
+- `tests/e2e/creature-body.spec.ts` (new)
+- `.claude/briefs/P13-T5-body.md` (this file)
+
+Not: `package.json`, `PROGRESS.md`, `docs/**`, `src/game/GameRoot.tsx`, `src/game/events.ts`, `src/game/ai/*.ts` outside `body/` (the orchestrator is writing the creature core there at the same time), `src/engine/**` (you may *use* engine modules; if one needs a change, write it under Blockers).
+
+## Interfaces / contracts to honor
+```ts
+// src/game/ai/body/body-pose.ts: what the creature runtime writes each frame and the body reads.
+export type CreatureGait = 'upright' | 'crawl';
+export type CreatureAction = 'none' | 'peek' | 'scream' | 'reach' | 'search';
+export type CreatureBodyPose = {
+  /** Root on the ground (feet level), world, already interpolated for this frame. */
+  x: number; y: number; z: number;
+  /** Facing (travel direction for a walk; the body's own yaw when turning in place). */
+  yawRad: number;
+  /** Ground speed m/s (drives stride length and cadence). */
+  speedMps: number;
+  gait: CreatureGait;
+  /** Head target (the player's eye), or null to look ahead. */
+  lookAt: { x: number; y: number; z: number } | null;
+  action: CreatureAction;
+  /** 0–1: how strong the wrong-motion layers are (the brain raises it when stalking or chasing). */
+  wrongness: number;
+  visible: boolean;
+};
+export function createBodyPose(): CreatureBodyPose;
+
+/** Ground height under (x, z), or null (the body then keeps the root's y). The runtime passes a navmesh/terrain query. */
+export type GroundProbe = (x: number, z: number) => number | null;
+
+// src/game/ai/body/ChudailBody.tsx
+export function ChudailBody(props: { readonly pose: CreatureBodyPose; readonly ground: GroundProbe; readonly debugId?: string }): ReactElement | null;
+```
+- The animation runs in a **Scheduler system** registered by the component (`update` phase, after the creature runtime's movement: order 40 or so), not `useFrame`. No allocations per frame; module-scope scratch.
+- **Foot lock:** a foot in stance stays at its world plant point until its swing starts; the plant point is predicted from the root's velocity (stride length and cadence from speed, from the tuning). Expose stats for tests: max world drift of a planted foot over the last N seconds (`plantedDriftM`).
+- **Backward feet:** at the ankle, the foot bone turned 180° about the leg's long axis at runtime (configurable flag in the tuning so screenshots can compare), toes pointing behind her while she walks forward.
+- **Crawl:** hands become the front feet (arm IK to planted hand points), spine pitched forward, head up and looking ahead; transitions upright ↔ crawl blend over ~0.3 s.
+- **Head look-at:** yaw/pitch limits; a "wrong" head may overshoot to an unnatural angle when `wrongness` is high (that's the point), with a snap rather than a smooth turn.
+- **Wrong-motion layers** (seeded, frame-rate independent): stutter (hold the pose a few frames, then snap to the current one), twitch (a joint offset that snaps in and decays), irregular cadence.
+- **Draw calls:** at most 2 meshes in the main pass (body + hair, or one if merged). She casts the torch's and lamps' shadows; the sun's cascades only on Medium+ (WebGL Low's margin at the dhaba is 7 draws: count what she adds: say the number in the Resume Log). Materials are TSL/node materials (GLB `MeshStandardMaterial` converts; anything custom is a node material): pale skin, damp off-white cloth that darkens and sheens when wet (read the world's wetness uniform if available, else a constant), black hair.
+- Debug: `__DS__.creatureBody` in the showcase: `{ stats(), mode(speedMode | 'crawl'), lookAt([x,y,z] | null), wrongness(v), backward(on), freeze(on) }`; `state().creatureBody`.
+
+## Steps
+- [ ] s1. Asset: fetch and check the CC0 files (real data, rig, bones, tris); compose the GLB (Blender generator or the pipeline alone); add the manifest entry (`category: "creatures"`, single-LOD preset, a preload group the showcase and later the world use); `pnpm assets:validate`, `pnpm assets:fetch`, `pnpm assets:build` (second runs are no-ops); record tris, bones, bytes.
+- [ ] s2. Pure parts with unit tests: two-bone IK (reaches a reachable target exactly, clamps an unreachable one, respects the pole), the stride planner and foot lock (planted feet don't move; plants alternate; cadence follows speed), the head look-at limits, the wrong-motion layer's determinism.
+- [ ] s3. `ChudailBody` + the animation system: skinned model from `useModel`, the pose → bones each frame (root alignment to the ground's slope under the feet, hips bob, spine lean with speed, limp arms with a little swing), IK feet on `GroundProbe`, backward feet, crawl, look-at, wrong layers; dispose on unmount (the cache's refs).
+- [ ] s4. The showcase level `?level=creature`: flat ground (and a slope or a step to show IK), night lighting, the player spawned watching; a loop path walked by a `Mover` (P13-T4's `stepMover`) cycling creep → walk → run → sprint → crawl; `__DS__.creatureBody`.
+- [ ] s5. E2E `tests/e2e/creature-body.spec.ts` (state-only, CI-capable): the level loads with no console errors, she moves around the loop, `plantedDriftM` < 0.02 m at walk speed (and a looser bound at run), the crawl gait engages, the feet's forward axis points against the travel direction when `backward` is on.
+- [ ] s6. Runtime check on your own dev-server port (`pnpm dev --port 5183`; the Playwright MCP browser is shared: use a private headless Playwright script for screenshots): screenshots on WebGPU and `?renderer=webgl` (walk, crawl, a close-up of the backward feet, the head turned at the camera), a short frame sequence (8–12 frames) of the walk to check for sliding; draw calls and frame time with her on screen (`__DS__.perf()`), in the Resume Log.
+- [ ] s7. `pnpm check` green (**`pnpm check`**, not bare `tsc`), commit per step (`feat(ai): … [P13.5/sN]`; assets `build(assets): … [P13.5/s1]`), write **Docs notes** (ASSETS credits and budgets, ARCHITECTURE §15 body/animation, GDD §8.1 as built) and set the status done.
+
+## Acceptance criteria
+- [ ] A CC0, credited, reproducible asset within the creature budget (≤ 25k tris, ≤ 60 bones, 2K textures).
+- [ ] Walk, run, sprint and crawl with planted feet (`plantedDriftM` < 2 cm at walk), backward feet, head look-at, wrong-motion layers; on both renderers (screenshots).
+- [ ] ≤ 2 main-pass draws; the shadow draws counted and stated; no per-frame allocation in the animation system.
+- [ ] Unit tests and `tests/e2e/creature-body.spec.ts` pass; `pnpm check` passes; no console errors.
+
+## Verification commands
+```bash
+pnpm check
+pnpm test -- body ik stride
+pnpm assets:validate && pnpm assets:fetch && pnpm assets:build
+pnpm --config.verify-deps-before-run=false exec playwright test tests/e2e/creature-body.spec.ts --project=webgl
+```
+
+## Out of scope
+- The brain, perception, spawning, navmesh paths, footprints (P13.8), sounds, the catch sequence: the orchestrator's.
+- Changing engine modules (ask under Blockers), docs and PROGRESS.
+
+## Blockers
+_(none)_
+
+## Resume Log
+- 2026-11-09T19:00 created by orchestrator (spawn after P13-T1 and P13-T4 are merged)
