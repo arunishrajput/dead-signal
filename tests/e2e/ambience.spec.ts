@@ -68,7 +68,12 @@ test('a walk from the dhaba’s meadow into the forest crossfades the beds', asy
   }
   test.info().annotations.push({ type: 'steepest step', description: steepest.toFixed(3) });
   expect(steepest).toBeLessThan(0.08);
-  const end = samples.at(-1);
+  // The crossfade eases in game time, which CI's software GL runs slower than the clock: wait
+  // for it to settle rather than trusting the walk's last sample.
+  await expect
+    .poll(async () => (await ambience(page))?.weights.forest ?? 0, POLL)
+    .toBeGreaterThan(0.9);
+  const end = await ambience(page);
   expect(end?.weights.forest).toBeGreaterThan(0.9);
   expect(end?.weights.meadow).toBeLessThan(0.1);
   // The forest has fewer crickets and no frogs.
