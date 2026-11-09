@@ -1,0 +1,195 @@
+/* The bindings list (P12.6): one typed line per action, its codes as little stamped tags with a ×
+   each, Add and Reset at the end. A code bound twice gets a dashed tag and a ⚠ (shape, not only
+   colour), with a note under the line. */
+
+.bindings {
+  margin-top: 1.4rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  align-items: center;
+  padding: 0.6rem 0.6rem 0.8rem;
+  border-bottom: 3px double var(--rule);
+}
+
+.title {
+  margin: 0;
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.85rem;
+  font-weight: 400;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.head > button {
+  margin-left: auto;
+}
+
+.hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.84rem;
+  color: var(--ink-dim);
+}
+
+.live {
+  margin: 0;
+  padding: 0 0.6rem;
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.85rem;
+  color: var(--warn);
+}
+
+.live:empty {
+  display: none;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr) auto;
+  gap: 0.35rem 1rem;
+  align-items: center;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px dashed var(--rule-faint);
+}
+
+.row:focus-within {
+  background: rgb(241 184 91 / 0.05);
+  box-shadow: inset 2px 0 0 var(--focus);
+}
+
+.waiting {
+  background: rgb(239 192 106 / 0.08);
+  box-shadow: inset 2px 0 0 var(--warn);
+}
+
+.action {
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.chip {
+  display: inline-flex;
+  gap: 0.15rem;
+  align-items: center;
+  padding: 0.1rem 0.1rem 0.1rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--well);
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.conflict {
+  border: 1.5px dashed var(--warn);
+}
+
+.flag {
+  margin-right: 0.2rem;
+  color: var(--warn);
+}
+
+.remove {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-dim);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: var(--ink);
+}
+
+.remove:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.remove:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+
+.unbound {
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.85rem;
+  color: var(--warn);
+}
+
+.unbound::before {
+  content: "— ";
+}
+
+.buttons {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.buttons > button {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.78rem;
+}
+
+.listening {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.notes {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+}
+
+.note {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.82rem;
+  color: var(--warn);
+}
+
+.note::before {
+  content: "⚠ ";
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .buttons {
+    justify-content: flex-start;
+  }
+
+  .notes {
+    grid-column: 1;
+  }
+}

@@ -56,7 +56,9 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(980px, 100%);
-  height: min(780px, 100%);
+  /* Viewport-based, not 100%: the screen's grid row would size to a long section's content (the
+     bindings list) and push the card off screen. */
+  height: min(780px, calc(100dvh - 32px));
   border: 1px solid var(--rule);
   background: linear-gradient(rgb(255 240 210 / 0.025), rgb(255 240 210 / 0)), var(--card);
   box-shadow:
@@ -273,7 +275,7 @@
   }
 
   .card {
-    height: 100%;
+    height: 100dvh;
     border: 0;
   }
 
