@@ -61,6 +61,13 @@ export const en = {
     damaged:
       'That save couldn’t be read. It has been set aside, not deleted; your other saves are safe.',
     empty: 'That save slot is empty.',
+    /** A Deep Sthaan's slot list (P12.4). `{slot}` the slot's name. */
+    shrine: {
+      saving: 'The diya flickers…',
+      saved: 'Saved to {slot}. The diya burns on.',
+      failed: 'Couldn’t save: {error}',
+      back: 'Back',
+    },
   },
   pause: {
     title: 'Paused',

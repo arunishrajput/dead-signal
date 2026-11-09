@@ -22,6 +22,7 @@ import { RadioDial } from '@ui/hud/RadioDial';
 import { Watch } from '@ui/hud/Watch';
 import { Jhola } from '@ui/jhola/Jhola';
 import { BholaMap } from '@ui/map/BholaMap';
+import { ShrineSave } from '@ui/shrine/ShrineSave';
 import { Subtitles } from '@ui/subtitles/Subtitles';
 import type { ReactElement } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -275,6 +276,7 @@ export function App(props: AppProps): ReactElement {
       {state === 'playing' && <Jhola play={play} settings={settings} />}
       {state === 'playing' && <DocumentReader play={play} settings={settings} />}
       {state === 'playing' && <ExaminePanel play={play} />}
+      {state === 'playing' && <ShrineSave play={play} settings={settings} />}
       {state === 'playing' && <Subtitles subtitles={subtitles} settings={settings} />}
       {state === 'paused' && <PauseScreen onResume={resume} />}
       {state === 'dead' && (

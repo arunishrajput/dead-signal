@@ -2,7 +2,7 @@ import { DEEP_STHAAN_POIS, isDeepSthaan } from '@content/pois/deep-sthaan';
 import { WorldLayoutSchema } from '@content/schemas/world.schema';
 import { KALAGHAT } from '@content/world/layout';
 import { describe, expect, it } from 'vitest';
-import { createOpenWorld } from './world-level';
+import { createOpenWorld, placeOnTerrain } from './world-level';
 
 type Point = readonly [number, number];
 
@@ -36,6 +36,13 @@ const road = (id: string) => {
 };
 
 /** GDD §6.1, the map's coordinates. */
+/** A bare level for `placeOnTerrain` (it only adds markers and the spawn). */
+const LEVELS_FOR_TEST = {
+  id: 'level:test',
+  spawn: { position: [0, 0, 0], yawDeg: 0 },
+  markers: {},
+} as unknown as Parameters<typeof placeOnTerrain>[0];
+
 const GDD_POSITIONS: Readonly<Record<string, Point>> = {
   'poi:bazaar': [0, 0],
   'poi:post-exchange': [70, 40],
@@ -234,6 +241,13 @@ describe('WorldLayoutSchema', () => {
       const yaw = (p.yawDeg * Math.PI) / 180;
       const facing = (Math.sin(yaw) * (best.x - x) + Math.cos(yaw) * (best.z - z)) / best.d;
       expect(facing, id).toBeGreaterThan(0.95);
+      // Its spawn marker stands on the verge before its mouth.
+      const level = placeOnTerrain(LEVELS_FOR_TEST, world);
+      const m = level.markers[id.slice('poi:'.length)];
+      expect(
+        m && Math.hypot(m[0] - x - 2.2 * Math.sin(yaw), m[2] - z - 2.2 * Math.cos(yaw)),
+        id,
+      ).toBeLessThan(1e-6);
     }
   });
 });

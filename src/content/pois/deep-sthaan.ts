@@ -89,6 +89,8 @@ const input = (poi: PoiId): PoiPrefabInput => ({
     },
   ],
   interactables: [{ id: 'diya', kind: 'deep-sthaan', position: [0, FLOOR + 0.06, 0.12] }],
+  // Where `?spawn=sthaan-…` puts the player: on the verge before its mouth, facing it.
+  markers: { approach: { position: [0, 0, 2.2], yawDeg: 180 } },
 });
 
 /** The shrines (layout POIs, `content/world/layout.ts`): one on each road out of the valley. */

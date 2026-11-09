@@ -1,0 +1,50 @@
+/* A Deep Sthaan's slot list (P12.4): over the frozen frame of the shrine, the slot list's own
+   darkened backdrop; the save's status as a line of the diya's light. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 1rem;
+  justify-items: center;
+  background: radial-gradient(60% 60% at 50% 55%, rgb(20 12 4 / 0.55), rgb(2 2 3 / 0.82));
+  color: #f1dcae;
+  font:
+    400 clamp(1.1rem, 1.8vw, 1.5rem) / 1.4 "DS Menu Read",
+    Georgia,
+    serif;
+  text-align: center;
+  text-shadow: 0 0 18px rgb(255 170 60 / 0.35);
+}
+
+.status p {
+  margin: 0;
+  max-width: 32rem;
+  padding: 0 16px;
+}
+
+.button {
+  padding: 0.45rem 1.2rem;
+  border: 1px solid #8a7752;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font:
+    0.9rem / 1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: 2px solid #f1dcae;
+  outline-offset: 2px;
+}

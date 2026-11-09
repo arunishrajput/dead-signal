@@ -1,3 +1,5 @@
+import type { PoiPrefab } from '@content/pois';
+import { POI_PREFABS } from '@content/pois';
 import type { LevelDef, Vec3Tuple } from '@content/schemas/level.schema';
 import type { WorldLayout } from '@content/schemas/world.schema';
 import { TERRAIN_TUNING } from '@content/tuning/terrain';
@@ -46,8 +48,14 @@ export function markerName(poiId: string): string {
  */
 export function placeOnTerrain(level: LevelDef, world: OpenWorld): LevelDef {
   const markers: Record<string, Vec3Tuple> = {};
+  const prefabs: Readonly<Record<string, PoiPrefab | undefined>> = POI_PREFABS;
   for (const poi of world.layout.pois) {
-    const [x, z] = poi.position;
+    // A POI whose prefab stands on its centre (a shrine) names where to approach it from.
+    const approach = prefabs[poi.id]?.markers.approach?.position;
+    const yaw = (poi.yawDeg * Math.PI) / 180;
+    const [ax, az] = approach ? [approach[0], approach[2]] : [0, 0];
+    const x = poi.position[0] + ax * Math.cos(yaw) + az * Math.sin(yaw);
+    const z = poi.position[1] - ax * Math.sin(yaw) + az * Math.cos(yaw);
     markers[markerName(poi.id)] = [x, world.terrain.height(x, z), z];
   }
   const spawn = markers[markerName(world.layout.spawn.poi)];
