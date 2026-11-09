@@ -1,0 +1,322 @@
+/* The settings menu (P12.6): a radio-repair shop's service card from 1997. Warm dark card stock,
+   typewritten labels (Lekton), a rubber-stamped title, thin printed rules. No transitions at all,
+   so Reduce Motion has nothing to switch off. Contrast on the card: ink 14:1, dim ink 7.9:1, stamp
+   5.6:1 (over a paused game, with a white frame behind: dim ink 4.7:1). */
+
+/* Lekton (OFL, shipped for the typed documents): the card's typewriter, Latin only. */
+@font-face {
+  font-family: "DS Card";
+  font-display: swap;
+  src: url("/assets/fonts/lekton-regular-01/latin.woff2") format("woff2");
+}
+
+/* Martel for Devanagari (the Hindi language option), so every platform shows the same face. */
+@font-face {
+  font-family: "DS Card Serif";
+  font-display: swap;
+  src: url("/assets/fonts/martel-regular-01/devanagari.woff2") format("woff2");
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+
+.screen {
+  --card: #16130f;
+  --card-raised: #1d1913;
+  --well: #0e0c09;
+  --ink: #ece3cf;
+  --ink-dim: #b3a892;
+  --rule: #4a4135;
+  --rule-faint: #2e2820;
+  --stamp: #dd6d50;
+  --focus: #f1b85b;
+  --warn: #efc06a;
+
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #070605;
+  color: var(--ink);
+  color-scheme: dark;
+  font:
+    15px / 1.5 "DS Card Serif",
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+
+/* Over the paused game: the frozen frame shows round the card (FOV and tier changes), faintly
+   through it. */
+.inGame {
+  background: rgb(5 4 3 / 0.38);
+}
+
+.card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(980px, 100%);
+  /* Viewport-based, not 100%: the screen's grid row would size to a long section's content (the
+     bindings list) and push the card off screen. */
+  height: min(780px, calc(100dvh - 32px));
+  border: 1px solid var(--rule);
+  background: linear-gradient(rgb(255 240 210 / 0.025), rgb(255 240 210 / 0)), var(--card);
+  box-shadow:
+    0 0 0 4px var(--well),
+    0 24px 60px rgb(0 0 0 / 0.6);
+}
+
+.inGame .card {
+  background: rgb(22 19 15 / 0.94);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0.15rem 1.5rem;
+  padding: 1.1rem 1.5rem 0.9rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.shop,
+.form,
+.keys {
+  margin: 0;
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.shop {
+  grid-column: 1 / -1;
+}
+
+.title {
+  grid-column: 1;
+  margin: 0.35rem 0 0.2rem;
+  font: inherit;
+}
+
+/* A rubber stamp: boxed capitals in stamp-pad red, set a degree off true. */
+.stamp {
+  display: inline-block;
+  padding: 0.1rem 0.6rem 0.05rem;
+  border: 2px solid var(--stamp);
+  color: var(--stamp);
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  transform: rotate(-1.2deg);
+}
+
+.form {
+  grid-column: 1;
+}
+
+.keys {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  align-self: end;
+  max-width: 22rem;
+  text-align: right;
+  letter-spacing: 0.08em;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  min-height: 0;
+}
+
+.index {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 1rem 0;
+  border-right: 1px solid var(--rule);
+  background: rgb(0 0 0 / 0.14);
+}
+
+.tab {
+  display: flex;
+  gap: 0.7rem;
+  align-items: baseline;
+  padding: 0.55rem 1.2rem 0.55rem 1.1rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: var(--ink-dim);
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tabNo {
+  font-size: 0.75rem;
+  color: var(--ink-dim);
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+/* The open section: a stamp-red bar and a marker, not colour alone. */
+.tab[aria-selected="true"] {
+  border-left-color: var(--stamp);
+  background: var(--card-raised);
+  color: var(--ink);
+}
+
+.tab[aria-selected="true"]::after {
+  content: "◂";
+  margin-left: auto;
+  color: var(--stamp);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+}
+
+.panel {
+  min-height: 0;
+  padding: 0.6rem 1.6rem 1.4rem;
+  overflow-y: auto;
+  scrollbar-color: var(--rule) transparent;
+}
+
+.sectionTitle {
+  margin: 0.6rem 0 0.4rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 3px double var(--rule);
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.85rem;
+  font-weight: 400;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  padding: 0.85rem 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.button,
+.danger {
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--card-raised);
+  color: var(--ink);
+  font-family: "DS Card", ui-monospace, monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.button:hover,
+.danger:hover {
+  border-color: var(--ink-dim);
+}
+
+.button:focus-visible,
+.danger:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.danger {
+  border-color: var(--stamp);
+  color: var(--stamp);
+}
+
+.button:disabled {
+  border-style: dashed;
+  color: var(--ink-dim);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-left: auto;
+}
+
+.confirmText {
+  color: var(--warn);
+}
+
+.confirmText::before {
+  content: "⚠ ";
+}
+
+/* Phones and narrow windows: the index becomes a row of tabs over the section. */
+@media (max-width: 720px) {
+  .screen {
+    padding: 0;
+  }
+
+  .card {
+    height: 100dvh;
+    border: 0;
+  }
+
+  .head {
+    grid-template-columns: 1fr;
+    padding: 0.8rem 1rem;
+  }
+
+  .keys {
+    display: none;
+  }
+
+  .body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .index {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .tab {
+    flex: none;
+    padding: 0.6rem 0.9rem;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+  }
+
+  .tab[aria-selected="true"] {
+    border-bottom-color: var(--stamp);
+  }
+
+  .tab[aria-selected="true"]::after {
+    content: none;
+  }
+
+  .panel {
+    padding: 0.4rem 1rem 1rem;
+  }
+}

@@ -65,6 +65,11 @@ const RING = 2 * Math.PI * 9;
  * with the verb and the binding's glyph beside it; a hold action draws a ring around the dot that
  * fills over its hold (a CSS animation from the hold's start, so nothing publishes per frame).
  * Hidden by the `prompts` setting. A polite live region for screen readers.
+ *
+ * Colour-blind-safe glyphs (P12.6, the `accessibility.colorBlindGlyphs` setting): every state
+ * reads by shape and pattern, never by hue: a larger dot ringed in black, a hollow slashed dot
+ * for something locked, a dashed track under a heavier solid fill for a hold, pure white on dark
+ * backed key caps for more contrast.
  */
 export function InteractionPrompt({
   interaction,
@@ -73,15 +78,30 @@ export function InteractionPrompt({
   const prompt = useStore(interaction, (s) => s.prompt);
   const device = useStore(interaction, (s) => s.device);
   const shown = useStore(settings, (s) => s.prompts);
+  const safe = useStore(settings, (s) => s.accessibility.colorBlindGlyphs);
   const overrides = useStore(settings, (s) => s.bindings);
   const codes = useMemo(() => actionBindings(overrides, 'interact'), [overrides]);
   if (!shown || !prompt) return null;
   const code = glyphCode(codes, device === 'gamepad');
   const verb = en.prompt.verbs[prompt.verb];
+  const locked = prompt.verb === 'locked';
   return (
-    <div className={styles.prompt} role="status" aria-live="polite" data-testid="prompt">
+    <div
+      className={`${styles.prompt} ${safe ? styles.safe : ''}`}
+      role="status"
+      aria-live="polite"
+      data-testid="prompt"
+      data-glyphs={safe ? 'shapes' : 'default'}
+    >
       <svg className={styles.reticle} viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="1.6" className={styles.dot} />
+        {safe && locked ? (
+          <g className={styles.lockedDot}>
+            <circle cx="12" cy="12" r="2.6" />
+            <line x1="10.2" y1="13.8" x2="13.8" y2="10.2" />
+          </g>
+        ) : (
+          <circle cx="12" cy="12" r={safe ? 2.3 : 1.6} className={styles.dot} />
+        )}
         {prompt.holdS > 0 && <circle cx="12" cy="12" r="9" className={styles.track} />}
         {prompt.holdStartedMs !== null && (
           <circle
