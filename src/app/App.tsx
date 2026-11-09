@@ -264,7 +264,7 @@ export function App(props: AppProps): ReactElement {
           onClose={closeSettings}
         />
       )}
-      {state === 'credits' && <CreditsScreen onDone={creditsDone} />}
+      {state === 'credits' && <CreditsScreen onDone={creditsDone} reduceMotion={reduceMotion} />}
       {state === 'loading' && <LoadingScreen done={loaded} onBegin={begin} />}
       {state === 'playing' && !overlayOpen && (
         <InteractionPrompt interaction={play.interaction} settings={settings} />

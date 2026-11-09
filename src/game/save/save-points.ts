@@ -78,7 +78,11 @@ export function createSavePort(deps: SavePortDeps): SavePort & {
   return {
     save: (slot) => write(slot, false),
     autosave: () => write(AUTOSAVE_SLOT, true),
-    list: () => manager.list(),
+    // After any quarantine still being written, so a slot just set aside isn't listed.
+    list: async () => {
+      await manager.idle();
+      return manager.list();
+    },
   };
 }
 
