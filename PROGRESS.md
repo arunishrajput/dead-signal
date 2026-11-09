@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 12 (Game flow, save/load & menus)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P12.2
-- **Next action:** P12.2, the save framework (`engine/save`). Watch WebGL Low and High in a storm at the dhaba: **6 and 7 draws of margin** (Known Issues): the Deep Sthaan shrines (P12.4) stand on roadsides, not there.
+- **Current task:** P12.3
+- **Next action:** P12.3, the slices (player, inventory, world deltas, clock and weather, AI and narrative stubs, the radio; settings to `ds:settings`). Watch WebGL Low and High in a storm at the dhaba: **6 and 7 draws of margin** (Known Issues): the Deep Sthaan shrines (P12.4) stand on roadsides, not there.
 - **Waiting on user:** Optional, nothing waits on it: **M9.2** (listen to the slice in Safari and Firefox), **M8.1** (look at it there), **M9.1** (richer field recordings from Sonniss/Freesound): `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-09, Phase 11 complete (tag `phase-11-done`)
 
@@ -42,7 +42,7 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 
 - [x] **P12.0 fix: CI red on the last push** (run 42531659629 at 9fa7916, a PROGRESS-only commit after the green ef8e8b0): `ambience.spec`'s walk ended at forest 0.38 against > 0.9: the crossfade eases in game time, which CI's software GL runs slower than the wall clock, and the spec trusted the walk's last sample. Now it polls (CI-length) for the settled forest before reading the end state; the smoothness check still runs over the walk's samples. Local WebGL ✔ (2 passed).
 - [x] **P12.1 Flow state machine (final).** `newGame`, `loadGame { slot }` (title, paused, dead), `retry` (the last save, else the session's start), `saved { slot }` (records `lastSave`), `quitToTitle` and the credits end the session; `flow.session = { id, source }`; the shell keys `GameRoot` by the session id and restarts loading at `code`. Slots in `content/tuning/save.ts`. 30 unit tests (every action from every state against the table, sessions, retry sources); boot + smoke E2E ✔; ARCHITECTURE §11.
-- [ ] **P12.2 Save framework.** `SaveSlice`, `SaveManager`, IndexedDB adapter, validation, migration chain, quarantine, thumbnails. **AC:** unit tests: round-trip, migration v1→v3, corrupted data quarantined, partial-slice failure handling.
+- [x] **P12.2 Save framework.** `engine/save/`: `createSaveManager` (register with `required`/`order`; save checks every snapshot against its schema and never throws; read → empty/file/damaged; apply migrates and validates all before deserializing: a required failure applies nothing and moves the file to `ds:quarantine:<ms>-<slot>`, an optional one keeps fresh state and quarantines a copy; `list`), `createIdbStorage`/`createMemoryStorage`, `captureThumbnail` + `coverCrop`. 13 unit tests (round-trip in order, v1→v3 chain, newer/gap/throwing migrations, corrupt envelope quarantined and kept, optional vs required slice failure, missing slices, invalid snapshot refused, quota error, list, duplicate keys, crop). ARCHITECTURE §17.
 - [ ] **P12.3 Slices.** player, inventory, world deltas, clock and weather, AI stub, narrative stub (flags, map discoveries); the radio; settings migrated from localStorage to their own store key. **AC:** unit tests per slice.
 - [ ] **P12.4 Save points and autosave.** Deep Sthaan shrines (light the diya → save; a roadside prefab, none exist yet), 3 manual slots + autosave (dusk = a chapter until P15's chapters; after broadcasts); the save-slot UI with thumbnail, chapter and time. **AC:** E2E: save → reload page → continue restores position, inventory and a door state.
 - [ ] **P12.5 Title screen.** The radio-on-windowsill scene with rain; dial-tuning menu (Naya Khel, Jaari Rakhein, Load, Settings, Credits); bilingual labels. **AC:** keyboard, mouse and gamepad navigation; screenshots.
