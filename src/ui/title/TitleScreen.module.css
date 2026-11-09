@@ -1,0 +1,71 @@
+/* The title screen's own pieces over the scene (P12.5): the notice, tucked into the window like a
+   telegram slip, and the screen-reader heading. */
+
+.title {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A failed load's message (PRD §6.4: never silently): a strip of telegram paper pinned in the
+   window's corner. Ink on paper at 10:1. */
+.notice {
+  position: absolute;
+  top: calc(4vh + clamp(12px, 1.5vw, 30px) + 1.2vh);
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: min(92vw, 34rem);
+  padding: 0.8rem 1rem 0.8rem 1.2rem;
+  translate: -50% 0;
+  rotate: -0.6deg;
+  border-radius: 1px;
+  background:
+    repeating-linear-gradient(0deg, rgb(120 100 60 / 0.05) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #ece0bf, #dccd9f);
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 0.55),
+    inset 0 0 0 1px rgb(90 70 30 / 0.25);
+  color: #2b2114;
+  font:
+    400 0.95rem / 1.45 "DS Menu Type",
+    ui-monospace,
+    monospace;
+}
+
+.notice p {
+  flex: 1;
+  margin: 0;
+}
+
+.noticeButton {
+  flex: none;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid #4a3a20;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+.noticeButton:hover {
+  background: rgb(74 58 32 / 0.1);
+}
+
+.noticeButton:focus-visible {
+  outline: 2px solid #2b2114;
+  outline-offset: 2px;
+}

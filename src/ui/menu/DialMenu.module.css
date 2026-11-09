@@ -1,0 +1,386 @@
+/* The radio dial as a menu (P12.5, GDD §11). The title's variant is a valve set's lit dial glass:
+   a lamp behind cream-amber print, the stations in Devanagari over small English capitals, a red
+   needle in front and a bakelite knob; the pause menu's (P12.7) is the same dial unlit, over
+   static. Sizes follow the dial's own width (container units), so one dial fits both screens.
+   Text contrast on the glass (WCAG, measured): tuned 10.7:1, others 7.9:1, notes 6.3:1. */
+
+.dial {
+  --ink: #4a2c14;
+  --ink-tuned: #2a1609;
+  --ink-off: #6b4a2a;
+  --note: #5b3a1c;
+  --glass-top: #f0dca6;
+  --glass-mid: #e7c983;
+  --glass-low: #d9b56a;
+  --lamp: rgb(255 222 150 / 0.75);
+  --tick: rgb(58 32 14 / 0.75);
+  --mark: #7c4a22;
+  --needle: #b3261e;
+  --bezel: #a89068;
+  --focus: #2a1609;
+
+  container-type: inline-size;
+  display: grid;
+  gap: clamp(8px, 2.2cqi, 18px);
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.pause {
+  --ink: #c9c1a8;
+  --ink-tuned: #f3e6c4;
+  --ink-off: #a8a08a;
+  --note: #bdb59c;
+  --glass-top: #22251f;
+  --glass-mid: #181a16;
+  --glass-low: #121410;
+  --lamp: rgb(214 226 196 / 0.16);
+  --tick: rgb(214 206 180 / 0.55);
+  --mark: #d6ceb4;
+  --bezel: #4a4a42;
+  --focus: #f3e6c4;
+}
+
+/* The lit glass: a strip about a quarter as tall as it is wide, as on a set. */
+.face {
+  position: relative;
+  aspect-ratio: 4.2 / 1;
+  overflow: hidden;
+  border-radius: clamp(4px, 1cqi, 9px);
+  background: linear-gradient(
+    180deg,
+    var(--glass-top) 0%,
+    var(--glass-mid) 52%,
+    var(--glass-low) 100%
+  );
+  box-shadow:
+    0 0 0 clamp(2px, 0.45cqi, 4px) var(--bezel),
+    0 0 0 clamp(3px, 0.65cqi, 6px) rgb(20 10 4 / 0.8),
+    inset 0 2px 12px rgb(60 30 8 / 0.45),
+    inset 0 -10px 24px rgb(110 56 12 / 0.28);
+  cursor: pointer;
+  font-synthesis: none;
+}
+
+.backlight {
+  position: absolute;
+  inset: 0;
+  /* The lamps sit behind the ends of the scale; the middle is a little dimmer. */
+  background:
+    radial-gradient(60% 120% at 0% 55%, rgb(255 236 190 / 0.35), transparent 70%),
+    radial-gradient(60% 120% at 100% 55%, rgb(255 236 190 / 0.35), transparent 70%);
+  pointer-events: none;
+}
+
+.pause .backlight {
+  background: radial-gradient(80% 140% at 50% 50%, rgb(214 226 196 / 0.06), transparent 70%);
+}
+
+/* Glides with the needle: the track spans the scale and moves by the needle's fraction of it. */
+.track {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--needle) * 100%));
+  transition: transform var(--glide) cubic-bezier(0.3, 0.75, 0.25, 1);
+  pointer-events: none;
+}
+
+.glow {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 26%;
+  translate: -50% 0;
+  background: radial-gradient(50% 50% at 50% 50%, var(--lamp), transparent 72%);
+}
+
+.needle {
+  position: absolute;
+  top: 6%;
+  bottom: 4%;
+  left: 0;
+  width: clamp(2px, 0.36cqi, 3px);
+  translate: -50% 0;
+  border-radius: 1px;
+  background: var(--needle);
+  box-shadow: 0 0 6px rgb(179 38 30 / 0.55);
+}
+
+/* Reflections on the glass, over everything. */
+.glass {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    172deg,
+    rgb(255 255 255 / 0.16) 0%,
+    rgb(255 255 255 / 0.04) 34%,
+    transparent 35%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.pause .glass {
+  background: linear-gradient(172deg, rgb(255 255 255 / 0.06) 0%, transparent 35%);
+}
+
+.numerals {
+  position: absolute;
+  inset: 5% 0 auto;
+  height: 16%;
+  font:
+    400 clamp(9px, 2cqi, 15px) / 1 "DS Menu Type",
+    ui-monospace,
+    monospace;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.numeral {
+  position: absolute;
+  top: 0;
+  translate: -50% 0;
+}
+
+.band {
+  position: absolute;
+  top: 0;
+  left: 1.6%;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6%;
+  width: 100%;
+  height: 13%;
+  pointer-events: none;
+}
+
+.tick {
+  stroke: var(--tick);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.mark,
+.markTuned {
+  fill: var(--mark);
+  opacity: 0.7;
+}
+
+.markTuned {
+  fill: var(--needle);
+  opacity: 1;
+}
+
+.stations {
+  position: absolute;
+  inset: 22% 0 22%;
+}
+
+.station {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  translate: -50% -50%;
+}
+
+.label,
+.tuned {
+  display: grid;
+  justify-items: center;
+  gap: 0.1em;
+  padding: 0.3em 0.55em 0.35em;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 160ms ease-out;
+}
+
+.tuned {
+  color: var(--ink-tuned);
+}
+
+.label:hover {
+  color: var(--ink-tuned);
+}
+
+.label[aria-disabled="true"],
+.tuned[aria-disabled="true"] {
+  color: var(--ink-off);
+  cursor: default;
+}
+
+.label:focus-visible,
+.tuned:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.hi {
+  font:
+    700 clamp(13px, 3.7cqi, 30px) / 1.15 "DS Menu Print",
+    "Kohinoor Devanagari",
+    "Nirmala UI",
+    "Noto Sans Devanagari",
+    sans-serif;
+}
+
+.en {
+  font:
+    400 clamp(10.5px, 2.1cqi, 15px) / 1.1 "DS Menu Type",
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.tuned .hi {
+  text-shadow: 0 0 10px rgb(255 238 200 / 0.6);
+}
+
+.pause .tuned .hi {
+  text-shadow: 0 0 10px rgb(243 230 196 / 0.35);
+}
+
+.note {
+  position: absolute;
+  top: 100%;
+  font:
+    400 clamp(9.5px, 1.7cqi, 12px) / 1.1 "DS Menu Type",
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.06em;
+  color: var(--note);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Screen readers only. */
+.hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(4px, 1.5cqi, 14px);
+}
+
+/* The tuning eye (a valve set's magic eye): its shadow opens while the needle travels and closes
+   on a station. */
+.eye {
+  position: relative;
+  width: clamp(18px, 4.6cqi, 38px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #10200f 0 22%, transparent 23%),
+    conic-gradient(#8cf2a4, #3fae62 25%, #1d6b3a 50%, #3fae62 75%, #8cf2a4);
+  box-shadow:
+    0 0 0 2px #1b120b,
+    0 0 0 3px #6d5a3f,
+    0 0 14px rgb(110 230 150 / 0.28);
+  opacity: 0.85;
+}
+
+.eyeShadow {
+  position: absolute;
+  inset: 0;
+  background: rgb(8 18 10 / 0.92);
+  clip-path: polygon(50% 50%, 36% 0, 64% 0);
+  transform-origin: 50% 50%;
+  animation: eye var(--glide) ease-in-out;
+}
+
+@keyframes eye {
+  40% {
+    clip-path: polygon(50% 50%, 0 0, 100% 0);
+  }
+}
+
+.knob {
+  position: relative;
+  width: clamp(36px, 9cqi, 76px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 58%, rgb(0 0 0 / 0.35) 59% 62%, transparent 63%),
+    repeating-conic-gradient(rgb(0 0 0 / 0.4) 0deg 5deg, rgb(255 230 190 / 0.07) 5deg 10deg),
+    radial-gradient(circle at 38% 32%, #6a4429, #2a170b 72%);
+  box-shadow:
+    0 4px 10px rgb(0 0 0 / 0.55),
+    inset 0 1px 1px rgb(255 220 170 / 0.25);
+  transform: rotate(var(--knob));
+  transition: transform var(--glide) cubic-bezier(0.3, 0.75, 0.25, 1);
+  cursor: grab;
+  touch-action: none;
+}
+
+.knob:active {
+  cursor: grabbing;
+}
+
+.knobCap {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #7b5233, #3a2213 75%);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.4);
+}
+
+/* The cap's cream pointer line shows the knob's turn. */
+.knobCap::after {
+  content: "";
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  width: 2px;
+  height: 34%;
+  translate: -50% 0;
+  border-radius: 1px;
+  background: #e8dcc0;
+}
+
+.still .track,
+.still .knob,
+.still .label,
+.still .tuned {
+  transition: none;
+}
+
+.still .eyeShadow {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .knob,
+  .label,
+  .tuned {
+    transition: none;
+  }
+
+  .eyeShadow {
+    animation: none;
+  }
+}

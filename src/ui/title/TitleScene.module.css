@@ -1,0 +1,130 @@
+/* The title's room (P12.5, GDD §11, §13): night, monsoon, one warm valve light. The window is old
+   painted wood gone dark with damp (a fanlight over two casements); the sill is teak, wet near
+   the glass; the wall is unlit lime-wash. The only warm light in the room is the radio's dial, so
+   the frame and the sill catch it from below and nothing else does. */
+
+.scene {
+  --win-top: 4vh;
+  --win-h: 72vh;
+  --sill-top: calc(var(--win-top) + var(--win-h));
+  --frame: clamp(12px, 1.5vw, 30px);
+  --wood-paint: #1b2421;
+  --wood-paint-lit: #2c2a20;
+  --teak: #3b2616;
+  --teak-dark: #1c120a;
+
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 50% at 50% 92%, rgb(120 70 30 / 0.16), transparent 70%),
+    linear-gradient(180deg, #0a0c0b 0%, #070807 70%, #040404 100%);
+  color: #e8dcc0;
+}
+
+.window {
+  position: absolute;
+  top: var(--win-top);
+  left: max(16px, 5vw);
+  right: max(16px, 5vw);
+  height: var(--win-h);
+  border-radius: 2px;
+  /* The frame: painted wood, the paint worn; lit warm from the sill below. */
+  background:
+    linear-gradient(0deg, rgb(150 90 40 / 0.22), transparent 30%),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.12) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, var(--wood-paint), var(--wood-paint-lit));
+  box-shadow:
+    0 0 0 1px #050605,
+    0 18px 40px rgb(0 0 0 / 0.6),
+    inset 0 0 0 1px rgb(255 255 255 / 0.03);
+}
+
+.panes {
+  position: absolute;
+  inset: var(--frame);
+  overflow: hidden;
+  /* The rebate's shadow on the glass. */
+  box-shadow: inset 0 0 0 1px #050605;
+}
+
+.panes::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 6px 14px rgb(0 0 0 / 0.55),
+    inset 0 -4px 10px rgb(0 0 0 / 0.4);
+  pointer-events: none;
+}
+
+.transom,
+.mullion {
+  position: absolute;
+  background:
+    linear-gradient(0deg, rgb(150 90 40 / 0.18), transparent 60%),
+    linear-gradient(180deg, var(--wood-paint), var(--wood-paint-lit));
+  box-shadow:
+    0 3px 8px rgb(0 0 0 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+.transom {
+  left: 0;
+  right: 0;
+  height: calc(var(--frame) * 0.9);
+  translate: 0 -50%;
+}
+
+.mullion {
+  bottom: 0;
+  width: calc(var(--frame) * 0.85);
+  translate: -50% 0;
+}
+
+/* The sill: its top (wet teak, lit by the radio), its front edge, and the wall beneath. */
+.sill {
+  position: absolute;
+  top: calc(var(--sill-top) - 2px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background:
+    radial-gradient(34% 22% at 50% 10%, rgb(255 180 100 / 0.2), transparent 75%),
+    linear-gradient(
+      180deg,
+      #2a1a0f 0,
+      var(--teak) 6vh,
+      #573821 6.15vh,
+      #2b1b0f 6.6vh,
+      var(--teak-dark) 10.5vh,
+      #0a0807 10.7vh,
+      #050404 100%
+    );
+}
+
+/* Water along the glass: a thin bright line where the sill meets the window. */
+.sill::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: max(16px, 5vw);
+  right: max(16px, 5vw);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgb(255 200 140 / 0.18), transparent);
+}
+
+.onSill {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - var(--sill-top) - 3.2vh);
+  width: clamp(300px, min(42vw, 78vh), 860px);
+  translate: -50% 0;
+}
+
+@media (max-width: 700px) {
+  .onSill {
+    width: min(92vw, 600px);
+  }
+}
