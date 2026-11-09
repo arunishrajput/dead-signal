@@ -119,3 +119,44 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Colour-blind-safe glyphs (P12.6): shape and pattern carry every state, and the contrast goes
+   up: pure white, a black ring round the dot, a dashed track under a heavier fill, backed caps. */
+.safe {
+  --ink: #fff;
+  --dim: rgb(255 255 255 / 0.75);
+  --shade: rgb(0 0 0 / 0.95);
+
+  font-weight: 600;
+}
+
+.safe .dot {
+  stroke: #000;
+  stroke-width: 1.2;
+  paint-order: stroke;
+}
+
+/* Locked: a hollow dot with a slash through it, not a different colour. */
+.lockedDot {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.safe .track {
+  stroke: var(--dim);
+  stroke-width: 1.3;
+  stroke-dasharray: 2.2 2.2;
+}
+
+.safe .ring {
+  stroke-width: 2.8;
+  stroke-linecap: butt;
+}
+
+.safe .key,
+.safe .pad {
+  border-width: 2px;
+  background: rgb(0 0 0 / 0.6);
+}
