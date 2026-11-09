@@ -54,6 +54,7 @@ export const en = {
     title: { hi: 'अँधेरा', en: 'The night took you' },
     retry: { hi: 'Phir Se', en: 'Try again' },
     retryHint: 'From your last save, or the start if you haven’t saved.',
+    load: 'Load a save',
     quit: 'Quit to title',
   },
   saves: {
@@ -71,8 +72,17 @@ export const en = {
   },
   pause: {
     title: 'Paused',
-    resume: 'Resume',
-    hint: 'Esc or click Resume to return.',
+    /** The pause dial's stations (GDD §11: the menu is the radio dial, over static). */
+    menu: {
+      resume: { hi: 'चालू रखें', en: 'Resume' },
+      settings: { hi: 'सेटिंग्स', en: 'Settings' },
+      load: { hi: 'लोड', en: 'Load' },
+      quit: { hi: 'बंद करें', en: 'Quit to title' },
+    },
+    hint: 'Esc to resume',
+    quitConfirm: 'Quit to the title? Anything since your last save is lost.',
+    quitYes: 'Quit',
+    quitNo: 'Stay',
   },
   fatal: {
     title: 'Something went wrong',

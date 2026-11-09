@@ -58,7 +58,9 @@ test('dying fades to black, and Try again reloads the last save', async ({
   await page.getByRole('button', { name: /Try again/ }).click();
   expect(await flowState(page)).toBe('loading');
   const begin = page.getByRole('button', { name: /Click to begin/ });
-  await begin.waitFor({ timeout: LOAD_TIMEOUT_MS });
+  // A retry rebuilds the whole scene in the page (renderer, programs): on WebGL locally it varies
+  // round a first load's ~25 s, with outliers near 60 s (P12.7).
+  await begin.waitFor({ timeout: CI ? LOAD_TIMEOUT_MS : 120_000 });
   await expect(page.getByTestId('loading-tip')).toHaveCount(0);
   await begin.click({ timeout: CI ? 60_000 : 10_000 });
   await expect.poll(() => flowState(page), { timeout: CI ? 30_000 : 5_000 }).toBe('playing');

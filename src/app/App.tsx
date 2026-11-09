@@ -1,4 +1,5 @@
 import { en } from '@content/strings/en';
+import type { SaveSlotId } from '@content/tuning/save';
 import type { Flags } from '@engine/core/flags';
 import { log } from '@engine/core/log';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
@@ -22,6 +23,7 @@ import { RadioDial } from '@ui/hud/RadioDial';
 import { Watch } from '@ui/hud/Watch';
 import { Jhola } from '@ui/jhola/Jhola';
 import { BholaMap } from '@ui/map/BholaMap';
+import { useReduceMotion } from '@ui/menu/use-reduce-motion';
 import { ShrineSave } from '@ui/shrine/ShrineSave';
 import { Subtitles } from '@ui/subtitles/Subtitles';
 import type { ReactElement } from 'react';
@@ -192,7 +194,13 @@ export function App(props: AppProps): ReactElement {
   const toTitle = useCallback(() => flow.getState().send('bootComplete'), [flow]);
   const retry = useCallback(() => flow.getState().send('retry'), [flow]);
   const quitToTitle = useCallback(() => flow.getState().send('quitToTitle'), [flow]);
-  const reduceMotion = useStore(settings, (s) => s.accessibility.reduceMotion);
+  const openSettings = useCallback(() => flow.getState().send('openSettings'), [flow]);
+  const loadSlot = useCallback(
+    (slot: SaveSlotId) => flow.getState().send({ type: 'loadGame', slot }),
+    [flow],
+  );
+  // The setting or the system's preference.
+  const reduceMotion = useReduceMotion(settings);
   const closeSettings = useCallback(() => flow.getState().send('closeSettings'), [flow]);
   const creditsDone = useCallback(() => flow.getState().send('creditsComplete'), [flow]);
   const dismissNotice = useCallback(() => setNotice(null), []);
@@ -278,9 +286,24 @@ export function App(props: AppProps): ReactElement {
       {state === 'playing' && <ExaminePanel play={play} />}
       {state === 'playing' && <ShrineSave play={play} settings={settings} />}
       {state === 'playing' && <Subtitles subtitles={subtitles} settings={settings} />}
-      {state === 'paused' && <PauseScreen onResume={resume} />}
+      {state === 'paused' && (
+        <PauseScreen
+          onResume={resume}
+          onSettings={openSettings}
+          onLoad={loadSlot}
+          onQuit={quitToTitle}
+          saves={saves}
+          reduceMotion={reduceMotion}
+        />
+      )}
       {state === 'dead' && (
-        <DeadScreen onRetry={retry} onQuit={quitToTitle} reduceMotion={reduceMotion} />
+        <DeadScreen
+          onRetry={retry}
+          onLoad={loadSlot}
+          onQuit={quitToTitle}
+          saves={saves}
+          reduceMotion={reduceMotion}
+        />
       )}
       {flags.debug && (state === 'playing' || state === 'paused') && (
         <DebugHud stats={stats} onCommit={onHudCommit} />
