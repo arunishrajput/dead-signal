@@ -66,7 +66,7 @@ export const AWARENESS_HYSTERESIS = 0.8;
 
 const DEG_TO_RAD = Math.PI / 180;
 
-const clamp01 = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 1 : v);
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /**
@@ -124,7 +124,7 @@ export function sightWeight(
   let angleW = 1;
   if (flat > 0) {
     const cos = (-Math.sin(forwardYawRad) * dx - Math.cos(forwardYawRad) * dz) / flat;
-    const angle = Math.acos(cos <= -1 ? -1 : cos >= 1 ? 1 : cos);
+    const angle = Math.acos(Math.min(1, Math.max(-1, cos)));
     if (angle > halfRad + 1e-9) return 0;
     angleW = lerp(1, t.edgeWeight, halfRad > 0 ? Math.min(1, angle / halfRad) : 0);
   }
@@ -167,7 +167,7 @@ export function integrateAwareness(
   dtS: number,
   sinceStimulusS: number,
 ): number {
-  const dt = dtS > 0 ? dtS : 0;
+  const dt = Math.max(0, dtS);
   let next = awareness;
   if (sight > 0) next += clamp01(sight) * a.sightGainPerS * dt;
   if (heard > 0) next += clamp01(heard) * a.hearingImpulse;
