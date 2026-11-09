@@ -57,13 +57,10 @@ test('strikes for the Director, thunders late, lights the storm, softens for pho
     window.__DS__?.lightning.suppress(true);
   });
   expect((await state(page))?.lightning?.suppressed).toBe(true);
-  // The storm may have struck while the world loaded: let those thunders arrive first (the
-  // farthest takes 26 s).
-  await expect
-    .poll(async () => (await state(page))?.lightning?.pendingThunder, {
-      timeout: CI ? 120_000 : 40_000,
-    })
-    .toBe(0);
+  // The storm may have struck while the world loaded: drop those thunders (the farthest takes
+  // 26 s of game time, minutes on CI's software GL).
+  await page.evaluate(() => window.__DS__?.lightning.dropThunder());
+  expect((await state(page))?.lightning?.pendingThunder).toBe(0);
   const before = (await state(page))?.lightning;
 
   // A strike 686 m east: its strokes flicker now, its thunder comes 2 s later.

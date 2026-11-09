@@ -208,6 +208,8 @@ export type Lightning = {
   tick(dtS: number): void;
   /** Debug: hold the flash at `value` toward `bearingDeg` (null: strikes light it again). */
   pinFlash(value: number | null, bearingDeg?: number): void;
+  /** Debug: thunders still on their way are never heard; returns how many were dropped. */
+  dropThunder(): number;
 };
 
 export type LightningOptions = {
@@ -299,6 +301,12 @@ export function createLightning(options: LightningOptions): Lightning {
     suppress(on) {
       suppressed = on;
     },
+    dropThunder() {
+      const dropped = pending;
+      for (const t of thunder) t.dueS = -1;
+      pending = 0;
+      return dropped;
+    },
     pinFlash(value, bearingDeg = 0) {
       pinned = value;
       if (value !== null) {
@@ -338,7 +346,7 @@ export function createLightning(options: LightningOptions): Lightning {
 
 /**
  * Runs the lightning in the `update` phase after the weather (it stops while the game is paused)
- * and adds its debug hooks: `__DS__.lightning.{strike(options?), suppress(on)}`,
+ * and adds its debug hooks: `__DS__.lightning.{strike(options?), suppress(on), dropThunder()}`,
  * `__DS__.state().lightning` and the Lightning panel folder. Returns the unregister function.
  */
 export function registerLightning(scheduler: Scheduler, lightning: Lightning): () => void {
@@ -353,6 +361,8 @@ export function registerLightning(scheduler: Scheduler, lightning: Lightning): (
     exposeDebug('lightning', {
       strike: (o?: StrikeOptions) => lightning.strike(o),
       suppress: (on: boolean) => lightning.suppress(on),
+      /** Drops the thunders still on their way (a storm's strikes while the world loaded). */
+      dropThunder: () => lightning.dropThunder(),
       /** Holds the flash (null: release), for screenshots and tuning. */
       pin: (value: number | null, bearingDeg?: number) => lightning.pinFlash(value, bearingDeg),
     }),

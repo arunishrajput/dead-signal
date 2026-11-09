@@ -40,6 +40,7 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 
 Phase 13: AI foundations (Chudail). Read first: GDD §8.1, §7.4–7.5, §7.7; ARCHITECTURE §15, §12.
 
+- [x] **P13.0 fix: the lightning spec on CI.** CI at f9b5299 (a dependency and docs, no app change) failed only `lightning.spec`: a storm's strike while the world loaded left a thunder pending, and on the slow runner its 26 s of game time didn't pass within the test's 3 min. `__DS__.lightning.dropThunder()` drops pending thunders; the spec calls it instead of waiting. Local webgl ✔ 17 s.
 - [~] **P13.1 Navigation spike → implementation.** Compare recast-navigation (WASM, tiled) with navcat (pure JS) on tile build time in a worker, query speed and API fit; write ADR-0007. Implement a tiled navmesh per chunk from collision geometry in `navmesh.worker`, tile add/remove with streaming, off-mesh links for doors, and path queries. **AC:** ADR-0007; navmesh debug draw; paths across chunk borders.
 - [ ] **P13.2 Perception.** Sight (cone, range modulated by the target's light level and crouch, LOS via the shared ray budget), hearing (`noise:emitted` with distance and occlusion attenuation), awareness meter with decay, scent trail hook. **AC:** unit tests for the math (cone, attenuation, awareness integration).
 - [ ] **P13.3 Blackboard and memory.** Last known position, heard positions, player habit stats (hide-spot types used, routes, flashlight use); SaveSlice. **AC:** unit tests.

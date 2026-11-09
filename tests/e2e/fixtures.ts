@@ -344,6 +344,8 @@ export type DebugHook = {
     suppress(on: boolean): void;
     /** Holds the flash at `value` toward `bearingDeg` (null: release). */
     pin(value: number | null, bearingDeg?: number): void;
+    /** Drops the thunders still on their way; returns how many. */
+    dropThunder(): number;
   };
   /** The open world's sky. */
   sky: { visible(on: boolean): void; redraw(on: boolean): void };
