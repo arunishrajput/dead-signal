@@ -1,0 +1,190 @@
+---
+id: P13-T4-ai-core
+task: P13.4 (+ the pure parts of P13.5 and P13.6)
+status: pending      # pending | in_progress | done | blocked | abandoned
+mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
+branch: "-"          # parallel mode: the worktree branch, filled in by the orchestrator once known
+created: 2026-11-09
+---
+
+# Brief: the AI engine core: a hierarchical state machine, AI LOD switching, path following and steering, a waypoint graph
+
+## Goal
+Every creature (the Chudail in P13.7, the Pishach pack and the rest in P14) is built from the same game-agnostic parts in `src/engine/ai/`: a **typed hierarchical finite state machine** (BUILD_PLAN P13.4), the **AI LOD rules** that decide Near / Far / Dormant with hysteresis and a budget (P13.6's "LOD switching logic"), **path following and steering** that turn a navmesh path into smooth, believable movement (P13.5's "path following + steering, speed modes, turning"), and a **waypoint graph** for abstract far movement where no navmesh exists (P13.6). All pure TypeScript, allocation-free per tick, exhaustively unit-tested; the orchestrator wires them into creatures afterwards, so keep the contracts below.
+
+## Read first
+- `CLAUDE.md` (architecture rules: engine never imports game/content; no allocations in hot loops), `docs/CONVENTIONS.md`
+- `docs/ARCHITECTURE.md` §4 (layers), §6 (Scheduler: phases, tick rates, fixed step), §15 (AI: Near ≤ 60 m full, Far 60–250 m abstract on a coarse waypoint graph, Dormant despawned; brain 5–10 Hz, locomotion every frame)
+- `docs/GDD.md` §8.1 (the Chudail's states and speeds: chase 5.8 m/s upright, 7.2 m/s in all-fours bursts of at most 4 s), §9 ("Spawning: always out of line of sight, ≥ 25 m away")
+- `src/engine/core/scheduler.ts` (the `System` shape), any small pure module with tests in `src/engine/` for style (e.g. `src/engine/core/clock.ts` + `clock.test.ts`)
+
+## Files owned (ONLY these may be created or modified)
+- `src/engine/ai/hfsm.ts`, `src/engine/ai/hfsm.test.ts` (new)
+- `src/engine/ai/lod.ts`, `src/engine/ai/lod.test.ts` (new)
+- `src/engine/ai/steering.ts`, `src/engine/ai/steering.test.ts` (new: path following + steering + speed modes)
+- `src/engine/ai/waypoint-graph.ts`, `src/engine/ai/waypoint-graph.test.ts` (new)
+- `.claude/briefs/P13-T4-ai-core.md` (this file)
+
+Nothing else: not `package.json`, `PROGRESS.md`, `docs/**`, and not `src/engine/ai/perception.ts|scent.ts` (another worker's), `src/engine/nav/**` (another worker's). Need more? Write it under Blockers and stop.
+
+## Interfaces / contracts to honor
+```ts
+// src/engine/ai/hfsm.ts
+export type StateDef<Id extends string, Ctx> = {
+  readonly id: Id;
+  /** Nesting: the composite state this one lives in (none: top level). */
+  readonly parent?: Id;
+  /** For a composite state: the child entered when the composite is entered. Required if it has children. */
+  readonly initial?: Id;
+  /** Shown in debug labels (default: the id). */
+  readonly label?: string;
+  enter?(ctx: Ctx, from: Id | null): void;
+  exit?(ctx: Ctx, to: Id): void;
+  /** Called every tick for each active state, outermost first. */
+  update?(ctx: Ctx, dtS: number): void;
+};
+export type TransitionDef<Id extends string, Ctx> = {
+  /** A state (also matches while any of its descendants is active) or '*' (any). */
+  readonly from: Id | '*';
+  readonly to: Id;
+  when(ctx: Ctx): boolean;
+  /** Recorded in the history. */
+  readonly reason?: string;
+};
+export type HfsmHistoryEntry<Id extends string> = { readonly from: Id; readonly to: Id; readonly atS: number; readonly reason: string };
+export type Hfsm<Id extends string, Ctx> = {
+  /** The active leaf. */
+  readonly state: Id;
+  /** Is `id` the active leaf or one of its ancestors? */
+  is(id: Id): boolean;
+  /** Evaluate transitions (outer before inner, '*' first, then definition order; the first that fires wins), at most `maxTransitionsPerTick` chained, then update active states. */
+  tick(ctx: Ctx, dtS: number): void;
+  /** Forced transition (an event: hit by iron, dawn); exits up to the common ancestor and enters down, then initial children. */
+  go(to: Id, ctx: Ctx, reason: string): void;
+  /** Seconds since the leaf (or the given active ancestor) was entered. */
+  timeIn(id?: Id): number;
+  /** "hunt/chase": labels from the top-level state to the leaf. Cached: no string building per tick unless the state changed. */
+  label(): string;
+  /** Newest last, at most `historySize` (a ring; `history()` may allocate, it's for debug). */
+  history(): readonly HfsmHistoryEntry<Id>[];
+  /** Back to the initial state (exits everything, enters the initial path). */
+  reset(ctx: Ctx): void;
+};
+export function createHfsm<Id extends string, Ctx>(def: {
+  readonly states: readonly StateDef<Id, Ctx>[];
+  readonly transitions: readonly TransitionDef<Id, Ctx>[];
+  readonly initial: Id;
+  readonly historySize?: number;          // default 16
+  readonly maxTransitionsPerTick?: number; // default 4
+}): Hfsm<Id, Ctx>;
+```
+Semantics to pin down in tests: exit order innermost → common ancestor (exclusive), enter order common ancestor → target, then the target's `initial` chain down to a leaf; a transition to the active leaf itself exits and re-enters it; a transition to an ancestor of the active leaf exits down to it and re-enters its initial chain; definition errors (unknown parent, a composite without `initial`, an `initial` that isn't its child, cycles) throw at creation; the clock is the sum of `dtS` given to `tick` (no `Date`/`performance`).
+
+```ts
+// src/engine/ai/lod.ts
+export type AiLod = 'near' | 'far' | 'dormant';
+export type AiLodTuning = {
+  readonly nearM: number;        // ARCHITECTURE §15: 60
+  readonly farM: number;         // 250
+  readonly hysteresisM: number;  // e.g. 8: switch outward at nearM + h, inward at nearM − h
+  /** At most this many creatures are near at once; the closest win, the rest stay far. */
+  readonly maxNear: number;
+  /** A creature that is chasing / has the target in sight stays near whatever the distance, up to this. */
+  readonly engagedMaxM: number;
+};
+export type LodCandidate = { readonly distanceM: number; readonly engaged: boolean; current: AiLod; /** written */ next: AiLod };
+/** Decides `next` for every candidate (stable, allocation-free: sorts an internal index buffer, not the input). */
+export function updateLods(t: AiLodTuning, candidates: readonly LodCandidate[]): void;
+export function lodFor(t: AiLodTuning, distanceM: number, current: AiLod, engaged: boolean): AiLod;
+```
+
+```ts
+// src/engine/ai/steering.ts
+export type SpeedMode = 'still' | 'creep' | 'walk' | 'run' | 'sprint';
+export type MoverTuning = {
+  readonly speedsMps: Readonly<Record<SpeedMode, number>>;
+  readonly accelMps2: number;
+  readonly decelMps2: number;
+  /** Max turn rate, deg/s (at walk; scaled down at higher speeds by `turnAtSpeed`). */
+  readonly turnDegPerS: number;
+  readonly turnAtSpeed: number;
+  /** Corner look-ahead and arrival radius, m. */
+  readonly lookAheadM: number;
+  readonly arriveM: number;
+  /** Slow down within this distance of the final point. */
+  readonly slowRadiusM: number;
+  /** Turn on the spot (no forward motion) when the target is more than this off the heading, deg. */
+  readonly turnInPlaceDeg: number;
+};
+/** Mutable mover state (hot data, owned by the creature). */
+export type Mover = {
+  x: number; y: number; z: number;
+  yawRad: number;
+  speedMps: number;      // current ground speed along the heading
+  mode: SpeedMode;
+  /** The path: corners (xyz flat), count, index of the corner being approached. */
+  readonly path: Float32Array; pathCount: number; pathIndex: number;
+  /** Off-mesh link id per corner (null = plain), parallel to `path`. */
+  readonly links: (string | null)[];
+  arrived: boolean;
+};
+export function createMover(capacity?: number): Mover; // default 64 corners
+/** Copies corners in (from a nav query result), resets the index. */
+export function setPath(m: Mover, points: readonly { readonly x: number; readonly y: number; readonly z: number; readonly link: string | null }[]): void;
+export function clearPath(m: Mover): void;
+/**
+ * One step along the path: advances corners within `arriveM` (look-ahead smoothing), turns toward the
+ * steering target at the limited rate, accelerates toward the mode's speed (slowing near the end, turning
+ * in place for sharp turns), moves x/z. `y` is left to the caller (ground snap). Returns the link id when
+ * the mover reaches a corner that starts an off-mesh link (the caller handles the door), else null.
+ */
+export function stepMover(t: MoverTuning, m: Mover, dtS: number): string | null;
+/** Seek a point directly (no path): same turning and speed rules. */
+export function steerToward(t: MoverTuning, m: Mover, x: number, z: number, dtS: number): void;
+/** Signed smallest angle from a to b, radians (−π, π]. */
+export function angleDelta(a: number, b: number): number;
+```
+
+```ts
+// src/engine/ai/waypoint-graph.ts: coarse graph for Far creatures (built by the game from roads/POIs later)
+export type WaypointGraph = {
+  addNode(id: string, x: number, z: number): number;            // returns index
+  addEdge(a: number, b: number, bidirectional?: boolean): void;  // cost = length
+  nearest(x: number, z: number): number;                         // −1 if empty
+  /** A* from node a to b into `out` (node indices), returns count (0 = no route). Reuses internal buffers. */
+  route(a: number, b: number, out: Int32Array): number;
+  readonly size: number;
+  node(i: number): { readonly id: string; readonly x: number; readonly z: number };
+};
+export function createWaypointGraph(): WaypointGraph;
+/** Abstract travel along a route at `speedMps`: advances `progress` (metres along the route) and writes the position. */
+export function travel(graph: WaypointGraph, route: Int32Array, count: number, progressM: number, out: { x: number; z: number }): { readonly done: boolean };
+```
+
+## Steps
+- [ ] s1. `hfsm.ts` + tests with a **toy creature** (a guard dog: `idle`, `patrol`, composite `alert` with `investigate` and `chase`, `flee`, and a `'*'` → `flee` transition): enter/exit order, nested initial, `is()`, `'*'` priority, outer-before-inner evaluation, self and ancestor transitions, `go()`, `timeIn`, `label()` (assert it doesn't rebuild the string between ticks without a change: e.g. the same string instance), history ring, `reset`, definition errors, the per-tick transition cap (a ping-pong pair stops after the cap).
+- [ ] s2. `lod.ts` + tests: thresholds with hysteresis both ways (no flicker at the boundary over many ticks), `maxNear` (closest win, stable ordering for ties), engaged creatures stay near up to `engagedMaxM`, dormant beyond `farM` (+ hysteresis), allocation-free (call it 10k times; no growth is fine to assert loosely or skip, but don't allocate in the loop).
+- [ ] s3. `steering.ts` + tests: follows an L-shaped path to the end and stops within `arriveM`; never exceeds the mode's speed or the turn rate; turns in place for a U-turn; slows near the end; reports a link id once when reaching a link corner; frame-rate independence (the same path at 30 and 120 Hz ends within a small distance of each other); `angleDelta` wrap-around.
+- [ ] s4. `waypoint-graph.ts` + tests: A* finds the shortest of two routes, unreachable returns 0, `nearest`, `travel` interpolates and reports `done`.
+- [ ] s5. `pnpm check` green (**`pnpm check`**, not bare `tsc`). Commit per step (`feat(ai): … [P13.4/sN]`, `[P13.6/sN]` for lod and the graph, `[P13.5/sN]` for steering). Write **Docs notes** in this brief (what ARCHITECTURE §15 should say about each module, with the semantics you pinned).
+
+## Acceptance criteria
+- [ ] The four modules exist with the contracts above (you may add members, not rename), all unit-tested, the semantics listed pinned by tests.
+- [ ] No allocation in `tick`, `updateLods`, `stepMover`, `steerToward`, `route` (reused buffers), `travel`.
+- [ ] Engine layer only (no imports from `game`, `content`, `ui`, `app`; no three.js needed: plain numbers).
+- [ ] `pnpm check` passes.
+
+## Verification commands
+```bash
+pnpm check
+pnpm test -- hfsm lod steering waypoint
+```
+
+## Out of scope
+- Any creature, any game wiring, Rapier, the navmesh (another worker builds it), perception (another worker), docs and PROGRESS (the orchestrator writes them from your Docs notes).
+
+## Blockers
+_(none)_
+
+## Resume Log
+- 2026-11-09T18:30 created by orchestrator

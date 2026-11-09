@@ -26,7 +26,7 @@ Exact versions live in `package.json` (pinned exact; `saveExact` in `pnpm-worksp
 | State | zustand (vanilla `createStore` + `useStore`) | 5.0.16 | meta/game state only |
 | Validation | zod | 4.6.7 | content schemas, saves, URL flags |
 | Storage | idb-keyval | 6.3.0 | IndexedDB saves |
-| Navigation | recast-navigation (+ @recast-navigation/three) | not installed yet (P13) | tiled navmesh in a worker **[verify in P13: vs navcat]** |
+| Navigation | navcat (pure TypeScript Recast/Detour) | 0.4.1 | tiled navmesh, one tile per chunk built in `navmesh.worker` (ADR-0007; recast-navigation measured ~10× slower to build tiles) |
 | Noise | simplex-noise | 4.0.3 | plus our own fbm/warp utilities |
 | Debug | stats-gl, leva (dev-only, lazy) | 4.2.3 / 0.10.1 | stats-gl supports WebGPU |
 | Build | vite (+ @vitejs/plugin-react) | 8.3.5 (+ 6.1.2) | Rolldown/Oxc |

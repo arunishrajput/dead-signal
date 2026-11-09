@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 13 (AI foundations: Chudail)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P13.1 (the navigation spike)
-- **Next action:** P13.1's spike (recast-navigation vs navcat, benchmarked in the scratchpad), ADR-0007 and the dependency, then briefs for P13-T1 (navmesh), P13-T2 (perception + memory) and P13-T4 (HFSM) in parallel worktrees. Hooks waiting from P12: `player:died { cause, pos }`, the `ai` save slice (a v1 stub), `accessibility.gentle` (slower chases), the wards (`game/protections/wards.ts`). Watch WebGL Low and High in a storm at the dhaba: **7 draws of margin** each (Known Issues), and CI's shard times (five shards).
+- **Current task:** P13.1–P13.4 (three parallel worktree workers)
+- **Next action:** The spike is done (navcat, ADR-0007, dependency added). Three workers run in worktrees: `P13-T1-nav`, `P13-T2-perception-memory`, `P13-T4-ai-core`. On their return: review, merge each (`git merge --no-ff`), `pnpm check`, write the docs from their Docs notes, then the creature core (registry, `CreatureSim`, events, `__DS__.spawn`) and P13.5's body. Hooks waiting from P12: `player:died { cause, pos }`, the `ai` save slice (a v1 stub), `accessibility.gentle` (slower chases), the wards (`game/protections/wards.ts`). Watch WebGL Low and High in a storm at the dhaba: **7 draws of margin** each (Known Issues), and CI's shard times (five shards).
 - **Waiting on user:** **M12.1** (save and continue in Safari, asked by P12.8; WebKit headless passed) and **M12.2** (the credits' "made by" line: a decision). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-09, Phase 13 started
 
@@ -55,7 +55,9 @@ Phase 13: AI foundations (Chudail). Read first: GDD §8.1, §7.4–7.5, §7.7; A
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| `P13-T1-nav.md` | P13.1 | parallel | (worktree, pending) | pending |
+| `P13-T2-perception-memory.md` | P13.2 + P13.3 | parallel | (worktree, pending) | pending |
+| `P13-T4-ai-core.md` | P13.4 (+ pure P13.5/P13.6) | parallel | (worktree, pending) | pending |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
@@ -77,7 +79,8 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-- (none yet; Phase 12's are in ADR-0021 and ARCHITECTURE §11, §17)
+- **navcat 0.4.1 over recast-navigation 0.44.0** (ADR-0007; P13.1's spike, scratchpad benchmarks on a synthetic 64 m chunk of 9.2k triangles, cell 0.25 m): a tile in 53–65 ms against 620 ms (280 ms at cell 0.3), plain-data tiles that `structuredClone` from a worker (1.4 ms), no WASM init; paths 0.165 ms against 0.058 ms over 128 m (fine for a few creatures). recast's WASM also crashed (out-of-bounds) with `detailSampleDist: 0`.
+- **The pure AI parts go to workers first:** T4 also takes the pure halves of P13.5 (path following, steering) and P13.6 (LOD switching, the waypoint graph), so the integration tasks start from tested parts.
 
 ## Known Issues / Tech Debt
 - **Draw-call margins after P12** (the perf route v4 in a storm, `docs/PERF_LOG.md` 2026-11-09 P12): WebGL Low **113/120** at the dhaba junction, High **293/300** in the dhaba hall (7 under each; P11 114, 293); WebGPU 114/150, 295–297/400; paired p95 16.7 ms. The Deep Sthaan shrines on the route peak below the dhaba (WebGL Low 111 at the relay road's, 103 at the highway's). Count anything P13–P14 adds at the dhaba. Isolated 50 ms frames on High (both renderers, no script, at different moments each run; WebGPU High had 2 hitches, 0 on rerun) with the machine not idle (Google Drive ~38 %): not attributed; watch at P13's close.

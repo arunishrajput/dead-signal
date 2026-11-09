@@ -10,7 +10,7 @@ An ADR records a significant decision: what was decided, why, and what it costs.
 | [0004](0004-asset-strategy.md) | Procedural + CC0 asset strategy, optimized assets committed, no LFS | Accepted |
 | [0005](0005-workflow-trunk-per-task-commits.md) | Claude-only workflow: trunk, per-task commits, phase tags, briefs | Accepted |
 | [0006](0006-tooling.md) | Tooling: pnpm, Vite, TypeScript, Biome, Vitest, Playwright, GitHub Actions | Accepted (outcome finalized in P0) |
-| 0007 | Navigation library (recast-navigation vs navcat) | To be written in P13.1 |
+| [0007](0007-navigation-navcat.md) | Navigation with navcat (pure JS), tiles built in a worker per chunk | Accepted |
 | [0008](0008-no-three-webgpu-alias.md) | No `three` → `three/webgpu` alias; one instance through the shared `three.core.js` | Accepted |
 | [0009](0009-voice-lines-elevenlabs-v4.md) | Voice lines generated with ElevenLabs Eleven v4 | Accepted |
 | [0010](0010-post-pipeline-stages.md) | Post pipeline in two stages, with tone mapping between them | Accepted |
