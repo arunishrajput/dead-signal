@@ -1,0 +1,199 @@
+import { ITEMS } from '@content/items/items';
+import type { ItemId } from '@content/schemas/item.schema';
+import { ItemIdSchema } from '@content/schemas/item.schema';
+import { INVENTORY_TUNING } from '@content/tuning/inventory';
+import type { SaveSlice } from '@engine/save/types';
+import type { Inventory } from '@game/items/inventory';
+import type { Flashlight } from '@game/player/flashlight';
+import type { PlayerPose } from '@game/player/pose';
+import type { RadioItemState } from '@game/radio/radio-item';
+import type { FlagsStore } from '@game/stores/flags.store';
+import type { InventoryStore } from '@game/stores/inventory.store';
+import type { MapStore } from '@game/stores/map.store';
+import type { WorldDeltasStore } from '@game/stores/world-deltas.store';
+import { z } from 'zod';
+
+/**
+ * The game's save slices (ARCHITECTURE §17) over the state GameRoot and the app own. Each is a
+ * small adapter: snapshot out, validated snapshot in. The clock and weather slices live with
+ * their systems (`game/atmosphere/time.ts`, `weather.ts`).
+ */
+
+const finite = z.number().finite();
+const DEG = 180 / Math.PI;
+
+// --- player ---------------------------------------------------------------------------------
+
+const PlayerSaveSchema = z.object({
+  feet: z.tuple([finite, finite, finite]),
+  yawDeg: finite,
+  torch: z.object({ on: z.boolean(), charge: z.number().min(0).max(1) }),
+});
+export type PlayerSave = z.output<typeof PlayerSaveSchema>;
+
+/**
+ * Where the player stands and faces, and the torch. Deserializing moves the pose, which the
+ * player spawns from (stance and pitch start fresh: standing, level).
+ */
+export function createPlayerSlice(pose: PlayerPose, torch: Flashlight): SaveSlice<PlayerSave> {
+  const r3 = (v: number) => Math.round(v * 1000) / 1000;
+  return {
+    key: 'player',
+    version: 1,
+    schema: PlayerSaveSchema,
+    serialize: () => ({
+      feet: [r3(pose.x), r3(pose.y), r3(pose.z)],
+      yawDeg: r3(pose.yawRad * DEG),
+      torch: { on: torch.on, charge: torch.charge },
+    }),
+    deserialize: (data) => {
+      [pose.x, pose.y, pose.z] = data.feet;
+      pose.yawRad = data.yawDeg / DEG;
+      torch.on = data.torch.on;
+      torch.charge = data.torch.charge;
+    },
+  };
+}
+
+// --- inventory ------------------------------------------------------------------------------
+
+const StackSchema = z.object({
+  item: ItemIdSchema,
+  count: z.number().int().positive(),
+  charges: z.number().int().nonnegative().nullable(),
+});
+const InventorySaveSchema = z.object({
+  slots: z.array(StackSchema.nullable()),
+  equipment: z.array(ItemIdSchema),
+  pouch: z.array(ItemIdSchema),
+  letters: z.array(z.string()),
+  tales: z.array(z.string()),
+});
+export type InventorySave = z.output<typeof InventorySaveSchema>;
+
+/**
+ * What the player carries, as the jhola holds it. Items this build doesn't know (renamed or
+ * removed content) are dropped on load rather than failing the save; the slot count follows the
+ * tuning (extra slots are cut, missing ones empty).
+ */
+export function createInventorySlice(store: InventoryStore): SaveSlice<InventorySave> {
+  const known = (id: ItemId): boolean => ITEMS.has(id);
+  return {
+    key: 'inventory',
+    version: 1,
+    schema: InventorySaveSchema,
+    serialize: () => {
+      const inv = store.getState();
+      return {
+        slots: inv.slots.map((s) =>
+          s ? { item: s.item, count: s.count, charges: s.charges } : null,
+        ),
+        equipment: [...inv.equipment],
+        pouch: [...inv.pouch],
+        letters: [...inv.letters],
+        tales: [...inv.tales],
+      };
+    },
+    deserialize: (data) => {
+      const slots = Array.from({ length: INVENTORY_TUNING.slots }, (_, i) => {
+        const s = data.slots[i] ?? null;
+        return s && known(s.item) ? s : null;
+      });
+      const inv: Inventory = {
+        slots,
+        equipment: data.equipment.filter(known),
+        pouch: data.pouch.filter(known),
+        letters: data.letters,
+        tales: data.tales,
+      };
+      store.setState(inv, true);
+    },
+  };
+}
+
+// --- world deltas ---------------------------------------------------------------------------
+
+const WorldSaveSchema = z.object({
+  unlocked: z.array(z.string()),
+  taken: z.array(z.string()),
+  emptied: z.array(z.string()),
+});
+export type WorldSave = z.output<typeof WorldSaveSchema>;
+
+/** How the player changed the world (P11.10): doors unlocked, pickups taken, containers emptied. */
+export function createWorldSlice(store: WorldDeltasStore): SaveSlice<WorldSave> {
+  return {
+    key: 'world',
+    version: 1,
+    schema: WorldSaveSchema,
+    serialize: () => {
+      const { unlocked, taken, emptied } = store.getState();
+      return { unlocked: [...unlocked], taken: [...taken], emptied: [...emptied] };
+    },
+    deserialize: (data) => store.setState(data, true),
+  };
+}
+
+// --- narrative (stub until P15) ---------------------------------------------------------------
+
+const NarrativeSaveSchema = z.object({
+  flags: z.record(z.string(), z.union([z.boolean(), finite, z.string()])),
+  /** Places found on Bhola's map (POI ids, in order). */
+  discovered: z.array(z.string()),
+});
+export type NarrativeSave = z.output<typeof NarrativeSaveSchema>;
+
+/**
+ * The story so far: its flags and the places found on the map. A stub P15's narrative extends
+ * (bump the version and migrate from this one).
+ */
+export function createNarrativeSlice(flags: FlagsStore, map: MapStore): SaveSlice<NarrativeSave> {
+  return {
+    key: 'narrative',
+    version: 1,
+    schema: NarrativeSaveSchema,
+    serialize: () => ({
+      flags: { ...flags.getState() },
+      discovered: [...map.getState().discovered],
+    }),
+    deserialize: (data) => {
+      flags.setState(data.flags, true);
+      map.setState({ discovered: data.discovered });
+    },
+  };
+}
+
+// --- the radio ------------------------------------------------------------------------------
+
+const RadioSaveSchema = z.object({ freqKhz: finite, charge: z.number().min(0).max(1) });
+export type RadioSave = z.output<typeof RadioSaveSchema>;
+
+/** The radio's dial and cell (it loads switched off and lowered). */
+export function createRadioSlice(state: RadioItemState): SaveSlice<RadioSave> {
+  return {
+    key: 'radio',
+    version: 1,
+    schema: RadioSaveSchema,
+    serialize: () => ({ freqKhz: state.freqKhz, charge: state.charge }),
+    deserialize: (data) => {
+      state.freqKhz = data.freqKhz;
+      state.charge = data.charge;
+    },
+  };
+}
+
+// --- AI (stub until P13) ----------------------------------------------------------------------
+
+const AiSaveSchema = z.object({});
+export type AiSave = z.output<typeof AiSaveSchema>;
+
+/** The creatures' memory (P13–P14 fill it: what she has learned, where they are). Empty now. */
+export function createAiSlice(): SaveSlice<AiSave> {
+  return {
+    key: 'ai',
+    version: 1,
+    schema: AiSaveSchema,
+    serialize: () => ({}),
+    deserialize: () => {},
+  };
+}

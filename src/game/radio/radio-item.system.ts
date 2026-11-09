@@ -15,6 +15,7 @@ import type { OverlayStore } from '@game/stores/overlay.store';
 import { closeOverlay } from '@game/stores/overlay.store';
 import type { RadioStore, RadioView } from '@game/stores/radio.store';
 import { sameRadioView } from '@game/stores/radio.store';
+import type { RadioItemState } from './radio-item';
 import { createRadioItemState, stepRadioItem } from './radio-item';
 import type { PlacedStation } from './radio-signal';
 import { proximityStatic, stationStrength, tunedStation } from './radio-signal';
@@ -41,6 +42,8 @@ export type RadioItemDeps = {
   /** Where creatures stand for the static (P13 registers them; none yet). */
   readonly staticSources?: () => readonly { readonly x: number; readonly z: number }[];
   readonly tuning?: RadioItemTuning;
+  /** The radio's state, when its owner keeps it (GameRoot: it's saved, P12.3). */
+  readonly state?: RadioItemState;
 };
 
 /**
@@ -58,7 +61,7 @@ export function registerRadioItem(scheduler: Scheduler, deps: RadioItemDeps): ()
   const { input, pose, events, port, stations, store, inventory, overlay, hands } = deps;
   const t = deps.tuning ?? RADIO_ITEM_TUNING;
   const lostKhz = AUDIO_TUNING.radio.lostKhz;
-  const s = createRadioItemState(t);
+  const s = deps.state ?? createRadioItemState(t);
   const debugSources: { x: number; z: number }[] = [];
   const sources = (): readonly { x: number; z: number }[] => {
     const real = deps.staticSources?.() ?? [];

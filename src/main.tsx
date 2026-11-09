@@ -4,10 +4,12 @@ import { parseFlags } from '@engine/core/flags';
 import { log } from '@engine/core/log';
 import { enableDebugHook, exposeDebug } from '@engine/debug/ds';
 import { mountDebugPanel } from '@engine/debug/mount-panel';
+import { createIdbStorage } from '@engine/save/storage';
+import { browserStorage, loadSettings, persistSettings } from '@game/save/settings-persistence';
 import { createFlowStore } from '@game/stores/flow.store';
 import { createPlayStores } from '@game/stores/play-stores';
 import { createPlayerStatsStore } from '@game/stores/player-stats.store';
-import { browserStorage, createSettingsStore } from '@game/stores/settings.store';
+import { createSettingsStore } from '@game/stores/settings.store';
 import { createSubtitlesStore } from '@game/stores/subtitles.store';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -32,8 +34,12 @@ if (flags.debug) {
   mountDebugPanel();
 }
 
-// The app-level singletons (CONVENTIONS §3), created once here and passed down.
-const settings = createSettingsStore(browserStorage());
+// The app-level singletons (CONVENTIONS §3), created once here and passed down. Settings load
+// from IndexedDB first (P12.3: their own key, apart from saves), so the shell starts with them.
+const saveStorage = createIdbStorage();
+const loaded = await loadSettings(saveStorage, browserStorage());
+const settings = createSettingsStore(loaded.settings);
+persistSettings(settings, saveStorage);
 const flow = createFlowStore();
 const stats = createPlayerStatsStore();
 const subtitles = createSubtitlesStore();
@@ -49,6 +55,7 @@ createRoot(container).render(
       subtitles={subtitles}
       play={play}
       fatal={fatal}
+      saveStorage={saveStorage}
     />
   </StrictMode>,
 );

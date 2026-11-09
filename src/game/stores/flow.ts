@@ -47,6 +47,8 @@ export type FlowSignal =
   | 'closeSettings'
   | 'newGame'
   | 'loadComplete'
+  /** The session's save couldn't be read: back to the title (the session ends). */
+  | 'loadFailed'
   | 'pause'
   | 'resume'
   | 'die'
@@ -86,6 +88,7 @@ const TRANSITIONS: Readonly<Record<FlowActionType, Partial<Record<FlowState, Flo
   newGame: { title: 'loading' },
   loadGame: { title: 'loading', paused: 'loading', dead: 'loading' },
   loadComplete: { loading: 'playing' },
+  loadFailed: { loading: 'title' },
   pause: { playing: 'paused' },
   resume: { paused: 'playing' },
   die: { playing: 'dead' },

@@ -1,6 +1,5 @@
 import type { LevelDef } from '@content/schemas/level.schema';
 import { CAMERA_TUNING } from '@content/tuning/camera';
-import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { NOISE_TUNING } from '@content/tuning/noise';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState, isDebugHookEnabled } from '@engine/debug/ds';
@@ -24,12 +23,12 @@ import { createCameraRigSystem } from './camera-rig.system';
 import { createControllerSystem } from './controller.system';
 import { createLiveTuning, playerDebugFolder, playerOverlayLine } from './debug';
 import { FlashlightRig } from './FlashlightRig';
-import { createFlashlight } from './flashlight';
+import type { Flashlight } from './flashlight';
 import type { Hands } from './hands';
 import { createIntentSystem } from './intent.system';
 import { NoiseRings } from './NoiseRings';
 import { createNoiseSystem } from './noise.system';
-import { createPlayerSim, placePlayer, playerSnapshot, spawnPlayer } from './player-sim';
+import { createPlayerSim, placePlayer, playerSnapshot } from './player-sim';
 import type { PlayerPose } from './pose';
 import { createStatsSystem } from './stats.system';
 
@@ -44,8 +43,13 @@ type PlayerProps = {
   readonly quality: QualityStore;
   /** Where the player's stats are published for the HUD. */
   readonly stats: PlayerStatsStore;
-  /** Where the player's position is published for other systems (streaming). */
+  /**
+   * Where the player's position is published for other systems (streaming); the player spawns
+   * where it is at mount (the level's spawn, or a loaded save's).
+   */
   readonly pose: PlayerPose;
+  /** The torch (GameRoot owns it: it's saved, P12.3). */
+  readonly flashlight: Flashlight;
   /** Whether there is ground under a point yet; the controller holds the player until there is. */
   readonly ground: GroundGate;
   /** `?debug`: noise rings. */
@@ -67,7 +71,7 @@ const DEG = Math.PI / 180;
  */
 export function Player(props: PlayerProps): ReactElement {
   const { input, settings, level, surfaces, events, quality, stats, pose, ground, debug } = props;
-  const { volumetrics, hands } = props;
+  const { volumetrics, hands, flashlight } = props;
   const scheduler = useScheduler();
   const { world, rapier } = useRapier();
   // The player's own camera: the default when the player mounts. Another camera made the default
@@ -75,7 +79,6 @@ export function Player(props: PlayerProps): ReactElement {
   const [camera] = useState(useThree((s) => s.camera));
   const [tuning] = useState(createLiveTuning);
   const [sim] = useState(() => createPlayerSim(tuning));
-  const [flashlight] = useState(() => createFlashlight(FLASHLIGHT_TUNING));
   // A cell loaded into the torch from the jhola (P11.3) replaces the old one: a full charge.
   useEffect(
     () =>
@@ -88,7 +91,7 @@ export function Player(props: PlayerProps): ReactElement {
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera))
       throw new Error('[player] needs a perspective camera');
-    spawnPlayer(sim, level, tuning.body.skinM);
+    placePlayer(sim, [pose.x, pose.y, pose.z], pose.yawRad / DEG, 0, tuning.body.skinM);
     const body = createPlayerBody(world, rapier, tuning, sim.feet);
 
     const teleport = (target: TeleportTarget, view: TeleportView = {}): void => {

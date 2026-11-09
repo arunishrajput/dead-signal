@@ -58,6 +58,7 @@ const TABLE: readonly [FlowActionType, FlowAction, Partial<Record<FlowState, Flo
   ['newGame', 'newGame', { title: 'loading' }],
   ['loadGame', load('slot-2'), { title: 'loading', paused: 'loading', dead: 'loading' }],
   ['loadComplete', 'loadComplete', { loading: 'playing' }],
+  ['loadFailed', 'loadFailed', { loading: 'title' }],
   ['pause', 'pause', { playing: 'paused' }],
   ['resume', 'resume', { paused: 'playing' }],
   ['die', 'die', { playing: 'dead' }],
@@ -187,6 +188,13 @@ describe('flow sessions', () => {
       'retry',
     );
     expect(flow.session?.source).toEqual({ kind: 'new' });
+  });
+
+  it('ends the session when its save fails to load', () => {
+    const flow = run('bootComplete', load('slot-1'), 'loadFailed');
+    expect(flow.state).toBe('title');
+    expect(flow.session).toBeNull();
+    expect(flow.lastSave).toBeNull();
   });
 
   it('ends the session at the credits', () => {

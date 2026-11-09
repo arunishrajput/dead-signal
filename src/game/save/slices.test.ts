@@ -1,0 +1,208 @@
+import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
+import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
+import { createMemoryStorage } from '@engine/save/storage';
+import type { SaveSlice } from '@engine/save/types';
+import { createGameTime } from '@game/atmosphere/time';
+import { createWeather } from '@game/atmosphere/weather';
+import { createGameEvents } from '@game/events';
+import { addItem } from '@game/items/inventory';
+import { createFlashlight } from '@game/player/flashlight';
+import { createPlayerPose } from '@game/player/pose';
+import { createRadioItemState } from '@game/radio/radio-item';
+import { createPlayStores, resetPlayStores } from '@game/stores/play-stores';
+import { describe, expect, it } from 'vitest';
+import { createGameSaveManager, registerGameSlices } from './game-saves';
+import {
+  createAiSlice,
+  createInventorySlice,
+  createNarrativeSlice,
+  createPlayerSlice,
+  createRadioSlice,
+  createWorldSlice,
+} from './slices';
+
+/** Serializes, checks the snapshot against the slice's schema, and applies it back. */
+function roundTrip<T>(slice: SaveSlice<T>): T {
+  const data = structuredClone(slice.serialize());
+  const parsed = slice.schema.parse(data);
+  slice.deserialize(parsed);
+  return parsed;
+}
+
+describe('player slice', () => {
+  it('saves where the player stands and faces and the torch, and moves the pose back', () => {
+    const pose = createPlayerPose([12.34567, 3.2, -40], 90);
+    const torch = createFlashlight(FLASHLIGHT_TUNING);
+    torch.on = true;
+    torch.charge = 0.42;
+    const slice = createPlayerSlice(pose, torch);
+    const data = slice.serialize();
+    expect(data).toEqual({
+      feet: [12.346, 3.2, -40],
+      yawDeg: 90,
+      torch: { on: true, charge: 0.42 },
+    });
+
+    const fresh = createPlayerPose([0, 0, 0], 0);
+    const freshTorch = createFlashlight(FLASHLIGHT_TUNING);
+    createPlayerSlice(fresh, freshTorch).deserialize(slice.schema.parse(data));
+    expect([fresh.x, fresh.y, fresh.z]).toEqual([12.346, 3.2, -40]);
+    expect(fresh.yawRad).toBeCloseTo(Math.PI / 2);
+    expect(freshTorch).toMatchObject({ on: true, charge: 0.42 });
+  });
+
+  it('rejects a position that is not a number', () => {
+    const slice = createPlayerSlice(createPlayerPose(), createFlashlight(FLASHLIGHT_TUNING));
+    expect(
+      slice.schema.safeParse({ feet: [0, null, 0], yawDeg: 0, torch: { on: false, charge: 1 } })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe('inventory slice', () => {
+  it('round-trips slots, hands, pouch, letters and tales', () => {
+    const play = createPlayStores();
+    let inv = play.inventory.getState();
+    inv = addItem(inv, 'item:cell', 3).inv;
+    inv = addItem(inv, 'item:matches', 1).inv;
+    inv = addItem(inv, 'item:key-dhaba-back-room', 1).inv;
+    inv = { ...inv, letters: ['doc:jan-vani'], tales: [] };
+    play.inventory.setState(inv, true);
+    const slice = createInventorySlice(play.inventory);
+    const before = play.inventory.getState();
+    roundTrip(slice);
+    expect(play.inventory.getState()).toEqual(before);
+  });
+
+  it('drops items this build does not know and keeps the tuning’s slot count', () => {
+    const play = createPlayStores();
+    const slice = createInventorySlice(play.inventory);
+    slice.deserialize(
+      slice.schema.parse({
+        slots: [
+          { item: 'item:cell', count: 2, charges: null },
+          { item: 'item:old-lantern', count: 1, charges: null },
+          ...Array.from({ length: 12 }, () => null),
+        ],
+        equipment: ['item:torch', 'item:walkman'],
+        pouch: [],
+        letters: [],
+        tales: [],
+      }),
+    );
+    const inv = play.inventory.getState();
+    expect(inv.slots).toHaveLength(8);
+    expect(inv.slots[0]).toEqual({ item: 'item:cell', count: 2, charges: null });
+    expect(inv.slots[1]).toBeNull();
+    expect(inv.equipment).toEqual(['item:torch']);
+  });
+
+  it('rejects a stack without a count', () => {
+    const slice = createInventorySlice(createPlayStores().inventory);
+    const bad = { ...slice.serialize(), slots: [{ item: 'item:cell', charges: null }] };
+    expect(slice.schema.safeParse(bad).success).toBe(false);
+  });
+});
+
+describe('world, narrative, radio and AI slices', () => {
+  it('round-trips the world deltas', () => {
+    const play = createPlayStores();
+    play.world.setState({ unlocked: ['door:a'], taken: ['pickup:b', 'pickup:c'], emptied: [] });
+    const slice = createWorldSlice(play.world);
+    const data = slice.serialize();
+    play.world.setState({ unlocked: [], taken: [], emptied: [] });
+    slice.deserialize(slice.schema.parse(data));
+    expect(play.world.getState()).toEqual({
+      unlocked: ['door:a'],
+      taken: ['pickup:b', 'pickup:c'],
+      emptied: [],
+    });
+  });
+
+  it('round-trips the story’s flags and the places found on the map', () => {
+    const play = createPlayStores();
+    play.flags.setState({ 'flag:payal.name': true, 'flag:night': 2, 'flag:who': 'Munni' });
+    play.map.setState({ discovered: ['poi:dhaba', 'poi:bazaar'], here: 'poi:dhaba' });
+    const slice = createNarrativeSlice(play.flags, play.map);
+    const data = slice.serialize();
+    resetPlayStores(play);
+    slice.deserialize(slice.schema.parse(data));
+    expect(play.flags.getState()).toEqual({
+      'flag:payal.name': true,
+      'flag:night': 2,
+      'flag:who': 'Munni',
+    });
+    expect(play.map.getState().discovered).toEqual(['poi:dhaba', 'poi:bazaar']);
+  });
+
+  it('round-trips the radio’s dial and cell; it loads off and lowered', () => {
+    const radio = createRadioItemState(RADIO_ITEM_TUNING);
+    Object.assign(radio, { freqKhz: 1179, charge: 0.3, on: true, raised: true });
+    const data = createRadioSlice(radio).serialize();
+    expect(data).toEqual({ freqKhz: 1179, charge: 0.3 });
+    const fresh = createRadioItemState(RADIO_ITEM_TUNING);
+    createRadioSlice(fresh).deserialize(data);
+    expect(fresh).toMatchObject({ freqKhz: 1179, charge: 0.3, on: false, raised: false });
+  });
+
+  it('keeps an empty AI stub', () => {
+    expect(roundTrip(createAiSlice())).toEqual({});
+  });
+});
+
+describe('a session’s slices', () => {
+  function session(play = createPlayStores()) {
+    const events = createGameEvents();
+    const time = createGameTime({ events, startHhmm: '19:00' });
+    const weather = createWeather({ events, time });
+    const pose = createPlayerPose([0, 0, 0], 0);
+    const torch = createFlashlight(FLASHLIGHT_TUNING);
+    const radio = createRadioItemState(RADIO_ITEM_TUNING);
+    const manager = createGameSaveManager(createMemoryStorage(), { gameVersion: 'test' });
+    registerGameSlices(manager, { time, weather, pose, torch, radio, play });
+    return { manager, time, weather, pose, torch, radio, play };
+  }
+
+  it('registers every slice, the clock first and the weather after it', () => {
+    expect(session().manager.slices()).toEqual([
+      'clock',
+      'weather',
+      'player',
+      'inventory',
+      'world',
+      'narrative',
+      'radio',
+      'ai',
+    ]);
+  });
+
+  it('restores a whole session into a fresh one', () => {
+    const a = session();
+    a.time.setTimeOfDay(22 * 60 + 10);
+    Object.assign(a.pose, { x: -820, y: 41, z: -705, yawRad: 1 });
+    a.play.world.setState({ unlocked: ['door:dhaba:back-room'], taken: [], emptied: [] });
+    a.play.inventory.setState(addItem(a.play.inventory.getState(), 'item:salt', 1).inv, true);
+    const file = a.manager.capture('slot-1', { meta: { chapter: 1 } });
+
+    const b = session();
+    const result = b.manager.apply(structuredClone(file));
+    expect(result).toMatchObject({ kind: 'loaded', skipped: [], missing: [] });
+    expect(b.time.clock.minutes).toBe(a.time.clock.minutes);
+    expect([b.pose.x, b.pose.y, b.pose.z]).toEqual([-820, 41, -705]);
+    expect(b.play.world.getState().unlocked).toEqual(['door:dhaba:back-room']);
+    expect(b.play.inventory.getState()).toEqual(a.play.inventory.getState());
+  });
+
+  it('puts the play stores back to a new game’s', () => {
+    const play = createPlayStores();
+    const fresh = createPlayStores();
+    play.flags.setState({ x: true });
+    play.world.setState({ unlocked: ['door:a'], taken: [], emptied: [] });
+    play.inventory.setState(addItem(play.inventory.getState(), 'item:nail', 2).inv, true);
+    resetPlayStores(play);
+    expect(play.flags.getState()).toEqual({});
+    expect(play.world.getState()).toEqual(fresh.world.getState());
+    expect(play.inventory.getState()).toEqual(fresh.inventory.getState());
+  });
+});

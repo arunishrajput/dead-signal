@@ -1,0 +1,63 @@
+import { SAVE_TUNING } from '@content/tuning/save';
+import type { SaveManager } from '@engine/save/manager';
+import { createSaveManager } from '@engine/save/manager';
+import type { SaveStorage } from '@engine/save/types';
+import type { GameTime } from '@game/atmosphere/time';
+import type { Weather } from '@game/atmosphere/weather';
+import type { Flashlight } from '@game/player/flashlight';
+import type { PlayerPose } from '@game/player/pose';
+import type { RadioItemState } from '@game/radio/radio-item';
+import type { PlayStores } from '@game/stores/play-stores';
+import {
+  createAiSlice,
+  createInventorySlice,
+  createNarrativeSlice,
+  createPlayerSlice,
+  createRadioSlice,
+  createWorldSlice,
+} from './slices';
+
+/** This game's save manager over `storage` (ARCHITECTURE §17): its format, version and keys. */
+export function createGameSaveManager(
+  storage: SaveStorage,
+  options: { readonly gameVersion: string; readonly now?: () => number },
+): SaveManager {
+  return createSaveManager({
+    storage,
+    format: SAVE_TUNING.format,
+    gameVersion: options.gameVersion,
+    keys: { save: SAVE_TUNING.keys.save, quarantine: SAVE_TUNING.keys.quarantine },
+    ...(options.now ? { now: options.now } : {}),
+  });
+}
+
+/** What a game session saves: GameRoot's state and the app's play stores. */
+export type GameSliceDeps = {
+  readonly time: GameTime;
+  readonly weather: Weather;
+  readonly pose: PlayerPose;
+  readonly torch: Flashlight;
+  readonly radio: RadioItemState;
+  readonly play: PlayStores;
+};
+
+/**
+ * Registers every slice of a session. The clock and the player are required (a save without them
+ * can't place you); the clock loads before the weather, whose state follows the time.
+ */
+export function registerGameSlices(manager: SaveManager, deps: GameSliceDeps): () => void {
+  const { play } = deps;
+  const removers = [
+    manager.register(deps.time.saveSlice, { required: true, order: -2 }),
+    manager.register(deps.weather.saveSlice, { order: -1 }),
+    manager.register(createPlayerSlice(deps.pose, deps.torch), { required: true }),
+    manager.register(createInventorySlice(play.inventory)),
+    manager.register(createWorldSlice(play.world)),
+    manager.register(createNarrativeSlice(play.flags, play.map)),
+    manager.register(createRadioSlice(deps.radio)),
+    manager.register(createAiSlice()),
+  ];
+  return () => {
+    for (const remove of removers) remove();
+  };
+}

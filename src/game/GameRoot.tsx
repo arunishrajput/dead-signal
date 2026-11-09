@@ -1,5 +1,8 @@
 import { STATIONS } from '@content/radio/stations';
+import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { INTERACTION_TUNING } from '@content/tuning/interaction';
+import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
+import type { SaveSlotId } from '@content/tuning/save';
 import { createFrameLimiter } from '@engine/core/frame-limiter';
 import { log } from '@engine/core/log';
 import { createScheduler } from '@engine/core/scheduler';
@@ -16,10 +19,12 @@ import type { DeviceLoss } from '@engine/render/renderer';
 import { createRenderer } from '@engine/render/renderer';
 import { useDevicePixelRatio } from '@engine/render/useDevicePixelRatio';
 import { Warmup } from '@engine/render/Warmup';
+import type { ApplyResult } from '@engine/save/manager';
+import type { SaveFile, SaveStorage } from '@engine/save/types';
 import type { Catalogue } from '@react-three/fiber';
 import { Canvas, extend } from '@react-three/fiber';
 import type { ReactElement } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
 import { AssetProvider } from './assets/AssetProvider';
@@ -41,21 +46,25 @@ import { createInventoryService } from './items/inventory-service';
 import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
+import { createFlashlight } from './player/flashlight';
 import { createHands } from './player/hands';
 import { Player } from './player/Player';
 import { createPlayerPose } from './player/pose';
 import { Protections } from './protections/Protections';
+import { createRadioItemState } from './radio/radio-item';
 import { registerRadioItem } from './radio/radio-item.system';
 import { placeStations } from './radio/stations';
 import { createGamePost, POST_EXPOSURE, registerPostTuning } from './render/post';
 import { registerBenchmark, registerDynamicResolution } from './render/resolution';
 import type { ScreenFx } from './render/screen-fx';
 import { registerScreenFx } from './render/screen-fx';
+import { createGameSaveManager, registerGameSlices } from './save/game-saves';
 import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
 import { pausesWorld } from './stores/overlay';
 import { closeOverlay, openOverlay } from './stores/overlay.store';
 import type { PlayStores } from './stores/play-stores';
+import { resetPlayStores } from './stores/play-stores';
 import type { PlayerStatsStore } from './stores/player-stats.store';
 import type { SettingsStore } from './stores/settings.store';
 import type { SubtitlesStore } from './stores/subtitles.store';
@@ -103,10 +112,16 @@ export type GameRootProps = {
   readonly debug: boolean;
   /** `?quality=` pins the tier: no first-run benchmark, no dynamic resolution (P8.4). */
   readonly qualityPinned: boolean;
+  /** Where saves live (IndexedDB in the browser, P12.2). */
+  readonly saveStorage: SaveStorage;
+  /** The save this session loads (validated as a file; its slices apply at mount), or null. */
+  readonly restore: SaveFile | null;
   readonly onCanvas: (canvas: HTMLCanvasElement) => void;
   readonly onLoadStep: (step: LoadStep) => void;
   readonly onDeviceLost: (loss: DeviceLoss) => void;
   readonly onFatal: (error: unknown, source: string) => void;
+  /** The save's required slices failed (it was quarantined): the session can't start from it. */
+  readonly onLoadFailed: (reason: string) => void;
 };
 
 /**
@@ -117,7 +132,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const { backend, quality, flow, settings, stats, subtitles, play, level, spawn, seed, debug } =
     props;
   const startHhmm = props.time;
-  const { onCanvas, onLoadStep, onDeviceLost, onFatal } = props;
+  const { onCanvas, onLoadStep, onDeviceLost, onFatal, onLoadFailed } = props;
   const [scheduler] = useState(() =>
     createScheduler({ onSystemError: (id, error) => onFatal(error, `system ${id}`) }),
   );
@@ -155,6 +170,9 @@ export function GameRoot(props: GameRootProps): ReactElement {
   useEffect(() => registerLightning(scheduler, lightning), [scheduler, lightning]);
   // The hands (P11.7: a raised radio) and the radio's audio once the scene layers have it.
   const [hands] = useState(createHands);
+  // The torch and the radio's state live here, not in their systems: they're saved (P12.3).
+  const [torch] = useState(() => createFlashlight(FLASHLIGHT_TUNING));
+  const [radioState] = useState(() => createRadioItemState(RADIO_ITEM_TUNING));
   const [radioPort] = useState<RadioPort>(() => ({ current: null }));
   const [surfaces] = useState(createSurfaceMap);
   const [ground] = useState(createGroundGate);
@@ -193,6 +211,40 @@ export function GameRoot(props: GameRootProps): ReactElement {
   useEffect(() => {
     if (resolved.warning) levelLog.warn(resolved.warning);
   }, [resolved]);
+
+  // Saves (P12.3): the session's slices over a new game's state, then the loaded save's. Applied
+  // in a layout effect, before anything reads that state: the R3F tree (the player's spawn at the
+  // pose, streaming around it) mounts after this commit, and systems register in effects. The
+  // play stores are the app's, so a new session puts them back to a new game's first.
+  const { saveStorage, restore } = props;
+  const [saves] = useState(() =>
+    createGameSaveManager(saveStorage, { gameVersion: __APP_VERSION__ }),
+  );
+  const [applied] = useState<{ result: ApplyResult | null; done: boolean }>(() => ({
+    result: null,
+    done: false,
+  }));
+  useLayoutEffect(() => {
+    if (applied.done) return;
+    applied.done = true;
+    resetPlayStores(play);
+    registerGameSlices(saves, { time, weather, pose, torch, radio: radioState, play });
+    if (!restore) return;
+    applied.result = saves.apply(restore);
+    if (applied.result.kind === 'failed') {
+      onLoadFailed(applied.result.failures.map((f) => `${f.key}: ${f.reason}`).join('; '));
+    }
+  }, [applied, saves, restore, play, time, weather, pose, torch, radioState, onLoadFailed]);
+  useEffect(
+    () =>
+      exposeDebug('save', {
+        save: (slot: SaveSlotId) => saves.save(slot),
+        slices: () => saves.slices(),
+        list: () => saves.list(),
+        applied: () => applied.result,
+      }),
+    [saves, applied],
+  );
   const world = resolved.world;
   // Bhola's map and the watch (P11.8): the level's places (the open world's POIs).
   useEffect(
@@ -225,9 +277,10 @@ export function GameRoot(props: GameRootProps): ReactElement {
         inventory: play.inventory,
         overlay: play.overlay,
         hands,
+        state: radioState,
         muffle: audio ? (amount, tc) => audio.engine.setMuffle(amount, tc) : null,
       }),
-    [scheduler, input, pose, events, radioPort, world, play, hands, audio],
+    [scheduler, input, pose, events, radioPort, world, play, hands, audio, radioState],
   );
 
   // Debug: simulate a slower machine to check the fixed step and interpolation.
@@ -449,6 +502,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
               quality={quality}
               stats={stats}
               pose={pose}
+              flashlight={torch}
               ground={ground}
               debug={debug}
               hands={hands}

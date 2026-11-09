@@ -2,8 +2,11 @@ import type { Flags } from '@engine/core/flags';
 import { log } from '@engine/core/log';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import type { DeviceLoss } from '@engine/render/renderer';
+import type { SaveFile, SaveStorage } from '@engine/save/types';
 import type { LoadStep } from '@game/loading';
 import { pendingStep } from '@game/loading';
+import { createGameSaveManager } from '@game/save/game-saves';
+import type { FlowAction } from '@game/stores/flow';
 import { isInGame } from '@game/stores/flow';
 import type { FlowStore } from '@game/stores/flow.store';
 import type { PlayStores } from '@game/stores/play-stores';
@@ -35,6 +38,7 @@ import { useRenderSetup } from './useRenderSetup';
 const MAX_RENDERER_RECREATES = 1;
 
 const renderLog = log.logger('render');
+const saveLog = log.logger('save');
 
 type GameModule = typeof import('@game/GameRoot');
 
@@ -46,11 +50,13 @@ export type AppProps = {
   readonly subtitles: SubtitlesStore;
   readonly play: PlayStores;
   readonly fatal: FatalStore;
+  /** Where saves live (IndexedDB, P12.2). */
+  readonly saveStorage: SaveStorage;
 };
 
 /** The shell: flow-driven screens over the lazily loaded game scene (ARCHITECTURE §5.1, §11). */
 export function App(props: AppProps): ReactElement {
-  const { flags, settings, flow, stats, subtitles, play, fatal } = props;
+  const { flags, settings, flow, stats, subtitles, play, fatal, saveStorage } = props;
   const setup = useRenderSetup(flags, settings);
   const flowSnapshot = useStore(flow);
   const inGame = isInGame(flowSnapshot);
@@ -113,7 +119,49 @@ export function App(props: AppProps): ReactElement {
 
   // A new session (a load, a retry) mounts a fresh game scene: its loading starts over, but the
   // game chunk is already here.
-  const sessionId = flowSnapshot.session?.id ?? 0;
+  const session = flowSnapshot.session;
+  const sessionId = session?.id ?? 0;
+  // The session's save, read before its scene mounts (the scene applies it, P12.3). A save that
+  // can't be read was quarantined by the read: back to the title.
+  const [saves] = useState(() =>
+    createGameSaveManager(saveStorage, { gameVersion: __APP_VERSION__ }),
+  );
+  const [restore, setRestore] = useState<{ session: number; file: SaveFile | null } | null>(null);
+  useEffect(() => {
+    if (!session) return;
+    if (session.source.kind === 'new') {
+      setRestore({ session: session.id, file: null });
+      return;
+    }
+    let cancelled = false;
+    const { slot } = session.source;
+    void saves.read(slot).then((result) => {
+      if (cancelled) return;
+      if (result.kind === 'file') {
+        setRestore({ session: session.id, file: result.file });
+        return;
+      }
+      saveLog.warn(
+        `slot ${slot}: ${result.kind === 'empty' ? 'empty' : `damaged (${result.reason})`}`,
+      );
+      flow.getState().send('loadFailed');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [session, saves, flow]);
+  const onLoadFailed = useCallback(
+    (reason: string) => {
+      saveLog.warn(`the save could not be loaded: ${reason}`);
+      flow.getState().send('loadFailed');
+    },
+    [flow],
+  );
+  // Tests drive the flow's payload actions (a load) through this; the menus come in P12.4–P12.7.
+  useEffect(
+    () => exposeDebug('flowSend', (action: FlowAction) => flow.getState().send(action)),
+    [flow],
+  );
   useEffect(() => {
     if (sessionId === 0) return;
     setLoaded((prev) => (prev.has('code') ? new Set<LoadStep>(['code']) : new Set<LoadStep>()));
@@ -152,7 +200,7 @@ export function App(props: AppProps): ReactElement {
   const state = flowSnapshot.state;
   return (
     <>
-      {Game && setup.kind === 'ready' && inGame && (
+      {Game && setup.kind === 'ready' && inGame && restore?.session === sessionId && (
         <Game
           key={`${sessionId}:${rendererGeneration}`}
           backend={setup.backend}
@@ -173,6 +221,9 @@ export function App(props: AppProps): ReactElement {
           onLoadStep={markLoaded}
           onDeviceLost={onDeviceLost}
           onFatal={report}
+          saveStorage={saveStorage}
+          restore={restore.file}
+          onLoadFailed={onLoadFailed}
         />
       )}
       {state === 'boot' && (

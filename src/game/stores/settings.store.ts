@@ -112,57 +112,27 @@ export type SettingsState = Settings & {
 
 export type SettingsStore = StoreApi<SettingsState>;
 
-/** The part of `Storage` the store needs; injectable for tests. */
-export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
-
-/** Settings persist apart from saves (PRD §6.4). Moves to the SaveSlice framework in P12. */
-export const SETTINGS_STORAGE_KEY = 'dead-signal:settings';
-const SETTINGS_FILE_VERSION = 1;
-
 const settingsLog = log.logger('settings');
 
 export function defaultSettings(): Settings {
   return SettingsSchema.parse({});
 }
 
-function load(storage: KeyValueStorage | null): Settings {
-  if (!storage) return defaultSettings();
-  try {
-    const raw = storage.getItem(SETTINGS_STORAGE_KEY);
-    if (raw === null) return defaultSettings();
-    const file: unknown = JSON.parse(raw);
-    const settings =
-      typeof file === 'object' && file !== null && 'settings' in file ? file.settings : undefined;
-    return SettingsSchema.parse(settings ?? {});
-  } catch (error) {
-    settingsLog.warn('saved settings unreadable; using defaults', error);
-    return defaultSettings();
-  }
+/** Lenient: each field of `raw` that doesn't validate falls back to its default (null: all). */
+export function parseSettings(raw: unknown): Settings {
+  const parsed = SettingsSchema.safeParse(raw ?? {});
+  if (parsed.success) return parsed.data;
+  settingsLog.warn('settings unreadable; using defaults');
+  return defaultSettings();
 }
 
-function save(storage: KeyValueStorage | null, settings: Settings): void {
-  if (!storage) return;
-  try {
-    const file = { version: SETTINGS_FILE_VERSION, settings };
-    storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(file));
-  } catch (error) {
-    // Quota exceeded or storage disabled: the settings still apply for this session.
-    settingsLog.warn('could not save settings', error);
-  }
-}
-
-/** `localStorage`, or null where accessing it throws (some privacy modes) or it doesn't exist. */
-export function browserStorage(): KeyValueStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
-}
-
-export function createSettingsStore(storage: KeyValueStorage | null): SettingsStore {
-  const store = createStore<SettingsState>()((set, get) => ({
-    ...load(storage),
+/**
+ * The live settings, from `initial` (loaded at boot; see `game/save/settings-persistence.ts`,
+ * which also writes every change to their own key, apart from saves: PRD §6.4).
+ */
+export function createSettingsStore(initial: unknown = {}): SettingsStore {
+  return createStore<SettingsState>()((set, get) => ({
+    ...parseSettings(initial),
     update: (patch) => {
       const current = get();
       const merged: Record<string, unknown> = { ...current };
@@ -175,7 +145,4 @@ export function createSettingsStore(storage: KeyValueStorage | null): SettingsSt
     },
     reset: () => set(defaultSettings()),
   }));
-  // Zod strips the action functions, leaving only the settings.
-  store.subscribe((state) => save(storage, SettingsSchema.parse(state)));
-  return store;
 }

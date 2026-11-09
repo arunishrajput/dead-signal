@@ -73,3 +73,20 @@ export function createPlayStores(): PlayStores {
     ports: { inventory: null, examine: null },
   };
 }
+
+/**
+ * Puts the session's stores back to a new game's (P12.3): the stores outlive a game scene, so a
+ * new session (a new game, a load, a retry) starts from here before its save, if any, applies.
+ * The items' pictures stay: they're the same for every game.
+ */
+export function resetPlayStores(play: PlayStores): void {
+  play.interaction.setState(createInteractionStore().getState(), true);
+  play.inventory.setState(createInventoryStore().getState(), true);
+  play.overlay.setState(createOverlayStore().getState(), true);
+  play.examine.setState(createExamineStore().getState(), true);
+  play.flags.setState(createFlagsStore().getState(), true);
+  play.radio.setState(createRadioStore().getState(), true);
+  play.world.setState(createWorldDeltasStore().getState(), true);
+  play.map.setState(createMapStore().getState(), true);
+  play.watch.setState(createWatchStore().getState(), true);
+}
