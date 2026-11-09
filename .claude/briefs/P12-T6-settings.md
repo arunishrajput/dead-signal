@@ -1,9 +1,9 @@
 ---
 id: P12-T6-settings
 task: P12.6
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"
+branch: worktree-agent-a137d3ad3be4adb75
 created: 2026-11-09
 ---
 
@@ -102,7 +102,7 @@ pattern (e.g. a filled vs outlined dot, a dashed hold ring, higher contrast). Re
 - No per-frame React work; one `useStore` per section with selectors.
 
 ## Steps
-- [ ] s1. The screen's frame: sections, navigation (keyboard: Tab/arrow keys, Esc = Back;
+- [x] s1. The screen's frame: sections, navigation (keyboard: Tab/arrow keys, Esc = Back;
   pad: d-pad/A/B via a small `navigator.getGamepads()` poll while open), Back.
 - [ ] s2. Graphics, Audio, Accessibility, Language sections; the "Applying…" tier switch; unit
   tests for the pure parts (labels, percent ↔ gain, ranges).
@@ -156,3 +156,4 @@ _(none)_
 
 ## Resume Log
 - 2026-11-09 created by orchestrator
+- 2026-11-09T04:25Z s1 done: SettingsMenu frame (service card, vertical tablist index, footer with Back + reset confirm), window capture-phase Esc (beats the pause controls), arrow-key row/column nav (`menu-focus.ts`), pad poll (`usePadNav`, pure `menu-nav.ts`: edges, repeat, buttons held at open ignored), stub sections; verified: `pnpm check` → 152 files / 1287 tests ✔, layers ✔; dev server :5186 webgl: arrows switch sections, Esc → title, fake pad RB/LB/B switch sections and close ✔
