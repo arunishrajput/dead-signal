@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 13 (AI foundations: Chudail)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P13.1–P13.4 (three parallel worktree workers)
-- **Next action:** The spike is done (navcat, ADR-0007, dependency added). Three workers run in worktrees: `P13-T1-nav`, `P13-T2-perception-memory`, `P13-T4-ai-core`. On their return: review, merge each (`git merge --no-ff`), `pnpm check`, write the docs from their Docs notes, then the creature core (registry, `CreatureSim`, events, `__DS__.spawn`) and P13.5's body. Hooks waiting from P12: `player:died { cause, pos }`, the `ai` save slice (a v1 stub), `accessibility.gentle` (slower chases), the wards (`game/protections/wards.ts`). Watch WebGL Low and High in a storm at the dhaba: **7 draws of margin** each (Known Issues), and CI's shard times (five shards).
+- **Current task:** P13.1 (worker `P13-T1-nav` in its worktree); P13.2–P13.4 merged
+- **Next action:** P13.2–P13.4 are merged (T2, T4). `P13-T1-nav` is still running in its worktree (s2 of 10). Meanwhile: the creature core in main (events, `CreatureSim`, the registry, `__DS__.spawn`, the Chudail's content), then spawn `P13-T5-body` once T1 is merged (it edits `LevelScene.tsx`, which T1 owns). Hooks waiting from P12: `player:died { cause, pos }`, the `ai` save slice (a v1 stub), `accessibility.gentle` (slower chases), the wards (`game/protections/wards.ts`). Watch WebGL Low and High in a storm at the dhaba: **7 draws of margin** each (Known Issues), and CI's shard times (five shards).
 - **Waiting on user:** **M12.1** (save and continue in Safari, asked by P12.8; WebKit headless passed) and **M12.2** (the credits' "made by" line: a decision). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-09, Phase 13 started
 
@@ -42,9 +42,9 @@ Phase 13: AI foundations (Chudail). Read first: GDD §8.1, §7.4–7.5, §7.7; A
 
 - [x] **P13.0 fix: the lightning spec on CI.** CI at f9b5299 (a dependency and docs, no app change) failed only `lightning.spec`: a storm's strike while the world loaded left a thunder pending, and on the slow runner its 26 s of game time didn't pass within the test's 3 min. `__DS__.lightning.dropThunder()` drops pending thunders; the spec calls it instead of waiting. Local webgl ✔ 17 s.
 - [~] **P13.1 Navigation spike → implementation.** Compare recast-navigation (WASM, tiled) with navcat (pure JS) on tile build time in a worker, query speed and API fit; write ADR-0007. Implement a tiled navmesh per chunk from collision geometry in `navmesh.worker`, tile add/remove with streaming, off-mesh links for doors, and path queries. **AC:** ADR-0007; navmesh debug draw; paths across chunk borders.
-- [ ] **P13.2 Perception.** Sight (cone, range modulated by the target's light level and crouch, LOS via the shared ray budget), hearing (`noise:emitted` with distance and occlusion attenuation), awareness meter with decay, scent trail hook. **AC:** unit tests for the math (cone, attenuation, awareness integration).
-- [ ] **P13.3 Blackboard and memory.** Last known position, heard positions, player habit stats (hide-spot types used, routes, flashlight use); SaveSlice. **AC:** unit tests.
-- [ ] **P13.4 HFSM framework.** Typed states, enter/exit/update, transition conditions, nested states, debug labels and history. **AC:** unit tests with a toy creature.
+- [x] **P13.2 Perception.** Sight (cone, range modulated by the target's light level and crouch, LOS via the shared ray budget), hearing (`noise:emitted` with distance and occlusion attenuation), awareness meter with decay, scent trail hook. **AC:** unit tests for the math (cone, attenuation, awareness integration). → `engine/ai/perception.ts` (cone, sight range 30/40/6 m, sight weight, hearing ×1.3 with occlusion, awareness integration and levels, light exposure), `scent.ts`; brief P13-T2, merged 815f5c0; tests reproduce the GDD numbers. Contract addition: `AwarenessTuning.distanceFloor`.
+- [x] **P13.3 Blackboard and memory.** Last known position, heard positions, player habit stats (hide-spot types used, routes, flashlight use); SaveSlice. **AC:** unit tests. → `game/ai/memory.ts`, `habits.ts` + the `ai.habits` tracker (2 Hz), AI slice v2 (habits; v1 migrates), `AI_TUNING` (learning 0.2 + 0.2/fool, cap 0.8); runtime: habits counted on both renderers, a save with the slice; 1523 tests.
+- [x] **P13.4 HFSM framework.** Typed states, enter/exit/update, transition conditions, nested states, debug labels and history. **AC:** unit tests with a toy creature. → `engine/ai/hfsm.ts` (guard-dog toy creature tests), plus the pure halves of P13.5 (`steering.ts`: path following, speed modes, turning; 30/60/120 Hz within 0.01 m) and P13.6 (`lod.ts`, `waypoint-graph.ts`); brief P13-T4, merged 28f1386.
 - [ ] **P13.5 Locomotion and animation.** Path following + steering, speed modes, turning and root alignment; creature body from a rigged CC0 base plus procedural animation (IK feet, head look-at, jerky "wrong" motion layers); backward feet (foot bones rotated 180°). **AC:** screenshots and short frame sequences; no foot sliding at the walk speed.
 - [ ] **P13.6 AI LOD and spawner.** Near/Far/Dormant, abstract far movement on a waypoint graph, spawn out of sight on the navmesh, despawn rules, creature registry, SaveSlice. **AC:** unit tests for the LOD switching logic.
 - [ ] **P13.7 Chudail.** All states per GDD §8.1, lure audio (placeholder until VO), iron counters, hide-spot search with learning, catch → death sequence placeholder → reload, tuning from content. **AC:** E2E: `__DS__.spawn('chudail')` near the player → make noise → `investigate` → line of sight → `chase` → hide → `search` → lose → `wander`; state transitions asserted.
@@ -57,8 +57,8 @@ Phase 13: AI foundations (Chudail). Read first: GDD §8.1, §7.4–7.5, §7.7; A
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
 | `P13-T1-nav.md` | P13.1 | parallel | `worktree-agent-a14692ef4c4720a4d` | running |
-| `P13-T2-perception-memory.md` | P13.2 + P13.3 | parallel | `worktree-agent-aefc0fa99918f1624` | running |
-| `P13-T4-ai-core.md` | P13.4 (+ pure P13.5/P13.6) | parallel | `worktree-agent-af5ba8c65112e6ef5` | running |
+| `P13-T2-perception-memory.md` | P13.2 + P13.3 | parallel | merged 815f5c0, worktree removed | done |
+| `P13-T4-ai-core.md` | P13.4 (+ pure P13.5/P13.6) | parallel | merged 28f1386, worktree removed | done |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
