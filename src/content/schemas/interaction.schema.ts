@@ -25,6 +25,7 @@ export const VERBS = [
   'pourSalt',
   'unlock',
   'locked',
+  'leave',
 ] as const;
 export type VerbId = (typeof VERBS)[number];
 

@@ -26,6 +26,7 @@ import { FlashlightRig } from './FlashlightRig';
 import type { Flashlight } from './flashlight';
 import type { Hands } from './hands';
 import { createIntentSystem } from './intent.system';
+import { eyeHeightFor } from './movement';
 import { NoiseRings } from './NoiseRings';
 import { createNoiseSystem } from './noise.system';
 import { createPlayerSim, placePlayer, playerSnapshot } from './player-sim';
@@ -56,7 +57,14 @@ type PlayerProps = {
   readonly debug: boolean;
   /** What the hands are doing (P11.7: a raised radio takes Q/E). */
   readonly hands?: Hands;
+  /** Hidden in a hide spot (P13.7): the player is held still until they leave it. */
+  readonly hiding?: { readonly hidden: unknown };
+  /** Where the player's teleport is published for game code (hiding places the player), or null. */
+  readonly placePort?: { current: PlaceFn | null };
 };
+
+/** Puts the player at (x, y, z) facing `yawDeg`. */
+export type PlaceFn = (x: number, y: number, z: number, yawDeg: number) => void;
 
 type TeleportTarget = string | readonly [number, number, number];
 type TeleportView = { readonly yawDeg?: number; readonly pitchDeg?: number };
@@ -71,7 +79,7 @@ const DEG = Math.PI / 180;
  */
 export function Player(props: PlayerProps): ReactElement {
   const { input, settings, level, surfaces, events, quality, stats, pose, ground, debug } = props;
-  const { volumetrics, hands, flashlight } = props;
+  const { volumetrics, hands, flashlight, hiding, placePort } = props;
   const scheduler = useScheduler();
   const { world, rapier } = useRapier();
   // The player's own camera: the default when the player mounts. Another camera made the default
@@ -101,6 +109,7 @@ export function Player(props: PlayerProps): ReactElement {
       placePlayer(sim, position, yawDeg, view.pitchDeg ?? 0, tuning.body.skinM);
       body.teleport(sim.feet);
     };
+    if (placePort) placePort.current = (x, y, z, yawDeg) => teleport([x, y, z], { yawDeg });
 
     const rig = createCameraRigSystem({
       sim,
@@ -116,6 +125,8 @@ export function Player(props: PlayerProps): ReactElement {
       pose.y = sim.feet.y;
       pose.z = sim.feet.z;
       pose.yawRad = sim.yawRad;
+      pose.eyeM = eyeHeightFor(sim.stance, tuning.body);
+      pose.crouched = sim.stance === 'crouching';
     };
     writePose();
     const removers = [
@@ -127,6 +138,21 @@ export function Player(props: PlayerProps): ReactElement {
         update: writePose,
       }),
       scheduler.register(createIntentSystem({ input, sim, settings, tuning, hands })),
+      // Hidden (P13.7): no walking, running, jumping or leaning out of a hide spot; looking only.
+      scheduler.register({
+        id: 'player.hidden',
+        phase: 'preUpdate',
+        order: 5,
+        enabled: true,
+        update: () => {
+          if (!hiding?.hidden) return;
+          sim.move.x = 0;
+          sim.move.y = 0;
+          sim.sprintRequested = false;
+          sim.jump.bufferS = 0;
+          sim.leanInput = 0;
+        },
+      }),
       scheduler.register(
         createControllerSystem({ sim, body, tuning, rapier, surfaces, events, ground }),
       ),
@@ -171,6 +197,7 @@ export function Player(props: PlayerProps): ReactElement {
     }
     return () => {
       for (const remove of removers) remove();
+      if (placePort) placePort.current = null;
       body.dispose();
     };
   }, [
@@ -190,6 +217,8 @@ export function Player(props: PlayerProps): ReactElement {
     flashlight,
     tuning,
     hands,
+    hiding,
+    placePort,
   ]);
 
   return (

@@ -206,6 +206,7 @@ export const en = {
       pourSalt: 'Pour salt',
       unlock: 'Unlock',
       locked: 'Locked',
+      leave: 'Leave',
     },
     /** The glyph's label per binding (screen readers; the glyph itself is drawn). */
     glyphs: {
