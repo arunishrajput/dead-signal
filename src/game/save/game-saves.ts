@@ -2,6 +2,7 @@ import { SAVE_TUNING } from '@content/tuning/save';
 import type { SaveManager } from '@engine/save/manager';
 import { createSaveManager } from '@engine/save/manager';
 import type { SaveStorage } from '@engine/save/types';
+import type { PlayerHabits } from '@game/ai/habits';
 import type { GameTime } from '@game/atmosphere/time';
 import type { Weather } from '@game/atmosphere/weather';
 import type { Flashlight } from '@game/player/flashlight';
@@ -39,6 +40,8 @@ export type GameSliceDeps = {
   readonly torch: Flashlight;
   readonly radio: RadioItemState;
   readonly play: PlayStores;
+  /** What the creatures have learned of the player (P13.3), saved in the AI slice. */
+  readonly habits: PlayerHabits;
 };
 
 /**
@@ -55,7 +58,7 @@ export function registerGameSlices(manager: SaveManager, deps: GameSliceDeps): (
     manager.register(createWorldSlice(play.world)),
     manager.register(createNarrativeSlice(play.flags, play.map)),
     manager.register(createRadioSlice(deps.radio)),
-    manager.register(createAiSlice()),
+    manager.register(createAiSlice(deps.habits)),
   ];
   return () => {
     for (const remove of removers) remove();

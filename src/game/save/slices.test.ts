@@ -1,8 +1,16 @@
+import { AI_TUNING } from '@content/tuning/ai';
 import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
 import { prepareSlice } from '@engine/save/manager';
 import { createMemoryStorage } from '@engine/save/storage';
 import type { SaveSlice } from '@engine/save/types';
+import {
+  createPlayerHabits,
+  emptyHabitsSave,
+  recordFooled,
+  recordHide,
+  recordPass,
+} from '@game/ai/habits';
 import { createGameTime } from '@game/atmosphere/time';
 import { createWeather } from '@game/atmosphere/weather';
 import { createGameEvents } from '@game/events';
@@ -164,9 +172,51 @@ describe('world, narrative, radio and AI slices', () => {
     createRadioSlice(fresh).deserialize(data);
     expect(fresh).toMatchObject({ freqKhz: 1179, charge: 0.3, on: false, raised: false });
   });
+});
 
-  it('keeps an empty AI stub', () => {
-    expect(roundTrip(createAiSlice())).toEqual({});
+describe('AI slice (v2: the player’s habits)', () => {
+  it('round-trips what she has learned', () => {
+    const habits = createPlayerHabits();
+    recordHide(habits, 'almirah');
+    recordFooled(habits, 'almirah');
+    recordPass(habits, '4,-2', AI_TUNING.routes);
+    habits.torchOnShare = 0.4;
+    habits.torchTogglesPerMin = 1.5;
+    const data = createAiSlice(habits).serialize();
+    expect(data.habits).toMatchObject({
+      hidesFooled: { almirah: 1 },
+      hidesUsed: { almirah: 1 },
+      routes: { '4,-2': 1 },
+      torchOnShare: 0.4,
+      torchTogglesPerMin: 1.5,
+    });
+
+    const fresh = createPlayerHabits();
+    const slice = createAiSlice(fresh);
+    slice.deserialize(slice.schema.parse(structuredClone(data)));
+    expect(fresh.hidesFooled).toEqual(habits.hidesFooled);
+    expect(fresh.hidesUsed).toEqual(habits.hidesUsed);
+    expect([...fresh.routes]).toEqual([['4,-2', 1]]);
+    expect(fresh).toMatchObject({ torchOnShare: 0.4, torchTogglesPerMin: 1.5 });
+  });
+
+  it('keeps a new game’s habits empty', () => {
+    expect(roundTrip(createAiSlice(createPlayerHabits()))).toEqual({ habits: emptyHabitsSave() });
+  });
+
+  it('migrates the v1 stub (P12.3: `{}`) to empty habits', () => {
+    const slice = createAiSlice(createPlayerHabits());
+    expect(slice.version).toBe(2);
+    expect(prepareSlice(slice, { v: 1, data: {} })).toEqual({
+      ok: true,
+      data: { habits: emptyHabitsSave() },
+    });
+  });
+
+  it('rejects habits that are not numbers', () => {
+    const slice = createAiSlice(createPlayerHabits());
+    const bad = { habits: { ...emptyHabitsSave(), torchOnShare: 'often' } };
+    expect(slice.schema.safeParse(bad).success).toBe(false);
   });
 });
 
@@ -178,9 +228,10 @@ describe('a session’s slices', () => {
     const pose = createPlayerPose([0, 0, 0], 0);
     const torch = createFlashlight(FLASHLIGHT_TUNING);
     const radio = createRadioItemState(RADIO_ITEM_TUNING);
+    const habits = createPlayerHabits();
     const manager = createGameSaveManager(createMemoryStorage(), { gameVersion: 'test' });
-    registerGameSlices(manager, { time, weather, pose, torch, radio, play });
-    return { manager, time, weather, pose, torch, radio, play };
+    registerGameSlices(manager, { time, weather, pose, torch, radio, play, habits });
+    return { manager, time, weather, pose, torch, radio, play, habits };
   }
 
   it('registers every slice, the clock first and the weather after it', () => {
@@ -207,6 +258,7 @@ describe('a session’s slices', () => {
       lit: ['poi:sthaan-highway'],
     });
     a.play.inventory.setState(addItem(a.play.inventory.getState(), 'item:salt', 1).inv, true);
+    recordFooled(a.habits, 'under-charpai');
     const file = a.manager.capture('slot-1', { meta: { chapter: 1 } });
 
     const b = session();
@@ -216,6 +268,21 @@ describe('a session’s slices', () => {
     expect([b.pose.x, b.pose.y, b.pose.z]).toEqual([-820, 41, -705]);
     expect(b.play.world.getState().unlocked).toEqual(['door:dhaba:back-room']);
     expect(b.play.inventory.getState()).toEqual(a.play.inventory.getState());
+    expect(b.habits.hidesFooled['under-charpai']).toBe(1);
+  });
+
+  it('loads a save from before the habits (AI v1) with nothing learned', () => {
+    const a = session();
+    a.time.setTimeOfDay(21 * 60);
+    recordFooled(a.habits, 'woodpile');
+    const saved = structuredClone(a.manager.capture('slot-1', { meta: {} }));
+    const file = { ...saved, slices: { ...saved.slices, ai: { v: 1, data: {} } } };
+    const b = session();
+    b.habits.hidesUsed.almirah = 5;
+    expect(b.manager.apply(file)).toMatchObject({ kind: 'loaded', skipped: [], missing: [] });
+    expect(b.habits.hidesFooled.woodpile).toBe(0);
+    expect(b.habits.hidesUsed.almirah).toBe(0);
+    expect(b.time.clock.minutes).toBe(a.time.clock.minutes);
   });
 
   it('puts the play stores back to a new game’s', () => {

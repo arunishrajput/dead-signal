@@ -3,6 +3,8 @@ import type { ItemId } from '@content/schemas/item.schema';
 import { ItemIdSchema } from '@content/schemas/item.schema';
 import { INVENTORY_TUNING } from '@content/tuning/inventory';
 import type { SaveSlice } from '@engine/save/types';
+import type { PlayerHabits } from '@game/ai/habits';
+import { AiHabitsSaveSchema, emptyHabitsSave, habitsFromSave, habitsToSave } from '@game/ai/habits';
 import type { Inventory } from '@game/items/inventory';
 import type { Flashlight } from '@game/player/flashlight';
 import type { PlayerPose } from '@game/player/pose';
@@ -190,18 +192,29 @@ export function createRadioSlice(state: RadioItemState): SaveSlice<RadioSave> {
   };
 }
 
-// --- AI (stub until P13) ----------------------------------------------------------------------
+// --- AI -------------------------------------------------------------------------------------
 
-const AiSaveSchema = z.object({});
+// An object, so later versions add fields beside the habits (P13.6: the creatures).
+const AiSaveSchema = z.object({ habits: AiHabitsSaveSchema });
 export type AiSave = z.output<typeof AiSaveSchema>;
 
-/** The creatures' memory (P13–P14 fill it: what she has learned, where they are). Empty now. */
-export function createAiSlice(): SaveSlice<AiSave> {
+/**
+ * What the creatures have learned (GDD §8.1 "She learns"): the player's habits, which outlive a
+ * night. v1 (P12.3) was an empty stub; v2 (P13.3) adds the habits. P13.6 adds the creatures.
+ */
+export function createAiSlice(habits: PlayerHabits): SaveSlice<AiSave> {
   return {
     key: 'ai',
-    version: 1,
+    version: 2,
     schema: AiSaveSchema,
-    serialize: () => ({}),
-    deserialize: () => {},
+    serialize: () => ({ habits: habitsToSave(habits) }),
+    deserialize: (data) => habitsFromSave(habits, data.habits),
+    migrations: {
+      // v1 → v2: nothing had been learned yet.
+      1: (old) => ({
+        ...(typeof old === 'object' && old !== null ? old : {}),
+        habits: emptyHabitsSave(),
+      }),
+    },
   };
 }
