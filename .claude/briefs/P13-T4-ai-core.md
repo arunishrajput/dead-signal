@@ -1,7 +1,7 @@
 ---
 id: P13-T4-ai-core
 task: P13.4 (+ the pure parts of P13.5 and P13.6)
-status: in_progress  # pending | in_progress | done | blocked | abandoned
+status: done         # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
 branch: worktree-agent-af5ba8c65112e6ef5
 created: 2026-11-09
@@ -166,13 +166,46 @@ export function travel(graph: WaypointGraph, route: Int32Array, count: number, p
 - [x] s2. `lod.ts` + tests: thresholds with hysteresis both ways (no flicker at the boundary over many ticks), `maxNear` (closest win, stable ordering for ties), engaged creatures stay near up to `engagedMaxM`, dormant beyond `farM` (+ hysteresis), allocation-free (call it 10k times; no growth is fine to assert loosely or skip, but don't allocate in the loop).
 - [x] s3. `steering.ts` + tests: follows an L-shaped path to the end and stops within `arriveM`; never exceeds the mode's speed or the turn rate; turns in place for a U-turn; slows near the end; reports a link id once when reaching a link corner; frame-rate independence (the same path at 30 and 120 Hz ends within a small distance of each other); `angleDelta` wrap-around.
 - [x] s4. `waypoint-graph.ts` + tests: A* finds the shortest of two routes, unreachable returns 0, `nearest`, `travel` interpolates and reports `done`.
-- [ ] s5. `pnpm check` green (**`pnpm check`**, not bare `tsc`). Commit per step (`feat(ai): … [P13.4/sN]`, `[P13.6/sN]` for lod and the graph, `[P13.5/sN]` for steering). Write **Docs notes** in this brief (what ARCHITECTURE §15 should say about each module, with the semantics you pinned).
+- [x] s5. `pnpm check` green (**`pnpm check`**, not bare `tsc`). Commit per step (`feat(ai): … [P13.4/sN]`, `[P13.6/sN]` for lod and the graph, `[P13.5/sN]` for steering). Write **Docs notes** in this brief (what ARCHITECTURE §15 should say about each module, with the semantics you pinned).
 
 ## Acceptance criteria
-- [ ] The four modules exist with the contracts above (you may add members, not rename), all unit-tested, the semantics listed pinned by tests.
-- [ ] No allocation in `tick`, `updateLods`, `stepMover`, `steerToward`, `route` (reused buffers), `travel`.
-- [ ] Engine layer only (no imports from `game`, `content`, `ui`, `app`; no three.js needed: plain numbers).
-- [ ] `pnpm check` passes.
+- [x] The four modules exist with the contracts above (you may add members, not rename), all unit-tested, the semantics listed pinned by tests.
+- [x] No allocation in `tick`, `updateLods`, `stepMover`, `steerToward`, `route` (reused buffers), `travel`.
+- [x] Engine layer only (no imports from `game`, `content`, `ui`, `app`; no three.js needed: plain numbers).
+- [x] `pnpm check` passes.
+
+## Docs notes
+For ARCHITECTURE §15 (the four modules import nothing; all pure, allocation-free per tick):
+
+- **`engine/ai/hfsm.ts`: the brain.** `createHfsm({ states, transitions, initial, historySize = 16, maxTransitionsPerTick = 4 })` compiles the definition into index tables once and throws on a bad one (no states, a duplicate or `'*'` id, an unknown parent/initial/transition state, a parent cycle, a composite without `initial`, an `initial` that isn't a direct child). Semantics:
+  - No hook runs at creation. `state`/`is`/`label` already read the initial leaf, and the first `tick`/`go`/`reset` enters the initial path with `enter(ctx, null)`.
+  - The clock (`nowS`) is the sum of the `tick` dts. A tick adds its dt, evaluates transitions, then calls `update` on the active states, outermost first.
+  - Evaluation order: `'*'` transitions first, then the `from` = top-level active state, down to the leaf; definition order within each. The first passing guard fires and evaluation restarts, up to the cap per tick.
+  - **`'*'` means "any other state":** it is skipped while its target is active, so `'* → flee'` doesn't re-enter every tick.
+  - A transition exits innermost first up to the common ancestor (exclusive), enters down to the target, then follows its `initial` chain. `exit(ctx, to)` gets the transition's target, `enter(ctx, from)` the previous leaf.
+  - A transition to the active leaf exits and re-enters it. A transition to an active ancestor is *local*: the ancestor stays (its `timeIn` runs on), the states below it exit and its initial chain is re-entered.
+  - `timeIn(id?)` returns 0 for an inactive state. `label()` is a lookup into "parent/child" strings built at creation (no per-tick string work).
+  - `history()` holds leaf → leaf entries `{from, to, atS, reason}` (reason: the transition's, else "from → to"; `go`'s reason; "reset"), newest last, in a preallocated ring.
+- **`engine/ai/lod.ts`: AI LOD.** `lodFor(t, d, current, engaged)` and `updateLods(t, candidates)`, which writes `next`. The manager acts on it, then copies `next` into `current`.
+  - Every boundary (near/far at `nearM`, far/dormant at `farM`, and the engaged limit `engagedMaxM`) moves outward at `boundary + hysteresisM` and inward at `boundary − hysteresisM`. A creature hovering on a boundary never flickers, and a jump can skip levels.
+  - Budget: at most `maxNear` near. Engaged creatures win first, then the closest; a creature that is already near counts as `hysteresisM` closer, so near-equal creatures don't trade places. Ties keep input order and the losers become far.
+  - Requires `nearM + h < farM − h` and `engagedMaxM < farM`.
+- **`engine/ai/steering.ts`: locomotion.**
+  - **Yaw convention = the player camera's** (three `rotation.y`): yaw 0 faces −Z, forward `(−sin, −cos)`, `yawToward(dx, dz) = atan2(−dx, −dz)`. Distances are horizontal, and `y` is the caller's ground snap.
+  - Corners: a plain corner is passed within `lookAheadM` (that is the smoothing). A link corner is passed within `arriveM` and `stepMover` returns its id once, ending that frame's motion there. The last corner within `arriveM` is a hard stop: speed 0, `arrived = true`, `pathIndex = pathCount`.
+  - Turn rate: `turnDegPerS` up to walk speed, ÷ `(1 + turnAtSpeed × (v/walk − 1))` above it (exported as `turnRateRadPerS`).
+  - Target speed: the mode's speed. It drops to 0 when more than `turnInPlaceDeg` off target (the mover brakes, then turns on the spot). It is also capped by the slow-down ramp `v × r / slowRadiusM` (eased into the braking parabola where it would need more than `decelMps2`, so with slowRadiusM 2 and decel 10 the slow-down starts at about 2.3 m at run and 3 m at sprint), by `√(2·decel·r)`, and by the turning circle through the target (`ω·d / 2|sin off|`, so it never orbits).
+  - Acceleration and braking use `accelMps2`/`decelMps2`. Frames are integrated in substeps of at most 1/60 s; at 30 and 120 Hz the L path ends within 0.01 m.
+  - `setPath` drops corners past `capacity` (default 64: size it to the nav query's corner limit). `steerToward` seeks a point with the same rules, brakes inside `arriveM`, and doesn't touch the path or `arrived`.
+- **`engine/ai/waypoint-graph.ts`: Far movement.** `addNode(id, x, z)` throws on a duplicate id. `addEdge(a, b, bidirectional = true)` costs the edge's length, ignores repeats and throws on a self-edge or a bad index.
+  - `route` is A* with the straight-line heuristic (shortest routes, checked against Dijkstra), an indexed heap and stamp-invalidated buffers that grow once after nodes are added. It returns 0 for no route or a bad index, and throws a RangeError if `out` is too small (`size` always suffices).
+  - `nearest` is a linear scan. Added: `indexOf(id)` and `routeLengthM(graph, route, count)`.
+  - `travel(…, progressM, out)`: the caller advances `progressM += speed × dt`. It interpolates along the segments and is `done` once `progressM` reaches the route length (`out` = the last node), returning shared frozen results.
+- **Wiring notes for P13.7.**
+  - Check that the perception worker's `forwardYawRad` uses the same yaw convention as the mover.
+  - When `stepMover` returns a link, hold the mover (e.g. mode `'still'`, or skip stepping) until the door is open.
+  - Put the `MoverTuning`/`AiLodTuning` numbers in `src/content/tuning`.
+  - The Chudail's "all-fours bursts ≤ 4 s" (GDD §8.1) belong to the brain (an `hfsm` sub-state with `timeIn`), switching `mode` between `run` (5.8) and `sprint` (7.2).
 
 ## Verification commands
 ```bash
@@ -192,3 +225,4 @@ _(none)_
 - 2026-11-09T14:17Z s2 done: lod.ts (hysteresis on every boundary incl. engagedMaxM; budget: engaged first, then closest with the incumbent hysteresisM closer, ties by input order; insertion sort on module scratch) + 12 tests; verified: pnpm check → green (163 files, 1414 tests; 1 pre-existing biome info in src/ui/settings/menu-focus.ts)
 - 2026-11-09T14:24Z s3 done: steering.ts (camera yaw convention, plain corners passed at lookAheadM, link corners and the end at arriveM, turn rate scaled above walk, turn in place, eased slow-down ramp + braking curve + turning-circle cap, ≤1/60 s substeps) + 16 tests; probe: L-path end 30 vs 120 Hz within 0.01 m; verified: pnpm check → green (164 files, 1430 tests)
 - 2026-11-09T14:29Z s4 done: waypoint-graph.ts (A* with an indexed binary heap + stamp-invalidated buffers, one-way edges, indexOf, routeLengthM; travel returns shared frozen results) + 14 tests incl. A* vs Dijkstra on 5 random 40-node graphs; verified: pnpm check → green (165 files, 1444 tests)
+- 2026-11-09T14:33Z s5 done: Docs notes written, acceptance ticked, status done; verified: pnpm check → green (165 files, 1444 tests); pnpm test src/engine/ai → 4 files, 70 tests (note: `pnpm test -- <patterns>` runs the whole suite in this vitest; pass the patterns without `--`)
