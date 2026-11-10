@@ -214,6 +214,40 @@ export type GameEvents = {
   'game:saved': { readonly slot: string; readonly auto: boolean };
   /** A paper in the world was read (P11.6): filed in the letters folder; the reader opens it. */
   'document:found': { readonly documentId: string; readonly entityId: string };
+  /** A creature came into the world (P13.6): `id` its EntityId (`creature:chudail-1`). */
+  'creature:spawned': { readonly id: string; readonly kind: string; readonly pos: Vec3 };
+  /** A creature left the world: dawn, too far (dormant), repelled, a debug call, a new session. */
+  'creature:despawned': {
+    readonly id: string;
+    readonly kind: string;
+    readonly reason: 'dawn' | 'dormant' | 'repelled' | 'debug';
+  };
+  /** A creature's brain changed state (P13.7): leaf states, `reason` the transition's. */
+  'creature:state-changed': {
+    readonly id: string;
+    readonly kind: string;
+    readonly from: string;
+    readonly to: string;
+    readonly reason: string;
+  };
+  /** A creature was driven off (GDD §7.6): a nail brandished, a bell rung, a ward. */
+  'creature:repelled': {
+    readonly id: string;
+    readonly kind: string;
+    readonly by: 'iron' | 'bell' | 'ward' | 'debug';
+  };
+  /** A creature opened a hide spot looking for the player (`found`: they were in it). */
+  'creature:searched': {
+    readonly id: string;
+    readonly spotId: string;
+    readonly found: boolean;
+  };
+  /** The lure (GDD §8.1): a baby's crying from `pos`, where she waits nearby. */
+  'creature:lured': { readonly id: string; readonly pos: Vec3 };
+  /** The player got into a hide spot (P13.7; P14.7's full hiding adds peeking, held breath). */
+  'hide:entered': { readonly spotId: string; readonly kind: string; readonly pos: Vec3 };
+  /** The player came out of a hide spot (or was pulled out: `pulled`). */
+  'hide:left': { readonly spotId: string; readonly pulled: boolean };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

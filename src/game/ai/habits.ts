@@ -17,6 +17,11 @@ export type PlayerHabits = {
   readonly hidesFooled: Record<HideKind, number>;
   /** Hides per spot type (any outcome). */
   readonly hidesUsed: Record<HideKind, number>;
+  /**
+   * The hide spots (EntityIds) that fooled a creature (P13.7): she remembers the very spot and
+   * always checks it again when it's near a search, on top of the chance for its kind.
+   */
+  readonly fooledSpots: Set<string>;
   /** Coarse grid of how often the player passes each cell (routes), decayed over time; sparse. Keys `ix,iz`. */
   readonly routes: Map<string, number>;
   /** Fraction of the recent window the torch was on (EMA), and toggles a minute. */
@@ -38,6 +43,7 @@ export function createPlayerHabits(): PlayerHabits {
   return {
     hidesFooled: zeroCounts(),
     hidesUsed: zeroCounts(),
+    fooledSpots: new Set(),
     routes: new Map(),
     torchOnShare: 0,
     torchTogglesPerMin: 0,
@@ -54,6 +60,11 @@ export function recordHide(h: PlayerHabits, kind: HideKind): void {
 /** A creature searched near the player hidden in a spot of this kind and missed them. */
 export function recordFooled(h: PlayerHabits, kind: HideKind): void {
   h.hidesFooled[kind] += 1;
+}
+
+/** The spot `id` fooled a creature (remembered for good). */
+export function recordFooledSpot(h: PlayerHabits, id: string): void {
+  h.fooledSpots.add(id);
 }
 
 /** GDD §8.1: the chance she checks a spot of this kind she did NOT see you enter: base + step × fooled, capped. */
@@ -162,6 +173,8 @@ export const AiHabitsSaveSchema = z.object({
   routes: z.record(z.string().regex(/^-?\d+,-?\d+$/), z.number().finite().nonnegative()),
   torchOnShare: z.number().min(0).max(1),
   torchTogglesPerMin: z.number().finite().nonnegative(),
+  /** Hide spot EntityIds that fooled a creature (P13.7; absent in earlier v2 saves). */
+  fooledSpots: z.array(z.string()).default([]),
 });
 export type AiHabitsSave = z.output<typeof AiHabitsSaveSchema>;
 
@@ -182,6 +195,7 @@ export function habitsToSave(h: PlayerHabits): AiHabitsSave {
     routes,
     torchOnShare: r3(h.torchOnShare),
     torchTogglesPerMin: r3(h.torchTogglesPerMin),
+    fooledSpots: [...h.fooledSpots],
   };
 }
 
@@ -198,4 +212,6 @@ export function habitsFromSave(h: PlayerHabits, s: AiHabitsSave): void {
   }
   h.torchOnShare = s.torchOnShare;
   h.torchTogglesPerMin = s.torchTogglesPerMin;
+  h.fooledSpots.clear();
+  for (const id of s.fooledSpots) h.fooledSpots.add(id);
 }
