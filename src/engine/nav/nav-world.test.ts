@@ -9,6 +9,7 @@ import { createShapeSetBuilder } from './shapes';
 import { soup, TEST_CONFIG } from './test-geometry';
 import type { NavTileInput } from './tile-gen';
 import { generateNavTile } from './tile-gen';
+import { packedBuffers, packTile, unpackTile } from './tile-pack';
 import { solidsOf, triangulateShapes } from './triangulate';
 
 const OPTIONS = {
@@ -216,6 +217,8 @@ describe('tile costs (logged; ADR-0007 budget: main-thread add ≤ 0.5 ms a fram
       gen: [] as number[],
       bv: [] as number[],
       clone: [] as number[],
+      packedClone: [] as number[],
+      unpack: [] as number[],
       add: [] as number[],
     };
     const nav = createNavMesh();
@@ -236,10 +239,18 @@ describe('tile costs (logged; ADR-0007 budget: main-thread add ≤ 0.5 ms a fram
         const tile = buildTile(params);
         times.bv.push(performance.now() - t0);
         t0 = performance.now();
-        const copy = structuredClone(tile);
+        structuredClone(tile);
         times.clone.push(performance.now() - t0);
+        // What the worker posts instead: packed typed arrays, unpacked on the main thread.
+        const packed = packTile(tile);
         t0 = performance.now();
-        addTile(nav, copy);
+        const copy = structuredClone(packed, { transfer: packedBuffers(packed) });
+        times.packedClone.push(performance.now() - t0);
+        t0 = performance.now();
+        const unpacked = unpackTile(copy);
+        times.unpack.push(performance.now() - t0);
+        t0 = performance.now();
+        addTile(nav, unpacked);
         times.add.push(performance.now() - t0);
       }
     }
@@ -247,7 +258,8 @@ describe('tile costs (logged; ADR-0007 budget: main-thread add ≤ 0.5 ms a fram
       `mean ${(a.reduce((s, x) => s + x, 0) / a.length).toFixed(2)} max ${Math.max(...a).toFixed(2)}`;
     console.info(
       `[nav] 9 tiles, ${polys} polys: generate ${fmt(times.gen)} ms · BV tree ${fmt(times.bv)} ms · ` +
-        `structuredClone ${fmt(times.clone)} ms · addTile ${fmt(times.add)} ms`,
+        `structuredClone ${fmt(times.clone)} ms · packed: transfer ${fmt(times.packedClone)} ms, ` +
+        `unpack ${fmt(times.unpack)} ms · addTile ${fmt(times.add)} ms`,
     );
     expect(Object.keys(nav.tiles)).toHaveLength(9);
   });

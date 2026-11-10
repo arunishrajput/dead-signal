@@ -174,6 +174,8 @@ export function createNavWorld(options: NavWorldOptions): NavWorld {
     closest(p, out, searchM) {
       const r = findNearestPoly(nearest, mesh, set(a, p), halfFor(searchM), DEFAULT_QUERY_FILTER);
       if (!r.success) return false;
+      // navcat picks polygons by bounding box: the nearest point on one can lie further out.
+      if (Math.hypot(r.position[0] - p.x, r.position[2] - p.z) > (half[0] ?? 0)) return false;
       out.x = r.position[0];
       out.y = r.position[1];
       out.z = r.position[2];
