@@ -1,13 +1,18 @@
 import type { LevelDef, Vec3Tuple } from '@content/schemas/level.schema';
 import { LIGHTS_TUNING } from '@content/tuning/lights';
+import { NAV_TUNING } from '@content/tuning/nav';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug } from '@engine/debug/ds';
 import { ColliderDebug } from '@engine/physics/ColliderDebug';
 import { PhysicsStepper } from '@engine/physics/PhysicsStepper';
+import { chunksPerSide } from '@engine/procgen';
 import { createLightManager } from '@engine/render/light-manager';
 import type { Volumetrics } from '@engine/render/post/volumetric';
 import type { QualityStore } from '@engine/render/quality';
 import { createShelters } from '@engine/render/shelters';
+import { LevelNav } from '@game/ai/nav/LevelNav';
+import { createLevelNav } from '@game/ai/nav/level-nav';
+import { gridOfLevel, gridOfWorld } from '@game/ai/nav/nav-config';
 import { AmbientParticles } from '@game/atmosphere/AmbientParticles';
 import { createAmbientVolumes } from '@game/atmosphere/ambient-volumes';
 import type { Lightning } from '@game/atmosphere/lightning';
@@ -154,6 +159,12 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
   }, [level, shelters]);
   // Lamps (streetlights, interiors' lamps) share the local light pool (P6.6).
   const [lights] = useState(() => createLightManager(null, { selectHz: LIGHTS_TUNING.selectHz }));
+  // The navmesh (P13.1): one tile per chunk of the open world's grid (or the tuning's in test
+  // levels), streamed by `LevelNav` inside the physics world.
+  const nav = useMemo(
+    () => createLevelNav(world ? gridOfWorld(world.grid) : gridOfLevel(NAV_TUNING)),
+    [world],
+  );
   const env = useMemo(
     (): LevelEnv => ({
       world,
@@ -161,8 +172,9 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       shelters,
       ambientVolumes,
       lights,
+      nav: nav.world,
     }),
-    [world, uniforms, shelters, ambientVolumes, lights],
+    [world, uniforms, shelters, ambientVolumes, lights, nav],
   );
   // The volume's medium follows the weather, thinning under a shelter (P7.3/P7.4).
   const scheduler = useScheduler();
@@ -230,6 +242,14 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
         <Physics paused timeStep="vary">
           <PhysicsStepper />
           <LevelPhysics level={level} surfaces={surfaces} onReady={onPhysicsReady} />
+          <LevelNav
+            nav={nav}
+            pose={pose}
+            ground={ground}
+            hub={world ? hub : null}
+            gridSide={world ? chunksPerSide(world.grid) : null}
+            quality={quality}
+          />
           {level.showcase === 'kit' && (
             <KitShowcase markers={level.markers} wetness={uniforms.wetness} surfaces={surfaces} />
           )}
@@ -311,6 +331,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               ambient={ambientVolumes}
               shelters={shelters}
               lights={lights}
+              nav={nav}
               onReady={onBuildingsReady}
             />
           )}

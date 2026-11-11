@@ -1,3 +1,4 @@
+import type { NavQuery } from '@engine/nav/nav-query';
 import type { LightManager } from '@engine/render/light-manager';
 import type { Shelters } from '@engine/render/shelters';
 import type { Wind } from '@engine/render/wind';
@@ -20,6 +21,11 @@ export type LevelEnv = {
   readonly ambientVolumes: AmbientVolumes;
   /** The local light pool (streetlights, lamps; P11.9's diyas). */
   readonly lights: LightManager;
+  /**
+   * The navmesh's queries (P13.1): tiles stream round the player in every level; with no tiles
+   * near a point, queries there answer null or false.
+   */
+  readonly nav: NavQuery;
 };
 
 export const LevelEnvContext = createContext<LevelEnv | null>(null);

@@ -1,4 +1,4 @@
-import { addTile, buildTile, createNavMesh } from 'navcat';
+import { addTile, buildTile, createNavMesh, removeTile } from 'navcat';
 import { describe, expect, it } from 'vitest';
 import type { NavBuildConfig } from './config';
 import { tileInputRect } from './config';
@@ -262,5 +262,27 @@ describe('tile costs (logged; ADR-0007 budget: main-thread add ≤ 0.5 ms a fram
         `unpack ${fmt(times.unpack)} ms · addTile ${fmt(times.add)} ms`,
     );
     expect(Object.keys(nav.tiles)).toHaveLength(9);
+    // Replacing the middle tile (a rebuild): navcat's addTile removes the old one first.
+    const middle = generateNavTile(chunkInput(TEST_CONFIG, 17, 17), 17, 17, TEST_CONFIG);
+    if (!middle) return;
+    const replace: number[] = [];
+    const remove: number[] = [];
+    const add: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const fresh = buildTile(middle);
+      let t0 = performance.now();
+      addTile(nav, fresh);
+      replace.push(performance.now() - t0);
+      t0 = performance.now();
+      removeTile(nav, 17, 17, 0);
+      remove.push(performance.now() - t0);
+      const tile = buildTile(middle);
+      t0 = performance.now();
+      addTile(nav, tile);
+      add.push(performance.now() - t0);
+    }
+    console.info(
+      `[nav] middle tile: replace ${fmt(replace)} ms · remove ${fmt(remove)} ms · add ${fmt(add)} ms`,
+    );
   });
 });

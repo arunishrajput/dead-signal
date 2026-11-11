@@ -16,6 +16,8 @@ import type { LightManager } from '@engine/render/light-manager';
 import { createPrecompileGroup } from '@engine/render/precompile';
 import type { QualityStore } from '@engine/render/quality';
 import type { Shelters } from '@engine/render/shelters';
+import type { LevelNavHooks } from '@game/ai/nav/level-nav';
+import { footprintOverlaps } from '@game/ai/nav/level-nav';
 import { useAssets } from '@game/assets/AssetProvider';
 import type { AmbientVolumes } from '@game/atmosphere/ambient-volumes';
 import { buildKitPiece } from '@game/buildings/kit';
@@ -121,6 +123,8 @@ type WorldBuildingsProps = {
   readonly ambient: AmbientVolumes;
   readonly shelters: Shelters;
   readonly lights: LightManager;
+  /** The navmesh (P13.1): told when POIs' colliders come and go, and given the doors. */
+  readonly nav?: LevelNavHooks;
   /** Every POI within view distance of the spawn is built, with its near colliders. */
   readonly onReady: () => void;
 };
@@ -303,7 +307,7 @@ function standInGeometry(attributes: Readonly<Record<string, number>>): BufferGe
 export function WorldBuildings(props: WorldBuildingsProps): null {
   const { world, pose, quality, surfaces, uniforms, events, interactables, inventory } = props;
   const { onReady, deltas } = props;
-  const { ambient, shelters, lights } = props;
+  const { ambient, shelters, lights, nav } = props;
   const assets = useAssets();
   const scene = useThree((s) => s.scene);
   const scheduler = useScheduler();
@@ -730,11 +734,15 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         // A part a frame in play: a whole POI's took over 2 ms, streaming's cap (P10.8).
         let state = c.step();
         while (!ready && state !== 'active') state = c.step();
-        if (state === 'active') doors.activate(e.poi);
+        if (state === 'active') {
+          doors.activate(e.poi);
+          nav?.poiChanged(e.stream.footprint);
+        }
         e.activateMs = Math.max(e.activateMs, performance.now() - t0);
       } else if (tier !== 'near' && c.started) {
         c.park();
         doors.park(e.poi);
+        nav?.poiChanged(e.stream.footprint);
       }
     };
 
@@ -770,6 +778,18 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         entries.find((x) => x.poi === poi)?.view?.switchLamps(true, T.shrineLightS),
       ),
       registerDoorSystems(scheduler, doors),
+      // A tile waits while a near POI's colliders are still coming in.
+      nav?.attachBuildings({
+        pending: (x0, z0, x1, z1) =>
+          entries.some(
+            (e) =>
+              e.stream.tier === 'near' &&
+              e.colliders?.state !== 'active' &&
+              footprintOverlaps(e.stream.footprint, x0, z0, x1, z1),
+          ),
+        doorLinks: () => doors.doorLinks(),
+        doors: () => doors.list(),
+      }) ?? (() => {}),
       exposeDebug('pickups', { list: () => pickups.list(), picked: () => [...pickups.picked()] }),
       scheduler.register({
         id: 'world.interiors.view',
@@ -1048,6 +1068,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     ambient,
     shelters,
     lights,
+    nav,
     camera,
     onReady,
     assets,
