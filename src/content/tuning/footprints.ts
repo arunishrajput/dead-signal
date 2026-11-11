@@ -81,8 +81,9 @@ export type FootprintsTuning = {
     readonly blend: number;
     /** Toes press shallower than heel and ball (0–1 of the full depth). */
     readonly toeDepth: number;
-    /** The indentation's normal strength (the slope of its walls), and the edge's noisy breakup. */
-    readonly bump: number;
+    /** How deep the print is pressed, m (its walls' slope for the lighting: no geometry moves). */
+    readonly depthM: number;
+    /** The edge's wobble (foot lengths) and its frequency (waves per foot length). */
     readonly breakup: number;
     readonly breakupScale: number;
   };
@@ -118,24 +119,24 @@ export const FOOTPRINTS_TUNING: FootprintsTuning = {
   probe: { upM: 0.6, downM: 1.2 },
   debugSpeedMps: 1.4,
   look: {
-    footM: 0.27,
+    footM: 0.29,
     quadWidth: 0.62,
     quadLength: 1.2,
     liftM: 0.004,
     polygonOffsetUnits: -4,
-    color: '#1a130c',
-    rimColor: '#4a3a2a',
-    opacity: 0.82,
-    rimOpacity: 0.28,
-    roughness: 0.14,
-    rimRoughness: 0.55,
+    color: '#0e0a07',
+    rimColor: '#5a4836',
+    opacity: 0.95,
+    rimOpacity: 0.4,
+    roughness: 0.06,
+    rimRoughness: 0.6,
     rimWidth: 0.05,
     edgeSoftness: 0.018,
     blend: 0.06,
     toeDepth: 0.75,
-    bump: 2.2,
+    depthM: 0.015,
     breakup: 0.018,
-    breakupScale: 9,
+    breakupScale: 23,
   },
   shape: {
     heel: [0, -0.39, 0.12],

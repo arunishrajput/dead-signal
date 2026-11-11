@@ -16,8 +16,10 @@ export function createFootprintsSystem(deps: {
   readonly emitter: FootprintEmitter;
   readonly trail: FootprintTrail;
   readonly clock: FootprintsClock;
+  /** Draws the trail as it stands now (the renderer's sync), after the update. */
+  readonly draw?: (trail: FootprintTrail, nowS: number) => void;
 }): System {
-  const { creatures, emitter, trail, clock } = deps;
+  const { creatures, emitter, trail, clock, draw } = deps;
   return {
     id: 'ai.footprints',
     phase: 'update',
@@ -27,6 +29,7 @@ export function createFootprintsSystem(deps: {
       clock.nowS += dtS;
       emitter.step(creatures(), clock.nowS);
       trail.expire(clock.nowS);
+      draw?.(trail, clock.nowS);
     },
   };
 }
