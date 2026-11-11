@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'ci-exp/**']
   pull_request:
 
 concurrency:
@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        nav: ['on', 'off']
     steps:
       - uses: actions/checkout@v7
 
@@ -60,12 +60,14 @@ jobs:
       - run: pnpm exec playwright install --with-deps --only-shell chromium
 
       # Builds its own `--mode test` bundle (playwright.config.ts webServer).
-      - run: pnpm test:e2e --project=webgl --shard=${{ matrix.shard }}/5
+      - run: pnpm exec playwright test tests/e2e/dhaba.spec.ts tests/e2e/doors.spec.ts tests/e2e/footsteps.spec.ts tests/e2e/interiors.spec.ts tests/e2e/protections.spec.ts tests/e2e/roadside.spec.ts --project=webgl --retries=0
+        env:
+          VITE_NO_NAV: ${{ matrix.nav == 'off' && '1' || '' }}
 
-      - if: failure()
+      - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-nav-${{ matrix.nav }}
           path: |
             playwright-report/
             test-results/

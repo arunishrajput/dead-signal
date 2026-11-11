@@ -251,6 +251,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
         <Physics paused timeStep="vary">
           <PhysicsStepper />
           <LevelPhysics level={level} surfaces={surfaces} onReady={onPhysicsReady} />
+          {!import.meta.env.VITE_NO_NAV && (
           <LevelNav
             nav={nav}
             pose={pose}
@@ -259,6 +260,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
             gridSide={world ? chunksPerSide(world.grid) : null}
             quality={quality}
           />
+          )}
           {level.showcase === 'kit' && (
             <KitShowcase markers={level.markers} wetness={uniforms.wetness} surfaces={surfaces} />
           )}
