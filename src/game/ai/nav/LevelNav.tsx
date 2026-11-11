@@ -9,6 +9,7 @@ import type { ChunkHub } from '@game/world/chunk-hub';
 import type { GroundGate } from '@game/world/ground-gate';
 import { useRapier } from '@react-three/rapier';
 import { useEffect } from 'react';
+import { createDoorLinks } from './door-links';
 import { createColliderGatherer } from './gather';
 import type { LevelNav as LevelNavState } from './level-nav';
 import type { NavTiles } from './nav-tiles';
@@ -56,12 +57,21 @@ export function LevelNav(props: LevelNavProps): null {
           density: () => quality.getState().settings.vegetation.density,
         })
       : null;
+    const doors = createDoorLinks({
+      world,
+      grid: nav.grid,
+      tuning: tuning.doors,
+      buildings: () => nav.buildings(),
+    });
     const gather = createColliderGatherer({
       world: physics,
       rapier,
       config,
       stream: tuning.stream,
-      extras: (rect, out) => scatter?.gather(rect, out),
+      extras: (rect, out) => {
+        scatter?.gather(rect, out);
+        doors.blocks(rect, out);
+      },
       onSkip: (kind) => navLog.warn(`a collider the navmesh can't read: ${kind}`),
     });
     const tiles: NavTiles = createNavTiles({
@@ -79,7 +89,11 @@ export function LevelNav(props: LevelNavProps): null {
       post: (job, signal) => workers.run(job, { signal, transfer: shapeBuffers(job.shapes) }),
       onError: (message) => navLog.warn(message),
     });
-    nav.setInvalidate(tiles.invalidate);
+    // A POI's colliders came or went: its doors' bodies did too, and its tiles need rebuilding.
+    nav.setInvalidate((x0, z0, x1, z1) => {
+      doors.refresh();
+      tiles.invalidate(x0, z0, x1, z1);
+    });
     const removers = [
       scheduler.register({
         // Counts physics steps (after `physics.step`): a tile waits for its colliders to settle.
@@ -100,6 +114,13 @@ export function LevelNav(props: LevelNavProps): null {
         update: () => tiles.ring(pose.x, pose.z),
       }),
       scheduler.register({
+        id: 'nav.doors',
+        phase: 'streaming',
+        tickHz: tuning.doors.hz,
+        enabled: true,
+        update: () => doors.update(),
+      }),
+      scheduler.register({
         id: 'nav.tiles',
         phase: 'streaming',
         order: 1,
@@ -110,8 +131,14 @@ export function LevelNav(props: LevelNavProps): null {
         stats: () => ({ ...tiles.stats(), version: world.version, links: world.linkStats() }),
         resetStats: () => tiles.resetStats(),
         ready: (x: number, z: number) => world.covers(x, z),
+        path: (from: readonly number[], to: readonly number[]) =>
+          world.path(
+            { x: from[0] ?? 0, y: from[1] ?? 0, z: from[2] ?? 0 },
+            { x: to[0] ?? 0, y: to[1] ?? 0, z: to[2] ?? 0 },
+          ),
         tiles: () => tiles.list(),
         scatterChunks: () => scatter?.chunks ?? 0,
+        doors: () => doors.doors,
       }),
       exposeDebugState('nav', () => {
         const s = tiles.stats();
@@ -128,6 +155,7 @@ export function LevelNav(props: LevelNavProps): null {
     return () => {
       for (const remove of removers) remove();
       nav.setInvalidate(null);
+      doors.dispose();
       tiles.dispose();
       workers.dispose();
       scatter?.dispose();

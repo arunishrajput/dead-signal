@@ -73,8 +73,15 @@ export const NavTuningSchema = z.object({
     maxPathPoints: z.number().int().min(2),
   }),
   doors: z.object({
-    /** A door's link runs from this far outside its doorway to this far inside. */
+    /**
+     * A door's link runs from this far outside its doorway to this far inside, or from the first
+     * walkable point up to `maxReachM` on each side (looked for every `probeStepM`). The cap stays
+     * inside the smallest enterable room (the dhaba's PCO booth: 1.77 m inside, all counter and
+     * eroded floor, so no link): further, an end could land behind the room's back wall.
+     */
     reachM: Positive,
+    maxReachM: Positive,
+    probeStepM: Positive,
     /** How far from a link's end a polygon may be. */
     radiusM: Positive,
     /** A closed leaf blocks its doorway in the mesh, this thick: the link is the only way. */
@@ -121,7 +128,7 @@ export const NAV_TUNING: NavTuning = NavTuningSchema.parse({
     maxY: 3000,
   },
   query: { searchM: 2, searchHeightM: 3, maxPathPoints: 64 },
-  doors: { reachM: 0.6, radiusM: 0.5, thicknessM: 0.1, hz: 2 },
+  doors: { reachM: 0.6, maxReachM: 1.5, probeStepM: 0.25, radiusM: 0.5, thicknessM: 0.1, hz: 2 },
   scatter: { densityBase: 0.5, sinkM: 0.3 },
   debug: {
     radiusM: 48,
