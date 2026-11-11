@@ -218,6 +218,33 @@ export function encodeAudioArgs(
   ];
 }
 
+/** Arguments cutting [fromS, toS] of `input` to a 16-bit WAV (an entry's `trim`, P13.7). */
+export function trimAudioArgs(input: string, output: string, fromS: number, toS: number): string[] {
+  return [
+    '-hide_banner',
+    '-nostdin',
+    '-y',
+    '-ss',
+    fromS.toFixed(3),
+    '-to',
+    toS.toFixed(3),
+    '-i',
+    input,
+    '-c:a',
+    'pcm_s16le',
+    '-map_metadata',
+    '-1',
+    '-fflags',
+    '+bitexact',
+    output,
+  ];
+}
+
+/** Cuts [fromS, toS] of `input` to the WAV `output`. */
+export function trimAudio(input: string, output: string, fromS: number, toS: number): void {
+  run('ffmpeg', trimAudioArgs(input, output, fromS, toS));
+}
+
 export function encodeAudio(
   input: string,
   output: string,

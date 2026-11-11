@@ -1821,6 +1821,35 @@
       "category": "trees",
       "group": "world-core",
       "notes": "A sacred peepal beside the mandir: pale fluted trunk with kalava threads, a broad crown of heart-shaped leaves (GDD §6.2; 7.4k tris)"
+    },
+    {
+      "id": "sfx/chudail-lure-cry-01",
+      "type": "audio",
+      "title": "Baby Sound Effect",
+      "source": "url",
+      "url": "https://opengameart.org/sites/default/files/Baby%2001_0.ogg",
+      "sourceUrl": "https://opengameart.org/content/baby-sound-effect",
+      "license": "CC0",
+      "author": "TokyoGeisha",
+      "attribution": "Baby Sound Effect by TokyoGeisha, OpenGameArt (CC0)",
+      "preset": "sfx",
+      "group": "world-core",
+      "notes": "The Chudail's lure, a baby's cry from the dark ahead (GDD §8.1; placeholder until P15's voice lines)"
+    },
+    {
+      "id": "sfx/chudail-scream-01",
+      "type": "audio",
+      "title": "Female high-pitched scream SFX",
+      "source": "url",
+      "url": "https://opengameart.org/sites/default/files/screams_0.ogg",
+      "sourceUrl": "https://opengameart.org/content/female-high-pitched-scream-sfx",
+      "license": "CC0",
+      "author": "WuxiaScrub",
+      "attribution": "Female high-pitched scream SFX by WuxiaScrub, OpenGameArt (CC0)",
+      "preset": "sfx",
+      "group": "world-core",
+      "trim": { "fromS": 1.78, "toS": 2.8 },
+      "notes": "The Chudail's catch: the second of the recording's four screams (P13.7, the death sequence placeholder)"
     }
   ]
 }

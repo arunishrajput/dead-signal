@@ -2,12 +2,12 @@
  * HDRIs → `public/assets/hdri/<name>.ktx2` (RGBA16F + zstd, PMREM-ready) and audio →
  * `public/assets/audio/<category>/<name>.<ext>` (two-pass loudness normalization, ASSETS §4).
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { estimateGpuBytes } from './budgets.ts';
 import { AUDIO_FORMAT, AUDIO_PRESETS, HDRI_PRESETS, KTX_TUNING } from './presets.ts';
 import type { AssetEntry } from './schema.ts';
-import { encodeAudio, ktxCreate, ktxInfo } from './tools.ts';
+import { encodeAudio, ktxCreate, ktxInfo, trimAudio } from './tools.ts';
 
 type HdriEntry = Extract<AssetEntry, { type: 'hdri' }>;
 type AudioEntry = Extract<AssetEntry, { type: 'audio' }>;
@@ -63,5 +63,17 @@ export function findAudio(dir: string): string {
 }
 
 export function buildAudio(e: AudioEntry, srcDir: string, output: string): void {
-  encodeAudio(findAudio(srcDir), output, AUDIO_PRESETS[e.preset], AUDIO_FORMAT);
+  const source = findAudio(srcDir);
+  if (!e.trim) {
+    encodeAudio(source, output, AUDIO_PRESETS[e.preset], AUDIO_FORMAT);
+    return;
+  }
+  // One part of a longer recording (P13.7: one scream of four): cut first, then level and encode.
+  const cut = `${output}.trim.wav`;
+  try {
+    trimAudio(source, cut, e.trim.fromS, e.trim.toS);
+    encodeAudio(cut, output, AUDIO_PRESETS[e.preset], AUDIO_FORMAT);
+  } finally {
+    rmSync(cut, { force: true });
+  }
 }

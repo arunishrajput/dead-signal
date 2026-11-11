@@ -505,6 +505,20 @@ export const ASSETS = {
       1268
     ]
   },
+  "sfx/chudail-lure-cry-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 6962,
+    "url": "assets/audio/sfx/chudail-lure-cry-01.webm",
+    "loop": false
+  },
+  "sfx/chudail-scream-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 15735,
+    "url": "assets/audio/sfx/chudail-scream-01.webm",
+    "loop": false
+  },
   "sfx/click-metal-01": {
     "type": "audio",
     "group": "world-core",

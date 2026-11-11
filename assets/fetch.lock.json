@@ -720,6 +720,28 @@
       }
     ]
   },
+  "sfx/chudail-lure-cry-01": {
+    "key": "07465dd615ffe3f1",
+    "files": [
+      {
+        "path": "Baby 01_0.ogg",
+        "url": "https://opengameart.org/sites/default/files/Baby%2001_0.ogg",
+        "sha256": "86a32fdb0a97fb4c8fc688c67c3ac165c3708f97eeffffb1b68eff7eaaf05f87",
+        "bytes": 21687
+      }
+    ]
+  },
+  "sfx/chudail-scream-01": {
+    "key": "d0eab9ed19b3ae8a",
+    "files": [
+      {
+        "path": "screams_0.ogg",
+        "url": "https://opengameart.org/sites/default/files/screams_0.ogg",
+        "sha256": "9f9b64086cba7873adb20ef9e3bc14596f8041cc62ece191a1afb6d0b8d5a209",
+        "bytes": 143566
+      }
+    ]
+  },
   "sfx/click-metal-01": {
     "key": "c542884a6ed5a972",
     "files": [

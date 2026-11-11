@@ -187,6 +187,11 @@ const audioEntry = z.object({
   type: z.literal('audio'),
   preset: z.enum(keysOf(AUDIO_PRESETS)),
   loop: z.boolean().default(false),
+  /** Only this part of the source, seconds (one sound of a recording that holds several). */
+  trim: z
+    .object({ fromS: z.number().nonnegative(), toS: z.number().positive() })
+    .refine((t) => t.toS > t.fromS, 'trim.toS must be after trim.fromS')
+    .optional(),
 });
 
 /** A web font (P5.7 signboards; P12 documents): one weight, a woff2 per script subset. */

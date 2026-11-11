@@ -242,6 +242,8 @@ export type GameEvents = {
     readonly spotId: string;
     readonly found: boolean;
   };
+  /** A creature caught the player (`pos` its own): the scream, then `player:died` (P13.7). */
+  'creature:caught': { readonly id: string; readonly kind: string; readonly pos: Vec3 };
   /** The lure (GDD §8.1): a baby's crying from `pos`, where she waits nearby. */
   'creature:lured': { readonly id: string; readonly pos: Vec3 };
   /** The player got into a hide spot (P13.7; P14.7's full hiding adds peeking, held breath). */

@@ -14,6 +14,7 @@ import {
   loudnessArgs,
   parseLoudness,
   shortSoundGainDb,
+  trimAudioArgs,
   ungated,
 } from './tools.ts';
 
@@ -105,6 +106,29 @@ describe('ktx arguments', () => {
 });
 
 describe('audio arguments', () => {
+  it('cuts a trim to WAV with input seeking, and the schema wants an ordered trim', () => {
+    const args = trimAudioArgs('s.ogg', 's.wav', 1.82, 2.75).join(' ');
+    expect(args).toContain('-ss 1.820 -to 2.750 -i s.ogg');
+    expect(args).toContain('-c:a pcm_s16le');
+    const entry = {
+      id: 'sfx/scream-01',
+      type: 'audio',
+      title: 'scream',
+      source: 'url',
+      url: 'https://example.com/s.ogg',
+      sourceUrl: 'https://example.com/s',
+      license: 'CC0',
+      author: 'x',
+      attribution: 'x',
+      preset: 'sfx',
+      group: 'world-core',
+    };
+    expect(assetEntrySchema.safeParse({ ...entry, trim: { fromS: 1, toS: 2 } }).success).toBe(true);
+    expect(assetEntrySchema.safeParse({ ...entry, trim: { fromS: 2, toS: 1 } }).success).toBe(
+      false,
+    );
+  });
+
   const stderr = `[Parsed_loudnorm_0 @ 0x1]
 {
 	"input_i" : "-27.43",

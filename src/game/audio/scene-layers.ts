@@ -20,6 +20,8 @@ import type { SubtitlesStore } from '@game/stores/subtitles.store';
 import type { Vector3 } from 'three/webgpu';
 import type { Ambience } from './ambience';
 import { createAmbience } from './ambience';
+import type { CreatureAudio } from './creature-audio';
+import { createCreatureAudio } from './creature-audio';
 import type { DoorAudio } from './door-audio';
 import { createDoorAudio } from './door-audio';
 import type { FearAudio } from './fear-audio';
@@ -153,6 +155,12 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     bank,
     events: deps.events,
     seed: SEEDS.doors,
+  });
+  // Creatures (P13.7): the lure's cry, the catch's scream.
+  const creatures: CreatureAudio = createCreatureAudio({
+    spatial: deps.spatial,
+    bank,
+    events: deps.events,
   });
 
   const setDrone = (on: boolean, patch?: { saHz?: number; detune?: number }): void => {
@@ -332,6 +340,10 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
       played: { ...doors.played },
       last: doors.last,
     })),
+    exposeDebugState('creatureAudio', () => ({
+      ready: creatures.ready,
+      played: { ...creatures.played },
+    })),
     exposeDebugState('ambience', () =>
       ambience
         ? {
@@ -354,6 +366,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     music?.dispose();
     footsteps.dispose();
     doors.dispose();
+    creatures.dispose();
     voice.dispose();
     radio?.dispose();
     radioNoise?.dispose();
