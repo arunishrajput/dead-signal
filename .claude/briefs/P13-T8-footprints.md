@@ -49,7 +49,7 @@ export function Footprints(props: FootprintsProps): ReactElement | null;
 
 ## Steps
 - [x] s1. Tuning + the trail (pure) + tests (ring overwrite at the cap, fade curve, alternating feet, yaw backward).
-- [ ] s2. The surface rule (pure: surface + wetness → takes a print, and how strongly) + tests; find how to know the open world's surface at (x, z) on the CPU (terrain ground weights / `SurfaceMap`): implement `surfaceAt` in your folder if it needs code (the orchestrator wires it).
+- [x] s2. The surface rule (pure: surface + wetness → takes a print, and how strongly) + tests; find how to know the open world's surface at (x, z) on the CPU (terrain ground weights / `SurfaceMap`): implement `surfaceAt` in your folder if it needs code (the orchestrator wires it).
 - [ ] s3. The emitter system + tests with a fake creature walking a path (stride spacing, feet alternate, backward yaw, nothing on dry ground).
 - [ ] s4. The renderer and TSL material; caps per quality tier; dispose.
 - [ ] s5. E2E `tests/e2e/footprints.spec.ts` (state-only, CI-capable): in the open world after rain (`?weather=rain`, or wetness pinned), `__DS__.footprints.trail(...)` across mud/forest lays prints, `stats().live` ≤ cap, prints fade to 0 after the fade time (clock scaled), none on the asphalt highway or when dry; and with a creature (`__DS__.spawn('chudail', …)` walking), prints appear behind her.
@@ -77,3 +77,4 @@ _(none)_
 ## Resume Log
 - 2026-11-11 created by orchestrator (spawn once the creature runtime and the `Footprints` stub are committed)
 - 2026-11-11T08:45:38Z s1 done: tuning (content/tuning/footprints.ts), the ring trail (trail.ts) and the stride helpers (stride.ts: step length, backward yaw, alternating lateral feet) + 11 tests; verified: pnpm check → green (181 files, 1588 tests)
+- 2026-11-11T08:46:57Z s2 done: surface-rule.ts (printStrength/surfaceTakesPrints: mud even dry, forest floor/grass/gravel by wetness, never stone/wood/puddle) + createFootprintSurface(world, { wetness }) (null on paved roads and their ribbon edge, else the terrain's surface) + 6 tests; verified: pnpm check → green (182 files, 1594 tests)
