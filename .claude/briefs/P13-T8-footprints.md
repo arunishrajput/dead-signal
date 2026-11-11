@@ -50,7 +50,7 @@ export function Footprints(props: FootprintsProps): ReactElement | null;
 ## Steps
 - [x] s1. Tuning + the trail (pure) + tests (ring overwrite at the cap, fade curve, alternating feet, yaw backward).
 - [x] s2. The surface rule (pure: surface + wetness → takes a print, and how strongly) + tests; find how to know the open world's surface at (x, z) on the CPU (terrain ground weights / `SurfaceMap`): implement `surfaceAt` in your folder if it needs code (the orchestrator wires it).
-- [ ] s3. The emitter system + tests with a fake creature walking a path (stride spacing, feet alternate, backward yaw, nothing on dry ground).
+- [x] s3. The emitter system + tests with a fake creature walking a path (stride spacing, feet alternate, backward yaw, nothing on dry ground).
 - [ ] s4. The renderer and TSL material; caps per quality tier; dispose.
 - [ ] s5. E2E `tests/e2e/footprints.spec.ts` (state-only, CI-capable): in the open world after rain (`?weather=rain`, or wetness pinned), `__DS__.footprints.trail(...)` across mud/forest lays prints, `stats().live` ≤ cap, prints fade to 0 after the fade time (clock scaled), none on the asphalt highway or when dry; and with a creature (`__DS__.spawn('chudail', …)` walking), prints appear behind her.
 - [ ] s6. Runtime check on your own port (`pnpm dev --port 5184`; private headless Playwright script; the MCP browser is shared): screenshots on WebGPU and `?renderer=webgl` of a trail at night under the torch, close (the foot shape, toes pointing back along the trail) and from standing height; draw calls before/after (1 added), frame time unchanged within noise.
@@ -78,3 +78,4 @@ _(none)_
 - 2026-11-11 created by orchestrator (spawn once the creature runtime and the `Footprints` stub are committed)
 - 2026-11-11T08:45:38Z s1 done: tuning (content/tuning/footprints.ts), the ring trail (trail.ts) and the stride helpers (stride.ts: step length, backward yaw, alternating lateral feet) + 11 tests; verified: pnpm check → green (181 files, 1588 tests)
 - 2026-11-11T08:46:57Z s2 done: surface-rule.ts (printStrength/surfaceTakesPrints: mud even dry, forest floor/grass/gravel by wetness, never stone/wood/puddle) + createFootprintSurface(world, { wetness }) (null on paved roads and their ribbon edge, else the terrain's surface) + 6 tests; verified: pnpm check → green (182 files, 1594 tests)
+- 2026-11-11T08:48:54Z s3 done: emitter.ts (per-creature walks: one print per step of travel, feet alternating, toes back, probe + surface + wetness rules, refusal counters, debug walkLine; crawl leaves none) + footprints.system.ts (ai.footprints, update order 45: clock, emit, expire) + 9 tests with fake creatures; verified: pnpm check → green (183 files, 1603 tests)
