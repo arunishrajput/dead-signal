@@ -1823,6 +1823,26 @@
       "notes": "A sacred peepal beside the mandir: pale fluted trunk with kalava threads, a broad crown of heart-shaped leaves (GDD §6.2; 7.4k tris)"
     },
     {
+      "id": "mdl/chudail-01",
+      "type": "model",
+      "title": "Superhero Female (Universal Base Characters), made into the Chudail",
+      "source": "quaternius",
+      "urls": [
+        "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Female_FullBody.gltf",
+        "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Female_FullBody.bin",
+        "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/T_Superhero_Female_Dark_BaseColor.png"
+      ],
+      "script": "scripts/blender/chudail.py",
+      "license": "CC0",
+      "author": "Quaternius",
+      "attribution": "Universal Base Characters by Quaternius (CC0); made into the Chudail by Dead Signal",
+      "sourceUrl": "https://quaternius.com/packs/universalbasecharacters.html",
+      "preset": "prop",
+      "category": "creatures",
+      "group": "world-core",
+      "notes": "The Chudail's body (GDD §8.1, P13.5). Quaternius's pack is on itch.io only, so the glTF comes from a public mirror, ryanfitzpatrickio/threejs-playground at commit bec6cda (assets-source/universal-base-characters/gltf), pinned by the fetch lock. scripts/blender/chudail.py prunes the rig to 23 bones, makes her taller with long thin arms and a long neck, drains the skin pale into vertex colours and adds a dirty off-white sari (skirt, blouse, pallu) and long black hair over her face. Two meshes: Body, Drape (double-sided)."
+    },
+    {
       "id": "sfx/chudail-lure-cry-01",
       "type": "audio",
       "title": "Baby Sound Effect",

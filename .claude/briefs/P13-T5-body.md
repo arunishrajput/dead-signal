@@ -1,9 +1,9 @@
 ---
 id: P13-T5-body
 task: P13.5 (body, procedural animation, backward feet; the steering itself is P13-T4's)
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"          # parallel mode: the worktree branch, filled in by the orchestrator once known
+branch: "worktree-agent-acce8ac77efdd0188"
 created: 2026-11-09
 ---
 
@@ -76,7 +76,7 @@ export function ChudailBody(props: { readonly pose: CreatureBodyPose; readonly g
 - Debug: `__DS__.creatureBody` in the showcase: `{ stats(), mode(speedMode | 'crawl'), lookAt([x,y,z] | null), wrongness(v), backward(on), freeze(on) }`; `state().creatureBody`.
 
 ## Steps
-- [ ] s1. Asset: fetch and check the CC0 files (real data, rig, bones, tris); compose the GLB (Blender generator or the pipeline alone); add the manifest entry (`category: "creatures"`, single-LOD preset, a preload group the showcase and later the world use); `pnpm assets:validate`, `pnpm assets:fetch`, `pnpm assets:build` (second runs are no-ops); record tris, bones, bytes.
+- [x] s1. Asset: fetch and check the CC0 files (real data, rig, bones, tris); compose the GLB (Blender generator or the pipeline alone); add the manifest entry (`category: "creatures"`, single-LOD preset, a preload group the showcase and later the world use); `pnpm assets:validate`, `pnpm assets:fetch`, `pnpm assets:build` (second runs are no-ops); record tris, bones, bytes.
 - [ ] s2. Pure parts with unit tests: two-bone IK (reaches a reachable target exactly, clamps an unreachable one, respects the pole), the stride planner and foot lock (planted feet don't move; plants alternate; cadence follows speed), the head look-at limits, the wrong-motion layer's determinism.
 - [ ] s3. `ChudailBody` + the animation system: skinned model from `useModel`, the pose → bones each frame (root alignment to the ground's slope under the feet, hips bob, spine lean with speed, limp arms with a little swing), IK feet on `GroundProbe`, backward feet, crawl, look-at, wrong layers; dispose on unmount (the cache's refs).
 - [ ] s4. The showcase level `?level=creature`: flat ground (and a slope or a step to show IK), night lighting, the player spawned watching; a loop path walked by a `Mover` (P13-T4's `stepMover`) cycling creep → walk → run → sprint → crawl; `__DS__.creatureBody`.
@@ -107,3 +107,4 @@ _(none)_
 
 ## Resume Log
 - 2026-11-09T19:00 created by orchestrator (spawn after P13-T1 and P13-T4 are merged)
+- 2026-11-11T15:30 s1 done: `mdl/chudail-01` from Quaternius's Superhero_Female_FullBody (Universal Base Characters, CC0; the mirror's Female_Peasant is trousers and boots, not a dress) via multi-file `urls` + a composing `script` (new in scripts/assets, tested) and `scripts/blender/chudail.py` (23 bones, long thin arms, long neck, ×1.05, pale vertex-colour skin, sari skirt/blouse/pallu, ribbon hair; cloth share in `_SHARE`); 18,558 tris (Body 13,580 + Drape 4,978), 23 bones, 198,300 B, no textures, 2 materials; verified: assets:validate ✓, assets:fetch ×2 (2nd: 124 up to date), assets:build ×2 (2nd: 0 built), generator byte-identical twice, pnpm check ✓ (1582 tests)

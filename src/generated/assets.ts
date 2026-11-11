@@ -171,6 +171,16 @@ export const ASSETS = {
       1880
     ]
   },
+  "mdl/chudail-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 198300,
+    "gpuBytes": 0,
+    "url": "assets/models/creatures/chudail-01.glb",
+    "lodTris": [
+      18558
+    ]
+  },
   "mdl/diya-01": {
     "type": "model",
     "group": "world-core",

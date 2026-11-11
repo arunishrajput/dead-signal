@@ -224,14 +224,37 @@ export function planAmbientcg(e: AssetEntry, json: unknown): FilePlan[] {
 // --- direct downloads (kenney, quaternius, url) ---------------------------------------------
 
 export function planDirect(e: AssetEntry): FilePlan[] {
+  // A composed model's downloads are its script's inputs, kept apart from the glb it writes.
+  const into = (path: string): string =>
+    e.script === undefined ? path : `${COMPOSE_INPUTS}/${path}`;
+  if (e.urls !== undefined) {
+    const plans = e.urls.map((url) => {
+      const name = fileName(url);
+      if (/\.zip$/i.test(name)) throw new Error(`${e.id}: urls are plain files, not zips (${url})`);
+      return { path: into(safeRelative(name)), url };
+    });
+    const seen = new Set<string>();
+    for (const p of plans) {
+      if (seen.has(p.path)) throw new Error(`${e.id}: two urls save as ${p.path}`);
+      seen.add(p.path);
+    }
+    return plans;
+  }
   const url = e.url;
   if (url === undefined) throw new Error(`${e.id}: no url`);
-  const name = decodeURIComponent(new URL(url).pathname.split('/').at(-1) ?? '');
-  if (!/\.zip$/i.test(name)) return [{ path: safeRelative(name), url }];
+  const name = fileName(url);
+  if (!/\.zip$/i.test(name)) return [{ path: into(safeRelative(name)), url }];
   const keep = e.files === undefined ? undefined : new Set(e.files);
   const pick = (m: string): string | undefined =>
-    keep === undefined || keep.has(m) ? safeRelative(m) : undefined;
+    keep === undefined || keep.has(m) ? into(safeRelative(m)) : undefined;
   return [{ path: '.', url, unzip: { pick } }];
+}
+
+/** Where a composed model's downloads go under its source folder (P13.5). */
+export const COMPOSE_INPUTS = 'in';
+
+function fileName(url: string): string {
+  return decodeURIComponent(new URL(url).pathname.split('/').at(-1) ?? '');
 }
 
 // --- Fontsource (fonts from Google Fonts, OFL, as npm packages on jsDelivr) -------------------

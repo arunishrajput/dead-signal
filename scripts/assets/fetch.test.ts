@@ -198,6 +198,30 @@ describe('provider planners', () => {
     expect(planDirect(file)).toEqual([{ path: 'creak 1.ogg', url: file.url }]);
   });
 
+  it('keeps several urls by file name, under in/ when a script composes them', () => {
+    const base = assetEntrySchema.parse({
+      ...texture,
+      id: 'mdl/chudail-01',
+      type: 'model',
+      preset: 'prop',
+      category: 'creatures',
+      source: 'quaternius',
+      sourceId: undefined,
+      urls: ['https://example.org/c/Body.gltf', 'https://example.org/c/T_Skin%20A.png'],
+      sourceUrl: 'https://quaternius.com/',
+    });
+    expect(planDirect(base)).toEqual([
+      { path: 'Body.gltf', url: 'https://example.org/c/Body.gltf' },
+      { path: 'T_Skin A.png', url: 'https://example.org/c/T_Skin%20A.png' },
+    ]);
+    const composed = { ...base, script: 'scripts/blender/chudail.py' };
+    expect(planDirect(composed).map((p) => p.path)).toEqual(['in/Body.gltf', 'in/T_Skin A.png']);
+    const twice = { ...base, urls: ['https://example.org/a/x.bin', 'https://example.org/b/x.bin'] };
+    expect(() => planDirect(twice)).toThrow(/two urls save as x\.bin/);
+    const zip = { ...base, urls: ['https://example.org/a.zip'] };
+    expect(() => planDirect(zip)).toThrow(/not zips/);
+  });
+
   it('rejects paths that escape the asset folder', () => {
     expect(safeRelative('a/./b//c.png')).toBe('a/b/c.png');
     for (const bad of ['../x', '/etc/passwd', 'a/../../x', 'C:\\x', '']) {
@@ -493,6 +517,81 @@ describe('Blender sources', () => {
     await fetchEntry(pole, ctx(blender, lock));
     await fetchEntry({ ...pole, args: ['--height', '9'] }, ctx(blender, lock));
     expect(runs).toHaveLength(3);
+  });
+
+  describe('composed downloads (urls + script)', () => {
+    const composed = assetEntrySchema.parse({
+      id: 'mdl/chudail-01',
+      type: 'model',
+      title: 'Chudail',
+      source: 'quaternius',
+      urls: ['https://example.org/c/Body.gltf', 'https://example.org/c/Body.bin'],
+      script: 'scripts/blender/pole.py',
+      args: ['--thin', '0.9'],
+      license: 'CC0',
+      author: 'Quaternius',
+      attribution: 'Quaternius (CC0)',
+      sourceUrl: 'https://quaternius.com/',
+      preset: 'prop',
+      category: 'creatures',
+      group: 'world-core',
+    });
+    const server = () =>
+      fakeHttp(
+        {},
+        { 'https://example.org/c/Body.gltf': 'gltf', 'https://example.org/c/Body.bin': 'bin' },
+      );
+    const composeCtx = (blender: BlenderRunner | undefined, http: Http, lock: Lock) => ({
+      ...ctx(blender, lock),
+      http,
+    });
+
+    it('downloads the inputs into in/, composes once, then skips without requests', async () => {
+      const { blender, runs } = fakeBlender();
+      const { http, calls } = server();
+      const lock: Lock = {};
+      const first = await fetchEntry(composed, composeCtx(blender, http, lock));
+      expect(first).toMatchObject({ status: 'fetched', files: 3 });
+      const dir = join(root, 'mdl/chudail-01');
+      expect(readFileSync(join(dir, 'in/Body.gltf'), 'utf8')).toBe('gltf');
+      expect(readFileSync(join(dir, 'chudail-01.glb'), 'utf8')).toBe('glb from v1');
+      expect(runs).toEqual([
+        { script: 'scripts/blender/pole.py', args: ['--in', join(dir, 'in'), '--thin', '0.9'] },
+      ]);
+      expect(lock[composed.id]?.files.map((f) => f.path)).toEqual([
+        'chudail-01.glb',
+        'in/Body.bin',
+        'in/Body.gltf',
+      ]);
+      const requests = calls.length;
+      expect(await fetchEntry(composed, composeCtx(blender, http, lock))).toEqual({
+        status: 'cached',
+      });
+      expect(calls.length).toBe(requests);
+      expect(runs).toHaveLength(1);
+    });
+
+    it('composes again when the script or the downloads change', async () => {
+      const { blender, runs } = fakeBlender();
+      const lock: Lock = {};
+      await fetchEntry(composed, composeCtx(blender, server().http, lock));
+      writeFileSync(join(repo, 'scripts', 'blender', 'pole.py'), 'v2');
+      await fetchEntry(composed, composeCtx(blender, server().http, lock));
+      const fewer = { ...composed, urls: ['https://example.org/c/Body.gltf'] };
+      await fetchEntry(fewer, composeCtx(blender, server().http, lock));
+      expect(runs).toHaveLength(3);
+      expect(existsSync(join(root, 'mdl/chudail-01/in/Body.bin'))).toBe(false);
+    });
+
+    it('keeps a composed source without Blender and points at M0.3 otherwise', async () => {
+      const lock: Lock = {};
+      const missing = await fetchEntry(composed, composeCtx(undefined, server().http, lock));
+      expect(missing.status).toBe('missing');
+      await fetchEntry(composed, composeCtx(fakeBlender().blender, server().http, lock));
+      expect(await fetchEntry(composed, composeCtx(undefined, server().http, lock))).toEqual({
+        status: 'cached',
+      });
+    });
   });
 
   it('keeps an existing source without Blender and points at M0.3 otherwise', async () => {
