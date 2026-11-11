@@ -434,6 +434,12 @@ const search: StateDef<ChudailState, ChudailCtx> = {
       const s = mind.spots[mind.spotIndex] as HideSpotRef;
       if (mind.checkUntilS < 0) {
         if (sim.mover.arrived || sim.mover.pathCount === 0) {
+          // Couldn't get to it (a locked door, off the mesh): the next one.
+          if (dist2(sim.mover.x, sim.mover.z, s.frontX, s.frontZ) > t.search.reachM) {
+            mind.spotIndex++;
+            goToSpot(c);
+            return;
+          }
           // At the spot: opens it.
           mind.checkUntilS = now + t.search.checkS;
           sim.mover.mode = 'still';

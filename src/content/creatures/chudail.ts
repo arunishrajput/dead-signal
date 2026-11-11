@@ -73,6 +73,8 @@ export type ChudailTuning = {
     readonly maxSpots: number;
     /** Time at a spot opening it, s. */
     readonly checkS: number;
+    /** She must stand this close to a spot's front to open it (else it's out of reach), m. */
+    readonly reachM: number;
     /** Walks about the last known place for this long when no spot is left, s. */
     readonly sweepS: number;
     /** The search ends after this long in all, s. */
@@ -152,7 +154,7 @@ export const CHUDAIL_TUNING: ChudailTuning = {
   investigate: { lingerS: 6, maxS: 30 },
   stalk: { keepM: { min: 12, max: 22 }, chaseWithinM: 8, maxS: 50 },
   chase: { burstS: 4, burstRestS: 5, loseSightS: 3, repathHz: 2, catchM: 1.1 },
-  search: { radiusM: 14, maxSpots: 3, checkS: 2.5, sweepS: 12, maxS: 45 },
+  search: { radiusM: 14, maxSpots: 3, checkS: 2.5, reachM: 1.5, sweepS: 12, maxS: 45 },
   catch: { screamS: 0.9 },
   iron: { brandishM: 2 },
   retreat: { fleeM: 45, awayS: 90 },
