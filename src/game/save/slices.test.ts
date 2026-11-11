@@ -4,6 +4,8 @@ import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
 import { prepareSlice } from '@engine/save/manager';
 import { createMemoryStorage } from '@engine/save/storage';
 import type { SaveSlice } from '@engine/save/types';
+import { createCreatureRoster } from '@game/ai/creature-roster';
+import type { CreatureRuntime } from '@game/ai/creature-runtime';
 import {
   createPlayerHabits,
   emptyHabitsSave,
@@ -37,6 +39,9 @@ function roundTrip<T>(slice: SaveSlice<T>): T {
   slice.deserialize(parsed);
   return parsed;
 }
+
+/** A roster with no runtime (nothing abroad). */
+const noRoster = () => createCreatureRoster({ current: null });
 
 describe('player slice', () => {
   it('saves where the player stands and faces and the torch, and moves the pose back', () => {
@@ -182,7 +187,7 @@ describe('AI slice (v2: the player’s habits)', () => {
     recordPass(habits, '4,-2', AI_TUNING.routes);
     habits.torchOnShare = 0.4;
     habits.torchTogglesPerMin = 1.5;
-    const data = createAiSlice(habits).serialize();
+    const data = createAiSlice(habits, noRoster()).serialize();
     expect(data.habits).toMatchObject({
       hidesFooled: { almirah: 1 },
       hidesUsed: { almirah: 1 },
@@ -192,7 +197,7 @@ describe('AI slice (v2: the player’s habits)', () => {
     });
 
     const fresh = createPlayerHabits();
-    const slice = createAiSlice(fresh);
+    const slice = createAiSlice(fresh, noRoster());
     slice.deserialize(slice.schema.parse(structuredClone(data)));
     expect(fresh.hidesFooled).toEqual(habits.hidesFooled);
     expect(fresh.hidesUsed).toEqual(habits.hidesUsed);
@@ -200,21 +205,45 @@ describe('AI slice (v2: the player’s habits)', () => {
     expect(fresh).toMatchObject({ torchOnShare: 0.4, torchTogglesPerMin: 1.5 });
   });
 
-  it('keeps a new game’s habits empty', () => {
-    expect(roundTrip(createAiSlice(createPlayerHabits()))).toEqual({ habits: emptyHabitsSave() });
+  it('keeps a new game’s habits empty and no creatures', () => {
+    expect(roundTrip(createAiSlice(createPlayerHabits(), noRoster()))).toEqual({
+      habits: emptyHabitsSave(),
+      creatures: [],
+    });
   });
 
-  it('migrates the v1 stub (P12.3: `{}`) to empty habits', () => {
-    const slice = createAiSlice(createPlayerHabits());
-    expect(slice.version).toBe(2);
+  it('saves the creatures abroad and gives them back for the next mount (v3, P13.6)', () => {
+    const port = { current: null as CreatureRuntime | null };
+    const roster = createCreatureRoster(port);
+    const chudail = {
+      kind: 'chudail',
+      mover: { x: 10, y: 2, z: -30, yawRad: Math.PI / 2 },
+    };
+    port.current = { list: () => [chudail] } as unknown as CreatureRuntime;
+    const data = createAiSlice(createPlayerHabits(), roster).serialize();
+    expect(data.creatures).toEqual([{ kind: 'chudail', pos: [10, 2, -30], yawDeg: 90 }]);
+    const next = createCreatureRoster({ current: null });
+    const slice = createAiSlice(createPlayerHabits(), next);
+    slice.deserialize(slice.schema.parse(structuredClone(data)));
+    expect(next.take()).toEqual([{ kind: 'chudail', pos: [10, 2, -30], yawDeg: 90 }]);
+    expect(next.take()).toEqual([]);
+  });
+
+  it('migrates the v1 stub (P12.3: `{}`) and v2 (habits only) to v3', () => {
+    const slice = createAiSlice(createPlayerHabits(), noRoster());
+    expect(slice.version).toBe(3);
     expect(prepareSlice(slice, { v: 1, data: {} })).toEqual({
       ok: true,
-      data: { habits: emptyHabitsSave() },
+      data: { habits: emptyHabitsSave(), creatures: [] },
+    });
+    expect(prepareSlice(slice, { v: 2, data: { habits: emptyHabitsSave() } })).toEqual({
+      ok: true,
+      data: { habits: emptyHabitsSave(), creatures: [] },
     });
   });
 
   it('rejects habits that are not numbers', () => {
-    const slice = createAiSlice(createPlayerHabits());
+    const slice = createAiSlice(createPlayerHabits(), noRoster());
     const bad = { habits: { ...emptyHabitsSave(), torchOnShare: 'often' } };
     expect(slice.schema.safeParse(bad).success).toBe(false);
   });
@@ -230,7 +259,8 @@ describe('a session’s slices', () => {
     const radio = createRadioItemState(RADIO_ITEM_TUNING);
     const habits = createPlayerHabits();
     const manager = createGameSaveManager(createMemoryStorage(), { gameVersion: 'test' });
-    registerGameSlices(manager, { time, weather, pose, torch, radio, play, habits });
+    const roster = noRoster();
+    registerGameSlices(manager, { time, weather, pose, torch, radio, play, habits, roster });
     return { manager, time, weather, pose, torch, radio, play, habits };
   }
 

@@ -3,6 +3,8 @@ import type { ItemId } from '@content/schemas/item.schema';
 import { ItemIdSchema } from '@content/schemas/item.schema';
 import { INVENTORY_TUNING } from '@content/tuning/inventory';
 import type { SaveSlice } from '@engine/save/types';
+import type { CreatureRoster } from '@game/ai/creature-roster';
+import { CreatureSaveSchema } from '@game/ai/creature-roster';
 import type { PlayerHabits } from '@game/ai/habits';
 import { AiHabitsSaveSchema, emptyHabitsSave, habitsFromSave, habitsToSave } from '@game/ai/habits';
 import type { Inventory } from '@game/items/inventory';
@@ -194,27 +196,36 @@ export function createRadioSlice(state: RadioItemState): SaveSlice<RadioSave> {
 
 // --- AI -------------------------------------------------------------------------------------
 
-// An object, so later versions add fields beside the habits (P13.6: the creatures).
-const AiSaveSchema = z.object({ habits: AiHabitsSaveSchema });
+// An object, so later versions add fields beside the habits and the creatures.
+const AiSaveSchema = z.object({
+  habits: AiHabitsSaveSchema,
+  creatures: z.array(CreatureSaveSchema),
+});
 export type AiSave = z.output<typeof AiSaveSchema>;
 
 /**
- * What the creatures have learned (GDD §8.1 "She learns"): the player's habits, which outlive a
- * night. v1 (P12.3) was an empty stub; v2 (P13.3) adds the habits. P13.6 adds the creatures.
+ * The creatures (GDD §8.1 "She learns"): the player's habits, which outlive a night, and the
+ * creatures abroad. v1 (P12.3) was an empty stub; v2 (P13.3) adds the habits; v3 (P13.6) the
+ * creatures (kind, place, heading), respawned there when the scene mounts.
  */
-export function createAiSlice(habits: PlayerHabits): SaveSlice<AiSave> {
+export function createAiSlice(habits: PlayerHabits, roster: CreatureRoster): SaveSlice<AiSave> {
   return {
     key: 'ai',
-    version: 2,
+    version: 3,
     schema: AiSaveSchema,
-    serialize: () => ({ habits: habitsToSave(habits) }),
-    deserialize: (data) => habitsFromSave(habits, data.habits),
+    serialize: () => ({ habits: habitsToSave(habits), creatures: roster.save() }),
+    deserialize: (data) => {
+      habitsFromSave(habits, data.habits);
+      roster.restore(data.creatures);
+    },
     migrations: {
       // v1 → v2: nothing had been learned yet.
       1: (old) => ({
         ...(typeof old === 'object' && old !== null ? old : {}),
         habits: emptyHabitsSave(),
       }),
+      // v2 → v3: no creature was saved.
+      2: (old) => ({ ...(typeof old === 'object' && old !== null ? old : {}), creatures: [] }),
     },
   };
 }

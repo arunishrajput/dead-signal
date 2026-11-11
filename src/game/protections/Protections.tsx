@@ -86,6 +86,11 @@ export type ProtectionsProps = {
   readonly weather: Weather;
   /** The wards in force (GameRoot's: the creatures read them, P13). */
   readonly wards: Wards;
+  /**
+   * A nail used from the jhola is first held up at a creature (GDD §7.6: within 2 m of the
+   * Chudail it repels her once and is spent): true when it did (no placing then).
+   */
+  readonly brandish?: () => boolean;
   /** Draw the wards' volumes (`?debug`; `__DS__.protections.show(on)`). */
   readonly debug: boolean;
 };
@@ -103,7 +108,7 @@ export type ProtectionsProps = {
  * place(use)}`, `__DS__.state().protections`; the volumes drawn with `?debug`.
  */
 export function Protections(props: ProtectionsProps): null {
-  const { registry, inventory, overlay, events, input, weather, wards, debug } = props;
+  const { registry, inventory, overlay, events, input, weather, wards, brandish, debug } = props;
   const scheduler = useScheduler();
   const assets = useAssets();
   const { lights, shelters } = useLevelEnv();
@@ -396,7 +401,10 @@ export function Protections(props: ProtectionsProps): null {
 
     const unsubscribe = [
       events.on('item:used', (e) => {
-        if (isPlacing(e.use)) {
+        if (e.use === 'driveNail' && brandish?.()) {
+          inventory.spend(ITEM_OF.driveNail);
+          closeOverlay(overlay);
+        } else if (isPlacing(e.use)) {
           start(e.use);
           closeOverlay(overlay);
         } else if (e.use === 'lightMatch') {
@@ -547,6 +555,7 @@ export function Protections(props: ProtectionsProps): null {
     input,
     weather,
     wards,
+    brandish,
     debug,
   ]);
 

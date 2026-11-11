@@ -26,10 +26,12 @@ import {
 } from 'three/webgpu';
 import type { CreatureKind, CreatureSim } from './creature';
 import { CREATURE_KINDS } from './creature';
+import type { CreatureRoster } from './creature-roster';
 import type { CreatureRuntime } from './creature-runtime';
 import { createCreatureRuntime } from './creature-runtime';
 import { Footprints } from './footprints/Footprints';
 import type { PlayerHabits } from './habits';
+import { buildRoadGraph } from './road-graph';
 
 const OCCLUDERS = queryGroups(['WORLD_STATIC']);
 
@@ -47,6 +49,8 @@ export type CreaturesProps = {
   readonly seed: number;
   /** Where the creatures are published for others (the radio's static), or null. */
   readonly port: { current: CreatureRuntime | null };
+  /** A loaded save's creatures, respawned at mount (P13.6). */
+  readonly roster: CreatureRoster;
 };
 
 /**
@@ -58,6 +62,8 @@ export type CreaturesProps = {
 export function Creatures(props: CreaturesProps): ReactElement | null {
   const { events, pose, torch, time, weather, quality, habits, hideSpots, wards, settings } = props;
   const { seed, port } = props;
+  // A loaded save's creatures (the roster's own closure: safe to call detached).
+  const takeRestored = props.roster.take;
   const scheduler = useScheduler();
   const env = useLevelEnv();
   const { world, rapier } = useRapier();
@@ -101,9 +107,15 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
       rand: () => fixed ?? rng.next(),
       tuning: CREATURES_TUNING,
       chudail: CHUDAIL_TUNING,
+      roads: env.world ? buildRoadGraph(env.world.layout) : null,
     });
     port.current = rt;
     setRuntime(rt);
+    // A loaded save's creatures, where they were (P13.6).
+    for (const c of takeRestored()) {
+      const sim = rt.spawn(c.kind, { x: c.pos[0], y: c.pos[1], z: c.pos[2] });
+      if (sim) sim.mover.yawRad = (c.yawDeg * Math.PI) / 180;
+    }
     const sync = (): void => setIds(rt.list().map((s) => s.id));
     const removers = [
       events.on('creature:spawned', sync),
@@ -168,6 +180,7 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
     settings,
     seed,
     port,
+    takeRestored,
   ]);
 
   if (!runtime) return null;

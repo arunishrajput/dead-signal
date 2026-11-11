@@ -2,6 +2,7 @@ import { SAVE_TUNING } from '@content/tuning/save';
 import type { SaveManager } from '@engine/save/manager';
 import { createSaveManager } from '@engine/save/manager';
 import type { SaveStorage } from '@engine/save/types';
+import type { CreatureRoster } from '@game/ai/creature-roster';
 import type { PlayerHabits } from '@game/ai/habits';
 import type { GameTime } from '@game/atmosphere/time';
 import type { Weather } from '@game/atmosphere/weather';
@@ -42,6 +43,8 @@ export type GameSliceDeps = {
   readonly play: PlayStores;
   /** What the creatures have learned of the player (P13.3), saved in the AI slice. */
   readonly habits: PlayerHabits;
+  /** The creatures abroad (P13.6), saved and respawned. */
+  readonly roster: CreatureRoster;
 };
 
 /**
@@ -58,7 +61,7 @@ export function registerGameSlices(manager: SaveManager, deps: GameSliceDeps): (
     manager.register(createWorldSlice(play.world)),
     manager.register(createNarrativeSlice(play.flags, play.map)),
     manager.register(createRadioSlice(deps.radio)),
-    manager.register(createAiSlice(deps.habits)),
+    manager.register(createAiSlice(deps.habits, deps.roster)),
   ];
   return () => {
     for (const remove of removers) remove();

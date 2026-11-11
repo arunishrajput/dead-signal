@@ -66,7 +66,7 @@ export function createCreatureSim(id: string, kind: CreatureKind): CreatureSim {
     label: '',
     holdUntilS: 0,
     waitingLink: null,
-    far: { route: new Int32Array(64), count: 0, progressM: 0 },
+    far: { route: new Int32Array(256), count: 0, progressM: 0 },
   };
 }
 

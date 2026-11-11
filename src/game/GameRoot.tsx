@@ -31,6 +31,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
 import { Creatures } from './ai/Creatures';
+import { createCreatureRoster } from './ai/creature-roster';
 import type { CreatureRuntime } from './ai/creature-runtime';
 import { createPlayerHabits } from './ai/habits';
 import { registerHabits } from './ai/habits.system';
@@ -218,8 +219,10 @@ export function GameRoot(props: GameRootProps): ReactElement {
     };
   }, [hideSpots]);
   useEffect(() => () => hideSpots.dispose(), [hideSpots]);
-  // The creatures in play (P13), for the radio's static.
+  // The creatures in play (P13), for the radio's static and a nail held up at one.
   const [creaturePort] = useState<{ current: CreatureRuntime | null }>(() => ({ current: null }));
+  const [roster] = useState(() => createCreatureRoster(creaturePort));
+  const brandish = useCallback(() => creaturePort.current?.brandishIron() ?? false, [creaturePort]);
   // The only writer of the inventory (P11.3); the jhola reaches it through `play.ports`.
   const [inventory] = useState(() => createInventoryService({ store: play.inventory, events }));
   // How the player changes the world (P11.10's world deltas; P12 saves them).
@@ -282,13 +285,35 @@ export function GameRoot(props: GameRootProps): ReactElement {
     if (applied.done) return;
     applied.done = true;
     resetPlayStores(play);
-    registerGameSlices(saves, { time, weather, pose, torch, radio: radioState, play, habits });
+    registerGameSlices(saves, {
+      time,
+      weather,
+      pose,
+      torch,
+      radio: radioState,
+      play,
+      habits,
+      roster,
+    });
     if (!restore) return;
     applied.result = saves.apply(restore);
     if (applied.result.kind === 'failed') {
       onLoadFailed(applied.result.failures.map((f) => `${f.key}: ${f.reason}`).join('; '));
     }
-  }, [applied, saves, restore, play, time, weather, pose, torch, radioState, habits, onLoadFailed]);
+  }, [
+    applied,
+    saves,
+    restore,
+    play,
+    time,
+    weather,
+    pose,
+    torch,
+    radioState,
+    habits,
+    roster,
+    onLoadFailed,
+  ]);
   // The habits tracker (routes, the torch); `__DS__.state().ai.habits`.
   useEffect(
     () => registerHabits(scheduler, { habits, pose, events, tuning: AI_TUNING, torch }),
@@ -632,6 +657,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
               input={input}
               weather={weather}
               wards={wards}
+              brandish={brandish}
               debug={debug}
             />
             <Creatures
@@ -647,6 +673,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
               settings={settings}
               seed={seed ?? 0}
               port={creaturePort}
+              roster={roster}
             />
             {audio && screenFx && (
               <AudioScene

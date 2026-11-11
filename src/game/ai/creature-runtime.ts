@@ -11,6 +11,8 @@ import {
 } from '@engine/ai/perception';
 import type { MoverTuning } from '@engine/ai/steering';
 import { clearPath, setPath, stepMover } from '@engine/ai/steering';
+import type { WaypointGraph } from '@engine/ai/waypoint-graph';
+import { travel } from '@engine/ai/waypoint-graph';
 import type { Scheduler } from '@engine/core/scheduler';
 import type { NavQuery, NavVec3 } from '@engine/nav/nav-query';
 import type { GameEventBus, Vec3 } from '@game/events';
@@ -68,6 +70,8 @@ export type CreatureRuntimeDeps = {
   readonly rand: () => number;
   readonly tuning: CreaturesTuning;
   readonly chudail: ChudailTuning;
+  /** The roads' waypoint graph for Far creatures (open world), or null (they go straight). */
+  readonly roads?: WaypointGraph | null;
 };
 
 /** One creature in play: its sim, its brain, its mover tuning (gentle mode swaps it). */
@@ -92,6 +96,8 @@ export type CreatureRuntime = {
   despawn(id: string, reason: 'dawn' | 'dormant' | 'repelled' | 'debug'): void;
   /** Iron, a bell, a debug call: drives the creature off. */
   repel(id: string, by: 'iron' | 'bell' | 'ward' | 'debug'): void;
+  /** A nail held up (GDD §7.6): repels a near Chudail within reach of it; true if one was. */
+  brandishIron(): boolean;
   get(id: string): CreatureSim | undefined;
   list(): readonly CreatureSim[];
   /** Sim seconds the runtime has run (stops while paused). */
@@ -478,11 +484,36 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
   ];
 
   /**
-   * Far (60–250 m): no body, no physics, no perception. She keeps closing on the player's area
-   * abstractly at the far speed in a straight line (P14's Director moves her on a waypoint graph).
+   * Far (60–250 m): no body, no physics, no perception. She closes on the player's area at the
+   * far speed along the roads' waypoint graph (P13.6: from the node nearest her to the one nearest
+   * the player, re-routed when the player's nearest node changes), or straight where there is no
+   * graph. Her height follows the navmesh where it has tiles.
    */
+  const farTarget = { x: 0, z: 0 };
   const farMove = (c: Creature, dtS: number): void => {
     const m = c.sim.mover;
+    const far = c.sim.far;
+    const g = deps.roads;
+    if (g && g.size > 1) {
+      const goal = g.nearest(player.x, player.z);
+      const last = far.count > 0 ? (far.route[far.count - 1] as number) : -1;
+      if (far.count === 0 || last !== goal) {
+        far.count = g.route(g.nearest(m.x, m.z), goal, far.route);
+        far.progressM = 0;
+      }
+      if (far.count > 1) {
+        far.progressM += T.farSpeedMps * dtS;
+        const done = travel(g, far.route, far.count, far.progressM, farTarget).done;
+        const dx = farTarget.x - m.x;
+        const dz = farTarget.z - m.z;
+        if (Math.hypot(dx, dz) > 0.01) m.yawRad = Math.atan2(-dx, -dz);
+        m.x = farTarget.x;
+        m.z = farTarget.z;
+        if (done) far.count = 0;
+        groundSnap(c);
+        return;
+      }
+    }
     const dx = player.x - m.x;
     const dz = player.z - m.z;
     const d = Math.hypot(dx, dz);
@@ -502,6 +533,17 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
       if (!c) return;
       events.emit('creature:repelled', { id, kind: c.sim.kind, by });
       c.brain.repel();
+    },
+    brandishIron() {
+      for (const c of creatures.values()) {
+        const m = c.sim.mover;
+        if (c.sim.lod !== 'near' || c.sim.state === 'retreat') continue;
+        if (Math.hypot(m.x - player.x, m.z - player.z) > C.iron.brandishM) continue;
+        events.emit('creature:repelled', { id: c.sim.id, kind: c.sim.kind, by: 'iron' });
+        c.brain.repel();
+        return true;
+      }
+      return false;
     },
     get: (id) => creatures.get(id)?.sim,
     list: () => sims,
