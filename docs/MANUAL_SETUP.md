@@ -108,6 +108,15 @@ Claude verifies: your notes, recorded in PROGRESS (and a fix if Safari differs).
 ### M12.2: The credits' "made by" line (Phase 12) ⏳ (a decision; nothing waits on it)
 The credits screen lists every third-party asset and library, but has no line for who made the game. Tell Claude what you'd like there (for example your name, a studio name, or nothing), and Claude adds it.
 
+### M13.1: GitHub Actions can't start: billing or spending limit (Phase 13) ⏳ (blocks CI; the phase close waits on a green run)
+Why: since 2026-11-11 22:03 GitHub refuses to start any CI job on the repo ("The job was not started because recent account payments have failed or your spending limit needs to be increased"). Only the account owner can fix billing.
+1. Open https://github.com/settings/billing (signed in as `arunishrajput`).
+2. Under **Payment information**, check the payment method: if a payment failed, update the card and retry the payment.
+3. Under **Spending limits** (or **Budgets and alerts**), find **Actions** and raise the limit above $0 (or set a budget), or confirm the included minutes haven't run out for this month.
+4. Open https://github.com/arunishrajput/dead-signal/actions, select the latest **CI** run and press **Re-run all jobs** (or just tell Claude it's fixed).
+You should see: the run's jobs start within a minute (check, then five e2e shards of ~15–30 min each).
+How Claude verifies: `gh run list -L 1` shows a run that actually ran its jobs (not finished in seconds), and its result.
+
 ### M15.1: Voice lines (Phase 15)
 The game has about 250 short voice lines (Hindi/Hinglish), listed in `docs/VOICE_SCRIPT.md`.
 - ✅ **Decided 2026-10-24:** Claude generates them with **ElevenLabs Eleven v4** (`eleven_v4`, ADR-0009). Your API key is stored in `.env.local` on this Mac (never committed). Plan: Creator (131k characters/month; a full pass needs about 15–20k).

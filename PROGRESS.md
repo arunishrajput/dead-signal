@@ -8,7 +8,7 @@
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
 - **Current task:** fix the CI regression from the navmesh's cost; P13.5 body (T5) in its worktree; then close
 - **Next action:** (1) **Fix the CI regression from P13.1's navmesh** (Known Issues): tiles only while a creature needs them (or a debug/E2E request), or throttle the worker and main-thread steps; then a full CI run green. Delete the remote experiment branch `ci-exp/nav-cost` and the scratchpad worktree `bisect` (`git worktree prune`). (2) Finish P13.5 (worktree `worktree-agent-acce8ac77efdd0188`: s1–s3 committed, s4 showcase in progress), merge, swap `PlaceholderBody` for `ChudailBody`. (3) Close P13.9: docs from T5's and T8's notes (T8's are in its brief), full verification, perf route, session log, tag.
-- **Waiting on user:** **M12.1** (save and continue in Safari, asked by P12.8; WebKit headless passed) and **M12.2** (the credits' "made by" line: a decision). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
+- **Waiting on user:** **M13.1** (GitHub Actions won't start jobs: a failed payment or the spending limit; CI can't verify P13 until fixed). **M12.1** (save and continue in Safari) and **M12.2** (the credits' "made by" line). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-11, Phase 13 continues (usage limit): P13.1–P13.4, P13.6, P13.8 done; P13.7 and the overlay in; a CI regression traced to the navmesh
 
 ## Phase Overview
