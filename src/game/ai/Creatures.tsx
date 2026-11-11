@@ -18,14 +18,9 @@ import type { Wards } from '@game/protections/wards';
 import type { SettingsStore } from '@game/stores/settings.store';
 import { useRapier } from '@react-three/rapier';
 import type { ReactElement } from 'react';
-import { useEffect, useMemo, useState } from 'react';
-import {
-  CapsuleGeometry,
-  Group,
-  Mesh,
-  MeshStandardNodeMaterial,
-  SphereGeometry,
-} from 'three/webgpu';
+import { useEffect, useState } from 'react';
+import { createBodyPose } from './body/body-pose';
+import { ChudailBody } from './body/ChudailBody';
 import { CreatureDebug, creatureLine } from './CreatureDebug';
 import type { CreatureKind, CreatureSim } from './creature';
 import { CREATURE_KINDS } from './creature';
@@ -217,7 +212,7 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
     <>
       {ids.map((id) => {
         const sim = runtime.get(id);
-        return sim ? <PlaceholderBody key={id} sim={sim} /> : null;
+        return sim ? <CreatureBody key={id} sim={sim} wetness={weather.uniforms.wetness} /> : null;
       })}
       {shown && (
         <CreatureDebug runtime={runtime} tuning={CREATURES_TUNING} chudail={CHUDAIL_TUNING} />
@@ -258,49 +253,51 @@ function snapshot(s: CreatureSim) {
   };
 }
 
+/** Keeps the body's root where the runtime snapped it (`mover.y` follows the navmesh). */
+const KEEP_ROOT_Y = (): null => null;
+
 /**
- * A stand-in body until P13.5's (a pale, too-tall figure with a dark head): follows the sim every
- * frame (`ai.body`, update phase, after locomotion).
+ * A near creature's body (P13.5): its `CreatureBodyPose` is copied from the sim every frame by
+ * `ai.body.pose:<id>` (update, order 39: after the runtime's locomotion, before the body's
+ * animator at 40), and `ChudailBody` poses the skinned model from it.
  */
-function PlaceholderBody({ sim }: { readonly sim: CreatureSim }): ReactElement {
+function CreatureBody(props: {
+  readonly sim: CreatureSim;
+  readonly wetness: Weather['uniforms']['wetness'];
+}): ReactElement {
+  const { sim, wetness } = props;
   const scheduler = useScheduler();
-  const group = useMemo(() => {
-    const g = new Group();
-    g.name = sim.id;
-    const cloth = new MeshStandardNodeMaterial({ color: 0xb8b0a0, roughness: 0.9 });
-    const hair = new MeshStandardNodeMaterial({ color: 0x0a0806, roughness: 0.7 });
-    const body = new Mesh(new CapsuleGeometry(0.22, 1.25, 4, 10), cloth);
-    body.position.y = 0.85;
-    const head = new Mesh(new SphereGeometry(0.15, 12, 8), hair);
-    head.position.y = 1.72;
-    body.castShadow = true;
-    head.castShadow = true;
-    g.add(body, head);
-    return g;
-  }, [sim]);
-  useEffect(() => {
-    const remove = scheduler.register({
-      id: `ai.body:${sim.id}`,
-      phase: 'update',
-      order: 40,
-      enabled: true,
-      update: () => {
-        const m = sim.mover;
-        group.visible = sim.lod === 'near';
-        group.position.set(m.x, m.y, m.z);
-        group.rotation.y = m.yawRad;
-        group.scale.y = sim.gait === 'crawl' ? 0.55 : 1;
-      },
-    });
-    return () => {
-      remove();
-      group.traverse((o) => {
-        if (o instanceof Mesh) {
-          o.geometry.dispose();
-          (o.material as MeshStandardNodeMaterial).dispose();
-        }
-      });
-    };
-  }, [scheduler, sim, group]);
-  return <primitive object={group} />;
+  const [pose] = useState(createBodyPose);
+  const [look] = useState(() => ({ x: 0, y: 0, z: 0 }));
+  useEffect(
+    () =>
+      scheduler.register({
+        id: `ai.body.pose:${sim.id}`,
+        phase: 'update',
+        order: 39,
+        enabled: true,
+        update: () => {
+          const m = sim.mover;
+          pose.x = m.x;
+          pose.y = m.y;
+          pose.z = m.z;
+          pose.yawRad = m.yawRad;
+          pose.speedMps = m.speedMps;
+          pose.gait = sim.gait;
+          pose.action = sim.action;
+          pose.wrongness = sim.wrongness;
+          pose.visible = sim.lod === 'near';
+          if (sim.looking) {
+            look.x = sim.lookAt.x;
+            look.y = sim.lookAt.y;
+            look.z = sim.lookAt.z;
+            pose.lookAt = look;
+          } else {
+            pose.lookAt = null;
+          }
+        },
+      }),
+    [scheduler, sim, pose, look],
+  );
+  return <ChudailBody pose={pose} ground={KEEP_ROOT_Y} wetness={wetness} debugId={sim.id} />;
 }
