@@ -54,6 +54,7 @@ import { AssetGallery } from './AssetGallery';
 import { AssetViewer } from './AssetViewer';
 import { AtmosphericWalk } from './AtmosphericWalk';
 import { Crates } from './Crates';
+import { CreatureShowcase } from './CreatureShowcase';
 import { KitShowcase } from './KitShowcase';
 import { LevelMeshes } from './LevelMeshes';
 import { LevelPhysics } from './LevelPhysics';
@@ -262,6 +263,9 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
           />
           {level.showcase === 'kit' && (
             <KitShowcase markers={level.markers} wetness={uniforms.wetness} surfaces={surfaces} />
+          )}
+          {level.showcase === 'creature' && (
+            <CreatureShowcase markers={level.markers} player={pose} wetness={uniforms.wetness} />
           )}
           {world && (
             <WorldTerrain

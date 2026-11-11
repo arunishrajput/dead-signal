@@ -104,6 +104,42 @@ describe('asset entry schema', () => {
     ]);
   });
 
+  it('takes several downloads (urls) and a script that composes a downloaded model', () => {
+    const composed = {
+      ...texture,
+      id: 'mdl/chudail-01',
+      type: 'model',
+      preset: 'prop',
+      category: 'creatures',
+      source: 'quaternius',
+      sourceId: undefined,
+      urls: ['https://example.org/a.gltf', 'https://example.org/a.bin'],
+      script: 'scripts/blender/chudail.py',
+      sourceUrl: 'https://quaternius.com/packs/universalbasecharacters.html',
+    };
+    expect(messages(composed)).toEqual([]);
+    expect(messages({ ...composed, url: 'https://example.org/a.zip' })).toEqual([
+      'urls: give url or urls, not both',
+    ]);
+    expect(messages({ ...composed, urls: undefined })).toEqual([
+      'url: source quaternius needs url',
+    ]);
+    expect(messages({ ...texture, urls: ['https://example.org/a.png'] })).toEqual([
+      "urls: source polyhaven doesn't download urls",
+    ]);
+    const audio = {
+      ...composed,
+      id: 'sfx/creak-01',
+      type: 'audio',
+      preset: 'sfx',
+      source: 'url',
+      category: undefined,
+    };
+    expect(messages(audio)).toEqual([
+      'script: a script composes downloaded models only (or generates a blender source)',
+    ]);
+  });
+
   it('requires a model category and validates groups', () => {
     const model = { ...texture, id: 'mdl/crate-01', type: 'model', preset: 'prop' };
     expect(messages(model)[0]).toMatch(/^category:/);

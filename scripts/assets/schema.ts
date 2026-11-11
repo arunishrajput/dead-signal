@@ -120,6 +120,14 @@ const base = {
   sourceId: z.string().min(1).optional(),
   /** Direct download URL (kenney, quaternius, url): a file or a zip. */
   url: z.url({ protocol: /^https$/ }).optional(),
+  /**
+   * Several direct downloads instead of `url` (P13.5): plain files, each kept by its file name,
+   * e.g. a glTF with its `.bin` and textures, or the parts a `script` composes.
+   */
+  urls: z
+    .array(z.url({ protocol: /^https$/ }))
+    .min(1)
+    .optional(),
   /** Paths inside a downloaded zip to keep (default: all of it). */
   files: z.array(z.string().min(1)).min(1).optional(),
   /** Human-facing page for the credits; derived for polyhaven and ambientcg when omitted. */
@@ -131,7 +139,11 @@ const base = {
       files: z.array(z.string().min(1)).min(1),
     })
     .optional(),
-  /** Blender generator script, relative to the repo root (P3.7). */
+  /**
+   * Blender generator script, relative to the repo root (P3.7). On a downloaded model (kenney,
+   * quaternius, url) it composes the downloads instead (P13.5): they land in `in/` and the script
+   * gets `--in <dir>` and writes the entry's one glb.
+   */
   script: z
     .string()
     .regex(/^scripts\/blender\/[a-z0-9-]+\.py$/)
@@ -234,8 +246,18 @@ export const assetEntrySchema = z
       blender: 'script',
     };
     const field = needs[e.source];
-    if (field !== undefined && e[field] === undefined) {
+    const downloaded = field === 'url';
+    if (downloaded && e.url !== undefined && e.urls !== undefined) {
+      issue('give url or urls, not both', 'urls');
+    }
+    if (field !== undefined && e[field] === undefined && !(downloaded && e.urls !== undefined)) {
       issue(`source ${e.source} needs ${field}`, field);
+    }
+    if (e.urls !== undefined && !downloaded) {
+      issue(`source ${e.source} doesn't download urls`, 'urls');
+    }
+    if (e.script !== undefined && e.source !== 'blender' && !(downloaded && e.type === 'model')) {
+      issue('a script composes downloaded models only (or generates a blender source)', 'script');
     }
     const derivesPage = e.source === 'polyhaven' || e.source === 'ambientcg';
     const selfMade = e.source === 'procedural' || e.source === 'blender';
