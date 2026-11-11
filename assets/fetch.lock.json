@@ -238,12 +238,12 @@
     ]
   },
   "mdl/chudail-01": {
-    "key": "21ff28ff4dc26bb3",
+    "key": "1449e2d6847fafe2",
     "files": [
       {
         "path": "chudail-01.glb",
         "url": "blender:scripts/blender/chudail.py",
-        "sha256": "591badeeabffa9b15c35a2ddc9770f6aecaea598ddd970a23476b1e2f23b91ad",
+        "sha256": "670084d5b5ecaa5ac70a929055da5f8394391f91ad4012e861b3b011c732d93d",
         "bytes": 878412
       },
       {

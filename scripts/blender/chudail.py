@@ -63,6 +63,7 @@ SKIRT_TOP_Z = 1.0  # the waist (before SCALE)
 SKIRT_HEM_Z = 0.15
 SKIRT_MARGIN = 0.035
 SKIRT_FLARE = 0.08
+SKIRT_HIP_SHARE = 0.3
 
 # --- Hair -----------------------------------------------------------------------------------
 HAIR_STRANDS = 150
@@ -354,7 +355,8 @@ def skirt_weights(obj):
     groups = {n: obj.vertex_groups.new(name=n) for n in ("pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r")}
     for v in obj.data.vertices:
         x, _, z = v.co
-        wp = smoothstep(0.8 * s, 0.98 * s, z)
+        # The hips carry a share of the whole skirt, so it doesn't split round the legs like trousers.
+        wp = max(SKIRT_HIP_SHARE, smoothstep(0.8 * s, 0.98 * s, z))
         legs = 1 - wp
         side = smoothstep(-0.1 * s, 0.1 * s, x)  # +X is her left
         calf = 0.25 * smoothstep(0.55 * s, 0.2 * s, z)

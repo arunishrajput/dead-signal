@@ -6,13 +6,26 @@ import { useModel } from '@game/assets/useAsset';
 import type { ReactElement } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { float } from 'three/tsl';
-import type { Node, SkinnedMesh } from 'three/webgpu';
-import { Group, Sphere, Vector3 } from 'three/webgpu';
+import type { BufferGeometry, Node, SkinnedMesh } from 'three/webgpu';
+import { BufferAttribute, Group, Sphere, Vector3 } from 'three/webgpu';
 import type { BodyAnimator } from './body-animator';
 import { createBodyAnimator } from './body-animator';
 import { createBodyMaterials } from './body-materials';
 import type { CreatureBodyPose, GroundProbe } from './body-pose';
 import { cloneSkinned } from './clone-skinned';
+
+/**
+ * The build quantizes the scalar cloth share to a normalized 16-bit attribute, a vertex format
+ * WebGPU doesn't have for one component (three r186: "Vertex format not supported yet"). Decoded
+ * to float once on the shared (cached) geometry; later bodies find it done.
+ */
+function floatShare(geometry: BufferGeometry): void {
+  const share = geometry.getAttribute('_share');
+  if (!share || share.array instanceof Float32Array) return;
+  const values = new Float32Array(share.count);
+  for (let i = 0; i < share.count; i++) values[i] = share.getX(i);
+  geometry.setAttribute('_share', new BufferAttribute(values, 1));
+}
 
 export type ChudailBodyProps = {
   /** Written by the creature runtime each frame (before this body's system runs). */
@@ -59,6 +72,7 @@ export function ChudailBody(props: ChudailBodyProps): ReactElement | null {
       if (!mesh.isSkinnedMesh) return;
       const name = Array.isArray(mesh.material) ? '' : mesh.material.name;
       mesh.material = name === 'drape' ? materials.drape : materials.skin;
+      floatShare(mesh.geometry);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.layers.set(RENDER_LAYERS.detail);

@@ -47,6 +47,9 @@ export type BodyStats = {
   /** Per foot: its toes' direction · the travel direction (−1 = pointing straight back). */
   readonly footForward: readonly number[];
   readonly pelvisDropM: number;
+  readonly reach: readonly number[];
+  /** Per limb: the current plant's drift so far. */
+  readonly limbDriftM: readonly number[];
   readonly head: { readonly yawDeg: number; readonly pitchDeg: number };
   readonly stuttering: boolean;
   readonly stutters: number;
@@ -211,6 +214,10 @@ export function createBodyAnimator(
   let action: CreatureAction = 'none';
   let actionW = 0;
   const footDot = [0, 0];
+  /** The shoulders' (lateral, forward) from the root as posed, left then right. */
+  const shoulders = new Float64Array([-0.17, 0, 0.17, 0]);
+  /** Per limb: its target's distance over its reach (> 1: out of reach), for the stats. */
+  const reach = new Float64Array(4);
 
   function setHomes(b: number): void {
     const latLeg = t.legs.homeLateralM + (t.crawl.legLateralM - t.legs.homeLateralM) * b;
@@ -220,10 +227,11 @@ export function createBodyAnimator(
     h[1] = fwdLeg;
     h[2] = latLeg;
     h[3] = fwdLeg;
-    h[4] = -t.crawl.handLateralM;
-    h[5] = t.crawl.handForwardM;
-    h[6] = t.crawl.handLateralM;
-    h[7] = t.crawl.handForwardM;
+    // Hands under the shoulders as posed last frame (they move with the crawl's pitch).
+    h[4] = (shoulders[0] ?? 0) - t.crawl.handOutM;
+    h[5] = (shoulders[1] ?? 0) + t.crawl.handAheadM;
+    h[6] = (shoulders[2] ?? 0) + t.crawl.handOutM;
+    h[7] = (shoulders[3] ?? 0) + t.crawl.handAheadM;
   }
 
   /** How far the girdle must drop for a planted limb's target to be reachable. */
@@ -234,8 +242,9 @@ export function createBodyAnimator(
     worldPos(rig.get(rootBone), _hip);
     const dh = Math.hypot(l.x - _hip.x, l.z - _hip.z);
     const r = (lb.lenA + lb.lenB) * t.legs.reachShare;
-    const fit = Math.sqrt(Math.max(0, r * r - dh * dh));
-    return _hip.y - (l.y + lift) - fit;
+    // Out of reach sideways: no drop brings it closer (it would only fold her to the ground).
+    if (dh >= r) return 0;
+    return _hip.y - (l.y + lift) - Math.sqrt(r * r - dh * dh);
   }
 
   /** Turns a neck or head part: yaw about up, then pitch about the right axis turned by `cumYaw`. */
@@ -353,6 +362,14 @@ export function createBodyAnimator(
       bone.updateMatrixWorld(true);
     }
 
+    for (let k = 0; k < 2; k++) {
+      worldPos(rig.get(k === 0 ? B.armL.upper : B.armR.upper), _hip);
+      const dx = _hip.x - pose.x;
+      const dz = _hip.z - pose.z;
+      shoulders[k * 2] = dx * _right.x + dz * _right.z;
+      shoulders[k * 2 + 1] = dx * _fwd.x + dz * _fwd.z;
+    }
+
     // Hips as low as the planted limbs need (at once), rising back slowly.
     let need = Math.max(
       dropFor(LEG_L, B.legL.upper, t.legs.ankleHeightM),
@@ -382,6 +399,7 @@ export function createBodyAnimator(
       const end = rig.get(lb.end);
       worldPos(upper, _hip);
       _target.set(l.x, l.y + t.legs.ankleHeightM, l.z);
+      reach[i] = _target.distanceTo(_hip) / ((lb.lenA + lb.lenB) * t.legs.reachShare);
       _pole.copy(_fwd).addScaledVector(_right, lb.side * 0.12);
       solveTwoBone(_hip, _target, _pole, lb.lenA, lb.lenB, t.legs.reachShare, _mid, _end);
       aimBone(upper, worldPos(lower, _child), _mid);
@@ -426,6 +444,7 @@ export function createBodyAnimator(
       }
       if (b > 0.001) {
         _target.set(l.x, l.y + t.crawl.wristHeightM, l.z);
+        reach[i] = _target.distanceTo(_hip) / ((lb.lenA + lb.lenB) * t.legs.reachShare);
         _pole
           .copy(_right)
           .multiplyScalar(lb.side * t.crawl.elbowOut)
@@ -488,6 +507,8 @@ export function createBodyAnimator(
       steps: stride.limbs.map((l) => l.steps),
       planted: stride.limbs.map((l) => l.planted),
       footForward: [...footDot],
+      reach: [...reach],
+      limbDriftM: [...drift.current],
       pelvisDropM: drop,
       head: { yawDeg: headTurn.yaw / DEG, pitchDeg: headTurn.pitch / DEG },
       stuttering: stuttering(wrong, nowSeen),

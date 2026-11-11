@@ -74,9 +74,9 @@ export const LevelSchema = z.object({
   id: z.string().regex(/^level:[a-z0-9-]+$/),
   /**
    * A built-in exhibit the level shows: every registry asset or the TSL material balls (P3), the
-   * building kit (P10.1).
+   * building kit (P10.1), the Chudail walking a loop (P13.5).
    */
-  showcase: z.enum(['assets', 'materials', 'kit']).optional(),
+  showcase: z.enum(['assets', 'materials', 'kit', 'creature']).optional(),
   /** A scripted sequence the game runs in this level (P8.6: the Atmospheric Walk slice). */
   script: z.enum(['script:atmospheric-walk']).optional(),
   /**

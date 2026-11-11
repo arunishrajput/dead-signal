@@ -75,8 +75,9 @@ export type ChudailBodyTuning = {
   readonly crawl: {
     readonly legLateralM: number;
     readonly legForwardM: number;
-    readonly handLateralM: number;
-    readonly handForwardM: number;
+    /** A hand's home: out from its shoulder and ahead of it (the shoulders as posed). */
+    readonly handOutM: number;
+    readonly handAheadM: number;
     /** Wrist joint above the ground contact. */
     readonly wristHeightM: number;
     /** The torso pitched forward (pelvis + spine), and the hips this much lower. */
@@ -192,7 +193,7 @@ export const CHUDAIL_BODY_TUNING: ChudailBodyTuning = {
     ],
     crawl: [
       { speedMps: 1.3, periodS: 0.8, duty: 0.55, stepHeightM: 0.08 },
-      { speedMps: 7.2, periodS: 0.4, duty: 0.28, stepHeightM: 0.16 },
+      { speedMps: 7.2, periodS: 0.34, duty: 0.26, stepHeightM: 0.14 },
     ],
     stopSpeedMps: 0.05,
     restepM: 0.1,
@@ -211,11 +212,11 @@ export const CHUDAIL_BODY_TUNING: ChudailBodyTuning = {
   crawl: {
     legLateralM: 0.17,
     legForwardM: -0.1,
-    handLateralM: 0.24,
-    handForwardM: 0.62,
+    handOutM: 0.05,
+    handAheadM: 0.02,
     wristHeightM: 0.03,
-    spinePitchDeg: 82,
-    pelvisDropM: 0.3,
+    spinePitchDeg: 105,
+    pelvisDropM: 0.2,
     elbowOut: 0.8,
   },
   arms: { hangDeg: 78, swingDeg: 9, elbowBendDeg: 14, forwardDeg: 8 },
@@ -229,7 +230,7 @@ export const CHUDAIL_BODY_TUNING: ChudailBodyTuning = {
     followPerS: 7,
     snapFrom: 0.6,
     snapErrorDeg: 25,
-    crawlUpDeg: 75,
+    crawlUpDeg: 100,
   },
   actions: {
     blendS: 0.25,
