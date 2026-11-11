@@ -15,7 +15,7 @@ export function createNavWorkers(
   create: () => WorkerLike = () =>
     fromWorker(
       // Vite bundles the worker from this literal URL (ES module worker, vite.config `worker`).
-      new Worker(new URL('./navmesh.worker.ts', import.meta.url), {
+      new Worker(new URL('../../workers/navmesh.worker.ts', import.meta.url), {
         type: 'module',
         name: 'navmesh',
       }),

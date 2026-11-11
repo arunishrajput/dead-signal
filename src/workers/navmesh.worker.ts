@@ -1,15 +1,10 @@
 /**
  * The navmesh worker (ADR-0007, ARCHITECTURE §15): builds one tile per job from the posted
- * collision shapes (`tile-jobs.ts`) and transfers it back packed. Only wiring lives here; the
- * logic runs in-process in tests.
- *
- * It lives in `engine/nav` rather than `src/workers` because the layer rules (ARCHITECTURE §4,
- * `scripts/check-layers.ts`) let workers import only `engine/procgen`, `engine/audio/dsp` and
- * `engine/streaming/worker-host` at runtime; P13.1's brief notes the alternative (allow
- * `engine/nav` for workers and move this file).
+ * collision shapes (`engine/nav/tile-jobs.ts`) and transfers it back packed. Only wiring lives
+ * here; the logic runs in-process in tests. The pool is `engine/nav/nav-workers.ts`.
  */
-import { createWorkerHost } from '../streaming/worker-host';
-import { navTileJobs } from './tile-jobs';
+import { navTileJobs } from '@engine/nav/tile-jobs';
+import { createWorkerHost } from '@engine/streaming/worker-host';
 
 type WorkerScope = {
   onmessage: ((event: { readonly data: unknown }) => void) | null;

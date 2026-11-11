@@ -50,6 +50,7 @@ export const RULES: Readonly<Record<Layer, Rule>> = {
       'workers',
       'engine/procgen',
       'engine/audio/dsp',
+      'engine/nav',
       'engine/streaming/worker-host',
       'content',
       'generated',
