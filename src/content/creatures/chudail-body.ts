@@ -110,6 +110,20 @@ export type ChudailBodyTuning = {
     /** On all fours the head pitches up this much to look ahead. */
     readonly crawlUpDeg: number;
   };
+  /** The brain's actions (`CreatureAction`), blended in over `blendS`. */
+  readonly actions: {
+    readonly blendS: number;
+    /** Reach: the right arm stretches toward the look target (or ahead), this share of its length. */
+    readonly reachShare: number;
+    /** Scream: the head thrown back, the arms out from the sides. */
+    readonly screamHeadUpDeg: number;
+    readonly screamArmsOutDeg: number;
+    /** Peek: the torso leans sideways (round a trunk). */
+    readonly peekLeanDeg: number;
+    /** Search: the head sweeps side to side. */
+    readonly searchYawDeg: number;
+    readonly searchHz: number;
+  };
   readonly wrong: {
     readonly stutter: {
       /** Mean gap between stutters at wrongness 1 (scaled 1/wrongness; none at 0). */
@@ -128,6 +142,23 @@ export type ChudailBodyTuning = {
     /** Each cycle's cadence varies by up to ± this share × wrongness. */
     readonly cadenceJitter: number;
   };
+  /**
+   * Her materials (TSL): the model's vertex colours, with a cloth share per vertex (0 skin,
+   * 0.35 hair, 1 cloth) that sets roughness and how the rain soaks in (GDD §6.3: wet cloth).
+   */
+  readonly material: {
+    readonly skinRoughness: number;
+    readonly clothRoughness: number;
+    /** Porosity (Lagarde: how much water darkens it) of skin and of cloth. */
+    readonly skinPorosity: number;
+    readonly clothPorosity: number;
+    /** Water film reach on soaked cloth (a sheen, not a mirror). */
+    readonly clothFilm: number;
+    /** Wetness where no weather is given (test levels). */
+    readonly defaultWetness: number;
+  };
+  /** Bounding sphere for culling (her poses reach beyond the bind pose's), model space. */
+  readonly bounds: { readonly centerY: number; readonly radiusM: number };
   /** Feet turned 180° at the ankle (GDD §8.1: her tell). Off only to compare screenshots. */
   readonly backwardFeet: boolean;
   readonly stats: {
@@ -183,7 +214,7 @@ export const CHUDAIL_BODY_TUNING: ChudailBodyTuning = {
     handLateralM: 0.24,
     handForwardM: 0.62,
     wristHeightM: 0.03,
-    spinePitchDeg: 68,
+    spinePitchDeg: 82,
     pelvisDropM: 0.3,
     elbowOut: 0.8,
   },
@@ -198,13 +229,31 @@ export const CHUDAIL_BODY_TUNING: ChudailBodyTuning = {
     followPerS: 7,
     snapFrom: 0.6,
     snapErrorDeg: 25,
-    crawlUpDeg: 55,
+    crawlUpDeg: 75,
+  },
+  actions: {
+    blendS: 0.25,
+    reachShare: 0.95,
+    screamHeadUpDeg: 28,
+    screamArmsOutDeg: 30,
+    peekLeanDeg: 20,
+    searchYawDeg: 55,
+    searchHz: 0.35,
   },
   wrong: {
     stutter: { meanGapS: 2.2, minGapS: 0.6, holdS: { min: 0.07, max: 0.22 } },
     twitch: { meanGapS: 1.4, minGapS: 0.3, maxDeg: 24, decayS: 0.22, bones: ARM_TWITCH },
     cadenceJitter: 0.18,
   },
+  material: {
+    skinRoughness: 0.6,
+    clothRoughness: 0.9,
+    skinPorosity: 0.12,
+    clothPorosity: 0.85,
+    clothFilm: 0.55,
+    defaultWetness: 0.35,
+  },
+  bounds: { centerY: 0.9, radiusM: 1.6 },
   backwardFeet: true,
   stats: { driftWindowS: 4 },
 };
