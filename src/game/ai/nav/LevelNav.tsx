@@ -41,7 +41,9 @@ type LevelNavProps = {
  * Streams the level's navmesh tiles (P13.1, ARCHITECTURE §15) round the player: the worker, the
  * `nav.tiles` systems (ring at `ringHz`, work every frame in `streaming`, within `budgetMs`), the
  * physics step counter the tiles' settling waits on, the door links, and the debug hooks:
- * `__DS__.nav` (`show(on)`, `path(from, to)`, `stats()`, `ready(x, z)`, `tiles()`), `state().nav`
+ * Tiles stream only while something wants them (`nav.demand`: the creatures while any is in the
+ * world, the debug view, `__DS__.nav.want(true)`); with no demand these systems do nothing.
+ * `__DS__.nav` (`show(on)`, `path(from, to)`, `stats()`, `ready(x, z)`, `want(on)`, `tiles()`), `state().nav`
  * and the Nav panel folder's mesh toggle (the draw is mounted only while shown). Mount inside
  * `<Physics>`. Unmounting terminates the worker and takes every tile and link out.
  */
@@ -53,6 +55,11 @@ export function LevelNav(props: LevelNavProps): ReactElement | null {
   const shownRef = useRef(shown);
   shownRef.current = shown;
   const [debugPath] = useState((): NavDebugPath => ({ points: null, version: 0 }));
+  // The debug view wants tiles to draw.
+  useEffect(() => {
+    nav.demand.set('view', shown);
+    return () => nav.demand.set('view', false);
+  }, [nav, shown]);
 
   useEffect(() => {
     const removers = [
@@ -131,22 +138,30 @@ export function LevelNav(props: LevelNavProps): ReactElement | null {
         phase: 'streaming',
         tickHz: tuning.stream.ringHz,
         enabled: true,
-        init: () => tiles.ring(pose.x, pose.z),
-        update: () => tiles.ring(pose.x, pose.z),
+        init: () => {
+          if (nav.demand.active) tiles.ring(pose.x, pose.z);
+        },
+        update: () => {
+          if (nav.demand.active) tiles.ring(pose.x, pose.z);
+        },
       }),
       scheduler.register({
         id: 'nav.doors',
         phase: 'streaming',
         tickHz: tuning.doors.hz,
         enabled: true,
-        update: () => doors.update(),
+        update: () => {
+          if (nav.demand.active) doors.update();
+        },
       }),
       scheduler.register({
         id: 'nav.tiles',
         phase: 'streaming',
         order: 1,
         enabled: true,
-        update: () => tiles.frame(),
+        update: () => {
+          if (nav.demand.active) tiles.frame();
+        },
       }),
       exposeDebug('nav', {
         /** Shows the mesh (and the last debug path) round the player; returns whether it shows. */
@@ -157,6 +172,8 @@ export function LevelNav(props: LevelNavProps): ReactElement | null {
         stats: () => ({ ...tiles.stats(), version: world.version, links: world.linkStats() }),
         resetStats: () => tiles.resetStats(),
         ready: (x: number, z: number) => world.covers(x, z),
+        /** Tests and tools: want the tiles (they stream only while something does). */
+        want: (on: boolean) => nav.demand.set('debug', on),
         /** The nearest mesh point within `searchM` across (default: the tuning's), or null. */
         closest: (p: readonly number[], searchM?: number) => {
           const out = { x: 0, y: 0, z: 0 };

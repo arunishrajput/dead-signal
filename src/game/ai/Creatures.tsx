@@ -129,7 +129,11 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
       const sim = rt.spawn(c.kind, { x: c.pos[0], y: c.pos[1], z: c.pos[2] });
       if (sim) sim.mover.yawRad = (c.yawDeg * Math.PI) / 180;
     }
-    const sync = (): void => setIds(rt.list().map((s) => s.id));
+    // The navmesh streams only while a creature is in the world (P13.9).
+    const sync = (): void => {
+      setIds(rt.list().map((s) => s.id));
+      env.navDemand.set('creatures', rt.list().length > 0);
+    };
     const removers = [
       events.on('creature:spawned', sync),
       events.on('creature:despawned', sync),
@@ -181,9 +185,12 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
         list: rt.list().map(snapshot),
       })),
     ];
+    // Creatures respawned from a save above came before the subscriptions: catch up.
+    sync();
     return () => {
       for (const remove of removers) remove();
       rt.dispose();
+      env.navDemand.set('creatures', false);
       if (port.current === rt) port.current = null;
       setRuntime(null);
     };

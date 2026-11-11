@@ -199,6 +199,7 @@ test('a walking Chudail leaves backward prints behind her', async ({
     window.__DS__?.teleport([x, y + 0.1, z]);
   }, stand);
   await expectPlayer(page, (p) => p.grounded && !p.held, CI ? 60_000 : 15_000);
+  await page.evaluate(() => window.__DS__?.nav.want(true));
   await expect
     .poll(
       () =>

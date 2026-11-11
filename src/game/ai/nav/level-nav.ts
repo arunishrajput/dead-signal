@@ -19,6 +19,17 @@ export type NavBuildings = {
 };
 
 /** The part of the level's nav the world's layers call. */
+/**
+ * Who wants the navmesh now (P13.9: it costs a worker and main-thread steps, so it streams only
+ * while wanted): the creatures while any is in the world, the debug view, a test.
+ */
+export type NavDemand = {
+  /** `source` wants tiles round the player (true) or no longer does (false). */
+  set(source: string, on: boolean): void;
+  /** Anyone wants them. */
+  readonly active: boolean;
+};
+
 export type LevelNavHooks = {
   /** Publishes the buildings; returns the remover. */
   attachBuildings(buildings: NavBuildings): () => void;
@@ -36,6 +47,8 @@ type Invalidate = (x0: number, z0: number, x1: number, z1: number) => void;
  */
 export type LevelNav = LevelNavHooks & {
   readonly world: NavWorld;
+  /** Tiles stream only while this is active (no creature, no cost). */
+  readonly demand: NavDemand;
   readonly grid: NavGrid;
   readonly config: NavBuildConfig;
   readonly tuning: NavTuning;
@@ -82,8 +95,19 @@ export function createLevelNav(grid: NavGrid, tuning: NavTuning = NAV_TUNING): L
   const world = createNavWorld(navWorldOptions(tuning, grid));
   let buildings: NavBuildings | null = null;
   let invalidate: Invalidate | null = null;
+  const wanting = new Set<string>();
+  const demand: NavDemand = {
+    set(source, on) {
+      if (on) wanting.add(source);
+      else wanting.delete(source);
+    },
+    get active() {
+      return wanting.size > 0;
+    },
+  };
   return {
     world,
+    demand,
     grid,
     config: navBuildConfig(tuning, grid),
     tuning,

@@ -41,7 +41,8 @@ test('the Chudail hears, investigates, sees, chases, searches and loses a hidden
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, CI ? 60_000 : 15_000);
   await page.evaluate(() => window.__DS__?.time.scale(0));
-  // The navmesh around the player (P13.1).
+  // The navmesh around the player (P13.1), streamed once wanted (P13.9).
+  await page.evaluate(() => window.__DS__?.nav.want(true));
   await expect
     .poll(
       () =>

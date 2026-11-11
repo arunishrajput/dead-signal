@@ -182,6 +182,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       ambientVolumes,
       lights,
       nav: nav.world,
+      navDemand: nav.demand,
     }),
     [world, uniforms, shelters, ambientVolumes, lights, nav, doorsPort],
   );

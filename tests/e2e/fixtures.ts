@@ -342,7 +342,7 @@ export type DebugHook = {
   /** Hide spots (P13.7). */
   hiding: { enter(id: string): boolean; leave(): void; list(): unknown[] };
   /** The navmesh (P13.1, `game/ai/nav/LevelNav.tsx`; `nav.spec.ts` types the rest). */
-  nav: { ready(x: number, z: number): boolean; show(on: boolean): void };
+  nav: { ready(x: number, z: number): boolean; show(on: boolean): void; want(on: boolean): void };
   /** Sets the time of day on the current game day. */
   setTime(hhmm: string): void;
   time: {

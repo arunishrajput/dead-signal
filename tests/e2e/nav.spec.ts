@@ -27,6 +27,8 @@ type NavHook = {
   path(from: V3, to: V3): PathResult;
   closest(p: V3, searchM?: number): V3 | null;
   show(on?: boolean): boolean;
+  /** Tiles stream only while something wants them (P13.9). */
+  want(on: boolean): void;
 };
 type DoorInfo = { id: string; state: string; center: V3; outward: V3 };
 type Hook = {
@@ -73,6 +75,8 @@ test('greybox: a long path crosses tiles, keeps out of the dark room, every corn
   await openGame(page, renderer, 'level=greybox');
   await startGame(page);
   await simulateOnlyOnCI(page);
+  // Tiles stream only while wanted (a creature, the debug view, a test).
+  await page.evaluate(() => (window.__DS__ as unknown as Hook).nav?.want(true));
   // The greybox (±45 m) lies on four tiles round the origin; the rest of the ring is empty.
   await expect
     .poll(
@@ -119,6 +123,8 @@ test('world: tiles at the dhaba, a path across a chunk border, the back room onl
   await openGame(page, renderer, 'level=world&spawn=dhaba');
   await startGame(page);
   await simulateOnlyOnCI(page);
+  // Tiles stream only while wanted (a creature, the debug view, a test).
+  await page.evaluate(() => (window.__DS__ as unknown as Hook).nav?.want(true));
   await expectPlayer(page, (p) => p.grounded && !p.held, STATE_MS);
   // The ring round the spawn is built; of the dhaba's two doors only the PCO booth's has a link
   // (the back room's is locked).
