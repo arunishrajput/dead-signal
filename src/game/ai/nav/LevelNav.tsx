@@ -157,6 +157,12 @@ export function LevelNav(props: LevelNavProps): ReactElement | null {
         stats: () => ({ ...tiles.stats(), version: world.version, links: world.linkStats() }),
         resetStats: () => tiles.resetStats(),
         ready: (x: number, z: number) => world.covers(x, z),
+        /** The nearest mesh point within `searchM` across (default: the tuning's), or null. */
+        closest: (p: readonly number[], searchM?: number) => {
+          const out = { x: 0, y: 0, z: 0 };
+          const at = { x: p[0] ?? 0, y: p[1] ?? 0, z: p[2] ?? 0 };
+          return world.closest(at, out, searchM) ? [out.x, out.y, out.z] : null;
+        },
         /** A path between two points (arrays x, y, z); drawn while the mesh shows. */
         path: (from: readonly number[], to: readonly number[]) => {
           const result = world.path(
