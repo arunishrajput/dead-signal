@@ -355,8 +355,8 @@ export function createBodyAnimator(
     const lean = t.hips.leanDeg * DEG * runShare * (1 - b);
     const perSpine = (lean + pitch * 0.6) / B.spine.length;
     const peekRoll = action === 'peek' ? t.actions.peekLeanDeg * DEG * actionW : 0;
-    for (const name of B.spine) {
-      const bone = rig.get(name);
+    for (let k = 0; k < B.spine.length; k++) {
+      const bone = rig.get(B.spine[k] as string);
       rotateWorldAxis(bone, _right, -perSpine);
       if (peekRoll !== 0) rotateWorldAxis(bone, _fwd, peekRoll / B.spine.length);
       bone.updateMatrixWorld(true);

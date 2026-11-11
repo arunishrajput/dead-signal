@@ -231,7 +231,8 @@ export function gaitAt(
   if (first === undefined) throw new Error('gaitAt: empty table');
   let lo = first;
   let hi = first;
-  for (const row of table) {
+  for (let i = 0; i < table.length; i++) {
+    const row = table[i] as (typeof table)[number];
     if (row.speedMps <= speedMps) lo = row;
     if (row.speedMps >= speedMps) {
       hi = row;
