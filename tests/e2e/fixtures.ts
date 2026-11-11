@@ -78,6 +78,8 @@ export type DebugHook = {
     physics?: { steps: number; simulatedS: number; colliders: number };
     input?: { held: string[]; look: { x: number; y: number } };
     player?: PlayerState;
+    /** `game/ai/habits.system.ts` (P13.3). */
+    ai?: { habits: { hidesUsed: Record<string, number>; hidesFooled: Record<string, number> } };
     flashlight?: {
       on: boolean;
       charge: number;
@@ -320,6 +322,25 @@ export type DebugHook = {
     };
   };
   flashlight: { setCharge(charge: number): void };
+  /** Spawns a creature (P13.6) at `at` (snapped to the navmesh) or out of sight; its id or null. */
+  spawn(kind?: string, at?: [number, number, number]): string | null;
+  /** The creatures in play (`game/ai/Creatures.tsx`). */
+  creatures: {
+    list(): unknown[];
+    despawn(id: string): void;
+    repel(id: string): void;
+    awareness(id: string, value: number): void;
+    /** A noise of `radiusM` at the player's feet. */
+    noise(radiusM: number): void;
+    /** Pins every roll of the creatures' dice (null: random again). */
+    fixRoll(value: number | null): void;
+    /** Recent brain transitions, `from>to`, oldest first. */
+    log(): string[];
+  };
+  /** Hide spots (P13.7). */
+  hiding: { enter(id: string): boolean; leave(): void; list(): unknown[] };
+  /** The navmesh (P13.1, `game/ai/nav/LevelNav.tsx`; `nav.spec.ts` types the rest). */
+  nav: { ready(x: number, z: number): boolean; show(on: boolean): void };
   /** Sets the time of day on the current game day. */
   setTime(hhmm: string): void;
   time: {

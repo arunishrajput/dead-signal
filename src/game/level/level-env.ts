@@ -3,6 +3,7 @@ import type { LightManager } from '@engine/render/light-manager';
 import type { Shelters } from '@engine/render/shelters';
 import type { Wind } from '@engine/render/wind';
 import type { AmbientVolumes } from '@game/atmosphere/ambient-volumes';
+import type { DoorRegistry } from '@game/world/door-system';
 import type { OpenWorld } from '@game/world/world-level';
 import { createContext, useContext } from 'react';
 
@@ -26,6 +27,8 @@ export type LevelEnv = {
    * near a point, queries there answer null or false.
    */
   readonly nav: NavQuery;
+  /** The open world's doors (P13.7: creatures open them at their links); null in test levels. */
+  readonly doors: DoorRegistry | null;
 };
 
 export const LevelEnvContext = createContext<LevelEnv | null>(null);

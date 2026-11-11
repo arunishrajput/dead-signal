@@ -65,6 +65,7 @@ import {
   updateStreamedPoi,
   viewDistanceM,
 } from './buildings-streamer';
+import type { DoorRegistry } from './door-system';
 import { createDoorRegistry, insideRoom, registerDoorSystems } from './door-system';
 import type { PoiColliders } from './poi-colliders';
 import { createPoiColliders } from './poi-colliders';
@@ -125,6 +126,13 @@ type WorldBuildingsProps = {
   readonly lights: LightManager;
   /** The navmesh (P13.1): told when POIs' colliders come and go, and given the doors. */
   readonly nav?: LevelNavHooks;
+  /** Hide spots (P13.7): each built POI's join (they become `hide` interactables). */
+  readonly hideSpots?: {
+    addPoi(poi: string, spots: PoiBuild['hideSpots']): void;
+    removePoi(poi: string): void;
+  };
+  /** Where the door registry is published (P13.7: creatures open doors at their links). */
+  readonly doorsPort?: { current: DoorRegistry | null };
   /** Every POI within view distance of the spawn is built, with its near colliders. */
   readonly onReady: () => void;
 };
@@ -307,7 +315,7 @@ function standInGeometry(attributes: Readonly<Record<string, number>>): BufferGe
 export function WorldBuildings(props: WorldBuildingsProps): null {
   const { world, pose, quality, surfaces, uniforms, events, interactables, inventory } = props;
   const { onReady, deltas } = props;
-  const { ambient, shelters, lights, nav } = props;
+  const { ambient, shelters, lights, nav, hideSpots, doorsPort } = props;
   const assets = useAssets();
   const scene = useThree((s) => s.scene);
   const scheduler = useScheduler();
@@ -617,6 +625,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         }
       }
       yield;
+      hideSpots?.addPoi(e.poi, b.build.hideSpots);
       const leaves = doors.addPoi(e.poi, b.build.doors, b.build.rooms, {
         shell: k.shell.materials.wood,
         interior: k.interior.materials.wood,
@@ -1026,10 +1035,13 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       }),
     );
 
+    if (doorsPort) doorsPort.current = doors;
     return () => {
       live = false;
       for (const remove of removers) remove();
       root.removeFromParent();
+      if (doorsPort?.current === doors) doorsPort.current = null;
+      for (const e of entries) hideSpots?.removePoi(e.poi);
       doors.dispose();
       pickups.dispose();
       for (const e of entries) {
@@ -1069,6 +1081,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     shelters,
     lights,
     nav,
+    hideSpots,
+    doorsPort,
     camera,
     onReady,
     assets,

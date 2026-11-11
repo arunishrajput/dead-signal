@@ -23,10 +23,12 @@ import type { Weather } from '@game/atmosphere/weather';
 import type { GameEventBus } from '@game/events';
 import type { InteractableRegistry } from '@game/interaction/registry';
 import type { InventoryService } from '@game/items/inventory-service';
+import type { HideSpots } from '@game/player/hiding';
 import type { PlayerPose } from '@game/player/pose';
 import { LAMP_VOLUME, registerVolumetricMedium } from '@game/render/post';
 import type { WorldDeltasStore } from '@game/stores/world-deltas.store';
 import { createChunkHub } from '@game/world/chunk-hub';
+import type { DoorRegistry } from '@game/world/door-system';
 import type { GroundGate } from '@game/world/ground-gate';
 import type { SurfaceMap } from '@game/world/surface-map';
 import { WorldBounds } from '@game/world/WorldBounds';
@@ -98,6 +100,8 @@ type LevelSceneProps = {
   readonly inventory: InventoryService;
   /** How the player changed the world (P11.10). */
   readonly deltas: WorldDeltasStore;
+  /** Hide spots (P13.7): the built POIs add theirs. */
+  readonly hideSpots?: HideSpots;
   /** `?debug`: the collider wireframe toggle and the chunk map. */
   readonly debug: boolean;
   /** Rapier has loaded, the level's colliders exist and an open world has loaded its spawn area. */
@@ -112,7 +116,7 @@ type LevelSceneProps = {
  */
 export function LevelScene(props: LevelSceneProps): ReactElement {
   const { level, world, quality, time, weather, exposure, surfaces, pose, ground, events } = props;
-  const { debug, volumetrics, lightning } = props;
+  const { debug, volumetrics, lightning, hideSpots } = props;
   const { onReady, children } = props;
   const [physicsReady, setPhysicsReady] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
@@ -165,8 +169,13 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
     () => createLevelNav(world ? gridOfWorld(world.grid) : gridOfLevel(NAV_TUNING)),
     [world],
   );
+  // The door registry once the world's buildings mount (P13.7).
+  const [doorsPort] = useState<{ current: DoorRegistry | null }>(() => ({ current: null }));
   const env = useMemo(
     (): LevelEnv => ({
+      get doors() {
+        return doorsPort.current;
+      },
       world,
       wind: world ? uniforms.wind : null,
       shelters,
@@ -174,7 +183,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
       lights,
       nav: nav.world,
     }),
-    [world, uniforms, shelters, ambientVolumes, lights, nav],
+    [world, uniforms, shelters, ambientVolumes, lights, nav, doorsPort],
   );
   // The volume's medium follows the weather, thinning under a shelter (P7.3/P7.4).
   const scheduler = useScheduler();
@@ -332,6 +341,8 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               shelters={shelters}
               lights={lights}
               nav={nav}
+              hideSpots={hideSpots}
+              doorsPort={doorsPort}
               onReady={onBuildingsReady}
             />
           )}

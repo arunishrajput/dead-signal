@@ -1,0 +1,520 @@
+import type { ChudailTuning } from '@content/creatures/chudail';
+import type { CreaturesTuning } from '@content/tuning/creatures';
+import type { LodCandidate } from '@engine/ai/lod';
+import { updateLods } from '@engine/ai/lod';
+import {
+  hearingStrength,
+  inCone,
+  lightExposure,
+  sightRangeM,
+  sightWeight,
+} from '@engine/ai/perception';
+import type { MoverTuning } from '@engine/ai/steering';
+import { clearPath, setPath, stepMover } from '@engine/ai/steering';
+import type { Scheduler } from '@engine/core/scheduler';
+import type { NavQuery, NavVec3 } from '@engine/nav/nav-query';
+import type { GameEventBus, Vec3 } from '@game/events';
+import type { Warded, Wards } from '@game/protections/wards';
+import type { ChudailBrain } from './chudail/brain';
+import { createChudailBrain, gentleMover } from './chudail/brain';
+import type { CreatureKind, CreatureSim, CreatureWorld, HideSpotRef, PlayerView } from './creature';
+import { createCreatureSim, createPlayerView } from './creature';
+import type { PlayerHabits } from './habits';
+import { remember, updateAwareness } from './memory';
+
+/** A line-of-sight test: true when the segment between the points is blocked by the static world. */
+export type SightBlocked = (
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+) => boolean;
+
+/** Doors as the creatures use them (the door registry's subset). */
+export type CreatureDoors = {
+  state(id: string): string | null;
+  use(id: string, from?: { readonly x: number; readonly z: number }): unknown;
+};
+
+export type CreatureRuntimeDeps = {
+  readonly scheduler: Scheduler;
+  readonly events: GameEventBus;
+  readonly nav: NavQuery;
+  readonly blocked: SightBlocked;
+  readonly pose: {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly yawRad: number;
+    readonly eyeM: number;
+    readonly crouched: boolean;
+  };
+  readonly torchOn: () => boolean;
+  /** Moonlight and the like, 0–1 (the player's light without the torch or lamps). */
+  readonly ambientLight: () => number;
+  /** The game hour, 0–24. */
+  readonly hour: () => number;
+  readonly habits: PlayerHabits;
+  readonly hideSpots: {
+    readonly hidden: HideSpotRef | null;
+    near(x: number, z: number, radiusM: number, out: HideSpotRef[]): number;
+    leave(pulled?: boolean): void;
+  };
+  readonly wards: Wards | null;
+  readonly doors: () => CreatureDoors | null;
+  readonly gentle: () => boolean;
+  readonly rand: () => number;
+  readonly tuning: CreaturesTuning;
+  readonly chudail: ChudailTuning;
+};
+
+/** One creature in play: its sim, its brain, its mover tuning (gentle mode swaps it). */
+type Creature = {
+  readonly sim: CreatureSim;
+  readonly brain: ChudailBrain;
+  readonly lod: LodCandidate & { distanceM: number; engaged: boolean };
+  /** Perception's stagger: the next tick time. */
+  nextPerceiveS: number;
+  nextThinkS: number;
+  /** Noises heard since the last perception tick (strongest kept). */
+  heardStrength: number;
+  heardAt: Vec3 | null;
+  lastSawAtS: number;
+  /** Ground snap scratch. */
+  readonly ground: NavVec3;
+};
+
+export type CreatureRuntime = {
+  /** Spawns a creature near (`at`) or out of the player's sight on the navmesh; null if no place. */
+  spawn(kind: CreatureKind, at?: Vec3): CreatureSim | null;
+  despawn(id: string, reason: 'dawn' | 'dormant' | 'repelled' | 'debug'): void;
+  /** Iron, a bell, a debug call: drives the creature off. */
+  repel(id: string, by: 'iron' | 'bell' | 'ward' | 'debug'): void;
+  get(id: string): CreatureSim | undefined;
+  list(): readonly CreatureSim[];
+  /** Sim seconds the runtime has run (stops while paused). */
+  readonly nowS: number;
+  readonly player: PlayerView;
+  dispose(): void;
+};
+
+const WARDED: Record<CreatureKind, Warded> = { chudail: 'chudail' };
+
+/**
+ * The creatures in play (ARCHITECTURE §15; P13.6–P13.7): spawning out of sight on the navmesh,
+ * AI LOD (near / far / dormant), perception (10 Hz, staggered: sight cones with line-of-sight rays,
+ * hearing from `noise:emitted` with an occlusion ray, awareness), brains (10 Hz) and locomotion
+ * (every frame: path following, ground snap on the navmesh, doors at links, wards). Registered
+ * systems (`update` phase): `ai.view` (−5), `ai.lod` (−4), `ai.perception` (−3), `ai.brain` (−2),
+ * `ai.locomotion` (−1); all stop while paused.
+ */
+export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntime {
+  const { scheduler, events, nav, tuning: T, chudail: C } = deps;
+  const creatures = new Map<string, Creature>();
+  const sims: CreatureSim[] = [];
+  const player = createPlayerView();
+  const normalMover: MoverTuning = C.mover;
+  const softMover: MoverTuning = gentleMover(C);
+  let nowS = 0;
+  let next = 1;
+  let caughtAtS = -1;
+  const candidates: LodCandidate[] = [];
+  /** Reused each tick: the creatures to step (a despawn mid-loop leaves the map, not this). */
+  const stepping: Creature[] = [];
+  const v3 = { x: 0, y: 0, z: 0 };
+  const v3b = { x: 0, y: 0, z: 0 };
+  const eye = { x: 0, y: 0, z: 0 };
+  const target = { x: 0, y: 0, z: 0 };
+  const snapshot = (): Creature[] => {
+    stepping.length = 0;
+    for (const c of creatures.values()) stepping.push(c);
+    return stepping;
+  };
+
+  const refreshList = (): void => {
+    sims.length = 0;
+    candidates.length = 0;
+    for (const c of creatures.values()) {
+      sims.push(c.sim);
+      candidates.push(c.lod);
+    }
+  };
+
+  // --- the world the brains see --------------------------------------------------------------
+  const world: CreatureWorld = {
+    player,
+    habits: deps.habits,
+    nowS: () => nowS,
+    hour: deps.hour,
+    rand: deps.rand,
+    pathTo(sim, x, y, z) {
+      v3.x = sim.mover.x;
+      v3.y = sim.mover.y;
+      v3.z = sim.mover.z;
+      v3b.x = x;
+      v3b.y = y;
+      v3b.z = z;
+      const result = nav.path(v3, v3b, sim.mover.capacity);
+      if (!result || result.points.length === 0) {
+        clearPath(sim.mover);
+        return false;
+      }
+      setPath(sim.mover, result.points);
+      sim.waitingLink = null;
+      return !result.partial;
+    },
+    pointNear(x, y, z, radiusM, out) {
+      v3.x = x;
+      v3.y = y;
+      v3.z = z;
+      if (nav.randomAround(v3, radiusM, deps.rand, out)) return true;
+      return nav.closest(v3, out, radiusM);
+    },
+    hideSpotsNear: (x, z, r, out) => deps.hideSpots.near(x, z, r, out),
+    cry(sim, x, y, z) {
+      events.emit('creature:lured', { id: sim.id, pos: { x, y, z } });
+    },
+    searched(sim, spot, found) {
+      events.emit('creature:searched', { id: sim.id, spotId: spot.id, found });
+      if (found) deps.hideSpots.leave(true);
+    },
+    catchPlayer(sim) {
+      if (!player.alive) return;
+      player.alive = false;
+      caughtAtS = nowS + C.catch.screamS;
+      catcher = sim;
+      const m = sim.mover;
+      events.emit('creature:caught', {
+        id: sim.id,
+        kind: sim.kind,
+        pos: { x: m.x, y: m.y + C.eyeM, z: m.z },
+      });
+      events.emit('scare:triggered', { scareId: `${sim.kind}:catch` });
+    },
+    despawn(sim, reason) {
+      despawn(sim.id, reason);
+    },
+  };
+  let catcher: CreatureSim | null = null;
+
+  const despawn = (id: string, reason: 'dawn' | 'dormant' | 'repelled' | 'debug'): void => {
+    const c = creatures.get(id);
+    if (!c) return;
+    creatures.delete(id);
+    refreshList();
+    events.emit('creature:despawned', { id, kind: c.sim.kind, reason });
+  };
+
+  /** A place out of the player's sight, at least `minDistanceM` away, on the navmesh. */
+  const spawnPoint = (out: NavVec3): boolean => {
+    const s = T.spawn;
+    v3.x = player.x;
+    v3.y = player.y;
+    v3.z = player.z;
+    eye.x = player.x;
+    eye.y = player.y + player.eyeM;
+    eye.z = player.z;
+    for (let i = 0; i < s.attempts; i++) {
+      if (!nav.randomAround(v3, s.maxDistanceM, deps.rand, out)) continue;
+      const d = Math.hypot(out.x - player.x, out.z - player.z);
+      if (d < s.minDistanceM) continue;
+      const seen =
+        inCone(eye, player.yawRad, out, s.viewConeDeg) &&
+        !deps.blocked(eye.x, eye.y, eye.z, out.x, out.y + C.eyeM, out.z);
+      if (!seen) return true;
+    }
+    return false;
+  };
+
+  const spawn = (kind: CreatureKind, at?: Vec3): CreatureSim | null => {
+    const out = { x: 0, y: 0, z: 0 };
+    if (at) {
+      v3.x = at.x;
+      v3.y = at.y;
+      v3.z = at.z;
+      if (!nav.closest(v3, out, T.spawn.maxDistanceM)) {
+        out.x = at.x;
+        out.y = at.y;
+        out.z = at.z;
+      }
+    } else if (!spawnPoint(out)) {
+      return null;
+    }
+    const id = `creature:${kind}-${next++}`;
+    const sim = createCreatureSim(id, kind);
+    sim.mover.x = out.x;
+    sim.mover.y = out.y;
+    sim.mover.z = out.z;
+    sim.mover.yawRad = Math.atan2(-(player.x - out.x), -(player.z - out.z));
+    sim.lod = 'near';
+    const brain = createChudailBrain(sim, world, C, (from, to, reason) => {
+      events.emit('creature:state-changed', { id, kind, from, to, reason });
+    });
+    const creature: Creature = {
+      sim,
+      brain,
+      lod: { distanceM: 0, engaged: false, current: 'near', next: 'near' },
+      nextPerceiveS: nowS + (creatures.size * 0.37) / T.perceptionHz,
+      nextThinkS: nowS,
+      heardStrength: 0,
+      heardAt: null,
+      lastSawAtS: Number.NEGATIVE_INFINITY,
+      ground: { x: 0, y: 0, z: 0 },
+    };
+    creatures.set(id, creature);
+    refreshList();
+    events.emit('creature:spawned', { id, kind, pos: { x: out.x, y: out.y, z: out.z } });
+    return sim;
+  };
+
+  // --- systems ------------------------------------------------------------------------------
+  const refreshPlayer = (): void => {
+    const p = deps.pose;
+    player.x = p.x;
+    player.y = p.y;
+    player.z = p.z;
+    player.yawRad = p.yawRad;
+    player.eyeM = p.eyeM;
+    player.crouched = p.crouched;
+    player.hidden = deps.hideSpots.hidden;
+    player.light01 = lightExposure({
+      torchOn: deps.torchOn(),
+      lamps: NO_LAMPS,
+      ambient01: deps.ambientLight(),
+    });
+  };
+
+  const perceive = (c: Creature, dtS: number): void => {
+    const sim = c.sim;
+    const m = sim.mover;
+    const eyeY = m.y + (sim.gait === 'crawl' ? C.crawlEyeM : C.eyeM);
+    let sight = 0;
+    let rays = T.raysPerTick;
+    if (player.alive && player.hidden === null) {
+      eye.x = m.x;
+      eye.y = eyeY;
+      eye.z = m.z;
+      target.x = player.x;
+      target.y = player.y + player.eyeM;
+      target.z = player.z;
+      const range = sightRangeM(C.sight, { light01: player.light01, crouched: player.crouched });
+      const w = sightWeight(C.sight, C.awareness, eye, m.yawRad, target, range);
+      if (w > 0) {
+        let clear = rays-- > 0 && !deps.blocked(eye.x, eye.y, eye.z, target.x, target.y, target.z);
+        if (!clear && rays-- > 0) {
+          // The eye is hidden (a low wall, a branch): the chest might not be.
+          const chestY = player.y + player.eyeM * 0.6;
+          clear = !deps.blocked(eye.x, eye.y, eye.z, target.x, chestY, target.z);
+        }
+        if (clear) sight = w;
+      }
+    }
+    let heard = 0;
+    if (c.heardAt && c.heardStrength > 0) {
+      const at = c.heardAt;
+      const d = Math.hypot(at.x - m.x, at.y - eyeY, at.z - m.z);
+      const radius = c.heardStrength;
+      const occluded =
+        rays-- > 0 && d < radius * C.hearing.radiusScale
+          ? deps.blocked(m.x, eyeY, m.z, at.x, at.y + 0.5, at.z)
+          : false;
+      heard = hearingStrength(C.hearing, radius, d, occluded ? 1 : 0, 1);
+      if (heard > 0) remember(sim.memory, 'heard', at.x, at.y, at.z, nowS);
+    }
+    c.heardAt = null;
+    c.heardStrength = 0;
+    sim.seesPlayer = sight > 0;
+    sim.sight = sight;
+    sim.heard = heard;
+    if (sight > 0) {
+      c.lastSawAtS = nowS;
+      remember(sim.memory, 'seen', player.x, player.y, player.z, nowS);
+    }
+    updateAwareness(sim.memory, C.awareness, sight, heard, dtS);
+  };
+
+  const groundSnap = (c: Creature): void => {
+    const m = c.sim.mover;
+    v3.x = m.x;
+    v3.y = m.y;
+    v3.z = m.z;
+    if (nav.closest(v3, c.ground, T.groundSearchM)) m.y = c.ground.y;
+  };
+
+  const locomote = (c: Creature, dtS: number): void => {
+    const sim = c.sim;
+    const m = sim.mover;
+    if (nowS < sim.holdUntilS) return;
+    if (sim.waitingLink) {
+      // At a door: opens it if it's shut, waits for the swing, then goes through.
+      const doors = deps.doors();
+      const state = doors?.state(sim.waitingLink) ?? 'open';
+      if (state === 'locked') {
+        sim.waitingLink = null;
+        clearPath(m);
+        return;
+      }
+      if (state === 'closed') {
+        doors?.use(sim.waitingLink, { x: m.x, z: m.z });
+        sim.holdUntilS = nowS + 0.6;
+        return;
+      }
+      if (state === 'opening' || state === 'closing') return;
+      sim.waitingLink = null;
+    }
+    const x0 = m.x;
+    const z0 = m.z;
+    const link = stepMover(deps.gentle() ? softMover : normalMover, m, dtS);
+    if (deps.wards?.crosses(x0, z0, m.x, m.z, WARDED[sim.kind])) {
+      // A nailed threshold (GDD §7.6): she can't pass; she stands at it.
+      m.x = x0;
+      m.z = z0;
+      m.speedMps = 0;
+      sim.holdUntilS = nowS + 0.5;
+      return;
+    }
+    if (link) sim.waitingLink = link;
+    groundSnap(c);
+  };
+
+  const removers = [
+    events.on('noise:emitted', (noise) => {
+      if (noise.source === 'creature') return;
+      for (const c of creatures.values()) {
+        if (noise.radius > c.heardStrength) {
+          c.heardStrength = noise.radius;
+          c.heardAt = noise.pos;
+        }
+      }
+    }),
+    // She saw the player get in: that spot is searched for sure (GDD §7.5).
+    events.on('hide:entered', (e) => {
+      for (const c of creatures.values()) {
+        if (nowS - c.lastSawAtS <= 0.6) c.sim.memory.seenEntering.set(e.spotId, nowS);
+      }
+    }),
+    scheduler.register({
+      id: 'ai.view',
+      phase: 'update',
+      order: -5,
+      enabled: true,
+      update: (_ctx, dtS) => {
+        nowS += dtS;
+        refreshPlayer();
+        if (caughtAtS >= 0 && nowS >= caughtAtS) {
+          caughtAtS = -1;
+          const cause = catcher?.kind ?? 'creature';
+          events.emit('player:died', {
+            cause,
+            pos: { x: player.x, y: player.y, z: player.z },
+          });
+        }
+      },
+    }),
+    scheduler.register({
+      id: 'ai.lod',
+      phase: 'update',
+      order: -4,
+      enabled: true,
+      tickHz: 2,
+      update: () => {
+        for (const c of creatures.values()) {
+          const m = c.sim.mover;
+          c.lod.distanceM = Math.hypot(m.x - player.x, m.z - player.z);
+          c.lod.engaged = c.sim.state === 'chase' || c.sim.state === 'search';
+        }
+        updateLods(T.lod, candidates);
+        for (const c of snapshot()) {
+          c.lod.current = c.lod.next;
+          c.sim.lod = c.lod.next;
+          if (c.lod.next === 'dormant') despawn(c.sim.id, 'dormant');
+        }
+      },
+    }),
+    scheduler.register({
+      id: 'ai.perception',
+      phase: 'update',
+      order: -3,
+      enabled: true,
+      update: () => {
+        const period = 1 / T.perceptionHz;
+        for (const c of creatures.values()) {
+          if (c.sim.lod !== 'near' || nowS < c.nextPerceiveS) continue;
+          c.nextPerceiveS += period;
+          if (c.nextPerceiveS < nowS) c.nextPerceiveS = nowS + period;
+          perceive(c, period);
+        }
+      },
+    }),
+    scheduler.register({
+      id: 'ai.brain',
+      phase: 'update',
+      order: -2,
+      enabled: true,
+      update: () => {
+        const period = 1 / T.brainHz;
+        for (const c of snapshot()) {
+          if (c.sim.lod === 'dormant' || nowS < c.nextThinkS) continue;
+          c.nextThinkS += period;
+          if (c.nextThinkS < nowS) c.nextThinkS = nowS + period;
+          c.brain.tick(period);
+        }
+      },
+    }),
+    scheduler.register({
+      id: 'ai.locomotion',
+      phase: 'update',
+      order: -1,
+      enabled: true,
+      update: (_ctx, dtS) => {
+        for (const c of creatures.values()) {
+          if (c.sim.lod === 'near') locomote(c, dtS);
+          else if (c.sim.lod === 'far') farMove(c, dtS);
+        }
+      },
+    }),
+  ];
+
+  /**
+   * Far (60–250 m): no body, no physics, no perception. She keeps closing on the player's area
+   * abstractly at the far speed in a straight line (P14's Director moves her on a waypoint graph).
+   */
+  const farMove = (c: Creature, dtS: number): void => {
+    const m = c.sim.mover;
+    const dx = player.x - m.x;
+    const dz = player.z - m.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 1) return;
+    const step = Math.min(d, T.farSpeedMps * dtS);
+    m.x += (dx / d) * step;
+    m.z += (dz / d) * step;
+    m.yawRad = Math.atan2(-dx, -dz);
+    groundSnap(c);
+  };
+
+  return {
+    spawn,
+    despawn,
+    repel(id, by) {
+      const c = creatures.get(id);
+      if (!c) return;
+      events.emit('creature:repelled', { id, kind: c.sim.kind, by });
+      c.brain.repel();
+    },
+    get: (id) => creatures.get(id)?.sim,
+    list: () => sims,
+    get nowS() {
+      return nowS;
+    },
+    player,
+    dispose() {
+      for (const remove of removers) remove();
+      creatures.clear();
+      refreshList();
+    },
+  };
+}
+
+const NO_LAMPS: readonly { distanceM: number; rangeM: number; intensity01: number }[] = [];

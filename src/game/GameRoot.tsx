@@ -1,6 +1,7 @@
 import { STATIONS } from '@content/radio/stations';
 import { AI_TUNING } from '@content/tuning/ai';
 import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
+import { HIDING_TUNING } from '@content/tuning/hiding';
 import { INTERACTION_TUNING } from '@content/tuning/interaction';
 import { MAP_TUNING } from '@content/tuning/map';
 import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
@@ -29,6 +30,8 @@ import type { ReactElement } from 'react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
+import { Creatures } from './ai/Creatures';
+import type { CreatureRuntime } from './ai/creature-runtime';
 import { createPlayerHabits } from './ai/habits';
 import { registerHabits } from './ai/habits.system';
 import { AssetProvider } from './assets/AssetProvider';
@@ -52,9 +55,12 @@ import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
 import { createFlashlight } from './player/flashlight';
 import { createHands } from './player/hands';
+import { createHideSpots } from './player/hiding';
+import type { PlaceFn } from './player/Player';
 import { Player } from './player/Player';
 import { createPlayerPose } from './player/pose';
 import { Protections } from './protections/Protections';
+import { createWards } from './protections/wards';
 import { createRadioItemState } from './radio/radio-item';
 import { registerRadioItem } from './radio/radio-item.system';
 import { placeStations } from './radio/stations';
@@ -185,6 +191,35 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const [surfaces] = useState(createSurfaceMap);
   const [ground] = useState(createGroundGate);
   const [interactables] = useState(() => createInteractableRegistry(INTERACTION_TUNING.gridCellM));
+  // The wards in force (P11.9's protections place them; P13's creatures read them).
+  const [wards] = useState(createWards);
+  // Hide spots (P13.7): built POIs add theirs; hiding places the player through the port.
+  const [placePort] = useState<{ current: PlaceFn | null }>(() => ({ current: null }));
+  const [hideSpots] = useState(() =>
+    createHideSpots({
+      registry: interactables,
+      events,
+      habits,
+      tuning: HIDING_TUNING,
+      place: (x, y, z, yawDeg) => placePort.current?.(x, y, z, yawDeg),
+    }),
+  );
+  useEffect(() => {
+    const removers = [
+      exposeDebug('hiding', {
+        enter: (id: string) => hideSpots.enter(id),
+        leave: () => hideSpots.leave(),
+        list: () => hideSpots.list(),
+      }),
+      exposeDebugState('hiding', () => ({ hidden: hideSpots.hidden?.id ?? null })),
+    ];
+    return () => {
+      for (const remove of removers) remove();
+    };
+  }, [hideSpots]);
+  useEffect(() => () => hideSpots.dispose(), [hideSpots]);
+  // The creatures in play (P13), for the radio's static.
+  const [creaturePort] = useState<{ current: CreatureRuntime | null }>(() => ({ current: null }));
   // The only writer of the inventory (P11.3); the jhola reaches it through `play.ports`.
   const [inventory] = useState(() => createInventoryService({ store: play.inventory, events }));
   // How the player changes the world (P11.10's world deltas; P12 saves them).
@@ -343,8 +378,21 @@ export function GameRoot(props: GameRootProps): ReactElement {
         hands,
         state: radioState,
         muffle: audio ? (amount, tc) => audio.engine.setMuffle(amount, tc) : null,
+        staticSources: () => creatureStatic(creaturePort.current),
       }),
-    [scheduler, input, pose, events, radioPort, world, play, hands, audio, radioState],
+    [
+      scheduler,
+      input,
+      pose,
+      events,
+      radioPort,
+      world,
+      play,
+      hands,
+      audio,
+      radioState,
+      creaturePort,
+    ],
   );
 
   // Debug: simulate a slower machine to check the fixed step and interpolation.
@@ -554,6 +602,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             interactables={interactables}
             inventory={inventory}
             deltas={play.world}
+            hideSpots={hideSpots}
             debug={debug}
             onReady={onWorldReady}
           >
@@ -571,6 +620,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
               ground={ground}
               debug={debug}
               hands={hands}
+              hiding={hideSpots}
+              placePort={placePort}
             />
             <Interaction registry={interactables} input={input} store={play.interaction} />
             <Protections
@@ -580,7 +631,22 @@ export function GameRoot(props: GameRootProps): ReactElement {
               events={events}
               input={input}
               weather={weather}
+              wards={wards}
               debug={debug}
+            />
+            <Creatures
+              events={events}
+              pose={pose}
+              torch={torch}
+              time={time}
+              weather={weather}
+              quality={quality}
+              habits={habits}
+              hideSpots={hideSpots}
+              wards={wards}
+              settings={settings}
+              seed={seed ?? 0}
+              port={creaturePort}
             />
             {audio && screenFx && (
               <AudioScene
@@ -609,6 +675,24 @@ export function GameRoot(props: GameRootProps): ReactElement {
       </SchedulerContext>
     </Canvas>
   );
+}
+
+/** Where near creatures are, for the radio's warning static (GDD §7.3; a reused array). */
+const staticBuffer: { x: number; z: number }[] = [];
+const staticPool: { x: number; z: number }[] = [];
+function creatureStatic(runtime: CreatureRuntime | null): readonly { x: number; z: number }[] {
+  staticBuffer.length = 0;
+  if (!runtime) return staticBuffer;
+  for (const sim of runtime.list()) {
+    if (sim.lod !== 'near') continue;
+    const i = staticBuffer.length;
+    const p = staticPool[i] ?? { x: 0, z: 0 };
+    staticPool[i] = p;
+    p.x = sim.mover.x;
+    p.z = sim.mover.z;
+    staticBuffer.push(p);
+  }
+  return staticBuffer;
 }
 
 /** The player's camera sees every render layer (vegetation too: engine/render/layers.ts). */

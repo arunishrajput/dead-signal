@@ -30,8 +30,8 @@ import {
 } from 'three/webgpu';
 import type { DiyaFlame } from './placed';
 import { createDiyaFlame, createPlacedRoot, createSaltStrip, driveNail } from './placed';
-import type { Ward } from './wards';
-import { createWards, saltLine } from './wards';
+import type { Ward, Wards } from './wards';
+import { saltLine } from './wards';
 
 const T = PROTECTION_TUNING;
 /** Placement rays: the static world (ground, floors, walls, door frames), never bodies. */
@@ -84,6 +84,8 @@ export type ProtectionsProps = {
   readonly events: GameEventBus;
   readonly input: { held(action: 'interact'): boolean; released(action: 'interact'): boolean };
   readonly weather: Weather;
+  /** The wards in force (GameRoot's: the creatures read them, P13). */
+  readonly wards: Wards;
   /** Draw the wards' volumes (`?debug`; `__DS__.protections.show(on)`). */
   readonly debug: boolean;
 };
@@ -101,7 +103,7 @@ export type ProtectionsProps = {
  * place(use)}`, `__DS__.state().protections`; the volumes drawn with `?debug`.
  */
 export function Protections(props: ProtectionsProps): null {
-  const { registry, inventory, overlay, events, input, weather, debug } = props;
+  const { registry, inventory, overlay, events, input, weather, wards, debug } = props;
   const scheduler = useScheduler();
   const assets = useAssets();
   const { lights, shelters } = useLevelEnv();
@@ -112,7 +114,6 @@ export function Protections(props: ProtectionsProps): null {
   useEffect(() => {
     const root = createPlacedRoot();
     scene.add(root);
-    const wards = createWards();
     const placed: Placed[] = [];
     const diyas: PlacedDiya[] = [];
     const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
@@ -527,6 +528,8 @@ export function Protections(props: ProtectionsProps): null {
       for (const v of volumeOf.values()) (v as Line).geometry.dispose();
       volumeMaterial.dispose();
       root.removeFromParent();
+      // The placed protections are gone with the scene: so are their wards.
+      for (const w of [...wards.list()]) wards.end(w.id);
     };
   }, [
     scheduler,
@@ -543,6 +546,7 @@ export function Protections(props: ProtectionsProps): null {
     events,
     input,
     weather,
+    wards,
     debug,
   ]);
 
