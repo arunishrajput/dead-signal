@@ -336,6 +336,8 @@ export type DebugHook = {
     fixRoll(value: number | null): void;
     /** Recent brain transitions, `from>to`, oldest first. */
     log(): string[];
+    /** The AI debug overlay: paths, cones, sight lines (P13.9). */
+    show(on: boolean): void;
   };
   /** Hide spots (P13.7). */
   hiding: { enter(id: string): boolean; leave(): void; list(): unknown[] };

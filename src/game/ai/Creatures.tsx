@@ -2,6 +2,8 @@ import { CHUDAIL_TUNING } from '@content/creatures/chudail';
 import { CREATURES_TUNING } from '@content/tuning/creatures';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
+import { registerOverlayLine } from '@engine/debug/overlay';
+import { registerDebugFolder } from '@engine/debug/panel';
 import { queryGroups } from '@engine/physics/groups';
 import { createRng } from '@engine/procgen/rng';
 import type { QualityStore } from '@engine/render/quality';
@@ -24,6 +26,7 @@ import {
   MeshStandardNodeMaterial,
   SphereGeometry,
 } from 'three/webgpu';
+import { CreatureDebug, creatureLine } from './CreatureDebug';
 import type { CreatureKind, CreatureSim } from './creature';
 import { CREATURE_KINDS } from './creature';
 import type { CreatureRoster } from './creature-roster';
@@ -69,6 +72,16 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
   const { world, rapier } = useRapier();
   const [runtime, setRuntime] = useState<CreatureRuntime | null>(null);
   const [ids, setIds] = useState<readonly string[]>([]);
+  // The AI debug overlay (P13.9): paths, cones, sight lines (`__DS__.creatures.show`, AI panel).
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    let on = false;
+    const set = (value: boolean): void => {
+      on = value;
+      setShown(value);
+    };
+    return registerDebugFolder('AI', { overlay: { kind: 'toggle', get: () => on, set } });
+  }, []);
 
   useEffect(() => {
     const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
@@ -152,6 +165,15 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
         },
         /** The latest brain transitions, `from>to`, oldest first. */
         log: () => [...log],
+        /** The AI debug overlay: paths, cones, sight lines (P13.9). */
+        show: (on: boolean) => setShown(on),
+      }),
+      // State labels and awareness bars in the `?debug` overlay (P13.9).
+      registerOverlayLine('ai', () => {
+        const list = rt.list();
+        return list.length === 0
+          ? 'ai: no creatures'
+          : list.map((s) => creatureLine(s, rt)).join(' · ');
       }),
       exposeDebugState('creatures', () => ({
         nowS: rt.nowS,
@@ -190,6 +212,9 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
         const sim = runtime.get(id);
         return sim ? <PlaceholderBody key={id} sim={sim} /> : null;
       })}
+      {shown && (
+        <CreatureDebug runtime={runtime} tuning={CREATURES_TUNING} chudail={CHUDAIL_TUNING} />
+      )}
       <Footprints
         creatures={runtime.list}
         surfaceAt={null}
