@@ -9,6 +9,16 @@ What was measured, how, and what changed because of it (ARCHITECTURE §20). Newe
 - **Not GPU timer queries** (P8.1): on Apple GPUs WebGPU sums each pass's begin-to-end timestamps, and Metal samples a pass's start before the pass it reads has finished; a chain of small post passes read 50 ms of "GPU" at a steady 100 fps. WebGL times one query at a time and lumps nested passes. `__DS__.gpuMs()` (stats-gl) is fine for one big pass, not for comparing post effects.
 - **Hitches** in `?debug`: `__DS__.hitches()` and the `[debug] hitch …` warnings name the phase, the slowest systems and the shaders compiled that frame (P8.5).
 
+## 2026-11-12 · Phase 13 (AI foundations: the Chudail), Dev (M4 Pro), Chrome 1920×1080
+The perf route v4 at High (schedule weather), both renderers (`pnpm test:perf`, commit fdbcac2). What P13 adds to the frame **with no creature in the world** (the route spawns none): the creature runtime's systems (`ai.view`, `ai.lod`, `ai.perception`, `ai.brain`, `ai.locomotion`: idle with no creature), the habits tracker (2 Hz), the footprints (0 instances: no draw), and the navmesh, which streams **only on demand** (a creature, the debug view, a test): nothing on the route. With a creature near: her body is 2 draws in the main pass (+2 per shadow map she's in: the torch, a shadowed lamp, each near sun cascade on Medium+), her prints 1 draw when any exist, the animator 0.09 ms, the navmesh's main-thread steps ≤ 0.5 ms a frame (rare single steps to 1.3–2.4 ms: Known Issues) and its worker 40–75 ms a tile.
+
+| Run | Paired p95 | Max frame | Hitches | Systems p95 | Draw peak / budget | P12 (storm) |
+|---|---|---|---|---|---|---|
+| WebGL High | 16.7 ms | 16.8 | 0 | 1.0 ms | 285 / 300 | 293 storm |
+| WebGPU High | 16.7 ms | 16.8 | 0 | 1.0 ms | 287 / 400 | 295–297 storm |
+
+Within PRD §6.1; no hitch on either renderer (P12's isolated 50 ms frames on High didn't recur). The dhaba's storm margins are unchanged without a creature (P13 draws nothing there then); **a Chudail at the dhaba on WebGL Low adds 2 draws (4 in the torch's shadow), inside its 7-draw margin**; on High the sun's cascades add 2 each (Medium+): count her at P14 when the Director brings her there in a storm.
+
 ## 2026-11-09 · Phase 12 (game flow, saves and menus), Dev (M4 Pro), Chrome 1920×1080
 The perf route v4 in a **storm** at Low and High, both renderers (`PERF_TIERS=low,high PERF_WEATHER=storm pnpm test:perf`, commit 5a035a5 + the close's spec fixes). What P12 adds to the frame: two of the three Deep Sthaan shrines lie on the route (the highway's at d ≈ 546 m, the relay road's at d ≈ 2005 m; ~1.6k triangles, built in 3 slices of ≤ 0.8 ms), the save systems (nothing per frame), the settings subscription (nothing per frame). The menus are DOM over a paused world.
 
