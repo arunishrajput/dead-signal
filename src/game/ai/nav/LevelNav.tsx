@@ -1,6 +1,7 @@
 import { log } from '@engine/core/log';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
+import { registerDebugFolder } from '@engine/debug/panel';
 import { createNavWorkers } from '@engine/nav/nav-workers';
 import { shapeBuffers } from '@engine/nav/shapes';
 import type { QualityStore } from '@engine/render/quality';
@@ -8,10 +9,13 @@ import type { PlayerPose } from '@game/player/pose';
 import type { ChunkHub } from '@game/world/chunk-hub';
 import type { GroundGate } from '@game/world/ground-gate';
 import { useRapier } from '@react-three/rapier';
-import { useEffect } from 'react';
+import type { ReactElement } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createDoorLinks } from './door-links';
 import { createColliderGatherer } from './gather';
 import type { LevelNav as LevelNavState } from './level-nav';
+import type { NavDebugPath } from './NavDebug';
+import { NavDebug } from './NavDebug';
 import type { NavTiles } from './nav-tiles';
 import { createNavTiles } from './nav-tiles';
 import type { NavScatter } from './scatter-obstacles';
@@ -36,13 +40,30 @@ type LevelNavProps = {
 /**
  * Streams the level's navmesh tiles (P13.1, ARCHITECTURE §15) round the player: the worker, the
  * `nav.tiles` systems (ring at `ringHz`, work every frame in `streaming`, within `budgetMs`), the
- * physics step counter the tiles' settling waits on, and `__DS__.nav` / `state().nav`. Mount
- * inside `<Physics>`. Unmounting terminates the worker and takes every tile out.
+ * physics step counter the tiles' settling waits on, the door links, and the debug hooks:
+ * `__DS__.nav` (`show(on)`, `path(from, to)`, `stats()`, `ready(x, z)`, `tiles()`), `state().nav`
+ * and the Nav panel folder's mesh toggle (the draw is mounted only while shown). Mount inside
+ * `<Physics>`. Unmounting terminates the worker and takes every tile and link out.
  */
-export function LevelNav(props: LevelNavProps): null {
+export function LevelNav(props: LevelNavProps): ReactElement | null {
   const { nav, pose, ground, hub, gridSide, quality } = props;
   const scheduler = useScheduler();
   const { world: physics, rapier } = useRapier();
+  const [shown, setShown] = useState(false);
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const [debugPath] = useState((): NavDebugPath => ({ points: null, version: 0 }));
+
+  useEffect(() => {
+    const removers = [
+      registerDebugFolder('Nav', {
+        mesh: { kind: 'toggle', get: () => shownRef.current, set: setShown },
+      }),
+    ];
+    return () => {
+      for (const remove of removers) remove();
+    };
+  }, []);
 
   useEffect(() => {
     const { tuning, config, world } = nav;
@@ -128,14 +149,24 @@ export function LevelNav(props: LevelNavProps): null {
         update: () => tiles.frame(),
       }),
       exposeDebug('nav', {
+        /** Shows the mesh (and the last debug path) round the player; returns whether it shows. */
+        show: (on?: boolean) => {
+          if (on !== undefined) setShown(on);
+          return on ?? shownRef.current;
+        },
         stats: () => ({ ...tiles.stats(), version: world.version, links: world.linkStats() }),
         resetStats: () => tiles.resetStats(),
         ready: (x: number, z: number) => world.covers(x, z),
-        path: (from: readonly number[], to: readonly number[]) =>
-          world.path(
+        /** A path between two points (arrays x, y, z); drawn while the mesh shows. */
+        path: (from: readonly number[], to: readonly number[]) => {
+          const result = world.path(
             { x: from[0] ?? 0, y: from[1] ?? 0, z: from[2] ?? 0 },
             { x: to[0] ?? 0, y: to[1] ?? 0, z: to[2] ?? 0 },
-          ),
+          );
+          debugPath.points = result?.points ?? null;
+          debugPath.version++;
+          return result;
+        },
         tiles: () => tiles.list(),
         scatterChunks: () => scatter?.chunks ?? 0,
         doors: () => doors.doors,
@@ -161,7 +192,9 @@ export function LevelNav(props: LevelNavProps): null {
       scatter?.dispose();
       world.clear();
     };
-  }, [nav, pose, ground, hub, gridSide, quality, scheduler, physics, rapier]);
+  }, [nav, pose, ground, hub, gridSide, quality, scheduler, physics, rapier, debugPath]);
 
-  return null;
+  return shown ? (
+    <NavDebug world={nav.world} pose={pose} tuning={nav.tuning.debug} path={debugPath} />
+  ) : null;
 }
