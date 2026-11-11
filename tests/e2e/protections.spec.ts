@@ -52,13 +52,23 @@ async function lookAtHallFloor(page: Page, sideM = 0): Promise<void> {
   }, sideM);
 }
 
-/** Holds `interact` for `ms` of page time. */
-const holdInteract = (page: Page, ms: number): Promise<void> =>
-  page.evaluate(async (t) => {
-    window.__DS__?.input.hold('interact');
-    await new Promise((r) => setTimeout(r, t));
-    window.__DS__?.input.release('interact');
-  }, ms);
+/**
+ * Holds `interact` for `simS` of simulated time: the hold ring counts the game's time, which runs
+ * slower than the page's when frames are long (CI's software GL, a busy runner), so a hold timed
+ * in page time could end before the ring fills.
+ */
+async function holdInteract(page: Page, simS: number): Promise<void> {
+  const elapsed = () => page.evaluate(() => window.__DS__?.state().sim?.elapsedS ?? 0);
+  const from = await elapsed();
+  await page.evaluate(() => window.__DS__?.input.hold('interact'));
+  try {
+    await expect
+      .poll(elapsed, { timeout: CI ? 120_000 : 20_000, intervals: [100, 200, 400] })
+      .toBeGreaterThanOrEqual(from + simS);
+  } finally {
+    await page.evaluate(() => window.__DS__?.input.release('interact'));
+  }
+}
 
 test('place and light a diya: its safe radius in debug; salt; an unlit diya lit by hand', async ({
   page,
@@ -91,7 +101,7 @@ test('place and light a diya: its safe radius in debug; salt; an unlit diya lit 
   await expect(page.getByTestId('prompt-verb')).toHaveText('Place');
 
   // Held through its 2.5 s: down and lit, a match spent; its 6 m circle in force and drawn.
-  await holdInteract(page, CI ? 8000 : 3200);
+  await holdInteract(page, 3.2);
   await expect
     .poll(async () => (await prot(page))?.diyas.map((d) => d.lit), { timeout: STATE_MS })
     .toEqual([true]);
@@ -104,7 +114,7 @@ test('place and light a diya: its safe radius in debug; salt; an unlit diya lit 
   await lookAtHallFloor(page, 1);
   await page.evaluate(() => (window.__DS__ as unknown as Hook).inventory?.use('item:salt'));
   await expect.poll(async () => (await prot(page))?.valid, { timeout: STATE_MS }).toBe(true);
-  await holdInteract(page, CI ? 6000 : 2400);
+  await holdInteract(page, 2.4);
   await expect
     .poll(async () => (await wards(page)).some((w) => w.source === 'salt'), { timeout: STATE_MS })
     .toBe(true);
@@ -120,7 +130,7 @@ test('place and light a diya: its safe radius in debug; salt; an unlit diya lit 
   await lookAtHallFloor(page, -1);
   await page.evaluate(() => (window.__DS__ as unknown as Hook).inventory?.use('item:diya-filled'));
   await expect.poll(async () => (await prot(page))?.valid, { timeout: STATE_MS }).toBe(true);
-  await holdInteract(page, CI ? 8000 : 3200);
+  await holdInteract(page, 3.2);
   await expect
     .poll(async () => (await prot(page))?.diyas.map((d) => d.lit), { timeout: STATE_MS })
     .toEqual([true, false]);
