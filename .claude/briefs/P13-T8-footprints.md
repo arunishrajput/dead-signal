@@ -1,7 +1,7 @@
 ---
 id: P13-T8-footprints
 task: P13.8
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress     # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"          # parallel mode: the worktree branch, filled in by the orchestrator once known
 created: 2026-11-11
@@ -48,7 +48,7 @@ export function Footprints(props: FootprintsProps): ReactElement | null;
 - Debug: `__DS__.footprints.{ trail(from: [x,z], to: [x,z]) /* lays a line of prints as if she walked it, wherever the ground takes them; debug only */, clear(), stats() /* live, cap, emitted, refused (surface/dry) */ }`, `state().footprints`.
 
 ## Steps
-- [ ] s1. Tuning + the trail (pure) + tests (ring overwrite at the cap, fade curve, alternating feet, yaw backward).
+- [x] s1. Tuning + the trail (pure) + tests (ring overwrite at the cap, fade curve, alternating feet, yaw backward).
 - [ ] s2. The surface rule (pure: surface + wetness → takes a print, and how strongly) + tests; find how to know the open world's surface at (x, z) on the CPU (terrain ground weights / `SurfaceMap`): implement `surfaceAt` in your folder if it needs code (the orchestrator wires it).
 - [ ] s3. The emitter system + tests with a fake creature walking a path (stride spacing, feet alternate, backward yaw, nothing on dry ground).
 - [ ] s4. The renderer and TSL material; caps per quality tier; dispose.
@@ -76,3 +76,4 @@ _(none)_
 
 ## Resume Log
 - 2026-11-11 created by orchestrator (spawn once the creature runtime and the `Footprints` stub are committed)
+- 2026-11-11T08:45:38Z s1 done: tuning (content/tuning/footprints.ts), the ring trail (trail.ts) and the stride helpers (stride.ts: step length, backward yaw, alternating lateral feet) + 11 tests; verified: pnpm check → green (181 files, 1588 tests)
