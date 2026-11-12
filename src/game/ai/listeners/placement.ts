@@ -90,8 +90,7 @@ export type ListenerSet = {
   readonly face: Float32Array;
   readonly pose: Uint8Array;
   readonly scale: Float32Array;
-  readonly width: Float32Array;
-  /** 0–1, seeded: the shader's hunch and the cloth's ragged hem vary with it. */
+  /** 0–1, seeded: the shader's width, hunch and shade vary with it. */
   readonly variant: Float32Array;
   /** 0: never wakes for the broadcast (the mandir's). */
   readonly wakes: Uint8Array;
@@ -109,7 +108,6 @@ type Draft = {
   face: number;
   pose: number;
   scale: number;
-  width: number;
   variant: number;
   wakes: boolean;
 };
@@ -237,7 +235,6 @@ export function buildListenerSet(input: PlacementInput): ListenerSet {
         face: wrapAngle(faceDeg * DEG + frame.yawRad),
         pose: POSE_CODE[pose],
         scale: rng.range(v.adult[0], v.adult[1]),
-        width: rng.range(v.width[0], v.width[1]),
         variant: rng.next(),
         wakes: group.wakes,
       });
@@ -287,7 +284,6 @@ export function buildListenerSet(input: PlacementInput): ListenerSet {
       face: wrapAngle(face),
       pose: POSE_STAND,
       scale: child ? rng.range(v.child[0], v.child[1]) : rng.range(v.adult[0], v.adult[1]),
-      width: rng.range(v.width[0], v.width[1]),
       variant: rng.next(),
       wakes,
     });
@@ -324,7 +320,6 @@ export function buildListenerSet(input: PlacementInput): ListenerSet {
     face: new Float32Array(n),
     pose: new Uint8Array(n),
     scale: new Float32Array(n),
-    width: new Float32Array(n),
     variant: new Float32Array(n),
     wakes: new Uint8Array(n),
     groups,
@@ -338,7 +333,6 @@ export function buildListenerSet(input: PlacementInput): ListenerSet {
     set.face[i] = d.face;
     set.pose[i] = d.pose;
     set.scale[i] = d.scale;
-    set.width[i] = d.width;
     set.variant[i] = d.variant;
     set.wakes[i] = d.wakes ? 1 : 0;
   });

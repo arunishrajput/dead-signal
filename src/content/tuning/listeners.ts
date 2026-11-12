@@ -34,6 +34,8 @@ export const LISTENERS_TUNING = {
   head: {
     /** How far a head turns from the body toward its radio (GDD: "their heads all turn"). */
     maxTurnDeg: 115,
+    /** Lying on its back, the head rolls toward the radio, but less far. */
+    maxTurnLyingDeg: 75,
   },
   /** During the broadcast. */
   move: {
@@ -87,7 +89,7 @@ export const LISTENERS_TUNING = {
   ward: { marginM: 0.15 },
   /**
    * Drawing (per quality tier): near silhouettes to `nearM`, the low-poly far body to `farM`, both
-   * fading through `fadeM` (dithered); at most `maxDrawn` drawn (nearest first by bucket order).
+   * fading through `fadeM` (dithered); at most `maxDrawn` drawn a frame (in the crowd's order).
    */
   render: {
     tiers: {
@@ -97,8 +99,6 @@ export const LISTENERS_TUNING = {
       ultra: { nearM: 34, farM: 130, maxDrawn: 4000 },
     },
     fadeM: 2.5,
-    /** The camera may move this far between the far bucket's rebuilds (the near one is per frame). */
-    farRefreshM: 2,
   },
   /** The shade's cloth (`listener-material.ts`). Colours are sRGB hex. */
   material: {
