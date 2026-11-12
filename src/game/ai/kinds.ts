@@ -1,8 +1,7 @@
 import { CHUDAIL_TUNING } from '@content/creatures/chudail';
-import { PISHACH_TUNING } from '@content/creatures/pishach';
 import { createChudailBrain } from './chudail/brain';
 import type { CreatureKinds } from './creature-runtime';
-import { createPishachBrain } from './pishach/brain';
+import { createPishachKind } from './pishach/kind';
 
 /**
  * Every creature kind the runtime can spawn (P14.2b, ARCHITECTURE §15): its tuning, who a ward
@@ -19,12 +18,6 @@ export function createCreatureKinds(): CreatureKinds {
       ironM: CHUDAIL_TUNING.iron.brandishM,
       createBrain: (sim, world, onState) => createChudailBrain(sim, world, CHUDAIL_TUNING, onState),
     },
-    pishach: {
-      kind: 'pishach',
-      tuning: PISHACH_TUNING,
-      warded: 'pishach',
-      ironM: null,
-      createBrain: (sim, world, onState) => createPishachBrain(sim, world, PISHACH_TUNING, onState),
-    },
+    pishach: createPishachKind(),
   };
 }

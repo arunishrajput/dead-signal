@@ -31,6 +31,7 @@ import { createFootsteps } from './footsteps';
 import type { GameAudio } from './game-audio';
 import type { Music } from './music';
 import { createMusic } from './music';
+import { createOneshots } from './oneshots';
 import type { GameRadio, RadioPort } from './radio';
 import { createGameRadio } from './radio';
 import type { ReverbZones } from './reverb-zones';
@@ -161,6 +162,16 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     spatial: deps.spatial,
     bank,
     events: deps.events,
+  });
+  // Any recorded sound game code asks for (P14.2b: scares, creatures' calls, bells).
+  const oneshots = createOneshots({
+    spatial: deps.spatial,
+    bank,
+    events: deps.events,
+    listener: () => {
+      const l = deps.spatial.listener;
+      return { x: l.x, y: l.y, z: l.z };
+    },
   });
 
   const setDrone = (on: boolean, patch?: { saHz?: number; detune?: number }): void => {
@@ -344,6 +355,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
       ready: creatures.ready,
       played: { ...creatures.played },
     })),
+    exposeDebugState('oneshots', () => Object.fromEntries(oneshots.played)),
     exposeDebugState('ambience', () =>
       ambience
         ? {
@@ -367,6 +379,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     footsteps.dispose();
     doors.dispose();
     creatures.dispose();
+    oneshots.dispose();
     voice.dispose();
     radio?.dispose();
     radioNoise?.dispose();

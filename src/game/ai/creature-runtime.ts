@@ -24,6 +24,7 @@ import type {
   CreatureWorld,
   HideSpotRef,
   PlayerView,
+  StunCause,
 } from './creature';
 import { createCreatureSim, createPlayerView } from './creature';
 import type { PlayerHabits } from './habits';
@@ -111,6 +112,21 @@ export function scaledMover(t: CreatureKindTuning, scale: number): MoverTuning {
   return { ...t.mover, speedsMps: { ...s, run: s.run * scale, sprint: s.sprint * scale } };
 }
 
+/** A kind's mover tuning with every speed × `scale` (a creature's own slowing, P14.2b). */
+function scaledMoverAll(t: CreatureKindTuning, scale: number): MoverTuning {
+  const s = t.mover.speedsMps;
+  return {
+    ...t.mover,
+    speedsMps: {
+      still: 0,
+      creep: s.creep * scale,
+      walk: s.walk * scale,
+      run: s.run * scale,
+      sprint: s.sprint * scale,
+    },
+  };
+}
+
 /** One creature in play: its sim, its brain, its kind. */
 type Creature = {
   readonly sim: CreatureSim;
@@ -155,8 +171,7 @@ export type CreatureRuntime = {
   dispose(): void;
 };
 
-/** Why a creature was held in place (`creature:stunned`). */
-export type StunCause = 'bell' | 'beam' | 'debug';
+export type { StunCause } from './creature';
 
 /**
  * The creatures in play (ARCHITECTURE §15; P13.6–P13.7): spawning out of sight on the navmesh,
@@ -186,7 +201,21 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
     const soft = scaledMover(t, t.gentleChaseScale);
     movers.set(def.kind, { normal: t.mover, soft, scale: 1, mercy: t.mover, mercySoft: soft });
   }
-  const moverFor = (def: CreatureKindDef): MoverTuning => {
+  /** A creature's own slowing (`sim.speedScale`) on top: cached per kind and scale. */
+  const ownScaled = new Map<string, MoverTuning>();
+  const moverFor = (def: CreatureKindDef, sim: CreatureSim): MoverTuning => {
+    const own = sim.speedScale;
+    if (own !== 1) {
+      const all =
+        own * (deps.mercyChaseScale?.() ?? 1) * (deps.gentle() ? def.tuning.gentleChaseScale : 1);
+      const key = `${def.kind}:${all.toFixed(3)}`;
+      let t = ownScaled.get(key);
+      if (!t) {
+        t = scaledMoverAll(def.tuning, all);
+        ownScaled.set(key, t);
+      }
+      return t;
+    }
     const m = movers.get(def.kind);
     if (!m) return def.tuning.mover;
     const scale = deps.mercyChaseScale?.() ?? 1;
@@ -289,6 +318,10 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
       despawn(sim.id, reason);
     },
     warded: (sim, x, z) => deps.wards?.inside(x, z, kinds[sim.kind].warded) ?? false,
+    stun(sim, seconds, by) {
+      const c = creatures.get(sim.id);
+      if (c) stunOne(c, seconds, by);
+    },
   };
   let catcher: CreatureSim | null = null;
 
@@ -465,7 +498,7 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
     }
     const x0 = m.x;
     const z0 = m.z;
-    const link = stepMover(moverFor(c.def), m, dtS);
+    const link = stepMover(moverFor(c.def, sim), m, dtS);
     if (deps.wards?.crosses(x0, z0, m.x, m.z, c.def.warded)) {
       // A nailed threshold (GDD §7.6): she can't pass; she stands at it.
       m.x = x0;

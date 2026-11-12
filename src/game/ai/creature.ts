@@ -12,6 +12,9 @@ import { createCreatureMemory } from './memory';
 export type CreatureKind = 'chudail' | 'pishach';
 export const CREATURE_KINDS: readonly CreatureKind[] = ['chudail', 'pishach'];
 
+/** Why a creature was held in place (`creature:stunned`). */
+export type StunCause = 'bell' | 'beam' | 'debug';
+
 /** A creature's mind (P14.2b): one per creature, made by its kind (`kinds.ts`). */
 export type CreatureBrain = {
   /** One brain tick (`CreaturesTuning.brainHz`). */
@@ -56,6 +59,11 @@ export type CreatureSim = {
   holdUntilS: number;
   /** Stunned (a bell, the focus beam) until this sim time: held, and no catch or blow (P14.2b). */
   stunnedUntilS: number;
+  /**
+   * Its speeds × this (P14.2b; 1: as tuned): a brain's own slowing, e.g. light slowing a Pishach
+   * by 20 % (GDD §8.2). Combined with gentle mode and the Director's mercy.
+   */
+  speedScale: number;
   /** A link (door) the mover stopped at, waiting for it to open; null when none. */
   waitingLink: string | null;
   /** Far movement: progress along a waypoint route (abstract, no body). */
@@ -81,6 +89,7 @@ export function createCreatureSim(id: string, kind: CreatureKind): CreatureSim {
     label: '',
     holdUntilS: 0,
     stunnedUntilS: 0,
+    speedScale: 1,
     waitingLink: null,
     far: { route: new Int32Array(256), count: 0, progressM: 0 },
   };
@@ -178,4 +187,6 @@ export type CreatureWorld = {
   despawn(sim: CreatureSim, reason: 'dawn' | 'repelled' | 'withdrawn'): void;
   /** Wards in force against this creature's kind (salt lines, diyas' circles). */
   warded(sim: CreatureSim, x: number, z: number): boolean;
+  /** Holds the creature where it stands for `seconds` (the focus beam on a Pishach). */
+  stun(sim: CreatureSim, seconds: number, by: StunCause): void;
 };

@@ -58,6 +58,7 @@ function fakeWorld(spots: HideSpotRef[] = []) {
       calls.gone = reason;
     },
     warded: () => false,
+    stun: () => {},
   };
   return {
     world,

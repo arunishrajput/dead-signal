@@ -265,6 +265,11 @@ export function FearSystem(props: FearProps): null {
       events.on('noise:emitted', (e) => {
         if (e.source !== 'player') heard(e.pos.x, e.pos.z);
       }),
+      // A Listener's grab: fear to the max at once (GDD §7.7).
+      events.on('listener:grabbed', () => {
+        fear.spike = t.spikeMax;
+        fear.bpm = t.bpm.max;
+      }),
       events.on('lightning:struck', (e) => {
         if (e.distanceM <= t.impulse.lightningM) {
           fearImpulse(fear, t.impulse.lightning * Math.min(1, e.intensity), t);

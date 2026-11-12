@@ -44,6 +44,8 @@ import { FearSystem } from './ai/fear/FearSystem';
 import { createFearState } from './ai/fear/fear';
 import { createPlayerHabits } from './ai/habits';
 import { registerHabits } from './ai/habits.system';
+import type { ListenersApi } from './ai/listeners/Listeners';
+import { Listeners } from './ai/listeners/Listeners';
 import { AssetProvider } from './assets/AssetProvider';
 import { createLightning, registerLightning } from './atmosphere/lightning';
 import { createGameTime, registerGameTime } from './atmosphere/time';
@@ -221,6 +223,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
     return d;
   });
   const [scarePort] = useState<{ current: ScarePlayer | null }>(() => ({ current: null }));
+  // The Listeners (P14.6): the story wakes them for the broadcast through this.
+  const [listenersPort] = useState<{ current: ListenersApi | null }>(() => ({ current: null }));
   // A wound (P14.2b, GDD §7.7): the Pishach's first blow; not saved.
   const [wound] = useState(() => createWound(playerFx, events, WOUND_TUNING));
   useEffect(() => {
@@ -256,6 +260,11 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const [wards] = useState(createWards);
   // Hide spots (P13.7): built POIs add theirs; hiding places the player through the port.
   const [placePort] = useState<{ current: PlaceFn | null }>(() => ({ current: null }));
+  // Moves the player from game code (the Listeners' grab, P14.6).
+  const placePlayer = useCallback(
+    (x: number, y: number, z: number, yawDeg: number) => placePort.current?.(x, y, z, yawDeg),
+    [placePort],
+  );
   const [hideSpots] = useState(() =>
     createHideSpots({
       registry: interactables,
@@ -764,6 +773,18 @@ export function GameRoot(props: GameRootProps): ReactElement {
               creatures={creaturePort}
               rand={fearRand}
             />
+            {world && (
+              <Listeners
+                events={events}
+                pose={pose}
+                wards={wards}
+                quality={quality}
+                weather={weather}
+                place={placePlayer}
+                port={listenersPort}
+                debug={debug}
+              />
+            )}
             {directed && (
               <DirectorSystem
                 director={director}

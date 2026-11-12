@@ -287,6 +287,13 @@ export type GameEvents = {
     readonly stuns: boolean;
     readonly stunned: number;
   };
+  /**
+   * A Listener grabbed the player during the broadcast (P14.6, GDD §7.7): a cold freeze, fear to
+   * the max, and they're shunted `to` (30 m back, into darkness). `pos` where the grab happened.
+   */
+  'listener:grabbed': { readonly pos: Vec3; readonly to: Vec3 };
+  /** The Listeners woke for the broadcast (`active`), or went still again (P14.6). */
+  'listeners:changed': { readonly active: boolean };
   /** A creature caught the player (`pos` its own): the scream, then `player:died` (P13.7). */
   'creature:caught': { readonly id: string; readonly kind: string; readonly pos: Vec3 };
   /** The lure (GDD §8.1): a baby's crying from `pos`, where she waits nearby. */
@@ -295,6 +302,17 @@ export type GameEvents = {
   'hide:entered': { readonly spotId: string; readonly kind: string; readonly pos: Vec3 };
   /** The player came out of a hide spot (or was pulled out: `pulled`). */
   'hide:left': { readonly spotId: string; readonly pulled: boolean };
+  /**
+   * Play a recorded sound (P14.2b; `game/audio/oneshots.ts`): `asset` a sound asset id
+   * (`sfx/…`), at `pos` (null: at the listener), with a falloff (`near`, `voice` (default), `far`).
+   * Scares, creatures' calls and bells ask through this.
+   */
+  'sound:requested': {
+    readonly asset: string;
+    readonly pos: Vec3 | null;
+    readonly gain?: number;
+    readonly falloff?: 'near' | 'voice' | 'far';
+  };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;
