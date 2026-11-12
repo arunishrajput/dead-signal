@@ -1,5 +1,6 @@
 import { STATIONS } from '@content/radio/stations';
 import { AI_TUNING } from '@content/tuning/ai';
+import { DIRECTOR_TUNING } from '@content/tuning/director';
 import { FEAR_TUNING } from '@content/tuning/fear';
 import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { HIDING_TUNING } from '@content/tuning/hiding';
@@ -34,6 +35,10 @@ import { useStore } from 'zustand';
 import { Creatures } from './ai/Creatures';
 import { createCreatureRoster } from './ai/creature-roster';
 import type { CreatureRuntime } from './ai/creature-runtime';
+import type { ScarePlayer } from './ai/director/DirectorSystem';
+import { DirectorSystem } from './ai/director/DirectorSystem';
+import { SESSION_DEATHS } from './ai/director/deaths';
+import { createDirector } from './ai/director/director';
 import { FearSystem } from './ai/fear/FearSystem';
 import { createFearState } from './ai/fear/fear';
 import { createPlayerHabits } from './ai/habits';
@@ -199,6 +204,23 @@ export function GameRoot(props: GameRootProps): ReactElement {
     const rng = createRng('fear', seed ?? 0);
     return () => rng.next();
   });
+  // The Horror Director (P14.2): saved; its system steps it inside the level. Scares come in P14.3.
+  const [directorRand] = useState(() => {
+    const rng = createRng('director', seed ?? 0);
+    return () => rng.next();
+  });
+  const [director] = useState(() =>
+    createDirector({ tuning: DIRECTOR_TUNING, scares: [], rand: directorRand }),
+  );
+  const [scarePort] = useState<{ current: ScarePlayer | null }>(() => ({ current: null }));
+  // The mercy's slower chases (GDD §9 "Adaptive"; deaths by wall clock outlive the session).
+  const mercyChaseScale = useCallback(
+    () =>
+      SESSION_DEATHS.mercy(Date.now(), DIRECTOR_TUNING.mercy)
+        ? DIRECTOR_TUNING.mercy.chaseScale
+        : 1,
+    [],
+  );
   const [radioPort] = useState<RadioPort>(() => ({ current: null }));
   const [surfaces] = useState(createSurfaceMap);
   const [ground] = useState(createGroundGate);
@@ -306,6 +328,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
       habits,
       roster,
       fear,
+      director,
     });
     if (!restore) return;
     applied.result = saves.apply(restore);
@@ -325,6 +348,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
     habits,
     roster,
     fear,
+    director,
     onLoadFailed,
   ]);
   // The habits tracker (routes, the torch); `__DS__.state().ai.habits`.
@@ -688,6 +712,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
               seed={seed ?? 0}
               port={creaturePort}
               roster={roster}
+              mercyChaseScale={mercyChaseScale}
             />
             <FearSystem
               fear={fear}
@@ -702,6 +727,21 @@ export function GameRoot(props: GameRootProps): ReactElement {
               deltas={play.world}
               creatures={creaturePort}
               rand={fearRand}
+            />
+            <DirectorSystem
+              director={director}
+              fear={fear}
+              events={events}
+              pose={pose}
+              torch={torch}
+              time={time}
+              weather={weather}
+              overlay={play.overlay}
+              hideSpots={hideSpots}
+              creatures={creaturePort}
+              scares={scarePort}
+              deaths={SESSION_DEATHS}
+              rand={directorRand}
             />
             {audio && screenFx && (
               <AudioScene

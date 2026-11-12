@@ -1,10 +1,12 @@
 import { ITEMS } from '@content/items/items';
 import type { ItemId } from '@content/schemas/item.schema';
 import { ItemIdSchema } from '@content/schemas/item.schema';
+import { PACINGS } from '@content/tuning/director';
 import { INVENTORY_TUNING } from '@content/tuning/inventory';
 import type { SaveSlice } from '@engine/save/types';
 import type { CreatureRoster } from '@game/ai/creature-roster';
 import { CreatureSaveSchema } from '@game/ai/creature-roster';
+import type { Director } from '@game/ai/director/director';
 import type { FearState } from '@game/ai/fear/fear';
 import type { PlayerHabits } from '@game/ai/habits';
 import { AiHabitsSaveSchema, emptyHabitsSave, habitsFromSave, habitsToSave } from '@game/ai/habits';
@@ -222,6 +224,36 @@ export function createFearSlice(fear: FearState): SaveSlice<FearSave> {
       fear.panicS = 0;
       fear.panicCooldownS = 0;
     },
+  };
+}
+
+// --- the Director ---------------------------------------------------------------------------
+
+const DirectorSaveSchema = z.object({
+  clockS: z.number().min(0),
+  pacing: z.enum(PACINGS),
+  stateS: z.number().min(0),
+  stateLenS: z.number().min(0),
+  lastScareAtS: z.number().nullable(),
+  lastMajorAtS: z.number().nullable(),
+  lastJumpAtS: z.number().nullable(),
+  played: z.record(z.string(), z.number()),
+  chudailNextAtS: z.number(),
+});
+export type DirectorSaveData = z.output<typeof DirectorSaveSchema>;
+
+/**
+ * The Horror Director (P14.2, GDD §9): its clock, pacing state, the budgets' last times and when
+ * each scare last played, so a load can't replay a scare or a jump too soon. Tension and the
+ * 20 s quiet after a load start fresh; deaths (the mercy) are counted outside saves.
+ */
+export function createDirectorSlice(director: Director): SaveSlice<DirectorSaveData> {
+  return {
+    key: 'director',
+    version: 1,
+    schema: DirectorSaveSchema,
+    serialize: () => director.save(),
+    deserialize: (data) => director.load(data),
   };
 }
 

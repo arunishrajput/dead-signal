@@ -1,4 +1,5 @@
 import { AI_TUNING } from '@content/tuning/ai';
+import { DIRECTOR_TUNING } from '@content/tuning/director';
 import { FEAR_TUNING } from '@content/tuning/fear';
 import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
@@ -7,6 +8,7 @@ import { createMemoryStorage } from '@engine/save/storage';
 import type { SaveSlice } from '@engine/save/types';
 import { createCreatureRoster } from '@game/ai/creature-roster';
 import type { CreatureRuntime } from '@game/ai/creature-runtime';
+import { createDirector } from '@game/ai/director/director';
 import { createFearState } from '@game/ai/fear/fear';
 import {
   createPlayerHabits,
@@ -263,8 +265,20 @@ describe('a session’s slices', () => {
     const manager = createGameSaveManager(createMemoryStorage(), { gameVersion: 'test' });
     const roster = noRoster();
     const fear = createFearState(FEAR_TUNING);
-    registerGameSlices(manager, { time, weather, pose, torch, radio, play, habits, roster, fear });
-    return { manager, time, weather, pose, torch, radio, play, habits, fear };
+    const director = createDirector({ tuning: DIRECTOR_TUNING, scares: [], rand: () => 0.5 });
+    registerGameSlices(manager, {
+      time,
+      weather,
+      pose,
+      torch,
+      radio,
+      play,
+      habits,
+      roster,
+      fear,
+      director,
+    });
+    return { manager, time, weather, pose, torch, radio, play, habits, fear, director };
   }
 
   it('registers every slice, the clock first and the weather after it', () => {
@@ -278,6 +292,7 @@ describe('a session’s slices', () => {
       'radio',
       'ai',
       'fear',
+      'director',
     ]);
   });
 
@@ -296,6 +311,28 @@ describe('a session’s slices', () => {
     a.fear.bpm = 131;
     a.fear.aloneS = 200;
     a.fear.spike = 30;
+    a.director.script('peak');
+    a.director.step(
+      {
+        fear01: 0,
+        hallucinationPerMin: 0,
+        creatureM: Number.POSITIVE_INFINITY,
+        chased: false,
+        dark: false,
+        safe: false,
+        night: true,
+        story: 0,
+        blocked: false,
+        mercy: false,
+        deaths: 0,
+        tags: new Set(),
+        chudailAbroad: false,
+        chudailM: Number.POSITIVE_INFINITY,
+        navReady: false,
+      },
+      42,
+      [],
+    );
     const file = a.manager.capture('slot-1', { meta: { chapter: 1 } });
 
     const b = session();
@@ -308,6 +345,7 @@ describe('a session’s slices', () => {
     expect(b.habits.hidesFooled['under-charpai']).toBe(1);
     // The heart and the alone time; a spike doesn't outlive the load.
     expect(b.fear).toMatchObject({ bpm: 131, target: 131, aloneS: 200, spike: 0 });
+    expect(b.director.view).toMatchObject({ clockS: 42, pacing: 'peak', sinceLoadS: 0 });
   });
 
   it('loads a save from before the habits (AI v1) with nothing learned', () => {

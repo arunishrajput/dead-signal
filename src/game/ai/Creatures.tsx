@@ -49,6 +49,8 @@ export type CreaturesProps = {
   readonly port: { current: CreatureRuntime | null };
   /** A loaded save's creatures, respawned at mount (P13.6). */
   readonly roster: CreatureRoster;
+  /** The Director's mercy (P14.2): chase speeds × this (1: none). */
+  readonly mercyChaseScale?: () => number;
 };
 
 /**
@@ -59,7 +61,7 @@ export type CreaturesProps = {
  */
 export function Creatures(props: CreaturesProps): ReactElement | null {
   const { events, pose, torch, time, weather, quality, habits, hideSpots, wards, settings } = props;
-  const { seed, port } = props;
+  const { seed, port, mercyChaseScale } = props;
   // A loaded save's creatures (the roster's own closure: safe to call detached).
   const takeRestored = props.roster.take;
   const scheduler = useScheduler();
@@ -114,6 +116,7 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
       wards,
       doors: () => env.doors,
       gentle: () => settings.getState().accessibility.gentle,
+      ...(mercyChaseScale ? { mercyChaseScale } : {}),
       rand: () => fixed ?? rng.next(),
       tuning: CREATURES_TUNING,
       chudail: CHUDAIL_TUNING,
@@ -207,6 +210,7 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
     seed,
     port,
     takeRestored,
+    mercyChaseScale,
   ]);
 
   if (!runtime) return null;

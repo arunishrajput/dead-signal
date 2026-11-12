@@ -15,7 +15,7 @@ import type { WaypointGraph } from '@engine/ai/waypoint-graph';
 import { travel } from '@engine/ai/waypoint-graph';
 import type { Scheduler } from '@engine/core/scheduler';
 import type { NavQuery, NavVec3 } from '@engine/nav/nav-query';
-import type { GameEventBus, Vec3 } from '@game/events';
+import type { DespawnReason, GameEventBus, Vec3 } from '@game/events';
 import type { Warded, Wards } from '@game/protections/wards';
 import type { ChudailBrain } from './chudail/brain';
 import { createChudailBrain, gentleMover } from './chudail/brain';
@@ -67,6 +67,8 @@ export type CreatureRuntimeDeps = {
   readonly wards: Wards | null;
   readonly doors: () => CreatureDoors | null;
   readonly gentle: () => boolean;
+  /** The Director's mercy (P14.2): chases slowed by `chaseScale` (1: none). */
+  readonly mercyChaseScale?: () => number;
   readonly rand: () => number;
   readonly tuning: CreaturesTuning;
   readonly chudail: ChudailTuning;
@@ -93,9 +95,16 @@ type Creature = {
 export type CreatureRuntime = {
   /** Spawns a creature near (`at`) or out of the player's sight on the navmesh; null if no place. */
   spawn(kind: CreatureKind, at?: Vec3): CreatureSim | null;
-  despawn(id: string, reason: 'dawn' | 'dormant' | 'repelled' | 'debug'): void;
+  despawn(id: string, reason: DespawnReason): void;
   /** Iron, a bell, a debug call: drives the creature off. */
   repel(id: string, by: 'iron' | 'bell' | 'ward' | 'debug'): void;
+  /**
+   * The Director's hint (P14.2): creatures not already hunting are told the player is at
+   * (x, y, z) and made suspicious (`alerted`: nearly alerted, so they hurry); returns how many.
+   */
+  hint(x: number, y: number, z: number, alerted: boolean): number;
+  /** The Director's Fade: creatures not hunting slip away; returns how many went. */
+  withdraw(): number;
   /** A nail held up (GDD §7.6): repels a near Chudail within reach of it; true if one was. */
   brandishIron(): boolean;
   get(id: string): CreatureSim | undefined;
@@ -123,6 +132,20 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
   const player = createPlayerView();
   const normalMover: MoverTuning = C.mover;
   const softMover: MoverTuning = gentleMover(C);
+  // The Director's mercy (× its scale), alone and with gentle mode; rebuilt if the scale changes.
+  let mercyScale = 1;
+  let mercyMover: MoverTuning = normalMover;
+  let mercySoftMover: MoverTuning = softMover;
+  const moverFor = (): MoverTuning => {
+    const scale = deps.mercyChaseScale?.() ?? 1;
+    if (scale !== mercyScale) {
+      mercyScale = scale;
+      mercyMover = gentleMover(C, scale);
+      mercySoftMover = gentleMover(C, scale * C.gentleChaseScale);
+    }
+    if (scale === 1) return deps.gentle() ? softMover : normalMover;
+    return deps.gentle() ? mercySoftMover : mercyMover;
+  };
   let nowS = 0;
   let next = 1;
   let caughtAtS = -1;
@@ -205,7 +228,7 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
   };
   let catcher: CreatureSim | null = null;
 
-  const despawn = (id: string, reason: 'dawn' | 'dormant' | 'repelled' | 'debug'): void => {
+  const despawn = (id: string, reason: DespawnReason): void => {
     const c = creatures.get(id);
     if (!c) return;
     creatures.delete(id);
@@ -372,7 +395,7 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
     }
     const x0 = m.x;
     const z0 = m.z;
-    const link = stepMover(deps.gentle() ? softMover : normalMover, m, dtS);
+    const link = stepMover(moverFor(), m, dtS);
     if (deps.wards?.crosses(x0, z0, m.x, m.z, WARDED[sim.kind])) {
       // A nailed threshold (GDD §7.6): she can't pass; she stands at it.
       m.x = x0;
@@ -533,6 +556,29 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
       if (!c) return;
       events.emit('creature:repelled', { id, kind: c.sim.kind, by });
       c.brain.repel();
+    },
+    hint(x, y, z, alerted) {
+      const a = C.awareness;
+      let told = 0;
+      for (const c of creatures.values()) {
+        const state = c.sim.state;
+        if (state === 'chase' || state === 'search' || state === 'catch' || state === 'retreat') {
+          continue;
+        }
+        const mem = c.sim.memory;
+        remember(mem, 'told', x, y, z, nowS);
+        const want = alerted ? a.alerted - 0.05 : a.suspicious + 0.05;
+        mem.awareness = Math.max(mem.awareness, want);
+        mem.level = Math.max(mem.level, 1) as 0 | 1 | 2;
+        mem.sinceStimulusS = 0;
+        told++;
+      }
+      return told;
+    },
+    withdraw() {
+      let went = 0;
+      for (const c of creatures.values()) if (c.brain.withdraw()) went++;
+      return went;
     },
     brandishIron() {
       for (const c of creatures.values()) {

@@ -3,6 +3,7 @@ import type { SaveManager } from '@engine/save/manager';
 import { createSaveManager } from '@engine/save/manager';
 import type { SaveStorage } from '@engine/save/types';
 import type { CreatureRoster } from '@game/ai/creature-roster';
+import type { Director } from '@game/ai/director/director';
 import type { FearState } from '@game/ai/fear/fear';
 import type { PlayerHabits } from '@game/ai/habits';
 import type { GameTime } from '@game/atmosphere/time';
@@ -13,6 +14,7 @@ import type { RadioItemState } from '@game/radio/radio-item';
 import type { PlayStores } from '@game/stores/play-stores';
 import {
   createAiSlice,
+  createDirectorSlice,
   createFearSlice,
   createInventorySlice,
   createNarrativeSlice,
@@ -49,6 +51,8 @@ export type GameSliceDeps = {
   readonly roster: CreatureRoster;
   /** The heart (P14.1). */
   readonly fear: FearState;
+  /** The Horror Director (P14.2). */
+  readonly director: Director;
 };
 
 /**
@@ -67,6 +71,7 @@ export function registerGameSlices(manager: SaveManager, deps: GameSliceDeps): (
     manager.register(createRadioSlice(deps.radio)),
     manager.register(createAiSlice(deps.habits, deps.roster)),
     manager.register(createFearSlice(deps.fear)),
+    manager.register(createDirectorSlice(deps.director)),
   ];
   return () => {
     for (const remove of removers) remove();

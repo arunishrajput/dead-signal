@@ -67,7 +67,7 @@ export type ChudailMind = {
   /** Catch: the scream is over at this time. */
   catchDoneAtS: number;
   /** Retreat: why, and when it gives up getting away and just goes. */
-  retreatReason: 'dawn' | 'repelled';
+  retreatReason: 'dawn' | 'repelled' | 'withdrawn';
   readonly scratch: { x: number; y: number; z: number };
   readonly candidates: HideSpotRef[];
 };
@@ -94,14 +94,19 @@ export type ChudailBrain = {
   tick(dtS: number): void;
   /** Iron or a bell drove her off (GDD §7.6). */
   repel(): void;
+  /** The Director's Fade (P14.2): she slips away unless she's hunting; true if she went. */
+  withdraw(): boolean;
 };
 
-/** Her mover tuning in gentle mode ("slower chases"): run and sprint scaled. */
-export function gentleMover(t: ChudailTuning): MoverTuning {
+/**
+ * Her mover tuning with run and sprint scaled: gentle mode's "slower chases" (`gentleChaseScale`,
+ * the default) or the Director's mercy (P14.2), or both multiplied.
+ */
+export function gentleMover(t: ChudailTuning, scale = t.gentleChaseScale): MoverTuning {
   const s = t.mover.speedsMps;
   return {
     ...t.mover,
-    speedsMps: { ...s, run: s.run * t.gentleChaseScale, sprint: s.sprint * t.gentleChaseScale },
+    speedsMps: { ...s, run: s.run * scale, sprint: s.sprint * scale },
   };
 }
 
@@ -717,6 +722,14 @@ export function createChudailBrain(
       mind.retreatReason = 'repelled';
       hfsm.go('retreat', ctx, 'repelled');
       sync();
+    },
+    withdraw() {
+      const s = hfsm.state;
+      if (s === 'chase' || s === 'search' || s === 'catch' || s === 'retreat') return false;
+      mind.retreatReason = 'withdrawn';
+      hfsm.go('retreat', ctx, 'withdrawn');
+      sync();
+      return true;
     },
   };
 }

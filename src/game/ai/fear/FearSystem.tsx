@@ -229,6 +229,8 @@ export function FearSystem(props: FearProps): null {
           fx.panicS = fear.panicS;
           fx.lookScale = t.panic.lookScale;
 
+          fear.dark = inputs.dark;
+          fear.safe = inputs.safe;
           view.dark = inputs.dark;
           view.lampLight = lampLight;
           view.safe = inputs.safe;

@@ -20,6 +20,9 @@ export type FearState = {
   panicS: number;
   /** Seconds until panic may come again. */
   panicCooldownS: number;
+  /** The fear system's last read of the surroundings (for the Director; not saved). */
+  dark: boolean;
+  safe: boolean;
 };
 
 export function createFearState(t: FearTuning): FearState {
@@ -31,6 +34,8 @@ export function createFearState(t: FearTuning): FearState {
     seenHoldS: 0,
     panicS: 0,
     panicCooldownS: 0,
+    dark: false,
+    safe: false,
   };
 }
 

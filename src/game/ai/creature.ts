@@ -146,5 +146,5 @@ export type CreatureWorld = {
   /** The catch: the scream, then the player dies (the death sequence placeholder). */
   catchPlayer(sim: CreatureSim): void;
   /** Gone from the world (dawn, retreat done). */
-  despawn(sim: CreatureSim, reason: 'dawn' | 'repelled'): void;
+  despawn(sim: CreatureSim, reason: 'dawn' | 'repelled' | 'withdrawn'): void;
 };

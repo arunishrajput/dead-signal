@@ -5,6 +5,9 @@ import type { SurfaceId } from '@content/world/surfaces';
 import type { EventBus } from '@engine/core/events';
 import { createEventBus } from '@engine/core/events';
 
+/** Why a creature left the world (`creature:despawned`). */
+export type DespawnReason = 'dawn' | 'dormant' | 'repelled' | 'withdrawn' | 'debug';
+
 /** A world position in an event payload (a fresh plain object per event; events are rare). */
 export type Vec3 = { readonly x: number; readonly y: number; readonly z: number };
 
@@ -96,6 +99,12 @@ export type GameEvents = {
     readonly z: number;
     readonly radiusM?: number;
     readonly intervalS?: number;
+  };
+  /** The Director's pacing changed (P14.2, GDD §9): Relax → Build → Peak → Fade. */
+  'director:paced': {
+    readonly from: 'relax' | 'build' | 'peak' | 'fade';
+    readonly to: 'relax' | 'build' | 'peak' | 'fade';
+    readonly reason: string;
   };
   /**
    * A scare happened (P9.8; the Horror Director's scares from P14, the slice's reveal now): the
@@ -225,11 +234,14 @@ export type GameEvents = {
   'document:found': { readonly documentId: string; readonly entityId: string };
   /** A creature came into the world (P13.6): `id` its EntityId (`creature:chudail-1`). */
   'creature:spawned': { readonly id: string; readonly kind: string; readonly pos: Vec3 };
-  /** A creature left the world: dawn, too far (dormant), repelled, a debug call, a new session. */
+  /**
+   * A creature left the world: dawn, too far (dormant), repelled, withdrawn by the Director's Fade
+   * (P14.2), a debug call, a new session.
+   */
   'creature:despawned': {
     readonly id: string;
     readonly kind: string;
-    readonly reason: 'dawn' | 'dormant' | 'repelled' | 'debug';
+    readonly reason: DespawnReason;
   };
   /** A creature's brain changed state (P13.7): leaf states, `reason` the transition's. */
   'creature:state-changed': {
