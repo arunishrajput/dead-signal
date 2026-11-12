@@ -1,6 +1,7 @@
 import { en } from '@content/strings/en';
 import type { SaveSlotId } from '@content/tuning/save';
 import type { SaveManager, SaveSummary } from '@engine/save/manager';
+import type { MetaStore } from '@game/stores/meta.store';
 import type { ReactElement } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DialStation } from '../menu/DialMenu';
@@ -23,6 +24,8 @@ export type PauseMenuProps = {
   /** The slot list (`list()` after `idle()`). */
   readonly saves: SaveManager;
   readonly reduceMotion: boolean;
+  /** The meta scares armed for this pause (P14.3): shown once, then cleared. */
+  readonly meta?: MetaStore;
 };
 
 type View = 'dial' | 'load' | 'quit';
@@ -33,7 +36,16 @@ type View = 'dial' | 'load' | 'quit';
  * (the pause controls own it); from Load or the quit question it goes back to the dial.
  */
 export function PauseMenu(props: PauseMenuProps): ReactElement {
-  const { onResume, onSettings, onLoad, onQuit, saves, reduceMotion } = props;
+  const { onResume, onSettings, onLoad, onQuit, saves, reduceMotion, meta } = props;
+  // A meta scare armed in play shows in this pause, once (the dial's drift; the slots' flicker).
+  const [scare] = useState(() => meta?.getState() ?? null);
+  useEffect(() => {
+    if (!meta || !scare) return;
+    meta.setState({
+      dialKhz: null,
+      slotText: scare.slotText !== null ? null : meta.getState().slotText,
+    });
+  }, [meta, scare]);
   const s = en.pause;
   const [view, setView] = useState<View>('dial');
   const [slots, setSlots] = useState<readonly SaveSummary[] | null>(null);
@@ -106,6 +118,7 @@ export function PauseMenu(props: PauseMenuProps): ReactElement {
             initial="resume"
             reduceMotion={reduceMotion}
             variant="pause"
+            drift={scare?.dialKhz ?? null}
           />
           <p className={styles.hint}>{s.hint}</p>
         </div>
@@ -117,6 +130,7 @@ export function PauseMenu(props: PauseMenuProps): ReactElement {
           onChoose={onLoad}
           onBack={() => setView('dial')}
           reduceMotion={reduceMotion}
+          flicker={scare?.slotText ?? null}
         />
       )}
       {view === 'quit' && (

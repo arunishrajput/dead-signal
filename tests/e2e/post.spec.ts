@@ -44,14 +44,18 @@ test('runs the tier’s effects and follows the fear and the static', async ({
   expect(await screenFx(page)).toMatchObject({ fear: 0, bpm: 60, static: 0, other: 0 });
 
   // Full fear eases in (not a jump) to 180 BPM, the heartbeat pulsing.
-  await page.evaluate(() => window.__DS__?.screenFx.set({ fear: 1 }));
+  // The fear system drives the screen's fear (P14.1): pin the heart at its max.
+  await page.evaluate(() => window.__DS__?.fear.pin(180));
   await expect.poll(async () => (await screenFx(page))?.bpm, POLL).toBeGreaterThan(100);
   const rising = await screenFx(page);
   expect(rising?.fear).toBeLessThan(1);
   await expect.poll(async () => (await screenFx(page))?.bpm, POLL).toBeGreaterThan(175);
 
   // Radio static on any tier, then calm again.
-  await page.evaluate(() => window.__DS__?.screenFx.set({ fear: 0, static: 1 }));
+  await page.evaluate(() => {
+    window.__DS__?.fear.pin(60);
+    window.__DS__?.screenFx.set({ static: 1 });
+  });
   await expect.poll(async () => (await screenFx(page))?.static, POLL).toBeGreaterThan(0.99);
   await page.evaluate(() => window.__DS__?.screenFx.set({ static: 0 }));
   await expect.poll(async () => (await screenFx(page))?.static, POLL).toBeLessThan(0.01);

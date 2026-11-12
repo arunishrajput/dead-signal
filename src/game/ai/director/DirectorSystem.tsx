@@ -23,11 +23,13 @@ import type { Director, DirectorInputs, DirectorRequest } from './director';
 
 const directorLog = log.logger('director');
 
-/** Plays a scare the Director asked for (P14.3's scare system); false when it couldn't. */
-export type ScarePlayer = (
-  id: string,
-  options: { readonly hallucination: boolean; readonly story: boolean },
-) => boolean;
+/** The scares as the Director sees them (P14.3's `Scares.tsx`). */
+export type ScareService = {
+  /** Plays a scare the Director asked for; false when it couldn't happen here. */
+  play(id: string, options: { readonly hallucination: boolean; readonly story: boolean }): boolean;
+  /** Adds the context only the scares know (`door-near`, `radio-near`…) to `tags`. */
+  tags(tags: Set<string>): void;
+};
 
 export type DirectorSystemProps = {
   readonly director: Director;
@@ -41,7 +43,7 @@ export type DirectorSystemProps = {
   readonly hideSpots: HideSpots;
   readonly creatures: { readonly current: CreatureRuntime | null };
   /** P14.3's scares (null until there is a scare system). */
-  readonly scares: { readonly current: ScarePlayer | null };
+  readonly scares: { readonly current: ScareService | null };
   readonly deaths: DeathLog;
   /** Uniform [0, 1) (the rough hint's offset). */
   readonly rand: () => number;
@@ -115,7 +117,7 @@ export function DirectorSystem(props: DirectorSystemProps): null {
           events.emit('director:paced', { from: req.from, to: req.to, reason: req.reason });
           break;
         case 'scare': {
-          const played = scares.current?.(req.id, req) ?? false;
+          const played = scares.current?.play(req.id, req) ?? false;
           note(
             `scare ${req.id}${req.hallucination ? ' (hallucination)' : ''}${played ? '' : ' (unplayed)'}`,
           );
@@ -173,6 +175,7 @@ export function DirectorSystem(props: DirectorSystemProps): null {
           if (torch.on && torch.charge > 0) tags.add('torch-on');
           if (hideSpots.hidden) tags.add('hidden');
           for (const p of pois) if (Math.hypot(p.x - pose.x, p.z - pose.z) <= p.r) tags.add(p.id);
+          scares.current?.tags(tags);
           // The creatures.
           let nearest = Number.POSITIVE_INFINITY;
           let chudailM = Number.POSITIVE_INFINITY;

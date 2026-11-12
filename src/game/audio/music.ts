@@ -149,7 +149,8 @@ export function createMusic(deps: {
 
   const removers = [
     deps.events.on('scare:triggered', (e) => {
-      stinger(MUSIC.stingers.scares[e.scareId] ?? MUSIC.stingers.fallback);
+      if (e.stinger === 'none') return;
+      stinger(e.stinger ?? MUSIC.stingers.scares[e.scareId] ?? MUSIC.stingers.fallback);
     }),
     deps.events.on('director:lights-out', () => {
       stinger(MUSIC.stingers.lightsOut);

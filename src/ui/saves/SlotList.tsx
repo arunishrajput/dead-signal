@@ -18,7 +18,12 @@ export type SlotListProps = {
   readonly onChoose: (slot: SaveSlotId) => void;
   readonly onBack: () => void;
   readonly reduceMotion: boolean;
+  /** A meta scare (P14.3): the first slot's name flickers to this a few times as the list opens. */
+  readonly flicker?: string | null;
 };
+
+/** The flicker: on, off, … (ms), starting a moment after the list opens. */
+const FLICKER_MS = [700, 160, 420, 120, 900, 220] as const;
 
 const S = en.title.slots;
 
@@ -34,8 +39,24 @@ export function SlotList({
   onChoose,
   onBack,
   reduceMotion,
+  flicker = null,
 }: SlotListProps): ReactElement {
   const rows = useMemo(() => slotRows(mode, slots), [mode, slots]);
+  // The meta scare: the first slot's name shows `flicker` on odd steps of FLICKER_MS.
+  const [flickerOn, setFlickerOn] = useState(false);
+  useEffect(() => {
+    if (flicker === null) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let at = 0;
+    FLICKER_MS.forEach((ms, i) => {
+      at += ms;
+      timers.push(setTimeout(() => setFlickerOn(i % 2 === 0), at));
+    });
+    timers.push(setTimeout(() => setFlickerOn(false), at + 200));
+    return () => {
+      for (const t of timers) clearTimeout(t);
+    };
+  }, [flicker]);
   const [active, setActive] = useState(0);
   const current = Math.min(active, Math.max(0, rows.length - 1));
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -144,7 +165,9 @@ export function SlotList({
               >
                 <Picture row={row} />
                 <span className={styles.text}>
-                  <span className={styles.slot}>{row.slotLabel}</span>
+                  <span className={styles.slot}>
+                    {flickerOn && flicker !== null && i === 0 ? flicker : row.slotLabel}
+                  </span>
                   <span className={styles.chapter}>{row.title}</span>
                   {(row.time || row.place) && (
                     <span className={styles.when}>

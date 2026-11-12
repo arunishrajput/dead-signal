@@ -290,6 +290,10 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
       meter: (layer: 'rain' | 'wind') => weatherAudio?.meter(layer) ?? null,
     }),
     exposeDebug('ambience', { fire: (id: string) => ambience?.fire(id) ?? false }),
+    // The scares' calls (P14.3).
+    deps.events.on('ambience:shot', (e) => {
+      ambience?.fire(e.id);
+    }),
     exposeDebugState('procedural', () => ({
       loaded,
       rain: weatherAudio?.rain ?? 0,

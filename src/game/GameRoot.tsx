@@ -1,4 +1,5 @@
 import { STATIONS } from '@content/radio/stations';
+import { SCARES } from '@content/scares/library';
 import { AI_TUNING } from '@content/tuning/ai';
 import { DIRECTOR_TUNING } from '@content/tuning/director';
 import { FEAR_TUNING } from '@content/tuning/fear';
@@ -36,7 +37,7 @@ import { useStore } from 'zustand';
 import { Creatures } from './ai/Creatures';
 import { createCreatureRoster } from './ai/creature-roster';
 import type { CreatureRuntime } from './ai/creature-runtime';
-import type { ScarePlayer } from './ai/director/DirectorSystem';
+import type { ScareService } from './ai/director/DirectorSystem';
 import { DirectorSystem } from './ai/director/DirectorSystem';
 import { SESSION_DEATHS } from './ai/director/deaths';
 import { createDirector } from './ai/director/director';
@@ -46,6 +47,7 @@ import { createPlayerHabits } from './ai/habits';
 import { registerHabits } from './ai/habits.system';
 import type { ListenersApi } from './ai/listeners/Listeners';
 import { Listeners } from './ai/listeners/Listeners';
+import { Scares } from './ai/scares/Scares';
 import { AssetProvider } from './assets/AssetProvider';
 import { createLightning, registerLightning } from './atmosphere/lightning';
 import { createGameTime, registerGameTime } from './atmosphere/time';
@@ -218,13 +220,17 @@ export function GameRoot(props: GameRootProps): ReactElement {
   });
   // Test builds start it locked so specs aren't haunted; a spec unlocks it (`__DS__.director.lock`).
   const [director] = useState(() => {
-    const d = createDirector({ tuning: DIRECTOR_TUNING, scares: [], rand: directorRand });
+    const d = createDirector({ tuning: DIRECTOR_TUNING, scares: SCARES, rand: directorRand });
     if (import.meta.env.MODE === 'test') d.lock(true);
     return d;
   });
-  const [scarePort] = useState<{ current: ScarePlayer | null }>(() => ({ current: null }));
+  const [scarePort] = useState<{ current: ScareService | null }>(() => ({ current: null }));
   // The Listeners (P14.6): the story wakes them for the broadcast through this.
   const [listenersPort] = useState<{ current: ListenersApi | null }>(() => ({ current: null }));
+  const [scareRand] = useState(() => {
+    const rng = createRng('scares', seed ?? 0);
+    return () => rng.next();
+  });
   // A wound (P14.2b, GDD §7.7): the Pishach's first blow; not saved.
   const [wound] = useState(() => createWound(playerFx, events, WOUND_TUNING));
   useEffect(() => {
@@ -773,6 +779,19 @@ export function GameRoot(props: GameRootProps): ReactElement {
               creatures={creaturePort}
               rand={fearRand}
             />
+            {world && (
+              <Scares
+                events={events}
+                pose={pose}
+                lightning={lightning}
+                radio={radioPort}
+                creatures={creaturePort}
+                interactables={interactables}
+                meta={play.meta}
+                port={scarePort}
+                rand={scareRand}
+              />
+            )}
             {world && (
               <Listeners
                 events={events}

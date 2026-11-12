@@ -67,12 +67,13 @@ test('fear brings in the dread bed, and it leaves when fear falls', async ({
   await startGame(page);
   await simulateOnlyOnCI(page);
   await expect.poll(async () => (await music(page))?.state, POLL).toBe('silence');
-  await page.evaluate(() => window.__DS__?.screenFx.set({ fear: 0.8 }));
+  // The fear system drives the screen's fear (P14.1): pin the heart instead (0.8 → 156 BPM).
+  await page.evaluate(() => window.__DS__?.fear.pin(156));
   await expect.poll(async () => (await music(page))?.state, POLL).toBe('dread');
   await expect
     .poll(() => page.evaluate(() => window.__DS__?.audio.meter('music').rmsDb), POLL)
     .toBeGreaterThan(-40);
-  await page.evaluate(() => window.__DS__?.screenFx.set({ fear: 0 }));
+  await page.evaluate(() => window.__DS__?.fear.pin(60));
   await expect.poll(async () => (await music(page))?.state, POLL).toBe('silence');
   expect(consoleErrors).toEqual([]);
 });

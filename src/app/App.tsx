@@ -295,6 +295,7 @@ export function App(props: AppProps): ReactElement {
           onQuit={quitToTitle}
           saves={saves}
           reduceMotion={reduceMotion}
+          meta={play.meta}
         />
       )}
       {state === 'dead' && (

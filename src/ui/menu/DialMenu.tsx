@@ -44,6 +44,11 @@ export type DialMenuProps = {
   readonly reduceMotion: boolean;
   /** For the pause menu's static look; the title draws it on its radio. */
   readonly variant?: 'title' | 'pause';
+  /**
+   * A meta scare (P14.3): a frequency in kHz the needle drifts to by itself a moment after the
+   * dial appears, slowly; any tuning takes it back.
+   */
+  readonly drift?: number | null;
   /** Called as the needle moves between stations (the title's tuning static). */
   readonly onTune?: (from: string | null, to: string) => void;
 };
@@ -61,6 +66,10 @@ const SCALE_TO = 0.965;
 /** Where a frequency (tens of kHz) sits on the scale: logarithmic, crowded toward the top. */
 const scaleAt = (tens: number): number =>
   SCALE_FROM + ((Math.log(tens) - SCALE_LOW) / SCALE_SPAN) * (SCALE_TO - SCALE_FROM);
+
+/** The meta scare's drift: it starts this long after the dial appears and takes this long. */
+const DRIFT_AFTER_MS = 1500;
+const DRIFT_GLIDE_MS = 5000;
 
 const STEP_KEYS: Readonly<Record<string, number>> = {
   ArrowLeft: -1,
@@ -87,6 +96,7 @@ export function DialMenu({
   reduceMotion,
   variant = 'title',
   onTune,
+  drift = null,
 }: DialMenuProps): ReactElement {
   const count = stations.length;
   const [tuned, setTuned] = useState<Tuned>(() => ({
@@ -105,11 +115,19 @@ export function DialMenu({
   const drag = useRef<{ pointer: number; angle: number; acc: Accumulator } | null>(null);
   const hintId = useId();
   const noteId = useId();
+  // The meta scare's drift: on its own after a moment, cancelled by any tuning.
+  const [drifting, setDrifting] = useState(false);
+  useEffect(() => {
+    if (drift === null) return;
+    const timer = setTimeout(() => setDrifting(true), DRIFT_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [drift]);
 
   /** Moves the needle to station `next`; `focus` takes keyboard focus there too. */
   const tune = useCallback((next: number, focus: boolean) => {
     const { index: from, stations: list, onTune: tuneCb } = latest.current;
     const to = Math.min(list.length - 1, Math.max(0, next));
+    setDrifting(false);
     if (to !== from) {
       latest.current.index = to;
       setTuned({ index: to, glideMs: glideMs(from, to) });
@@ -250,9 +268,12 @@ export function DialMenu({
 
   const fractions = stationFractions(count);
   const vars = {
-    '--needle': needleFraction(index, count).toFixed(4),
+    '--needle': (drifting && drift !== null
+      ? scaleAt(drift / 10)
+      : needleFraction(index, count)
+    ).toFixed(4),
     '--knob': `${knobDeg(index, count)}deg`,
-    '--glide': reduceMotion ? '0ms' : `${tuned.glideMs}ms`,
+    '--glide': reduceMotion ? '0ms' : `${drifting ? DRIFT_GLIDE_MS : tuned.glideMs}ms`,
   } as CSSProperties;
   const className = [styles.dial, styles[variant], reduceMotion ? styles.still : '']
     .filter(Boolean)

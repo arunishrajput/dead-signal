@@ -114,6 +114,8 @@ export type GameEvents = {
     readonly scareId: string;
     /** The fear spike it gives, BPM (P14.1; absent: `FEAR_TUNING.impulse.scare`). */
     readonly fear?: number;
+    /** The music's answer (P14.3; absent: the content's map, else its fallback). */
+    readonly stinger?: 'rise' | 'hit' | 'none';
   };
   /**
    * Fear reached panic (P14.1, GDD §7.8): 1.2 s of coarse look, the head jerked toward the last
@@ -313,6 +315,8 @@ export type GameEvents = {
     readonly gain?: number;
     readonly falloff?: 'near' | 'voice' | 'far';
   };
+  /** Fire one of the ambience's synthesized calls now (P14.3: `shot:dog`, `shot:owl`…). */
+  'ambience:shot': { readonly id: string };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

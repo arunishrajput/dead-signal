@@ -49,6 +49,11 @@ function ShrinePanel({
   const [slots, setSlots] = useState<readonly SaveSummary[] | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'choose' });
   const close = useCallback(() => closeOverlay(play.overlay), [play]);
+  // A meta scare armed in play (P14.3): the slots' flicker, shown in this list once.
+  const [flicker] = useState(() => play.meta.getState().slotText);
+  useEffect(() => {
+    if (flicker !== null) play.meta.setState({ slotText: null });
+  }, [flicker, play]);
 
   useEffect(() => {
     let live = true;
@@ -84,6 +89,7 @@ function ShrinePanel({
       {phase.kind === 'choose' ? (
         <SlotList
           mode="save"
+          flicker={flicker}
           slots={slots}
           onChoose={choose}
           onBack={close}

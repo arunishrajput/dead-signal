@@ -12,6 +12,8 @@ import type { ItemIconsStore } from './item-icons.store';
 import { createItemIconsStore } from './item-icons.store';
 import type { MapStore, WatchStore } from './map.store';
 import { createMapStore, createWatchStore } from './map.store';
+import type { MetaStore } from './meta.store';
+import { createMetaStore } from './meta.store';
 import type { OverlayStore } from './overlay.store';
 import { createOverlayStore } from './overlay.store';
 import type { RadioStore } from './radio.store';
@@ -58,6 +60,8 @@ export type PlayStores = {
   readonly map: MapStore;
   /** The wristwatch (P11.8). */
   readonly watch: WatchStore;
+  /** The meta scares armed for the UI (P14.3). */
+  readonly meta: MetaStore;
   readonly ports: PlayPorts;
 };
 
@@ -73,6 +77,7 @@ export function createPlayStores(): PlayStores {
     world: createWorldDeltasStore(),
     map: createMapStore(),
     watch: createWatchStore(),
+    meta: createMetaStore(),
     ports: { inventory: null, examine: null, saves: null },
   };
 }
@@ -92,4 +97,5 @@ export function resetPlayStores(play: PlayStores): void {
   play.world.setState(createWorldDeltasStore().getState(), true);
   play.map.setState(createMapStore().getState(), true);
   play.watch.setState(createWatchStore().getState(), true);
+  play.meta.setState(createMetaStore().getState(), true);
 }

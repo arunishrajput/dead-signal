@@ -419,7 +419,14 @@ export type DebugHook = {
   post: { draw(on: boolean): void; active(): string[]; toggle(id: string, on: boolean): void };
   /** P8.6: a spot `m` along the slice's highway, [x, y, z, yawDeg]; the reveal, now. */
   slice: { at(m: number): [number, number, number, number]; reveal(): void };
-  /** P8.2: the placeholder fear, radio static and Other Kalaghat targets (0–1). */
+  /** P14.1: the heart (`pin` holds a BPM, null lets it go; `panic` forces a panic). */
+  fear: {
+    state(): Record<string, number>;
+    impulse(bpm: number): void;
+    pin(bpm: number | null): void;
+    panic(options?: { toward?: { x: number; z: number }; dropTorch?: boolean }): void;
+  };
+  /** P8.2: the radio static and Other Kalaghat targets (0–1); the fear is the fear system's (P14.1). */
   screenFx: { set(patch: { fear?: number; static?: number; other?: number }): void };
   rain: { visible(on: boolean): void };
   /** P9.1: the audio engine's Web Audio graph, a test tone and meters (dBFS). */
