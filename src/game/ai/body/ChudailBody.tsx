@@ -10,6 +10,7 @@ import type { BufferGeometry, Node, SkinnedMesh } from 'three/webgpu';
 import { BufferAttribute, Group, Sphere, Vector3 } from 'three/webgpu';
 import type { BodyAnimator } from './body-animator';
 import { createBodyAnimator } from './body-animator';
+import type { BodyMaterials } from './body-materials';
 import { createBodyMaterials } from './body-materials';
 import type { CreatureBodyPose, GroundProbe } from './body-pose';
 import { cloneSkinned } from './clone-skinned';
@@ -37,6 +38,12 @@ export type ChudailBodyProps = {
   readonly wetness?: Node<'float'>;
   /** Where the animator is published (debug hooks, the showcase), if anywhere. */
   readonly port?: { current: BodyAnimator | null };
+  /**
+   * Materials shared by every body of a session (P14.2b): the body doesn't dispose them, so their
+   * shader programs stay built for the next body (WebGL rebuilt them at each spawn otherwise).
+   * Without them the body makes its own (`wetness`) and disposes them.
+   */
+  readonly materials?: BodyMaterials;
 };
 
 /**
@@ -48,7 +55,7 @@ export type ChudailBodyProps = {
  * nothing until the model has loaded.
  */
 export function ChudailBody(props: ChudailBodyProps): ReactElement | null {
-  const { pose, ground, debugId, wetness, port } = props;
+  const { pose, ground, debugId, wetness, port, materials: shared } = props;
   const model = useModel(T.model.assetId);
   const scheduler = useScheduler();
   const fallbackId = useId();
@@ -65,7 +72,9 @@ export function ChudailBody(props: ChudailBodyProps): ReactElement | null {
     g.name = `body:${id}`;
     const instance = cloneSkinned(model.scene);
     g.add(instance);
-    const materials = createBodyMaterials(T.material, wetness ?? float(T.material.defaultWetness));
+    // Shared materials outlive the body (their programs stay built for the next one, P14.2b).
+    const materials =
+      shared ?? createBodyMaterials(T.material, wetness ?? float(T.material.defaultWetness));
     const meshes: SkinnedMesh[] = [];
     instance.traverse((o) => {
       const mesh = o as SkinnedMesh;
@@ -95,11 +104,11 @@ export function ChudailBody(props: ChudailBodyProps): ReactElement | null {
       remove();
       if (port && port.current === animator) port.current = null;
       for (const mesh of meshes) mesh.skeleton.dispose();
-      materials.dispose();
+      if (!shared) materials.dispose();
       g.removeFromParent();
       setGroup(null);
     };
-  }, [model, scheduler, id, wetness, port]);
+  }, [model, scheduler, id, wetness, port, shared]);
 
   return group ? <primitive object={group} dispose={null} /> : null;
 }

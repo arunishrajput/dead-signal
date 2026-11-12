@@ -1,4 +1,3 @@
-import type { ChudailTuning } from '@content/creatures/chudail';
 import type { CreaturesTuning } from '@content/tuning/creatures';
 import { sightRangeM } from '@engine/ai/perception';
 import { useScheduler } from '@engine/core/scheduler-react';
@@ -8,7 +7,7 @@ import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 import { BufferAttribute, BufferGeometry, LineBasicNodeMaterial, LineSegments } from 'three/webgpu';
 import type { CreatureSim } from './creature';
-import type { CreatureRuntime } from './creature-runtime';
+import type { CreatureKinds, CreatureRuntime } from './creature-runtime';
 
 type Rgb = readonly [number, number, number];
 
@@ -67,7 +66,7 @@ function writeCreature(
   b: LineBuffer,
   sim: CreatureSim,
   runtime: CreatureRuntime,
-  chudail: ChudailTuning,
+  kinds: CreatureKinds,
 ): void {
   const m = sim.mover;
   // The path from where she stands through the corners still ahead.
@@ -85,9 +84,10 @@ function writeCreature(
   }
   // The cone at eye height.
   const p = runtime.player;
-  const eyeY = m.y + (sim.gait === 'crawl' ? chudail.crawlEyeM : chudail.eyeM);
-  const range = sightRangeM(chudail.sight, { light01: p.light01, crouched: p.crouched });
-  const half = (chudail.sight.coneDeg * Math.PI) / 360;
+  const t = kinds[sim.kind].tuning;
+  const eyeY = m.y + (sim.gait === 'crawl' ? t.crawlEyeM : t.eyeM);
+  const range = sightRangeM(t.sight, { light01: p.light01, crouched: p.crouched });
+  const half = (t.sight.coneDeg * Math.PI) / 360;
   const color = LEVEL[sim.memory.level] ?? LEVEL[0] ?? PATH;
   let lastX = 0;
   let lastZ = 0;
@@ -132,9 +132,9 @@ export function creatureLine(sim: CreatureSim, runtime: CreatureRuntime): string
 export function CreatureDebug(props: {
   readonly runtime: CreatureRuntime;
   readonly tuning: CreaturesTuning;
-  readonly chudail: ChudailTuning;
+  readonly kinds: CreatureKinds;
 }): ReactElement {
-  const { runtime, tuning, chudail } = props;
+  const { runtime, tuning, kinds } = props;
   const scheduler = useScheduler();
   const [lines] = useState(() => {
     const placeholder = new BufferGeometry();
@@ -167,7 +167,7 @@ export function CreatureDebug(props: {
       update: () => {
         buffer.count = 0;
         for (const sim of runtime.list()) {
-          if (sim.lod === 'near') writeCreature(buffer, sim, runtime, chudail);
+          if (sim.lod === 'near') writeCreature(buffer, sim, runtime, kinds);
         }
         if (buffer.generation !== generation) {
           generation = buffer.generation;
@@ -183,6 +183,6 @@ export function CreatureDebug(props: {
         lines.geometry.setDrawRange(0, buffer.count);
       },
     });
-  }, [scheduler, lines, runtime, tuning, chudail]);
+  }, [scheduler, lines, runtime, tuning, kinds]);
   return <primitive object={lines} />;
 }

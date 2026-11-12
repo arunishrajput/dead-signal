@@ -127,7 +127,8 @@ export function createFootprintEmitter(deps: FootprintEmitterDeps): FootprintEmi
       stamp += 1;
       for (let i = 0; i < creatures.length; i++) {
         const sim = creatures[i];
-        if (!sim) continue;
+        // Only the Chudail's feet point backwards (GDD §8.1); the Pishach leave no tell.
+        if (!sim || sim.kind !== 'chudail') continue;
         let w = walks.get(sim.id);
         if (!w) {
           w = { active: false, x: 0, z: 0, toNextM: 0, foot: LEFT_FOOT, seen: 0 };

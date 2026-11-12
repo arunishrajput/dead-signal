@@ -199,8 +199,11 @@ Hide spots: steel *almirah* (wardrobe), under a *charpai* or bed, behind a water
 | **Mashaal** (torch, Night 4) | Carry and swing | Pishach flee at 4 m. Burns for 120 s. |
 | **Temple bells** | Ring (Bhairav Mandir and small roadside bells) | Stuns creatures within 25 m for 4 s, once per bell per night. Loud (40 m), so it attracts others later. |
 
+- **As built (P14.2b, bells):** the Bhairav Mandir's five bells ring with *interact*: heard 40 m off every time; the first ring of each bell each night holds every creature within 25 m where it stands for 4 s (a stunned Chudail can't catch you). Which bells have rung isn't saved. No bell sound yet (P14.3 sources recordings).
+
 ### 7.7 Harm and death
 There's no health bar. The **Chudail** and **Nishi** kill on a catch (short first-person sequence). **Pishach** *wound* you on the first hit (limping, blurred edges, 60 s, slower stamina regen); a second hit while wounded kills. **Listeners** grab: a cold freeze, fear spikes to max, and you're shunted 30 m backwards into darkness. Death reloads the last shrine save or autosave. Repeated deaths make the Director lengthen relax phases (§9).
+- **As built (P14.2b):** a Pishach's first blow wounds you for 60 s: you walk and run at 70 %, stamina comes back at half the rate, and the edges of the screen close in; a second blow while wounded kills. The wound isn't saved.
 
 ### 7.8 Fear: *Dhadkan* (heartbeat)
 - 60–180 BPM. It rises with darkness (no light within 5 m), creature proximity or sightings, scares, Nishi calls, being alone for long stretches, and hearing names. It falls in light, at shrines, while covering your ears, and with time.

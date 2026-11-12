@@ -1,5 +1,6 @@
 import { FEAR_TUNING } from '@content/tuning/fear';
 import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
+import { WOUND_TUNING } from '@content/tuning/wound';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { registerOverlayGraph, registerOverlayLine } from '@engine/debug/overlay';
@@ -224,7 +225,8 @@ export function FearSystem(props: FearProps): null {
             panic();
           }
 
-          screenFx?.setFear(fear01(fear.bpm, t));
+          // A wound shows as the fear look's closing edges (P14.2b, GDD §7.7 "blurred edges").
+          screenFx?.setFear(Math.max(fear01(fear.bpm, t), fx.wound01 * WOUND_TUNING.screen));
           fx.swayRad = swayRad(fear.bpm, t);
           fx.panicS = fear.panicS;
           fx.lookScale = t.panic.lookScale;

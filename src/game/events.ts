@@ -263,6 +263,30 @@ export type GameEvents = {
     readonly spotId: string;
     readonly found: boolean;
   };
+  /**
+   * A creature was held where it stands (P14.2b): a temple bell (GDD §7.6, 4 s), the focus beam on
+   * a Pishach (3 s), a debug call.
+   */
+  'creature:stunned': {
+    readonly id: string;
+    readonly kind: string;
+    readonly by: 'bell' | 'beam' | 'debug';
+    readonly seconds: number;
+  };
+  /** A Pishach's blow wounded the player (GDD §7.7): a limp for a minute; a second blow kills. */
+  'player:wounded': { readonly by: string; readonly seconds: number };
+  /** The wound healed. */
+  'player:healed': Record<string, never>;
+  /**
+   * A temple bell was rung (P14.2b, GDD §7.6): heard 40 m off; creatures within 25 m are stunned
+   * (`stunned`, how many) the first time it rings each night (`stuns`).
+   */
+  'bell:rung': {
+    readonly id: string;
+    readonly pos: Vec3;
+    readonly stuns: boolean;
+    readonly stunned: number;
+  };
   /** A creature caught the player (`pos` its own): the scream, then `player:died` (P13.7). */
   'creature:caught': { readonly id: string; readonly kind: string; readonly pos: Vec3 };
   /** The lure (GDD §8.1): a baby's crying from `pos`, where she waits nearby. */

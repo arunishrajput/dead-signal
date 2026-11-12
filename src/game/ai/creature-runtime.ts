@@ -1,4 +1,4 @@
-import type { ChudailTuning } from '@content/creatures/chudail';
+import type { CreatureKindTuning } from '@content/creatures/kind';
 import type { CreaturesTuning } from '@content/tuning/creatures';
 import type { LodCandidate } from '@engine/ai/lod';
 import { updateLods } from '@engine/ai/lod';
@@ -17,9 +17,14 @@ import type { Scheduler } from '@engine/core/scheduler';
 import type { NavQuery, NavVec3 } from '@engine/nav/nav-query';
 import type { DespawnReason, GameEventBus, Vec3 } from '@game/events';
 import type { Warded, Wards } from '@game/protections/wards';
-import type { ChudailBrain } from './chudail/brain';
-import { createChudailBrain, gentleMover } from './chudail/brain';
-import type { CreatureKind, CreatureSim, CreatureWorld, HideSpotRef, PlayerView } from './creature';
+import type {
+  CreatureBrain,
+  CreatureKind,
+  CreatureSim,
+  CreatureWorld,
+  HideSpotRef,
+  PlayerView,
+} from './creature';
 import { createCreatureSim, createPlayerView } from './creature';
 import type { PlayerHabits } from './habits';
 import { remember, updateAwareness } from './memory';
@@ -54,6 +59,8 @@ export type CreatureRuntimeDeps = {
     readonly crouched: boolean;
   };
   readonly torchOn: () => boolean;
+  /** The focus beam is held (P14.2b: the Pishach freeze in it). */
+  readonly torchFocused?: () => boolean;
   /** Moonlight and the like, 0–1 (the player's light without the torch or lamps). */
   readonly ambientLight: () => number;
   /** The game hour, 0–24. */
@@ -71,15 +78,44 @@ export type CreatureRuntimeDeps = {
   readonly mercyChaseScale?: () => number;
   readonly rand: () => number;
   readonly tuning: CreaturesTuning;
-  readonly chudail: ChudailTuning;
+  /** Each kind's tuning, wards, iron and brain (`kinds.ts`). */
+  readonly kinds: CreatureKinds;
+  /** A wound (GDD §7.7): the Pishach's first hit wounds, a second while wounded kills. */
+  readonly wound?: { readonly wounded: boolean; wound(by: string): void };
   /** The roads' waypoint graph for Far creatures (open world), or null (they go straight). */
   readonly roads?: WaypointGraph | null;
 };
 
-/** One creature in play: its sim, its brain, its mover tuning (gentle mode swaps it). */
+/** What the runtime needs of a creature kind (P14.2b; built by `kinds.ts`). */
+export type CreatureKindDef = {
+  readonly kind: CreatureKind;
+  readonly tuning: CreatureKindTuning;
+  /** Who a ward must hold back to hold it back. */
+  readonly warded: Warded;
+  /** A nail brandished within this repels it (GDD §7.6); null: iron does nothing to it. */
+  readonly ironM: number | null;
+  createBrain(
+    sim: CreatureSim,
+    world: CreatureWorld,
+    onState: (from: string, to: string, reason: string) => void,
+  ): CreatureBrain;
+};
+export type CreatureKinds = { readonly [K in CreatureKind]: CreatureKindDef };
+
+/**
+ * A kind's mover tuning with run and sprint × `scale` (gentle mode, the Director's mercy, or
+ * both multiplied).
+ */
+export function scaledMover(t: CreatureKindTuning, scale: number): MoverTuning {
+  const s = t.mover.speedsMps;
+  return { ...t.mover, speedsMps: { ...s, run: s.run * scale, sprint: s.sprint * scale } };
+}
+
+/** One creature in play: its sim, its brain, its kind. */
 type Creature = {
   readonly sim: CreatureSim;
-  readonly brain: ChudailBrain;
+  readonly def: CreatureKindDef;
+  readonly brain: CreatureBrain;
   readonly lod: LodCandidate & { distanceM: number; engaged: boolean };
   /** Perception's stagger: the next tick time. */
   nextPerceiveS: number;
@@ -105,6 +141,10 @@ export type CreatureRuntime = {
   hint(x: number, y: number, z: number, alerted: boolean): number;
   /** The Director's Fade: creatures not hunting slip away; returns how many went. */
   withdraw(): number;
+  /** Holds a creature where it stands for `seconds` (a bell, the focus beam on a Pishach). */
+  stun(id: string, seconds: number, by: StunCause): boolean;
+  /** Stuns every creature within `radiusM` of (x, z) (a temple bell); returns how many. */
+  stunNear(x: number, z: number, radiusM: number, seconds: number, by: StunCause): number;
   /** A nail held up (GDD §7.6): repels a near Chudail within reach of it; true if one was. */
   brandishIron(): boolean;
   get(id: string): CreatureSim | undefined;
@@ -115,7 +155,8 @@ export type CreatureRuntime = {
   dispose(): void;
 };
 
-const WARDED: Record<CreatureKind, Warded> = { chudail: 'chudail' };
+/** Why a creature was held in place (`creature:stunned`). */
+export type StunCause = 'bell' | 'beam' | 'debug';
 
 /**
  * The creatures in play (ARCHITECTURE §15; P13.6–P13.7): spawning out of sight on the navmesh,
@@ -126,25 +167,36 @@ const WARDED: Record<CreatureKind, Warded> = { chudail: 'chudail' };
  * `ai.locomotion` (−1); all stop while paused.
  */
 export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntime {
-  const { scheduler, events, nav, tuning: T, chudail: C } = deps;
+  const { scheduler, events, nav, tuning: T, kinds } = deps;
   const creatures = new Map<string, Creature>();
   const sims: CreatureSim[] = [];
   const player = createPlayerView();
-  const normalMover: MoverTuning = C.mover;
-  const softMover: MoverTuning = gentleMover(C);
-  // The Director's mercy (× its scale), alone and with gentle mode; rebuilt if the scale changes.
-  let mercyScale = 1;
-  let mercyMover: MoverTuning = normalMover;
-  let mercySoftMover: MoverTuning = softMover;
-  const moverFor = (): MoverTuning => {
+  // Each kind's movers: normal, gentle, and with the Director's mercy (× its scale), alone and
+  // with gentle mode; the mercy's are rebuilt if its scale changes.
+  type Movers = {
+    readonly normal: MoverTuning;
+    readonly soft: MoverTuning;
+    scale: number;
+    mercy: MoverTuning;
+    mercySoft: MoverTuning;
+  };
+  const movers = new Map<CreatureKind, Movers>();
+  for (const def of Object.values(kinds)) {
+    const t = def.tuning;
+    const soft = scaledMover(t, t.gentleChaseScale);
+    movers.set(def.kind, { normal: t.mover, soft, scale: 1, mercy: t.mover, mercySoft: soft });
+  }
+  const moverFor = (def: CreatureKindDef): MoverTuning => {
+    const m = movers.get(def.kind);
+    if (!m) return def.tuning.mover;
     const scale = deps.mercyChaseScale?.() ?? 1;
-    if (scale !== mercyScale) {
-      mercyScale = scale;
-      mercyMover = gentleMover(C, scale);
-      mercySoftMover = gentleMover(C, scale * C.gentleChaseScale);
+    if (scale !== m.scale) {
+      m.scale = scale;
+      m.mercy = scaledMover(def.tuning, scale);
+      m.mercySoft = scaledMover(def.tuning, scale * def.tuning.gentleChaseScale);
     }
-    if (scale === 1) return deps.gentle() ? softMover : normalMover;
-    return deps.gentle() ? mercySoftMover : mercyMover;
+    if (scale === 1) return deps.gentle() ? m.soft : m.normal;
+    return deps.gentle() ? m.mercySoft : m.mercy;
   };
   let nowS = 0;
   let next = 1;
@@ -212,19 +264,31 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
     catchPlayer(sim) {
       if (!player.alive) return;
       player.alive = false;
-      caughtAtS = nowS + C.catch.screamS;
+      const t = kinds[sim.kind].tuning;
+      caughtAtS = nowS + t.catch.screamS;
       catcher = sim;
       const m = sim.mover;
       events.emit('creature:caught', {
         id: sim.id,
         kind: sim.kind,
-        pos: { x: m.x, y: m.y + C.eyeM, z: m.z },
+        pos: { x: m.x, y: m.y + t.eyeM, z: m.z },
       });
       events.emit('scare:triggered', { scareId: `${sim.kind}:catch` });
+    },
+    hitPlayer(sim) {
+      if (!player.alive || nowS < sim.stunnedUntilS) return 'none';
+      if (player.wounded || !deps.wound) {
+        world.catchPlayer(sim);
+        return 'killed';
+      }
+      deps.wound.wound(sim.id);
+      player.wounded = true;
+      return 'wounded';
     },
     despawn(sim, reason) {
       despawn(sim.id, reason);
     },
+    warded: (sim, x, z) => deps.wards?.inside(x, z, kinds[sim.kind].warded) ?? false,
   };
   let catcher: CreatureSim | null = null;
 
@@ -237,7 +301,7 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
   };
 
   /** A place out of the player's sight, at least `minDistanceM` away, on the navmesh. */
-  const spawnPoint = (out: NavVec3): boolean => {
+  const spawnPoint = (out: NavVec3, eyeM: number): boolean => {
     const s = T.spawn;
     v3.x = player.x;
     v3.y = player.y;
@@ -251,13 +315,14 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
       if (d < s.minDistanceM) continue;
       const seen =
         inCone(eye, player.yawRad, out, s.viewConeDeg) &&
-        !deps.blocked(eye.x, eye.y, eye.z, out.x, out.y + C.eyeM, out.z);
+        !deps.blocked(eye.x, eye.y, eye.z, out.x, out.y + eyeM, out.z);
       if (!seen) return true;
     }
     return false;
   };
 
   const spawn = (kind: CreatureKind, at?: Vec3): CreatureSim | null => {
+    const def = kinds[kind];
     const out = { x: 0, y: 0, z: 0 };
     if (at) {
       v3.x = at.x;
@@ -268,7 +333,7 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
         out.y = at.y;
         out.z = at.z;
       }
-    } else if (!spawnPoint(out)) {
+    } else if (!spawnPoint(out, def.tuning.eyeM)) {
       return null;
     }
     const id = `creature:${kind}-${next++}`;
@@ -278,11 +343,12 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
     sim.mover.z = out.z;
     sim.mover.yawRad = Math.atan2(-(player.x - out.x), -(player.z - out.z));
     sim.lod = 'near';
-    const brain = createChudailBrain(sim, world, C, (from, to, reason) => {
+    const brain = def.createBrain(sim, world, (from, to, reason) => {
       events.emit('creature:state-changed', { id, kind, from, to, reason });
     });
     const creature: Creature = {
       sim,
+      def,
       brain,
       lod: { distanceM: 0, engaged: false, current: 'near', next: 'near' },
       nextPerceiveS: nowS + (creatures.size * 0.37) / T.perceptionHz,
@@ -308,8 +374,11 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
     player.eyeM = p.eyeM;
     player.crouched = p.crouched;
     player.hidden = deps.hideSpots.hidden;
+    player.torchLit = deps.torchOn();
+    player.torchFocused = player.torchLit && (deps.torchFocused?.() ?? false);
+    player.wounded = deps.wound?.wounded ?? false;
     player.light01 = lightExposure({
-      torchOn: deps.torchOn(),
+      torchOn: player.torchLit,
       lamps: NO_LAMPS,
       ambient01: deps.ambientLight(),
     });
@@ -318,6 +387,7 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
   const perceive = (c: Creature, dtS: number): void => {
     const sim = c.sim;
     const m = sim.mover;
+    const C = c.def.tuning;
     const eyeY = m.y + (sim.gait === 'crawl' ? C.crawlEyeM : C.eyeM);
     let sight = 0;
     let rays = T.raysPerTick;
@@ -395,8 +465,8 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
     }
     const x0 = m.x;
     const z0 = m.z;
-    const link = stepMover(moverFor(), m, dtS);
-    if (deps.wards?.crosses(x0, z0, m.x, m.z, WARDED[sim.kind])) {
+    const link = stepMover(moverFor(c.def), m, dtS);
+    if (deps.wards?.crosses(x0, z0, m.x, m.z, c.def.warded)) {
       // A nailed threshold (GDD §7.6): she can't pass; she stands at it.
       m.x = x0;
       m.z = z0;
@@ -506,6 +576,16 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
     }),
   ];
 
+  /** Held where it stands (a bell's ring, the focus beam): no steps, no action, for `seconds`. */
+  const stunOne = (c: Creature, seconds: number, by: StunCause): void => {
+    const sim = c.sim;
+    sim.holdUntilS = Math.max(sim.holdUntilS, nowS + seconds);
+    sim.stunnedUntilS = Math.max(sim.stunnedUntilS, nowS + seconds);
+    sim.mover.speedMps = 0;
+    sim.action = 'none';
+    events.emit('creature:stunned', { id: sim.id, kind: sim.kind, by, seconds });
+  };
+
   /**
    * Far (60–250 m): no body, no physics, no perception. She closes on the player's area at the
    * far speed along the roads' waypoint graph (P13.6: from the node nearest her to the one nearest
@@ -558,9 +638,9 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
       c.brain.repel();
     },
     hint(x, y, z, alerted) {
-      const a = C.awareness;
       let told = 0;
       for (const c of creatures.values()) {
+        const a = c.def.tuning.awareness;
         const state = c.sim.state;
         if (state === 'chase' || state === 'search' || state === 'catch' || state === 'retreat') {
           continue;
@@ -577,14 +657,31 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
     },
     withdraw() {
       let went = 0;
-      for (const c of creatures.values()) if (c.brain.withdraw()) went++;
+      for (const c of snapshot()) if (c.brain.withdraw()) went++;
       return went;
+    },
+    stun(id, seconds, by) {
+      const c = creatures.get(id);
+      if (!c) return false;
+      stunOne(c, seconds, by);
+      return true;
+    },
+    stunNear(x, z, radiusM, seconds, by) {
+      let n = 0;
+      for (const c of creatures.values()) {
+        const m = c.sim.mover;
+        if (Math.hypot(m.x - x, m.z - z) > radiusM) continue;
+        stunOne(c, seconds, by);
+        n++;
+      }
+      return n;
     },
     brandishIron() {
       for (const c of creatures.values()) {
         const m = c.sim.mover;
-        if (c.sim.lod !== 'near' || c.sim.state === 'retreat') continue;
-        if (Math.hypot(m.x - player.x, m.z - player.z) > C.iron.brandishM) continue;
+        const reach = c.def.ironM;
+        if (reach === null || c.sim.lod !== 'near' || c.sim.state === 'retreat') continue;
+        if (Math.hypot(m.x - player.x, m.z - player.z) > reach) continue;
         events.emit('creature:repelled', { id: c.sim.id, kind: c.sim.kind, by: 'iron' });
         c.brain.repel();
         return true;

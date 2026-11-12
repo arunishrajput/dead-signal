@@ -160,7 +160,16 @@ export function Player(props: PlayerProps): ReactElement {
         },
       }),
       scheduler.register(
-        createControllerSystem({ sim, body, tuning, rapier, surfaces, events, ground }),
+        createControllerSystem({
+          sim,
+          body,
+          tuning,
+          rapier,
+          surfaces,
+          events,
+          ground,
+          ...(fx ? { fx } : {}),
+        }),
       ),
       scheduler.register(rig),
       scheduler.register(createNoiseSystem({ sim, tuning, noise: NOISE_TUNING, events })),

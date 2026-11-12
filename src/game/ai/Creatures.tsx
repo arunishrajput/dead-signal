@@ -1,4 +1,4 @@
-import { CHUDAIL_TUNING } from '@content/creatures/chudail';
+import { CHUDAIL_BODY_TUNING } from '@content/creatures/chudail-body';
 import { CREATURES_TUNING } from '@content/tuning/creatures';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
@@ -6,7 +6,9 @@ import { registerOverlayLine } from '@engine/debug/overlay';
 import { registerDebugFolder } from '@engine/debug/panel';
 import { queryGroups } from '@engine/physics/groups';
 import { createRng } from '@engine/procgen/rng';
+import { warmInPlace } from '@engine/render/precompile';
 import type { QualityStore } from '@engine/render/quality';
+import { useModel } from '@game/assets/useAsset';
 import type { GameTime } from '@game/atmosphere/time';
 import type { Weather } from '@game/atmosphere/weather';
 import type { GameEventBus, Vec3 } from '@game/events';
@@ -14,11 +16,16 @@ import { useLevelEnv } from '@game/level/level-env';
 import type { Flashlight } from '@game/player/flashlight';
 import type { HideSpots } from '@game/player/hiding';
 import type { PlayerPose } from '@game/player/pose';
+import type { Wound } from '@game/player/wound';
 import type { Wards } from '@game/protections/wards';
 import type { SettingsStore } from '@game/stores/settings.store';
 import { useRapier } from '@react-three/rapier';
 import type { ReactElement } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Group } from 'three/webgpu';
+import type { BodyMaterials } from './body/body-materials';
+import { createBodyMaterials } from './body/body-materials';
+import type { CreatureBodyPose } from './body/body-pose';
 import { createBodyPose } from './body/body-pose';
 import { ChudailBody } from './body/ChudailBody';
 import { CreatureDebug, creatureLine } from './CreatureDebug';
@@ -29,6 +36,9 @@ import type { CreatureRuntime } from './creature-runtime';
 import { createCreatureRuntime } from './creature-runtime';
 import { Footprints } from './footprints/Footprints';
 import type { PlayerHabits } from './habits';
+import { createCreatureKinds } from './kinds';
+import type { PishachBodyShared } from './pishach/PishachBody';
+import { createPishachBodyShared, PishachBody } from './pishach/PishachBody';
 import { buildRoadGraph } from './road-graph';
 
 const OCCLUDERS = queryGroups(['WORLD_STATIC']);
@@ -51,6 +61,8 @@ export type CreaturesProps = {
   readonly roster: CreatureRoster;
   /** The Director's mercy (P14.2): chase speeds × this (1: none). */
   readonly mercyChaseScale?: () => number;
+  /** A wound (P14.2b): the Pishach's first blow wounds, a second kills. */
+  readonly wound?: Wound;
 };
 
 /**
@@ -61,7 +73,23 @@ export type CreaturesProps = {
  */
 export function Creatures(props: CreaturesProps): ReactElement | null {
   const { events, pose, torch, time, weather, quality, habits, hideSpots, wards, settings } = props;
-  const { seed, port, mercyChaseScale } = props;
+  const { seed, port, mercyChaseScale, wound } = props;
+  const kinds = useMemo(createCreatureKinds, []);
+  // Every body's materials, shared for the session: a despawn doesn't free their programs, so the
+  // warm-up's are there for each spawn (WebGL rebuilt them at every spawn otherwise, ~0.9 s).
+  const [shared, setShared] = useState<BodySharing | null>(null);
+  useEffect(() => {
+    const s: BodySharing = {
+      chudail: createBodyMaterials(CHUDAIL_BODY_TUNING.material, weather.uniforms.wetness),
+      pishach: createPishachBodyShared(),
+    };
+    setShared(s);
+    return () => {
+      setShared(null);
+      s.chudail.dispose();
+      s.pishach.dispose();
+    };
+  }, [weather]);
   // A loaded save's creatures (the roster's own closure: safe to call detached).
   const takeRestored = props.roster.take;
   const scheduler = useScheduler();
@@ -107,6 +135,7 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
       blocked,
       pose,
       torchOn: () => torch.on && torch.charge > 0,
+      torchFocused: () => torch.focused,
       // Night's ambient, or the lamps round the player's chest (P14.1's `lightAt`).
       ambientLight: () =>
         Math.max(time.isNight ? 0.05 : 0.8, env.lights.lightAt(pose.x, pose.y + 1.2, pose.z)),
@@ -119,7 +148,8 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
       ...(mercyChaseScale ? { mercyChaseScale } : {}),
       rand: () => fixed ?? rng.next(),
       tuning: CREATURES_TUNING,
-      chudail: CHUDAIL_TUNING,
+      kinds,
+      ...(wound ? { wound } : {}),
       roads: env.world ? buildRoadGraph(env.world.layout) : null,
     });
     port.current = rt;
@@ -153,6 +183,7 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
         list: () => rt.list().map(snapshot),
         despawn: (id: string) => rt.despawn(id, 'debug'),
         repel: (id: string) => rt.repel(id, 'debug'),
+        stun: (id: string, seconds = 4) => rt.stun(id, seconds, 'debug'),
         awareness: (id: string, value: number) => {
           const sim = rt.get(id);
           if (sim) sim.memory.awareness = value;
@@ -211,18 +242,19 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
     port,
     takeRestored,
     mercyChaseScale,
+    wound,
+    kinds,
   ]);
 
-  if (!runtime) return null;
+  if (!runtime || !shared) return null;
   return (
     <>
       {ids.map((id) => {
         const sim = runtime.get(id);
-        return sim ? <CreatureBody key={id} sim={sim} wetness={weather.uniforms.wetness} /> : null;
+        return sim ? <CreatureBody key={id} sim={sim} shared={shared} /> : null;
       })}
-      {shown && (
-        <CreatureDebug runtime={runtime} tuning={CREATURES_TUNING} chudail={CHUDAIL_TUNING} />
-      )}
+      {shown && <CreatureDebug runtime={runtime} tuning={CREATURES_TUNING} kinds={kinds} />}
+      {env.world && <CreatureWarmup pose={pose} shared={shared} />}
       <Footprints
         creatures={runtime.list}
         surfaceAt={null}
@@ -267,11 +299,14 @@ const KEEP_ROOT_Y = (): null => null;
  * `ai.body.pose:<id>` (update, order 39: after the runtime's locomotion, before the body's
  * animator at 40), and `ChudailBody` poses the skinned model from it.
  */
+/** The materials (and Pishach geometry) all bodies of a session draw with. */
+type BodySharing = { readonly chudail: BodyMaterials; readonly pishach: PishachBodyShared };
+
 function CreatureBody(props: {
   readonly sim: CreatureSim;
-  readonly wetness: Weather['uniforms']['wetness'];
+  readonly shared: BodySharing;
 }): ReactElement {
-  const { sim, wetness } = props;
+  const { sim, shared } = props;
   const scheduler = useScheduler();
   const [pose] = useState(createBodyPose);
   const [look] = useState(() => ({ x: 0, y: 0, z: 0 }));
@@ -305,5 +340,80 @@ function CreatureBody(props: {
       }),
     [scheduler, sim, pose, look],
   );
-  return <ChudailBody pose={pose} ground={KEEP_ROOT_Y} wetness={wetness} debugId={sim.id} />;
+  if (sim.kind === 'pishach') {
+    return <PishachBody pose={pose} debugId={sim.id} shared={shared.pishach} />;
+  }
+  return (
+    <ChudailBody pose={pose} ground={KEEP_ROOT_Y} materials={shared.chudail} debugId={sim.id} />
+  );
+}
+
+/** Draws of a stand-in body (every pass counts) before the warm-up lets them go. */
+const WARM_FRAMES = 30;
+/**
+ * How far below the player's start the stand-ins stand: out of sight under the ground, near enough
+ * to be inside the near shadow cascade (its pass compiles too), m.
+ */
+const WARM_DEPTH_M = 8;
+
+/**
+ * Compiles each creature body's pipelines at load (P14.2b; a P13 follow-up: the Chudail stalled
+ * 0.3–0.8 s on first sight once the Director brought her in). Holds the Chudail's model for the
+ * session (no re-parse at each spawn) and draws a posed stand-in of each body under the ground at
+ * the player's start, frustum culling off, until drawn `WARM_FRAMES` times (the loading screen's
+ * warm-up compile and first frames build them), then lets the stand-ins go. Open world only.
+ */
+function CreatureWarmup(props: {
+  readonly pose: PlayerPose;
+  /** The real bodies' shared materials: drawing them builds the very programs the bodies use. */
+  readonly shared: BodySharing;
+}): ReactElement | null {
+  const { pose, shared } = props;
+  const scheduler = useScheduler();
+  // Held for the session: later bodies clone it at once.
+  const model = useModel(CHUDAIL_BODY_TUNING.model.assetId);
+  const group = useRef<Group | null>(null);
+  const [done, setDone] = useState(false);
+  // The stand-ins' poses are local to the group, which stands under the player's start: the
+  // animators don't run until play begins, and the group is placed from the first frame.
+  const [at] = useState(() => [pose.x, pose.y - WARM_DEPTH_M, pose.z] as const);
+  const [poses] = useState(() => {
+    const local = (): CreatureBodyPose => ({ ...createBodyPose(), visible: true });
+    return { chudail: local(), pishach: local() };
+  });
+  useEffect(() => {
+    if (!model || done) return;
+    const root = group.current;
+    if (!root) return;
+    let restore: (() => void) | null = null;
+    // Counted in real draws (the loading screen holds frames until the scene has compiled).
+    const finished = (): void => setDone(true);
+    const remove = scheduler.register({
+      id: 'ai.body.warmup',
+      phase: 'render',
+      enabled: true,
+      update: () => {
+        // The bodies attach a frame or two after the model arrives.
+        if (!restore && root.children.length >= 2) {
+          restore = warmInPlace(root, WARM_FRAMES, finished);
+        }
+      },
+    });
+    return () => {
+      remove();
+      restore?.();
+    };
+  }, [model, done, scheduler]);
+  if (done || !model) return null;
+  return (
+    <group ref={group} position={at}>
+      <ChudailBody
+        pose={poses.chudail}
+        ground={KEEP_ROOT_Y}
+        materials={shared.chudail}
+        debugId="warmup-chudail"
+      />
+      <PishachBody pose={poses.pishach} debugId="warmup-pishach" shared={shared.pishach} />
+    </group>
+  );
 }

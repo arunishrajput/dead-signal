@@ -5,9 +5,22 @@ import type { HideKind, PlayerHabits } from './habits';
 import type { CreatureMemory } from './memory';
 import { createCreatureMemory } from './memory';
 
-/** The creatures P13 brings (P14 adds the rest). */
-export type CreatureKind = 'chudail';
-export const CREATURE_KINDS: readonly CreatureKind[] = ['chudail'];
+/**
+ * The creatures that walk the navmesh (P13's Chudail; P14's Pishach). The Nishi (a voice) and the
+ * Listeners (a crowd) are systems of their own, not runtime creatures.
+ */
+export type CreatureKind = 'chudail' | 'pishach';
+export const CREATURE_KINDS: readonly CreatureKind[] = ['chudail', 'pishach'];
+
+/** A creature's mind (P14.2b): one per creature, made by its kind (`kinds.ts`). */
+export type CreatureBrain = {
+  /** One brain tick (`CreaturesTuning.brainHz`). */
+  tick(dtS: number): void;
+  /** Iron, a bell's ward, a debug call drove it off: it flees, then leaves the world. */
+  repel(): void;
+  /** The Director's Fade: it slips away unless it's hunting; true if it went. */
+  withdraw(): boolean;
+};
 
 export type CreatureGait = 'upright' | 'crawl';
 export type CreatureAction = 'none' | 'peek' | 'scream' | 'reach' | 'search';
@@ -41,6 +54,8 @@ export type CreatureSim = {
   label: string;
   /** Held in place (a door opening, a ward in the way, a stun) until this sim time. */
   holdUntilS: number;
+  /** Stunned (a bell, the focus beam) until this sim time: held, and no catch or blow (P14.2b). */
+  stunnedUntilS: number;
   /** A link (door) the mover stopped at, waiting for it to open; null when none. */
   waitingLink: string | null;
   /** Far movement: progress along a waypoint route (abstract, no body). */
@@ -65,6 +80,7 @@ export function createCreatureSim(id: string, kind: CreatureKind): CreatureSim {
     state: '',
     label: '',
     holdUntilS: 0,
+    stunnedUntilS: 0,
     waitingLink: null,
     far: { route: new Int32Array(256), count: 0, progressM: 0 },
   };
@@ -97,6 +113,11 @@ export type PlayerView = {
   hidden: HideSpotRef | null;
   /** False once caught (or dead): nothing hunts a dead player. */
   alive: boolean;
+  /** The torch is lit (beam on, not dropping out), and its focus beam is held (P14.2b). */
+  torchLit: boolean;
+  torchFocused: boolean;
+  /** A Pishach's first hit wounded them (GDD §7.7): the next kills. */
+  wounded: boolean;
 };
 
 export function createPlayerView(): PlayerView {
@@ -110,6 +131,9 @@ export function createPlayerView(): PlayerView {
     light01: 0,
     hidden: null,
     alive: true,
+    torchLit: false,
+    torchFocused: false,
+    wounded: false,
   };
 }
 
@@ -145,6 +169,13 @@ export type CreatureWorld = {
   searched(sim: CreatureSim, spot: HideSpotRef, found: boolean): void;
   /** The catch: the scream, then the player dies (the death sequence placeholder). */
   catchPlayer(sim: CreatureSim): void;
+  /**
+   * A blow that wounds (GDD §7.7, the Pishach): the first wounds the player, a second while
+   * wounded is a catch. Returns what it did (`none`: the player is already dead).
+   */
+  hitPlayer(sim: CreatureSim): 'wounded' | 'killed' | 'none';
   /** Gone from the world (dawn, retreat done). */
   despawn(sim: CreatureSim, reason: 'dawn' | 'repelled' | 'withdrawn'): void;
+  /** Wards in force against this creature's kind (salt lines, diyas' circles). */
+  warded(sim: CreatureSim, x: number, z: number): boolean;
 };

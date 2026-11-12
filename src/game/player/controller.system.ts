@@ -18,6 +18,7 @@ import {
   topSpeed,
   worldMove,
 } from './movement';
+import type { PlayerFx } from './player-fx';
 import type { PlayerSim } from './player-sim';
 import { canSprintWith, tickStamina } from './stamina';
 
@@ -30,6 +31,8 @@ type ControllerDeps = {
   readonly events: GameEventBus;
   /** Whether a collider exists under a point yet (streamed terrain); default: always. */
   readonly ground?: GroundGate;
+  /** A wound's limp and slower stamina (P14.2b). */
+  readonly fx?: PlayerFx;
 };
 
 const DEG = Math.PI / 180;
@@ -53,7 +56,7 @@ type Collision = NonNullable<ReturnType<PlayerBody['controller']['computedCollis
  * clip the velocity.
  */
 export function createControllerSystem(deps: ControllerDeps): System {
-  const { sim, body, tuning, rapier, surfaces, events } = deps;
+  const { sim, body, tuning, rapier, surfaces, events, fx } = deps;
   const ground = deps.ground ?? createGroundGate();
   const wish: Vec2 = { x: 0, y: 0 };
   const step: FallStep = { dy: 0, vy: 0 };
@@ -98,9 +101,9 @@ export function createControllerSystem(deps: ControllerDeps): System {
         sim.sprintRequested &&
         canSprint(sim.stance, sim.move.y, move) &&
         canSprintWith(sim.stamina);
-      tickStamina(sim.stamina, sim.sprinting, dtS, tuning.stamina);
+      tickStamina(sim.stamina, sim.sprinting, dtS, tuning.stamina, fx?.regenScale ?? 1);
       worldMove(sim.move, sim.yawRad, wish);
-      const speed = topSpeed(sim.stance, sim.sprinting, move);
+      const speed = topSpeed(sim.stance, sim.sprinting, move) * (fx?.speedScale ?? 1);
       wish.x *= speed;
       wish.y *= speed;
       const hasInput = sim.move.x !== 0 || sim.move.y !== 0;

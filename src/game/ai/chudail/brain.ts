@@ -136,6 +136,8 @@ function lookAtPlayer(c: ChudailCtx): void {
 
 function canCatch(c: ChudailCtx): boolean {
   const p = c.world.player;
+  // Not while a bell holds her (P14.2b).
+  if (c.world.nowS() < c.sim.stunnedUntilS) return false;
   return p.alive && p.hidden === null && c.sim.seesPlayer && playerDist(c) <= c.t.chase.catchM;
 }
 

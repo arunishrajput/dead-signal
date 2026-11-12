@@ -44,9 +44,10 @@ export function createPrecompileGroup(
  * Warms a few real meshes in place instead (a handful of static draws, `InstancedMesh` included):
  * frustum culling stays off on every mesh under `root` until one of them has been drawn `frames`
  * times, so the warm-up compile and the first frames build them all wherever they stand; then
- * each mesh gets its own setting back. Returns a cancel that restores them early (unmount).
+ * each mesh gets its own setting back and `onDone` is called. Returns a cancel that restores them
+ * early (unmount).
  */
-export function warmInPlace(root: Object3D, frames = 10): () => void {
+export function warmInPlace(root: Object3D, frames = 10, onDone?: () => void): () => void {
   const meshes: Mesh[] = [];
   root.traverse((o) => {
     if (o instanceof Mesh) meshes.push(o);
@@ -69,7 +70,9 @@ export function warmInPlace(root: Object3D, frames = 10): () => void {
   sentinel.onAfterRender = (...args) => {
     previous.apply(sentinel, args);
     drawn += 1;
-    if (drawn >= frames) restore();
+    if (drawn < frames) return;
+    restore();
+    onDone?.();
   };
   return restore;
 }

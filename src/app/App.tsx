@@ -244,6 +244,7 @@ export function App(props: AppProps): ReactElement {
           time={flags.time}
           weather={flags.weather}
           debug={flags.debug}
+          nocreatures={flags.nocreatures}
           qualityPinned={flags.quality !== undefined}
           onCanvas={onCanvas}
           onLoadStep={markLoaded}

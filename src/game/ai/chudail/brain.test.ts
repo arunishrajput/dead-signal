@@ -49,9 +49,15 @@ function fakeWorld(spots: HideSpotRef[] = []) {
       calls.caught++;
       world.player.alive = false;
     },
+    hitPlayer: () => {
+      calls.caught++;
+      world.player.alive = false;
+      return 'killed';
+    },
     despawn: (_sim, reason) => {
       calls.gone = reason;
     },
+    warded: () => false,
   };
   return {
     world,
@@ -196,6 +202,18 @@ describe('the Chudail brain', () => {
     p.z = -6;
     run(r, 8, { sees: true }, (s) => s === 'catch');
     expect(r.brain.hfsm.state).toBe('catch');
+    expect(r.calls.caught).toBe(1);
+  });
+
+  it('does not catch while a bell stuns her', () => {
+    const r = rig();
+    const p = r.world.player;
+    p.z = -1;
+    r.sim.stunnedUntilS = 1e9;
+    run(r, 4, { sees: true });
+    expect(r.calls.caught).toBe(0);
+    r.sim.stunnedUntilS = 0;
+    run(r, 8, { sees: true }, (s) => s === 'catch');
     expect(r.calls.caught).toBe(1);
   });
 

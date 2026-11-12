@@ -14,8 +14,23 @@ export type PlayerFx = {
   jerkYawRad: number;
   /** The jerk turns `jerkYawRad` over about this long, s. */
   jerkS: number;
+  /** A wound's limp (P14.2b, GDD §7.7): top speeds × this. */
+  speedScale: number;
+  /** A wound's slower stamina regeneration: × this. */
+  regenScale: number;
+  /** How much a wound shows on screen, 0–1 (the fear look's edges). */
+  wound01: number;
 };
 
 export function createPlayerFx(): PlayerFx {
-  return { swayRad: 0, panicS: 0, lookScale: 1, jerkYawRad: 0, jerkS: 0.2 };
+  return {
+    swayRad: 0,
+    panicS: 0,
+    lookScale: 1,
+    jerkYawRad: 0,
+    jerkS: 0.2,
+    speedScale: 1,
+    regenScale: 1,
+    wound01: 0,
+  };
 }

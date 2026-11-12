@@ -41,4 +41,13 @@ export const PROTECTION_TUNING = {
     /** How wide it's drawn and how far from it a crossing counts. */
     widthM: 0.08,
   },
+  /**
+   * Temple bells (P14.2b, GDD §7.6: the Bhairav Mandir's and the roadside bells): a ring stuns
+   * creatures within `stunM` for `stunS`, once per bell per night, and is heard `heardM` off.
+   */
+  bell: {
+    stunM: 25,
+    stunS: 4,
+    heardM: 40,
+  },
 } as const;

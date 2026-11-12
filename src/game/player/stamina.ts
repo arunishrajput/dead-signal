@@ -26,6 +26,8 @@ export function tickStamina(
   sprinting: boolean,
   dtS: number,
   tuning: StaminaTuning,
+  /** A wound slows it (P14.2b): regeneration × this. */
+  regenScale = 1,
 ): void {
   if (sprinting) {
     stamina.value = Math.max(0, stamina.value - tuning.sprintDrainPerS * dtS);
@@ -33,7 +35,7 @@ export function tickStamina(
   } else {
     stamina.restS += dtS;
     if (stamina.restS >= tuning.regenDelayS) {
-      stamina.value = Math.min(tuning.max, stamina.value + tuning.regenPerS * dtS);
+      stamina.value = Math.min(tuning.max, stamina.value + tuning.regenPerS * regenScale * dtS);
     }
   }
   if (!stamina.exhausted && stamina.value < tuning.exhaustedBelow) stamina.exhausted = true;

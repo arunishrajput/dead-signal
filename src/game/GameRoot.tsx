@@ -8,6 +8,7 @@ import { INTERACTION_TUNING } from '@content/tuning/interaction';
 import { MAP_TUNING } from '@content/tuning/map';
 import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
 import type { SaveSlotId } from '@content/tuning/save';
+import { WOUND_TUNING } from '@content/tuning/wound';
 import { createFrameLimiter } from '@engine/core/frame-limiter';
 import { log } from '@engine/core/log';
 import { createScheduler } from '@engine/core/scheduler';
@@ -69,6 +70,8 @@ import type { PlaceFn } from './player/Player';
 import { Player } from './player/Player';
 import { createPlayerFx } from './player/player-fx';
 import { createPlayerPose } from './player/pose';
+import { createWound, registerWound } from './player/wound';
+import { registerBells } from './protections/bells';
 import { Protections } from './protections/Protections';
 import { createWards } from './protections/wards';
 import { createRadioItemState } from './radio/radio-item';
@@ -132,6 +135,8 @@ export type GameRootProps = {
   readonly weather: string | undefined;
   /** `?debug`: profiling and overlays. */
   readonly debug: boolean;
+  /** `?nocreatures`: no Horror Director (no spawns, no scares; `__DS__.spawn` still works). */
+  readonly nocreatures?: boolean;
   /** `?quality=` pins the tier: no first-run benchmark, no dynamic resolution (P8.4). */
   readonly qualityPinned: boolean;
   /** Where saves live (IndexedDB in the browser, P12.2). */
@@ -209,10 +214,32 @@ export function GameRoot(props: GameRootProps): ReactElement {
     const rng = createRng('director', seed ?? 0);
     return () => rng.next();
   });
-  const [director] = useState(() =>
-    createDirector({ tuning: DIRECTOR_TUNING, scares: [], rand: directorRand }),
-  );
+  // Test builds start it locked so specs aren't haunted; a spec unlocks it (`__DS__.director.lock`).
+  const [director] = useState(() => {
+    const d = createDirector({ tuning: DIRECTOR_TUNING, scares: [], rand: directorRand });
+    if (import.meta.env.MODE === 'test') d.lock(true);
+    return d;
+  });
   const [scarePort] = useState<{ current: ScarePlayer | null }>(() => ({ current: null }));
+  // A wound (P14.2b, GDD §7.7): the Pishach's first blow; not saved.
+  const [wound] = useState(() => createWound(playerFx, events, WOUND_TUNING));
+  useEffect(() => {
+    const removers = [
+      registerWound(scheduler, wound),
+      exposeDebug('wound', {
+        hit: (by = 'debug') => wound.wound(by),
+        heal: () => wound.heal(),
+      }),
+      exposeDebugState('wound', () => ({
+        wounded: wound.wounded,
+        leftS: Math.round(wound.leftS * 10) / 10,
+        speedScale: playerFx.speedScale,
+      })),
+    ];
+    return () => {
+      for (const remove of removers) remove();
+    };
+  }, [scheduler, wound, playerFx]);
   // The mercy's slower chases (GDD §9 "Adaptive"; deaths by wall clock outlive the session).
   const mercyChaseScale = useCallback(
     () =>
@@ -256,6 +283,11 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const [creaturePort] = useState<{ current: CreatureRuntime | null }>(() => ({ current: null }));
   const [roster] = useState(() => createCreatureRoster(creaturePort));
   const brandish = useCallback(() => creaturePort.current?.brandishIron() ?? false, [creaturePort]);
+  // Temple bells stun creatures near (P14.2b, GDD §7.6).
+  useEffect(
+    () => registerBells({ events, creatures: creaturePort, night: () => time.night }),
+    [events, creaturePort, time],
+  );
   // The only writer of the inventory (P11.3); the jhola reaches it through `play.ports`.
   const [inventory] = useState(() => createInventoryService({ store: play.inventory, events }));
   // How the player changes the world (P11.10's world deltas; P12 saves them).
@@ -411,6 +443,9 @@ export function GameRoot(props: GameRootProps): ReactElement {
     };
   }, [savePort, play, events, flow, saves, applied]);
   const world = resolved.world;
+  // The Horror Director haunts the open world (not the test levels, not the scripted slice, which
+  // has its own director), unless `?nocreatures`.
+  const directed = world !== null && !resolved.level.script && props.nocreatures !== true;
   // Bhola's map and the watch (P11.8): the level's places (the open world's POIs).
   useEffect(
     () =>
@@ -713,6 +748,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
               port={creaturePort}
               roster={roster}
               mercyChaseScale={mercyChaseScale}
+              wound={wound}
             />
             <FearSystem
               fear={fear}
@@ -728,21 +764,23 @@ export function GameRoot(props: GameRootProps): ReactElement {
               creatures={creaturePort}
               rand={fearRand}
             />
-            <DirectorSystem
-              director={director}
-              fear={fear}
-              events={events}
-              pose={pose}
-              torch={torch}
-              time={time}
-              weather={weather}
-              overlay={play.overlay}
-              hideSpots={hideSpots}
-              creatures={creaturePort}
-              scares={scarePort}
-              deaths={SESSION_DEATHS}
-              rand={directorRand}
-            />
+            {directed && (
+              <DirectorSystem
+                director={director}
+                fear={fear}
+                events={events}
+                pose={pose}
+                torch={torch}
+                time={time}
+                weather={weather}
+                overlay={play.overlay}
+                hideSpots={hideSpots}
+                creatures={creaturePort}
+                scares={scarePort}
+                deaths={SESSION_DEATHS}
+                rand={directorRand}
+              />
+            )}
             {audio && screenFx && (
               <AudioScene
                 audio={audio}
