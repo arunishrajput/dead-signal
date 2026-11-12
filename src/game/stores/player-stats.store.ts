@@ -4,7 +4,7 @@ import { createStore } from 'zustand/vanilla';
 /**
  * The player's stats as the UI sees them (ARCHITECTURE §7): coarse values (whole percents), so
  * that only visible changes reach React. Published by the `player.stats` system at ≤10 Hz with
- * change detection; fear BPM joins in P14.
+ * change detection. Fear has no number on screen (P14.1: the heartbeat and the screen show it).
  */
 export type PlayerStats = {
   readonly staminaPct: number;

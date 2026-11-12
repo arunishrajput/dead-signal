@@ -29,6 +29,7 @@ import { createIntentSystem } from './intent.system';
 import { eyeHeightFor } from './movement';
 import { NoiseRings } from './NoiseRings';
 import { createNoiseSystem } from './noise.system';
+import type { PlayerFx } from './player-fx';
 import { createPlayerSim, placePlayer, playerSnapshot } from './player-sim';
 import type { PlayerPose } from './pose';
 import { createStatsSystem } from './stats.system';
@@ -61,6 +62,8 @@ type PlayerProps = {
   readonly hiding?: { readonly hidden: unknown };
   /** Where the player's teleport is published for game code (hiding places the player), or null. */
   readonly placePort?: { current: PlaceFn | null };
+  /** Fear's sway and panic (P14.1). */
+  readonly fx?: PlayerFx;
 };
 
 /** Puts the player at (x, y, z) facing `yawDeg`. */
@@ -79,7 +82,7 @@ const DEG = Math.PI / 180;
  */
 export function Player(props: PlayerProps): ReactElement {
   const { input, settings, level, surfaces, events, quality, stats, pose, ground, debug } = props;
-  const { volumetrics, hands, flashlight, hiding, placePort } = props;
+  const { volumetrics, hands, flashlight, hiding, placePort, fx } = props;
   const scheduler = useScheduler();
   const { world, rapier } = useRapier();
   // The player's own camera: the default when the player mounts. Another camera made the default
@@ -119,6 +122,7 @@ export function Player(props: PlayerProps): ReactElement {
       settings,
       body,
       events,
+      ...(fx ? { fx } : {}),
     });
     const writePose = (): void => {
       pose.x = sim.feet.x;
@@ -137,7 +141,9 @@ export function Player(props: PlayerProps): ReactElement {
         enabled: true,
         update: writePose,
       }),
-      scheduler.register(createIntentSystem({ input, sim, settings, tuning, hands })),
+      scheduler.register(
+        createIntentSystem({ input, sim, settings, tuning, hands, ...(fx ? { fx } : {}) }),
+      ),
       // Hidden (P13.7): no walking, running, jumping or leaning out of a hide spot; looking only.
       scheduler.register({
         id: 'player.hidden',
@@ -219,6 +225,7 @@ export function Player(props: PlayerProps): ReactElement {
     hands,
     hiding,
     placePort,
+    fx,
   ]);
 
   return (

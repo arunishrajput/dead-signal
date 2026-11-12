@@ -9,6 +9,7 @@ import type { PlayerBody } from './body';
 import type { BobAmplitude, BobOffset, LeanPose, Spring } from './camera';
 import { bobAmplitude, bobOffset, kickLanding, leanPose, smoothToward, stepSpring } from './camera';
 import { eyeHeightFor } from './movement';
+import type { PlayerFx } from './player-fx';
 import type { PlayerSim } from './player-sim';
 
 type CameraRigDeps = {
@@ -19,7 +20,13 @@ type CameraRigDeps = {
   readonly settings: SettingsStore;
   readonly body: PlayerBody;
   readonly events: GameEventBus;
+  /** Fear's sway (P14.1). */
+  readonly fx?: PlayerFx;
 };
+
+/** Fear's sway (GDD §7.8): three slow, incommensurate swings on yaw, pitch and roll, s. */
+const SWAY_PERIODS_S = [3.7, 5.3, 4.1] as const;
+const TAU = Math.PI * 2;
 
 /** What the rig did this frame, for `__DS__.state().camera` and tests. */
 export type CameraRigState = {
@@ -40,7 +47,7 @@ export type CameraRigState = {
 export function createCameraRigSystem(
   deps: CameraRigDeps,
 ): System & { readonly state: CameraRigState } {
-  const { sim, camera, tuning, cam, settings, body, events } = deps;
+  const { sim, camera, tuning, cam, settings, body, events, fx } = deps;
   const eye = new Vector3();
   const head = new Vector3();
   const amplitude: BobAmplitude = { vertical: 0, lateral: 0, rollRad: 0 };
@@ -129,7 +136,15 @@ export function createCameraRigSystem(
         eye.y + eyeM + bob.y + dip.x + lean.y,
         eye.z + rightZ * side,
       );
-      camera.rotation.set(sim.pitchRad, sim.yawRad, bob.rollRad + lean.rollRad);
+      // Fear's sway (P14.1): a slight drift of the head, none under Reduce Motion.
+      const sway = fx && !reduce ? fx.swayRad : 0;
+      const t = ctx.elapsedS;
+      const [py, pp, pr] = SWAY_PERIODS_S;
+      camera.rotation.set(
+        sim.pitchRad + sway * 0.6 * Math.sin((TAU * t) / pp + 1),
+        sim.yawRad + sway * Math.sin((TAU * t) / py),
+        bob.rollRad + lean.rollRad + sway * 0.5 * Math.sin((TAU * t) / pr + 2),
+      );
 
       const sprintingFast = sim.sprinting && sim.groundSpeedMps > tuning.move.walkMps;
       sprintWeight = smoothToward(sprintWeight, sprintingFast ? 1 : 0, cam.sprintFov.blendS, dtS);

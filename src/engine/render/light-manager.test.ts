@@ -301,3 +301,23 @@ describe('flicker', () => {
     expect(surgeMax).toBeGreaterThan(1.4);
   });
 });
+
+describe('lightAt', () => {
+  it('is 1 under a lamp, falls to 0 at its range, combines lamps, and ignores dark ones', () => {
+    const m = createLightManager(SETTINGS);
+    const a = m.add(lamp(0));
+    m.update(0, 0, 0, 0, 1 / 60);
+    expect(m.lightAt(0, 6, 0)).toBeCloseTo(1, 6);
+    // (1 − (d/r)²)² at half the range.
+    expect(m.lightAt(7.5, 6, 0)).toBeCloseTo(0.5625, 6);
+    expect(m.lightAt(15, 6, 0)).toBe(0);
+    expect(m.lightAt(40, 6, 0)).toBe(0);
+    m.add(lamp(15));
+    m.update(0, 0, 0, 0, 1 / 60);
+    // Two lamps half a range away: 1 − (1 − 0.5625)².
+    expect(m.lightAt(7.5, 6, 0)).toBeCloseTo(1 - 0.4375 ** 2, 6);
+    a.remove();
+    m.update(0, 0, 0, 0, 1 / 60);
+    expect(m.lightAt(0, 6, 0)).toBe(0);
+  });
+});

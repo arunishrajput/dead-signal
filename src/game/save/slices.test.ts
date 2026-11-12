@@ -1,4 +1,5 @@
 import { AI_TUNING } from '@content/tuning/ai';
+import { FEAR_TUNING } from '@content/tuning/fear';
 import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
 import { prepareSlice } from '@engine/save/manager';
@@ -6,6 +7,7 @@ import { createMemoryStorage } from '@engine/save/storage';
 import type { SaveSlice } from '@engine/save/types';
 import { createCreatureRoster } from '@game/ai/creature-roster';
 import type { CreatureRuntime } from '@game/ai/creature-runtime';
+import { createFearState } from '@game/ai/fear/fear';
 import {
   createPlayerHabits,
   emptyHabitsSave,
@@ -260,8 +262,9 @@ describe('a session’s slices', () => {
     const habits = createPlayerHabits();
     const manager = createGameSaveManager(createMemoryStorage(), { gameVersion: 'test' });
     const roster = noRoster();
-    registerGameSlices(manager, { time, weather, pose, torch, radio, play, habits, roster });
-    return { manager, time, weather, pose, torch, radio, play, habits };
+    const fear = createFearState(FEAR_TUNING);
+    registerGameSlices(manager, { time, weather, pose, torch, radio, play, habits, roster, fear });
+    return { manager, time, weather, pose, torch, radio, play, habits, fear };
   }
 
   it('registers every slice, the clock first and the weather after it', () => {
@@ -274,6 +277,7 @@ describe('a session’s slices', () => {
       'narrative',
       'radio',
       'ai',
+      'fear',
     ]);
   });
 
@@ -289,6 +293,9 @@ describe('a session’s slices', () => {
     });
     a.play.inventory.setState(addItem(a.play.inventory.getState(), 'item:salt', 1).inv, true);
     recordFooled(a.habits, 'under-charpai');
+    a.fear.bpm = 131;
+    a.fear.aloneS = 200;
+    a.fear.spike = 30;
     const file = a.manager.capture('slot-1', { meta: { chapter: 1 } });
 
     const b = session();
@@ -299,6 +306,8 @@ describe('a session’s slices', () => {
     expect(b.play.world.getState().unlocked).toEqual(['door:dhaba:back-room']);
     expect(b.play.inventory.getState()).toEqual(a.play.inventory.getState());
     expect(b.habits.hidesFooled['under-charpai']).toBe(1);
+    // The heart and the alone time; a spike doesn't outlive the load.
+    expect(b.fear).toMatchObject({ bpm: 131, target: 131, aloneS: 200, spike: 0 });
   });
 
   it('loads a save from before the habits (AI v1) with nothing learned', () => {

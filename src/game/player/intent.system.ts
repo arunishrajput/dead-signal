@@ -4,6 +4,7 @@ import type { GameInput } from '@game/input/game-input';
 import type { SettingsStore } from '@game/stores/settings.store';
 import type { Hands } from './hands';
 import { moveVector } from './movement';
+import type { PlayerFx } from './player-fx';
 import type { PlayerSim } from './player-sim';
 
 const DEG = Math.PI / 180;
@@ -17,6 +18,8 @@ type IntentDeps = {
   readonly tuning: PlayerTuning;
   /** A raised radio takes Q/E for tuning (P11.7): no leaning then. */
   readonly hands?: Hands;
+  /** Panic (P14.1): coarse look and a jerk toward a sound. */
+  readonly fx?: PlayerFx;
 };
 
 const wrap = (rad: number): number => Math.atan2(Math.sin(rad), Math.cos(rad));
@@ -28,17 +31,33 @@ const key = (on: boolean): number => (on ? 1 : 0);
  * not per fixed step, so the view answers the mouse at once. Presses are latched here because the
  * fixed phase may run zero steps in a frame.
  */
-export function createIntentSystem({ input, sim, settings, tuning, hands }: IntentDeps): System {
+export function createIntentSystem({
+  input,
+  sim,
+  settings,
+  tuning,
+  hands,
+  fx,
+}: IntentDeps): System {
   return {
     id: 'player.intent',
     phase: 'preUpdate',
     enabled: true,
-    update: () => {
+    update: (_ctx, dt) => {
       const { controls } = settings.getState();
 
-      sim.yawRad = wrap(sim.yawRad - input.look.x);
+      // Panic (GDD §7.8): the hand on the mouse loses its fine control, and the head snaps
+      // toward the last sound.
+      const look = fx && fx.panicS > 0 ? fx.lookScale : 1;
+      let jerk = 0;
+      if (fx && fx.jerkYawRad !== 0) {
+        const share = Math.min(1, dt / Math.max(1e-3, fx.jerkS));
+        jerk = Math.abs(fx.jerkYawRad) < 1e-3 ? fx.jerkYawRad : fx.jerkYawRad * share;
+        fx.jerkYawRad -= jerk;
+      }
+      sim.yawRad = wrap(sim.yawRad - input.look.x * look + jerk);
       const maxPitch = tuning.look.maxPitchDeg * DEG;
-      sim.pitchRad = Math.min(maxPitch, Math.max(-maxPitch, sim.pitchRad + input.look.y));
+      sim.pitchRad = Math.min(maxPitch, Math.max(-maxPitch, sim.pitchRad + input.look.y * look));
 
       moveVector(
         key(input.held('moveRight')),

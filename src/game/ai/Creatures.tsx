@@ -105,7 +105,9 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
       blocked,
       pose,
       torchOn: () => torch.on && torch.charge > 0,
-      ambientLight: () => (time.isNight ? 0.05 : 0.8),
+      // Night's ambient, or the lamps round the player's chest (P14.1's `lightAt`).
+      ambientLight: () =>
+        Math.max(time.isNight ? 0.05 : 0.8, env.lights.lightAt(pose.x, pose.y + 1.2, pose.z)),
       hour: () => time.clock.minuteOfDay / 60,
       habits,
       hideSpots,

@@ -101,7 +101,16 @@ export type GameEvents = {
    * A scare happened (P9.8; the Horror Director's scares from P14, the slice's reveal now): the
    * music answers with its stinger (`content/audio/music.ts`).
    */
-  'scare:triggered': { readonly scareId: string };
+  'scare:triggered': {
+    readonly scareId: string;
+    /** The fear spike it gives, BPM (P14.1; absent: `FEAR_TUNING.impulse.scare`). */
+    readonly fear?: number;
+  };
+  /**
+   * Fear reached panic (P14.1, GDD §7.8): 1.2 s of coarse look, the head jerked toward the last
+   * sound; `torchDropped` when the beam flickered out with it.
+   */
+  'fear:panicked': { readonly bpm: number; readonly torchDropped: boolean };
   /**
    * A door (P10.4, `game/world/door-system.ts`; `id` its EntityId) began to swing open: `pos` on
    * its hinge line. Its sound and a `noise:emitted` go with it.

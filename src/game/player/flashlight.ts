@@ -22,6 +22,8 @@ export type Flashlight = {
   ignoreUntilS: number;
   /** The beam's brightness this frame, 0 to 1 (written by the flashlight system). */
   level: number;
+  /** Seconds left of a beam flickering out (panic, P14.1); it goes off at 0. */
+  dropS: number;
 };
 
 export type PressResult = 'toggled' | 'shaken' | 'ignored';
@@ -39,6 +41,7 @@ export function createFlashlight(tuning: FlashlightTuning): Flashlight {
     nextPress: 0,
     ignoreUntilS: Number.NEGATIVE_INFINITY,
     level: 0,
+    dropS: 0,
   };
 }
 
@@ -74,13 +77,36 @@ export function pressFlashlight(
   return 'toggled';
 }
 
-/** Advances timers and drains the cell while lit. */
-export function tickFlashlight(f: Flashlight, dtS: number, tuning: FlashlightTuning): void {
+/**
+ * Panic's dropped beam (GDD §7.8): a lit torch flickers out over `drop.flickerS` and goes off (the
+ * player turns it back on). False when it's off or dead already.
+ */
+export function dropFlashlight(f: Flashlight, tuning: FlashlightTuning): boolean {
+  if (!f.on || f.charge <= 0 || f.dropS > 0) return false;
+  f.dropS = tuning.drop.flickerS;
+  return true;
+}
+
+/**
+ * Advances timers and drains the cell while lit. Returns true when a dropped beam went off this
+ * tick (the caller says so: `flashlight:toggled`).
+ */
+export function tickFlashlight(f: Flashlight, dtS: number, tuning: FlashlightTuning): boolean {
+  let dropped = false;
+  if (f.dropS > 0) {
+    f.dropS = Math.max(0, f.dropS - dtS);
+    if (f.dropS === 0 && f.on) {
+      f.on = false;
+      f.focused = false;
+      dropped = true;
+    }
+  }
   f.boostS = Math.max(0, f.boostS - dtS);
   f.cooldownS = Math.max(0, f.cooldownS - dtS);
-  if (!f.on || f.charge <= 0) return;
+  if (!f.on || f.charge <= 0) return dropped;
   const drain = f.focused ? tuning.focus.drainScale : 1;
   f.charge = Math.max(0, f.charge - (dtS / tuning.battery.cellS) * drain);
+  return dropped;
 }
 
 /** A stable pseudo-random value in [0, 1) for an integer (flicker draws). */
@@ -106,6 +132,13 @@ export function beamLevel(
 ): number {
   if (!f.on || f.charge <= 0) return 0;
   const { battery, flicker, gentleFlicker } = tuning;
+  if (f.dropS > 0) {
+    // Flickering out: sparser and dimmer toward the end.
+    const left = f.dropS / tuning.drop.flickerS;
+    const rateHz = gentle ? gentleFlicker.rateHz : tuning.drop.rateHz;
+    const on = hash01(Math.floor(nowS * rateHz) + 7919) < 0.25 + 0.6 * left;
+    return on ? 0.3 + 0.7 * left : gentle ? gentleFlicker.dropoutLevel : 0;
+  }
   if (f.boostS > 0 || f.charge >= battery.flickerBelow) return 1;
   const fill = f.charge / battery.flickerBelow;
   const dim = lerp(battery.lowDim, 1, fill);

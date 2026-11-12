@@ -167,6 +167,12 @@ export type LightManager = {
   add(def: LocalLightDef): LocalLight;
   /** Re-selects at most `selectHz` a second and applies every frame. */
   update(x: number, y: number, z: number, timeS: number, dtS: number): void;
+  /**
+   * How lit a point is by the registered lamps, 0–1, whether or not they hold a slot: each lamp's
+   * level × (1 − (d / range)²)² within its range, combined as 1 − Π(1 − c). Levels are those of
+   * the last `update`. A loop over every lamp: call it a few times a second, not per object.
+   */
+  lightAt(x: number, y: number, z: number): number;
   stats(): { lamps: number; lit: number; shadowed: number };
   dispose(): void;
 };
@@ -427,6 +433,19 @@ export function createLightManager(
           l.slot.distance += Math.max(-step, Math.min(step, target - l.slot.distance));
         }
       }
+    },
+    lightAt(x, y, z) {
+      let dark = 1;
+      for (const l of lamps) {
+        if (l.level <= 0) continue;
+        const [px, py, pz] = l.def.position;
+        const r = l.def.rangeM;
+        const d2 = (px - x) ** 2 + (py - y) ** 2 + (pz - z) ** 2;
+        if (d2 >= r * r) continue;
+        const f = 1 - d2 / (r * r);
+        dark *= 1 - Math.min(1, l.level) * f * f;
+      }
+      return 1 - dark;
     },
     stats() {
       let lit = 0;

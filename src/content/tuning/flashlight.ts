@@ -54,6 +54,8 @@ export type FlashlightTuning = {
     readonly boostS: number;
     readonly cooldownS: number;
   };
+  /** Panic's dropped beam (P14.1, GDD §7.8): it flickers out over `flickerS` at `rateHz`, then off. */
+  readonly drop: { readonly flickerS: number; readonly rateHz: number };
   readonly rig: {
     /** Torch position relative to the eye: right, up, forward (m). */
     readonly handOffsetM: readonly [number, number, number];
@@ -80,6 +82,7 @@ export const FLASHLIGHT_TUNING: FlashlightTuning = {
   flicker: { rateHz: 18, chanceAtThreshold: 0.04, chanceAtEmpty: 0.4, dropoutLevel: 0.08 },
   gentleFlicker: { rateHz: 3, dropoutLevel: 0.6 },
   shake: { presses: 3, windowS: 1, boostS: 6, cooldownS: 30 },
+  drop: { flickerS: 0.6, rateHz: 14 },
   rig: {
     handOffsetM: [0.22, -0.2, 0.15],
     lagRadPerS: 16,

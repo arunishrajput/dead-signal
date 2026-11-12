@@ -1,7 +1,14 @@
 import { FLASHLIGHT_TUNING as T } from '@content/tuning/flashlight';
 import { describe, expect, it } from 'vitest';
 import type { Flashlight } from './flashlight';
-import { beamLevel, createFlashlight, isLow, pressFlashlight, tickFlashlight } from './flashlight';
+import {
+  beamLevel,
+  createFlashlight,
+  dropFlashlight,
+  isLow,
+  pressFlashlight,
+  tickFlashlight,
+} from './flashlight';
 
 const DT = 1 / 60;
 
@@ -162,5 +169,28 @@ describe('flashlight shake', () => {
     pressFlashlight(f, 0, T);
     pressFlashlight(f, 0.6, T);
     expect(pressFlashlight(f, 1.2, T)).toBe('toggled');
+  });
+});
+
+describe('flashlight drop (panic, GDD §7.8)', () => {
+  it('flickers out over the drop time, then goes off once', () => {
+    const f = createFlashlight(T);
+    expect(dropFlashlight(f, T)).toBe(false);
+    f.on = true;
+    expect(dropFlashlight(f, T)).toBe(true);
+    expect(dropFlashlight(f, T)).toBe(false);
+    const levels = new Set<number>();
+    let offAt = -1;
+    for (let i = 0; i < 60; i++) {
+      levels.add(beamLevel(f, i * 0.02, T, false));
+      if (tickFlashlight(f, 0.02, T)) {
+        expect(offAt).toBe(-1);
+        offAt = i;
+      }
+    }
+    expect(levels.size).toBeGreaterThan(2);
+    expect(offAt).toBe(Math.round(T.drop.flickerS / 0.02) - 1);
+    expect(f.on).toBe(false);
+    expect(beamLevel(f, 2, T, false)).toBe(0);
   });
 });

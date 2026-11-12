@@ -5,6 +5,7 @@ import { INVENTORY_TUNING } from '@content/tuning/inventory';
 import type { SaveSlice } from '@engine/save/types';
 import type { CreatureRoster } from '@game/ai/creature-roster';
 import { CreatureSaveSchema } from '@game/ai/creature-roster';
+import type { FearState } from '@game/ai/fear/fear';
 import type { PlayerHabits } from '@game/ai/habits';
 import { AiHabitsSaveSchema, emptyHabitsSave, habitsFromSave, habitsToSave } from '@game/ai/habits';
 import type { Inventory } from '@game/items/inventory';
@@ -190,6 +191,36 @@ export function createRadioSlice(state: RadioItemState): SaveSlice<RadioSave> {
     deserialize: (data) => {
       state.freqKhz = data.freqKhz;
       state.charge = data.charge;
+    },
+  };
+}
+
+// --- fear -----------------------------------------------------------------------------------
+
+const FearSaveSchema = z.object({
+  bpm: z.number().min(0).max(300),
+  aloneS: z.number().min(0),
+});
+export type FearSave = z.output<typeof FearSaveSchema>;
+
+/**
+ * Fear (P14.1, GDD §7.8): the heart rate and how long the player has been alone in the dark.
+ * Spikes, a sighting's hold and panic start fresh on a load.
+ */
+export function createFearSlice(fear: FearState): SaveSlice<FearSave> {
+  return {
+    key: 'fear',
+    version: 1,
+    schema: FearSaveSchema,
+    serialize: () => ({ bpm: fear.bpm, aloneS: fear.aloneS }),
+    deserialize: (data) => {
+      fear.bpm = data.bpm;
+      fear.target = data.bpm;
+      fear.aloneS = data.aloneS;
+      fear.spike = 0;
+      fear.seenHoldS = 0;
+      fear.panicS = 0;
+      fear.panicCooldownS = 0;
     },
   };
 }

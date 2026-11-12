@@ -170,7 +170,11 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
       phase: 'lateUpdate',
       tickHz: OVERLAY_HZ,
       enabled: true,
-      update: () => view.setText(formatOverlay(scheduler, stats.snapshot())),
+      update: () => {
+        view.setText(formatOverlay(scheduler, stats.snapshot()));
+        // Time graphs follow the simulation: a paused world draws a flat line otherwise.
+        if (!scheduler.paused) view.drawGraphs();
+      },
     });
     let unregisterStats = (): void => {};
     let disposed = false;

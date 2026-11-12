@@ -1,5 +1,6 @@
 import { STATIONS } from '@content/radio/stations';
 import { AI_TUNING } from '@content/tuning/ai';
+import { FEAR_TUNING } from '@content/tuning/fear';
 import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { HIDING_TUNING } from '@content/tuning/hiding';
 import { INTERACTION_TUNING } from '@content/tuning/interaction';
@@ -33,6 +34,8 @@ import { useStore } from 'zustand';
 import { Creatures } from './ai/Creatures';
 import { createCreatureRoster } from './ai/creature-roster';
 import type { CreatureRuntime } from './ai/creature-runtime';
+import { FearSystem } from './ai/fear/FearSystem';
+import { createFearState } from './ai/fear/fear';
 import { createPlayerHabits } from './ai/habits';
 import { registerHabits } from './ai/habits.system';
 import { AssetProvider } from './assets/AssetProvider';
@@ -59,6 +62,7 @@ import { createHands } from './player/hands';
 import { createHideSpots } from './player/hiding';
 import type { PlaceFn } from './player/Player';
 import { Player } from './player/Player';
+import { createPlayerFx } from './player/player-fx';
 import { createPlayerPose } from './player/pose';
 import { Protections } from './protections/Protections';
 import { createWards } from './protections/wards';
@@ -188,6 +192,13 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const [radioState] = useState(() => createRadioItemState(RADIO_ITEM_TUNING));
   // What the creatures learn of the player (P13.3): saved, shared by every creature.
   const [habits] = useState(createPlayerHabits);
+  // The heart (P14.1): saved; the fear system steps it and writes what it does to the view.
+  const [fear] = useState(() => createFearState(FEAR_TUNING));
+  const [playerFx] = useState(createPlayerFx);
+  const [fearRand] = useState(() => {
+    const rng = createRng('fear', seed ?? 0);
+    return () => rng.next();
+  });
   const [radioPort] = useState<RadioPort>(() => ({ current: null }));
   const [surfaces] = useState(createSurfaceMap);
   const [ground] = useState(createGroundGate);
@@ -294,6 +305,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
       play,
       habits,
       roster,
+      fear,
     });
     if (!restore) return;
     applied.result = saves.apply(restore);
@@ -312,6 +324,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
     radioState,
     habits,
     roster,
+    fear,
     onLoadFailed,
   ]);
   // The habits tracker (routes, the torch); `__DS__.state().ai.habits`.
@@ -489,7 +502,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
 
   const [post] = useState(createGamePost);
   useEffect(() => registerPostTuning(post), [post]);
-  // The fear- and radio-reactive screen (P8.2): a placeholder fear until P14's Dhadkan.
+  // The fear- and radio-reactive screen (P8.2), driven by the fear system (P14.1).
   // Shared with the audio (the heartbeat and radio static follow it, P9.3).
   const [screenFx, setScreenFx] = useState<ScreenFx | null>(null);
   useEffect(() => {
@@ -647,6 +660,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
               hands={hands}
               hiding={hideSpots}
               placePort={placePort}
+              fx={playerFx}
             />
             <Interaction registry={interactables} input={input} store={play.interaction} />
             <Protections
@@ -674,6 +688,20 @@ export function GameRoot(props: GameRootProps): ReactElement {
               seed={seed ?? 0}
               port={creaturePort}
               roster={roster}
+            />
+            <FearSystem
+              fear={fear}
+              fx={playerFx}
+              screenFx={screenFx}
+              events={events}
+              pose={pose}
+              torch={torch}
+              time={time}
+              settings={settings}
+              wards={wards}
+              deltas={play.world}
+              creatures={creaturePort}
+              rand={fearRand}
             />
             {audio && screenFx && (
               <AudioScene

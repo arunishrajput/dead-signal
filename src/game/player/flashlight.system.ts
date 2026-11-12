@@ -67,7 +67,7 @@ export function createFlashlightSystem(deps: FlashlightDeps): System & {
         else if (result === 'toggled') events.emit('flashlight:toggled', { on: f.on });
       }
       f.focused = f.on && input.held('focusBeam');
-      tickFlashlight(f, dtS, tuning);
+      if (tickFlashlight(f, dtS, tuning)) events.emit('flashlight:toggled', { on: false });
 
       const gentle = settings.getState().accessibility.photosensitivity;
       f.level = beamLevel(f, ctx.elapsedS, tuning, gentle);

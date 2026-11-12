@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 14 (Creature roster & Horror Director)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P14.1 Fear (Dhadkan)
-- **Next action:** P14.1 Fear (Dhadkan): the BPM model in `game/fear/`, driving the screen (replacing P8.2's placeholder target), the heartbeat, camera sway, panic; a SaveSlice and a debug graph. **CI is still blocked (M13.1: the rerun of 43114956371 on 2026-11-12 failed the same way, billing), so every task is verified locally; re-run CI once the owner fixes it.**
+- **Current task:** P14.2 Horror Director
+- **Next action:** P14.2 Horror Director: tension, pacing (Relax/Build/Peak/Fade), budgets and cooldowns, spawn requests (want the navmesh first), mercy; the pacing simulation test. **CI is still blocked (M13.1: the rerun of 43114956371 on 2026-11-12 failed the same way, billing), so every task is verified locally; re-run CI once the owner fixes it.**
 - **Waiting on user:** **M13.1** (GitHub Actions won't start jobs: a failed payment or the spending limit; CI can't run). **M12.1** (save and continue in Safari) and **M12.2** (the credits' "made by" line). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-12, Phase 14 started
 
@@ -39,7 +39,7 @@
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
 **Phase 14: Creature roster & Horror Director** (Milestone M5). Read first: GDD §7.5–7.9, §8.2–8.6, §9; ARCHITECTURE §15.
-- [ ] **P14.1 Fear (Dhadkan).** Inputs → BPM model → outputs (heartbeat audio, post uniforms, camera sway, hallucination chance, panic); SaveSlice. **AC:** unit tests; a debug graph.
+- [x] **P14.1 Fear (Dhadkan).** Inputs → BPM model → outputs (heartbeat audio, post uniforms, camera sway, hallucination chance, panic); SaveSlice. **AC:** unit tests; a debug graph. — `game/ai/fear/` (pure `fear.ts`, 10 tests; `FearSystem.tsx` at 10 Hz): darkness, lamps (`LightManager.lightAt`, now also the creatures' light level), lit shrines and diyas, creatures near/seen/chasing, covered ears, event spikes → the screen + heartbeat, sway, panic (coarse look, a jerk toward the last sound, a dropped beam), `fear:panicked`; `fear` slice v1; `__DS__.fear`, the `?debug` time graph (`registerOverlayGraph`). Runtime on WebGPU and WebGL at the dhaba: dark 78 BPM, lit → 60, the Chudail seen + chase + catch → 158; panic turned the head 81° toward a sound and dropped the beam; 0 errors.
 - [ ] **P14.2 Horror Director.** The tension model, pacing state machine (Relax/Build/Peak/Fade), budgets and cooldowns, context tags, spawn requests (wanting the navmesh before spawning: `LevelEnv.navDemand`), adaptive mercy; a debug panel with the tension graph. **AC:** a pacing simulation test (a 20-minute synthetic run yields the expected state distribution and cooldowns are respected).
 - [ ] **P14.2b Creature kinds in the runtime** (added: the shared prerequisite for P14.4–P14.5, orchestrator-owned): a brain contract per kind instead of the Chudail's alone, per-kind tuning and spawning, a stun (`holdUntilS`) and the temple bells (GDD §7.6: stun within 25 m for 4 s, once per bell per night, heard 40 m; a P13 follow-up), the Chudail's body warmed at load (a P13 follow-up: she compiled on first sight).
 - [ ] **P14.3 Scare library.** A zod `ScareDef`; executors (sound at position, light sequences, door slam, apparition spawn, radio burst, object moves while unseen, meta scares); **≥ 25 scares**. **AC:** each scare is triggerable via `__DS__` and verified by screenshot or log.
