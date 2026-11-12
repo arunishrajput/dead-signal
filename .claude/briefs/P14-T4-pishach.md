@@ -1,9 +1,9 @@
 ---
 id: P14-T4-pishach
 task: P14.4
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"          # parallel mode: the worktree branch, filled in by the orchestrator once known
+branch: "worktree-agent-a6fa175b072471e12"
 created: 2026-11-12
 ---
 
@@ -65,7 +65,7 @@ What the runtime gives you (P14.2b, don't change it; ask under Blockers if you n
 - Sounds: emit `sound:requested { asset: 'sfx/pishach-…', pos, falloff: 'voice' | 'far' }` (the scene plays it; first use loads it). Every sound must be a **CC0 recording** added through the asset pipeline (`pnpm assets:fetch --only …`, `pnpm assets:build --only …`), credited in the manifest; no synthesis.
 
 ## Steps
-- [ ] s1. The pack coordinator (pure, unit-tested): packs by id with an alpha; per tick, ring slots round the player (front hold, two wide flanks, rear) assigned by each member's bearing, the ring tightening with time; who's allowed to strike (from outside the player's view, one at a time, a cooldown); what a member does when the pack has no contact (follow the **scent**: the player's path from the last `scentS`, `engine/ai/scent.ts`, pushed at `AI_TUNING.scent.hz` from your kind's closure). Spawn with `spawnPack`.
+- [x] s1. The pack coordinator (pure, unit-tested): packs by id with an alpha; per tick, ring slots round the player (front hold, two wide flanks, rear) assigned by each member's bearing, the ring tightening with time; who's allowed to strike (from outside the player's view, one at a time, a cooldown); what a member does when the pack has no contact (follow the **scent**: the player's path from the last `scentS`, `engine/ai/scent.ts`, pushed at `AI_TUNING.scent.hz` from your kind's closure). Spawn with `spawnPack`.
 - [ ] s2. The brain (an `engine/ai/hfsm` like the Chudail's), unit-tested with a fake `CreatureWorld`: prowl (scent, listening), encircle (take the slot, the alpha holds in front and screeches to draw the light), strike (close, `hitPlayer` within `hitM`, then hit-and-run back to the ring), **freeze** (focus beam: `torchFocused` and the member inside the beam's cone and range with a clear line → `world.stun(sim, beamFreezeS, 'beam')`; one at a time; a short immunity after so the beam can't pin one forever), **flee** fire (`warded` → run out of the circle, regroup), slowed by light (`speedScale = litSpeedScale` while lit by the torch or a lamp-lit player within its sight), leave at dawn / repelled / withdrawn. Pack members never stack on one spot.
 - [ ] s3. The body: a gaunt, ash-grey, crouching humanoid low to the ground (long arms used as front legs at speed, a jutting head, ribs; wet in the rain like the Chudail's materials) with procedural animation (a crouched lope, an all-fours run, the screech pose, the strike lunge, a freeze: rigid and trembling in the beam), within 2 draws per member; or a CC0 base adapted in Blender as P13.5 did (`docs/ASSETS.md`). Keep `PishachBodyShared` shared and never disposed by a body.
 - [ ] s4. Sounds: the alpha's screech, a snarl/breath for nearby members, the blow's hit; CC0 recordings through the pipeline; played with `sound:requested`.
@@ -92,7 +92,9 @@ The Director's spawn rules (the orchestrator wires `spawnPack` + `PISHACH_ZONES`
 _(for the orchestrator: what to put in ARCHITECTURE §15 and GDD §8.2 as built; draw counts; sounds and their credits)_
 
 ## Blockers
-_(none)_
+1. **`CREATURES_TUNING.lod.maxNear` is 2** (`src/content/tuning/creatures.ts`, not mine): at most two creatures are *near* at once, so a pack of 5 keeps 3 members *far* (no body, no perception, walking the road graph at 1.3 m/s) and the pack can't encircle. Needed: `maxNear: 6` (a pack of 5 + the Chudail). Also the runtime's `lod.engaged` (`state === 'chase' | 'search'`) doesn't know the Pishach's hunting leaves (`encircle`, `strike`, `regroup`). I verify s5/s6 with that one number changed locally (uncommitted, reverted); the spec needs it in the tree to pass.
+2. **No way to emit `sound:requested` from owned files**: `CreatureWorld` has no event/sound method and `createPishachBodyShared()` takes no arguments, so neither the brain nor the body can reach the event bus. Proposed wiring (one line in `Creatures.tsx`): `pishach: createPishachBodyShared(events)` (an optional parameter I add; the body then plays the screech on `action: 'scream'`, the snarl near the player, and the hit on `player:wounded`/`creature:caught` by its own id). Until wired, the Pishach is silent.
 
 ## Resume Log
 - 2026-11-12 created by orchestrator
+- 2026-11-12T18:05:00+05:30 s1 done: `pishach/ring.ts` (bearings, ring radius, cyclic slot assignment with hysteresis), `light.ts` (beam cone), `pack.ts` (registry: packs/alpha, pooled knowledge, scent trail, ring slots pushed out of wards, one striker out of view with cooldown, the beam's one victim with immunity, `prowlAim`, `spawnPack`), tuning in `content/creatures/pishach.ts` + `PISHACH_ZONES`; verified: `vitest run src/game/ai/pishach` → 29 passed, `pnpm typecheck` → clean
