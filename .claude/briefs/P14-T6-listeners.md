@@ -1,9 +1,9 @@
 ---
 id: P14-T6-listeners
 task: P14.6
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"          # parallel mode: the worktree branch, filled in by the orchestrator once known
+branch: "worktree-agent-a7a65a6b5ad5fe41b"
 created: 2026-11-12
 ---
 
