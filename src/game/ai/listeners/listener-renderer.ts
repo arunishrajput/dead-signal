@@ -37,6 +37,8 @@ export type ListenerView = {
 };
 
 export type ListenerRendererStats = {
+  /** Shades drawn (each once, though one fading between the two is in both buckets). */
+  shown: number;
   near: number;
   far: number;
   drawCalls: number;
@@ -193,7 +195,7 @@ export function createListenerRenderer(
     farData.indices.length / 3,
   );
   // Rewritten in place each frame (no allocation); `stats()` hands out a copy.
-  const totals: ListenerRendererStats = { near: 0, far: 0, drawCalls: 0, triangles: 0 };
+  const totals: ListenerRendererStats = { shown: 0, near: 0, far: 0, drawCalls: 0, triangles: 0 };
 
   const renderer: ListenerRenderer = {
     group,
@@ -217,8 +219,9 @@ export function createListenerRenderer(
       const cap = distances.maxDrawn;
       near.count = 0;
       far.count = 0;
+      let shown = 0;
       for (let i = 0; i < view.count; i++) {
-        if (near.count + far.count >= cap) break;
+        if (shown >= cap) break;
         const x = view.x[i] ?? 0;
         const z = view.z[i] ?? 0;
         const d = Math.hypot(x - cx, z - cz);
@@ -229,6 +232,7 @@ export function createListenerRenderer(
         if (!_frustum.intersectsSphere(_sphere)) continue;
         if (d < nearTo) push(near, view, i, s);
         if (d > farFrom) push(far, view, i, s);
+        shown++;
       }
       if (renderer.warming) {
         PARKED.x[0] = cx;
@@ -239,6 +243,7 @@ export function createListenerRenderer(
       }
       finish(near);
       finish(far);
+      totals.shown = shown;
       totals.near = near.count;
       totals.far = far.count;
       totals.drawCalls = (near.count > 0 ? 1 : 0) + (far.count > 0 ? 1 : 0);

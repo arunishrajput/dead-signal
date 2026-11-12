@@ -54,9 +54,17 @@ export const LISTENERS_TUNING = {
   },
   /** "Observed": in the view (with a margin) and not hidden behind the world. */
   observe: {
-    /** The body's bounding sphere, at `chestM`, grown by `marginM` for the frustum test. */
-    sphereRadiusM: 0.95,
-    marginM: 0.6,
+    /**
+     * The body's box for the frustum test, by pose (× its scale): half its width round its middle
+     * (lying: halfway along it) and its height, grown by `marginM` on every side. Tight: a shade
+     * right behind the player is out of view (a bounding sphere would reach past the eye).
+     */
+    box: {
+      stand: { halfM: 0.32, heightM: 1.7 },
+      sit: { halfM: 0.55, heightM: 1.35 },
+      lie: { halfM: 0.95, heightM: 0.75 },
+    },
+    marginM: 0.2,
     /** Sight rays from the eye go to the head first, then the chest. */
     headM: 1.5,
     chestM: 1.1,
