@@ -55,7 +55,8 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| `.claude/briefs/P14-T4-pishach.md` | P14.4 Pishach pack | parallel | (pending spawn) | pending |
+| `.claude/briefs/P14-T6-listeners.md` | P14.6 Listeners | parallel | (pending spawn) | pending |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:

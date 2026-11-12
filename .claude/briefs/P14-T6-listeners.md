@@ -1,0 +1,85 @@
+---
+id: P14-T6-listeners
+task: P14.6
+status: pending      # pending | in_progress | done | blocked | abandoned
+mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
+branch: "-"          # parallel mode: the worktree branch, filled in by the orchestrator once known
+created: 2026-11-12
+---
+
+# Brief: the Listeners: a town of shades, inert until the broadcast, closing in while unobserved
+
+## Goal
+The Listeners (GDD §8.4) are the town's vanished people: nearly 1,900 shades placed where they were that night (by radios, at stalls, on charpais, in the cinema's seats), drawn as **instanced silhouettes near and impostors far**, with a wet-cloth sheen. They are **inert** except during the Midnight Broadcast; then, **while unobserved** (out of the view frustum, or occluded), they move toward the player at up to 2.5 m/s and **freeze the instant they're seen**, all their heads turned toward the nearest radio. One that reaches you **grabs**: a cold freeze, fear to the max, and you're shunted 30 m backwards into darkness. A lit diya keeps them 6 m off. P15.5's broadcast wakes them through the API below; this task builds them, places them at the POIs that exist, and proves 500 visible ones fit the budget.
+
+## Read first
+- `CLAUDE.md` (TSL only, both renderers, no per-frame allocation, dispose, render layers, draw budgets), `docs/CONVENTIONS.md`
+- `docs/GDD.md` §8.4 (the Listeners), §7.7 (the grab), §7.6 (diya), §5 and §4 (the broadcast's role), §13 (visual direction)
+- `docs/PRD.md` §6 (**performance budgets**: draw calls per tier include shadow maps; frame time), `docs/PERF_LOG.md` (the tightest margins: WebGL Low 113/120 at the dhaba)
+- `docs/ARCHITECTURE.md` §9.1 (TSL materials, `wetMaterial`), §9.3 (render layers), §10.4 (POIs: prefabs, spots, placement, streaming at 120 m), §15 (AI), ADR-0014 (**shader instancing**: three r186 builds a separate shader per `InstancedMesh`; how the trees do it)
+- `src/game/ai/listeners/Listeners.tsx` (the orchestrator's stub: keep `ListenersProps` and `ListenersApi` exactly), `src/game/GameRoot.tsx` (where it mounts: open world only), `src/game/level/level-env.ts` (`LevelEnv`: `world` (layout, terrain), `lights`), `src/game/world/world-level.ts` (terrain height queries), `src/content/world/layout.ts` (POIs), `src/content/pois/*.ts` (prefabs: rooms, props, `spots` (radios: kind `radio`), charpais), `src/game/world/WorldBuildings.tsx` (how POIs place things; read only)
+- `src/game/world/tree-*.ts` / the trees' shader instancing and impostors (`docs/ARCHITECTURE.md` §10 vegetation), `src/engine/render/precompile.ts` (`warmInPlace`/`createPrecompileGroup`: compile at load so the broadcast doesn't stall)
+- `src/game/protections/wards.ts` (`inside(x, z, 'listener')`: diya circles), `src/game/events.ts` (`listener:grabbed`, `listeners:changed`, `scare:triggered`)
+- Memory notes for workers: verify with **`pnpm check`** (bare `tsc --noEmit` skips the app config); in a worktree, `pnpm` needs `--config.verify-deps-before-run=false`; your own dev server on a private port (`pnpm dev --port 5187`) and **private headless Playwright scripts** (the MCP browser is shared); the worktree's symlinked `node_modules` is outside Vite's `server.fs.allow` (KTX2 textures 403): a throwaway Vite config adding the main checkout's `node_modules` fixes it.
+
+## Files owned (ONLY these may be created or modified)
+- `src/game/ai/listeners/**` (the component, placement, the unobserved-movement system, visibility tests, the grab, the renderer and its TSL materials, debug hooks, unit tests for the pure parts)
+- `src/content/listeners/**` (new: placements per POI as pure data, a zod schema if useful) and `src/content/tuning/listeners.ts` (new: every number)
+- `tests/e2e/listeners.spec.ts` (new)
+- `.claude/briefs/P14-T6-listeners.md` (this file)
+
+Not: `GameRoot.tsx`, `events.ts`, the creature runtime and `game/ai/*` outside `listeners/`, `game/world/**`, `content/pois/**` (read them; if a POI needs placement anchors, keep them in `content/listeners/`), `package.json`, `assets/**` (draw them procedurally: no new assets), `PROGRESS.md`, `docs/**` (write **Docs notes** below). Need another file? Write it under Blockers and stop that step.
+
+## Interfaces / contracts to honor
+```ts
+// src/game/ai/listeners/Listeners.tsx: keep these exactly (GameRoot mounts it in the open world).
+export type ListenersApi = { setActive(on: boolean): void; readonly active: boolean };
+export type ListenersProps = {
+  readonly events: GameEventBus;
+  readonly pose: PlayerPose;        // feet, yawRad, eyeM
+  readonly wards: Wards;            // inside(x, z, 'listener'): a lit diya's 6 m circle
+  readonly quality: QualityStore;   // tier: counts, impostor distance, shadows
+  readonly weather: Weather;        // weather.uniforms.wetness for the sheen
+  readonly place: (x: number, y: number, z: number, yawDeg: number) => void;  // the grab's shunt
+  readonly port: { current: ListenersApi | null };   // publish your API here
+  readonly debug: boolean;
+};
+export function Listeners(props: ListenersProps): ReactElement | null;
+```
+- Events you emit: `listeners:changed { active }` on `setActive`; `listener:grabbed { pos, to }` on a grab (the fear system maxes the heart on it; also emit `scare:triggered { scareId: 'listener:grab' }` for the music's stinger), then call `place(to…)` (30 m behind the player's facing, on the ground, preferring darkness: not within a lamp's reach (`LevelEnv.lights.lightAt`) when there's a choice).
+- Visibility ("observed"): inside the camera's frustum (with a small margin) **and** not occluded (a ray from the eye to the Listener's head and chest against `WORLD_STATIC`, `@engine/physics/groups`), under a **ray budget per frame** (round-robin; a Listener not re-tested this frame keeps its last state, but anything newly inside the frustum counts as observed until tested). Seen → it doesn't move this frame. Moving ones keep to the ground (terrain height; on a POI's floor where they stand inside) and never step inside a diya's circle.
+- Heads turn toward the nearest radio (POI spots of kind `radio`; GDD: "their heads all turn toward the nearest radio").
+- No navmesh, no creature runtime: they're a crowd system of their own (they pass through walls when unseen: they're shades), budgeted (a per-frame time slice for movement + the ray budget).
+- Debug: `__DS__.listeners.{ active(on), stats() /* count, visible, moving, raysLastFrame, drawCalls */, stress(n) /* n more in a fan in front of the player */, list(n) }`, `state().listeners`.
+
+## Steps
+- [ ] s1. Tuning and placements (pure data): Listeners at the POIs that exist (`poi:dhaba` (the hall's tables and benches, the verandah), `poi:bazaar` (the tea stall, the radio shop, before the shut shops), `poi:mandir` (the platform, before the cella)), seated/standing/lying pose per placement, a facing; a seeded procedural fill along the bazaar and highway near those POIs so the town feels peopled (the total today will be a few hundred; P16–P17 add the cinema, houses, hostel). A pure placement module (POI-local → world via the POI's position and yaw) + tests.
+- [ ] s2. The renderer: a few silhouette meshes (standing, sitting, lying; procedural, low-poly, gaunt, shoulders slumped, heads bowed to the radio; ragged cloth) with **shader instancing** (ADR-0014) and a cheap far representation (impostor quads or a lower-poly mesh) by distance; a TSL material: near-black with a **wet-cloth sheen** (`weather.uniforms.wetness`) and a faint cold rim so they read in the torch; per-instance head yaw toward the nearest radio. Draws: count them (PRD §6.1 includes shadow maps): aim ≤ 4 draws in the main pass for all of them; shadows only within the torch/lamp maps on Medium+ or none (decide, measure, say so). Compile at load (`warmInPlace`), dispose on unmount.
+- [ ] s3. The broadcast behaviour (unit-tested pure core + the system): inert when inactive; active: per frame, the observed test under the ray budget; unobserved ones within range step toward the player at ≤ 2.5 m/s (stopping at diya circles), seen ones freeze; the grab within reach with a cooldown; the shunt. Events as above.
+- [ ] s4. Stress: `__DS__.listeners.stress(500)`: 500 in view; measure at High on both renderers: draw calls (scene and total), `__DS__.perf()` p95 frame time, the system's ms (`__DS__.perf()` / overlay `top`), the rays per frame; then active with 500 around and behind the player. Keep within PRD §6 (frame p95 ≤ 16.7 ms at 60 Hz; the AI budget per ARCHITECTURE/PRD).
+- [ ] s5. E2E `tests/e2e/listeners.spec.ts` (state-only, CI-capable, `test.slow`): at `?spawn=bazaar&time=23:00`: inactive, positions don't change over a few seconds; `active(true)`: Listeners behind the player close in while those in front (in view, unoccluded) stay frozen; a grab (`stress` one right behind the player) shunts the player ≥ 25 m and maxes fear (`state().fear.bpm` ≥ 175); a diya ward (`__DS__` placing one, or the wards via the protections hooks) keeps them ≥ 6 m. The 500-visible stress as a separate local-only test (skip on CI) asserting draw calls and p95 within budget.
+- [ ] s6. Runtime check on your own port (WebGPU and `?renderer=webgl`): screenshots of the bazaar's Listeners at night in the torch (near silhouettes, far impostors), heads to the radio; the stress scene; 0 console errors; no hitch when they first appear or wake.
+- [ ] s7. `pnpm check` green; commit per step (`feat(ai): … [P14.6/sN]`); fill **Docs notes**; status done.
+
+## Acceptance criteria
+- [ ] A stress test with 500 visible Listeners within budget (draw calls and frame time, both renderers, numbers recorded in Docs notes).
+- [ ] Inert until `setActive(true)`; then they move only while unobserved and freeze when seen; the grab shunts 30 m into darkness with fear to the max; a diya keeps them 6 m off. (Unit tests + E2E.)
+- [ ] Heads toward the nearest radio; wet-cloth sheen in the rain; both renderers; 0 console errors; `pnpm check` passes.
+
+## Verification commands
+```bash
+pnpm check
+pnpm --config.verify-deps-before-run=false test:e2e --project=webgl tests/e2e/listeners.spec.ts   # with a throwaway config on a free port if 4173 is busy
+```
+
+## Out of scope
+The Midnight Broadcast itself and the Other Kalaghat (P15.5 calls `setActive`), names being read, the cinema/houses/hostel placements (P16–P17), the Pishach (another worker), the Director, any shared file listed under Not.
+
+## Docs notes
+_(for the orchestrator: ARCHITECTURE §15 Listeners as built, GDD §8.4 as built, the draw counts and stress numbers per renderer)_
+
+## Blockers
+_(none)_
+
+## Resume Log
+- 2026-11-12 created by orchestrator
