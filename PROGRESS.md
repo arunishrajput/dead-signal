@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 14 (Creature roster & Horror Director)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** —
-- **Next action:** **First, CI (R10):** GitHub Actions stopped starting jobs on 2026-11-11 (billing or spending limit: **M13.1**); once the owner fixes it, re-run CI on the latest commit and confirm it's green (P13's close was verified locally only; the navmesh-on-demand fix for the earlier CI timeouts has not run on CI yet). Then start Phase 14 with P14.1. Hooks from P13: `LevelEnv.navDemand` (want the navmesh a little before spawning), `CreatureRuntime.spawn/repel/brandishIron`, `creature:*` and `hide:*` events, the Chudail's `wrongness`/`action` for the Director, `CHUDAIL_TUNING`, the AI slice v3, warm the Chudail's body at load (she compiles on first sight). Watch the dhaba's draw margins with a creature present (2 draws + 2 per shadow map) in a storm.
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P14.1 Fear (Dhadkan)
+- **Next action:** P14.1 Fear (Dhadkan): the BPM model in `game/fear/`, driving the screen (replacing P8.2's placeholder target), the heartbeat, camera sway, panic; a SaveSlice and a debug graph. **CI is still blocked (M13.1: the rerun of 43114956371 on 2026-11-12 failed the same way, billing), so every task is verified locally; re-run CI once the owner fixes it.**
 - **Waiting on user:** **M13.1** (GitHub Actions won't start jobs: a failed payment or the spending limit; CI can't run). **M12.1** (save and continue in Safari) and **M12.2** (the credits' "made by" line). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
-- **Last updated:** 2026-11-12, Phase 13 complete (tag `phase-13-done`; CI pending M13.1)
+- **Last updated:** 2026-11-12, Phase 14 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -28,7 +28,7 @@
 | 11 | Interaction & inventory | complete | `phase-11-done` |
 | 12 | Game flow, save/load & menus | complete | `phase-12-done` |
 | 13 | AI foundations (Chudail) | complete | `phase-13-done` |
-| 14 | Creature roster & Horror Director | not_started | — |
+| 14 | Creature roster & Horror Director | in_progress | — |
 | 15 | Narrative systems | not_started | — |
 | 16 | Content: Prologue + Nights 1–2 | not_started | — |
 | 17 | Content: Nights 3–5 + endings | not_started | — |
@@ -38,7 +38,19 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 13 complete (tag `phase-13-done`); its tasks and their notes are in the git history (`git log phase-12-done..phase-13-done`, and this file at `phase-13-done~1`). Phase 14 starts next session.
+**Phase 14: Creature roster & Horror Director** (Milestone M5). Read first: GDD §7.5–7.9, §8.2–8.6, §9; ARCHITECTURE §15.
+- [ ] **P14.1 Fear (Dhadkan).** Inputs → BPM model → outputs (heartbeat audio, post uniforms, camera sway, hallucination chance, panic); SaveSlice. **AC:** unit tests; a debug graph.
+- [ ] **P14.2 Horror Director.** The tension model, pacing state machine (Relax/Build/Peak/Fade), budgets and cooldowns, context tags, spawn requests (wanting the navmesh before spawning: `LevelEnv.navDemand`), adaptive mercy; a debug panel with the tension graph. **AC:** a pacing simulation test (a 20-minute synthetic run yields the expected state distribution and cooldowns are respected).
+- [ ] **P14.2b Creature kinds in the runtime** (added: the shared prerequisite for P14.4–P14.5, orchestrator-owned): a brain contract per kind instead of the Chudail's alone, per-kind tuning and spawning, a stun (`holdUntilS`) and the temple bells (GDD §7.6: stun within 25 m for 4 s, once per bell per night, heard 40 m; a P13 follow-up), the Chudail's body warmed at load (a P13 follow-up: she compiled on first sight).
+- [ ] **P14.3 Scare library.** A zod `ScareDef`; executors (sound at position, light sequences, door slam, apparition spawn, radio burst, object moves while unseen, meta scares); **≥ 25 scares**. **AC:** each scare is triggerable via `__DS__` and verified by screenshot or log.
+- [ ] **P14.4 Pishach pack.** A pack coordinator (alpha, flank, encircle), light aversion (focus-beam freeze, fire flee, salt block), scent trail, wound mechanic. **AC:** E2E: a pack spawned at the ghat greybox encircles; the focus beam freezes one.
+- [ ] **P14.5 Nishi.** Director spawn rules, spatialized calls (placeholder voices), look-away and approach detection, ear-cover counter, punishment sequence, a story API for scripted third calls. **AC:** unit tests for the detection math; E2E: turning toward the call → death; looking away → survive.
+- [ ] **P14.6 Listeners.** Instanced silhouettes and impostors per POI; move-when-unobserved during the broadcast (frustum + occlusion with a budget); grab effect; diya repel. **AC:** a stress test with 500 visible Listeners within budget.
+- [ ] **P14.7 Hiding (full).** All hide-spot types, peek camera, hold breath, AI search integration, Chudail learning hooks. **AC:** E2E.
+- [ ] **P14.8 Death sequences.** Short first-person sequences per creature; respawn integration. **AC:** each is triggerable and returns to the last save.
+- [ ] **P14.9 Balance and close.** Scripted playtests via `__DS__` (tension curve logs), tuning pass. Close. **AC:** tag `phase-14-done`.
+
+**Delegation plan:** P14.1, P14.2, P14.2b myself (shared contracts: fear, the Director, the runtime). Then P14.4 (Pishach, `game/ai/pishach/`) and P14.6 (Listeners, `game/ai/listeners/`) as parallel worktree workers with disjoint folders, while I do P14.3's executors and P14.5 in main. P14.3's scare content (to ≥ 25) as a sequential worker once the executors exist, unless it's quicker to write inline. **Exit demo:** a 10-minute night walk where the Director builds dread, a Nishi calls in Sharda's voice, the Chudail stalks, and a pack waits at the ghat.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
