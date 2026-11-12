@@ -9,6 +9,7 @@ import { registerDebugFolder } from '@engine/debug/panel';
 import type { CreatureRuntime } from '@game/ai/creature-runtime';
 import type { FearState } from '@game/ai/fear/fear';
 import { fear01, hallucinationPerMin } from '@game/ai/fear/fear';
+import type { NishiApi } from '@game/ai/nishi/NishiSystem';
 import type { GameTime } from '@game/atmosphere/time';
 import type { Weather } from '@game/atmosphere/weather';
 import type { GameEventBus } from '@game/events';
@@ -45,6 +46,8 @@ export type DirectorSystemProps = {
   /** P14.3's scares (null until there is a scare system). */
   readonly scares: { readonly current: ScareService | null };
   readonly deaths: DeathLog;
+  /** The Nishi (P14.5): sent through this. */
+  readonly nishi: { readonly current: NishiApi | null };
   /** Uniform [0, 1) (the rough hint's offset). */
   readonly rand: () => number;
 };
@@ -69,7 +72,7 @@ const BANDS: Record<Pacing, string> = {
  */
 export function DirectorSystem(props: DirectorSystemProps): null {
   const { director, fear, events, pose, torch, time, weather, overlay, hideSpots } = props;
-  const { creatures, scares, deaths, rand } = props;
+  const { creatures, scares, deaths, rand, nishi } = props;
   const scheduler = useScheduler();
   const env = useLevelEnv();
 
@@ -107,6 +110,8 @@ export function DirectorSystem(props: DirectorSystemProps): null {
       chudailAbroad: false,
       chudailM: Number.POSITIVE_INFINITY,
       navReady: false,
+      bpm: 0,
+      alone: true,
     };
 
     const apply = (req: DirectorRequest): void => {
@@ -148,6 +153,11 @@ export function DirectorSystem(props: DirectorSystemProps): null {
         case 'want-nav':
           env.navDemand.set('director', req.on);
           break;
+        case 'nishi': {
+          const called = nishi.current?.call() ?? false;
+          note(called ? 'nishi calls' : 'nishi (no caller)');
+          break;
+        }
       }
     };
 
@@ -203,6 +213,8 @@ export function DirectorSystem(props: DirectorSystemProps): null {
           inputs.chudailAbroad = abroad;
           inputs.chudailM = chudailM;
           inputs.navReady = env.nav.covers(pose.x, pose.z);
+          inputs.bpm = fear.bpm;
+          inputs.alone = !chased && nearest > t.nishi.aloneM;
           out.length = 0;
           director.step(inputs, dt, out);
           for (const req of out) apply(req);
@@ -283,6 +295,7 @@ export function DirectorSystem(props: DirectorSystemProps): null {
     scares,
     deaths,
     rand,
+    nishi,
   ]);
   return null;
 }

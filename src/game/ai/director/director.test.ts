@@ -61,6 +61,8 @@ const BASE: DirectorInputs = {
   chudailAbroad: false,
   chudailM: Number.POSITIVE_INFINITY,
   navReady: true,
+  bpm: 70,
+  alone: true,
 };
 
 type Log = { atS: number; pacing: Pacing; req: DirectorRequest };
@@ -338,5 +340,67 @@ describe('the death log (mercy, GDD §9 "Adaptive")', () => {
     expect(log.mercy(20.1 * min, T.mercy)).toBe(false);
     log.clear();
     expect(log.count(20 * min, T.mercy.windowS)).toBe(0);
+  });
+});
+
+describe('the Director sends a Nishi (GDD §7.9)', () => {
+  const nishis = (out: DirectorRequest[]): number => out.filter((r) => r.kind === 'nishi').length;
+  const rig = () => {
+    const rng = createRng('director-nishi', 1);
+    const d = createDirector({ tuning: T, scares: [], rand: () => rng.next() });
+    const out: DirectorRequest[] = [];
+    const run = (seconds: number, i: Partial<DirectorInputs> = {}): void => {
+      for (let k = 0; k < seconds * T.tickHz; k++) d.step({ ...BASE, ...i }, 1 / T.tickHz, out);
+    };
+    return { d, out, run };
+  };
+  const afraid: Partial<DirectorInputs> = { bpm: 95, alone: true, dark: true, night: true };
+
+  it('to the lonely, in the dark, afraid, in Build or Peak, at most every 4 minutes', () => {
+    const { d, out, run } = rig();
+    d.script('build');
+    run(T.scares.afterLoadS - 1, afraid);
+    expect(nishis(out)).toBe(0);
+    run(2, afraid);
+    expect(nishis(out)).toBe(1);
+    run(T.nishi.everyS - 5, afraid);
+    expect(nishis(out)).toBe(1);
+    run(10, afraid);
+    expect(nishis(out)).toBe(2);
+  });
+
+  it('never when not alone, safe, lit, calm enough, at rest, or in Relax or Fade', () => {
+    for (const i of [
+      { alone: false },
+      { safe: true },
+      { dark: false },
+      { bpm: 89 },
+      { night: false },
+      { blocked: true },
+    ] satisfies Partial<DirectorInputs>[]) {
+      const { d, out, run } = rig();
+      d.script('peak');
+      run(120, { ...afraid, ...i });
+      expect(nishis(out)).toBe(0);
+    }
+    for (const pacing of ['relax', 'fade'] as const) {
+      const { d, out, run } = rig();
+      d.script(pacing);
+      run(120, afraid);
+      expect(nishis(out)).toBe(0);
+    }
+  });
+
+  it('remembers the last one across a save', () => {
+    const { d, run } = rig();
+    d.script('build');
+    run(30, afraid);
+    const saved = d.save();
+    expect(saved.lastNishiAtS).toBeGreaterThan(0);
+    const e = rig();
+    e.d.load(saved);
+    e.d.script('build');
+    e.run(60, afraid);
+    expect(nishis(e.out)).toBe(0);
   });
 });

@@ -317,6 +317,13 @@ export type GameEvents = {
   };
   /** Fire one of the ambience's synthesized calls now (P14.3: `shot:dog`, `shot:owl`…). */
   'ambience:shot': { readonly id: string };
+  /**
+   * The Nishi called (P14.5, GDD §7.9): call `n` (1, 2; 3 only in a story moment) in `voice`
+   * from `pos`. For a while after it, turning or walking toward it is fatal.
+   */
+  'nishi:called': { readonly voice: string; readonly n: number; readonly pos: Vec3 };
+  /** A Nishi's calls ended: the player kept away (`survived`), covered their ears, or was taken. */
+  'nishi:ended': { readonly how: 'survived' | 'broken' | 'taken' };
   /** The player touched down after being airborne. */
   'player:landed': {
     readonly pos: Vec3;

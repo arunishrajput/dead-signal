@@ -105,11 +105,21 @@ export const en = {
     /** Speaker names by speaker id (`content/audio/voice-lines.ts`). */
     speakers: {
       voice: 'A voice',
+      sharda: 'Sharda',
+      bhola: 'Bhola Kaka',
+      jaiswal: 'Jaiswal-ji',
     },
     /** Subtitle texts by cue key. P9.7's test lines; the story's arrive in P15. */
     lines: {
       'test-hurry-up': 'Hurry up.',
       'test-backup': 'Call for backup.',
+      // The Nishi's calls (P14.5, GDD §7.9): a loved voice saying your name.
+      'nishi-sharda-1': 'Vikram…',
+      'nishi-sharda-2': 'Vikram, beta… idhar aao.',
+      'nishi-bhola-1': 'Vikram! Beta…',
+      'nishi-bhola-2': 'Vikram, yahan. Peeche dekho.',
+      'nishi-jaiswal-1': 'Negi!',
+      'nishi-jaiswal-2': 'Negi, sun rahe ho? Idhar.',
     },
   },
   /** Items by slug (`content/items/items.ts`; the Devanagari name is the item's own `nameHi`). */

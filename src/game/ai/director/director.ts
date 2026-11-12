@@ -55,6 +55,10 @@ export type DirectorInputs = {
   readonly chudailM: number;
   /** The navmesh covers the player (spawning needs it). */
   readonly navReady: boolean;
+  /** The heart's rate now, BPM (the Nishi's threshold). */
+  readonly bpm: number;
+  /** No creature near and none chasing (the Nishi comes to the lonely). */
+  readonly alone: boolean;
 };
 
 export type DirectorRequest =
@@ -71,7 +75,9 @@ export type DirectorRequest =
   /** The threat withdraws (Fade): creatures not chasing leave. */
   | { readonly kind: 'withdraw' }
   /** The navmesh is wanted (a spawn is coming) or no longer. */
-  | { readonly kind: 'want-nav'; readonly on: boolean };
+  | { readonly kind: 'want-nav'; readonly on: boolean }
+  /** A Nishi calls (P14.5, GDD §7.9). */
+  | { readonly kind: 'nishi' };
 
 /** The Director's state as saved (sim times on its own clock; null for "never"). */
 export type DirectorSave = {
@@ -84,6 +90,8 @@ export type DirectorSave = {
   readonly lastJumpAtS: number | null;
   readonly played: Readonly<Record<string, number>>;
   readonly chudailNextAtS: number;
+  /** When the last Nishi was sent (P14.5; absent in older saves). */
+  readonly lastNishiAtS?: number | null;
 };
 
 /** Read-only view of the Director (debug, the system). */
@@ -102,6 +110,7 @@ export type DirectorView = {
   readonly jumpsThisPeak: number;
   readonly nextScareAtS: number;
   readonly wantNav: boolean;
+  readonly lastNishiAtS: number;
 };
 
 export type Director = {
@@ -153,6 +162,7 @@ export function createDirector(deps: {
     lastScareAtS: NEVER,
     lastMajorAtS: NEVER,
     lastJumpAtS: NEVER,
+    lastNishiAtS: NEVER,
     jumpsThisPeak: 0,
     nextScareAtS: 0,
     wantNav: false,
@@ -364,6 +374,25 @@ export function createDirector(deps: {
         nextHintAtS = view.clockS + c.hintEveryS;
         out.push({ kind: 'hint', precise: false });
       }
+
+      // The Nishi (GDD §7.9): to the lonely, in darkness, afraid, not too often; a major scare.
+      const n = t.nishi;
+      if (
+        canScare &&
+        n.states.includes(view.pacing) &&
+        i.night &&
+        i.dark &&
+        !i.safe &&
+        i.alone &&
+        i.bpm >= n.minBpm &&
+        view.clockS - view.lastNishiAtS >= n.everyS &&
+        view.clockS - view.lastMajorAtS >= s.majorGapS
+      ) {
+        view.lastNishiAtS = view.clockS;
+        view.lastMajorAtS = view.clockS;
+        view.lastScareAtS = view.clockS;
+        out.push({ kind: 'nishi' });
+      }
     },
     lock(on) {
       view.locked = on;
@@ -396,6 +425,7 @@ export function createDirector(deps: {
         lastJumpAtS: finite(view.lastJumpAtS),
         played: Object.fromEntries(played),
         chudailNextAtS,
+        lastNishiAtS: finite(view.lastNishiAtS),
       };
     },
     load(save) {
@@ -412,6 +442,7 @@ export function createDirector(deps: {
       played.clear();
       for (const [id, at] of Object.entries(save.played)) played.set(id, at);
       chudailNextAtS = save.chudailNextAtS;
+      view.lastNishiAtS = save.lastNishiAtS ?? NEVER;
       wasAbroad = false;
       earlyPeakS = 0;
       peakEventDone = save.pacing === 'peak';

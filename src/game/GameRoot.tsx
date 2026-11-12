@@ -47,6 +47,8 @@ import { createPlayerHabits } from './ai/habits';
 import { registerHabits } from './ai/habits.system';
 import type { ListenersApi } from './ai/listeners/Listeners';
 import { Listeners } from './ai/listeners/Listeners';
+import type { NishiApi } from './ai/nishi/NishiSystem';
+import { NishiSystem } from './ai/nishi/NishiSystem';
 import { Scares } from './ai/scares/Scares';
 import { AssetProvider } from './assets/AssetProvider';
 import { createLightning, registerLightning } from './atmosphere/lightning';
@@ -227,6 +229,12 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const [scarePort] = useState<{ current: ScareService | null }>(() => ({ current: null }));
   // The Listeners (P14.6): the story wakes them for the broadcast through this.
   const [listenersPort] = useState<{ current: ListenersApi | null }>(() => ({ current: null }));
+  // The Nishi (P14.5): the Director and the story call through this.
+  const [nishiPort] = useState<{ current: NishiApi | null }>(() => ({ current: null }));
+  const [nishiRand] = useState(() => {
+    const rng = createRng('nishi', seed ?? 0);
+    return () => rng.next();
+  });
   const [scareRand] = useState(() => {
     const rng = createRng('scares', seed ?? 0);
     return () => rng.next();
@@ -779,6 +787,13 @@ export function GameRoot(props: GameRootProps): ReactElement {
               creatures={creaturePort}
               rand={fearRand}
             />
+            <NishiSystem
+              events={events}
+              pose={pose}
+              radio={radioPort}
+              port={nishiPort}
+              rand={nishiRand}
+            />
             {world && (
               <Scares
                 events={events}
@@ -819,6 +834,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
                 scares={scarePort}
                 deaths={SESSION_DEATHS}
                 rand={directorRand}
+                nishi={nishiPort}
               />
             )}
             {audio && screenFx && (

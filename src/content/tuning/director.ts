@@ -78,6 +78,16 @@ export type DirectorTuning = {
     readonly hintEveryS: number;
     readonly roughM: number;
   };
+  /**
+   * The Nishi (P14.5, GDD §7.9): sent in these states when the player is alone (no creature within
+   * `aloneM`, no chase), in darkness, not safe, at `minBpm` or more, `everyS` after the last.
+   */
+  readonly nishi: {
+    readonly states: readonly Pacing[];
+    readonly minBpm: number;
+    readonly everyS: number;
+    readonly aloneM: number;
+  };
   /** GDD §9 "Adaptive": after `deaths` deaths in `windowS`, for `durationS`. */
   readonly mercy: {
     readonly deaths: number;
@@ -134,5 +144,6 @@ export const DIRECTOR_TUNING: DirectorTuning = {
     hintEveryS: 45,
     roughM: 20,
   },
+  nishi: { states: ['build', 'peak'], minBpm: 90, everyS: 240, aloneM: 40 },
   mercy: { deaths: 2, windowS: 600, durationS: 300, relaxScale: 1.5, chaseScale: 0.9 },
 };

@@ -329,6 +329,8 @@ describe('a session’s slices', () => {
         chudailAbroad: false,
         chudailM: Number.POSITIVE_INFINITY,
         navReady: false,
+        bpm: 60,
+        alone: true,
       },
       42,
       [],

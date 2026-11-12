@@ -239,6 +239,8 @@ const DirectorSaveSchema = z.object({
   lastJumpAtS: z.number().nullable(),
   played: z.record(z.string(), z.number()),
   chudailNextAtS: z.number(),
+  // P14.5: added inside v1 (optional: v1 saves from before it load with no Nishi yet).
+  lastNishiAtS: z.number().nullable().optional(),
 });
 export type DirectorSaveData = z.output<typeof DirectorSaveSchema>;
 

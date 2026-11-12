@@ -216,6 +216,7 @@ There's no health bar. The **Chudail** and **Nishi** kill on a catch (short firs
 - **Call 1:** your name from behind or to the side (spatialized, 6–12 m) in a loved voice (Sharda, Bhola, Jaiswal; later your *own* voice). **Call 2** comes 3–5 s later, closer.
 - **The rule:** for 6 s after each call, if your **camera turns within ±50°** of the source direction, **or you move toward it** (≥1.5 m of closing distance), the Nishi takes you. Keep walking, keep looking away, or cover your ears (hold V) to break the call.
 - A real third call only happens in authored story moments (Prologue tutorial, Night 3 reveal, the finale).
+- **As built (P14.5):** the Director sends a Nishi in Build or Peak when you're alone (no creature within 40 m, nothing chasing), in the dark, outside a safe circle, with the heart at 90+, at most every 4 minutes. Call 1 comes 6–12 m off from behind or the side (100–260° round from where you face), call 2 3–5 s later and 3–6 m off. Turning within ±50° of a call or closing on it by 1.5 m in its 6 s takes you: her silhouette for a single frame where the voice was, then death. Holding V (covering your ears) breaks it. The voices (Sharda, Bhola, Jaiswal) are placeholders with subtitles until P15. The story can ask for a sequence of three.
 
 ### 7.10 Inventory
 - A cloth **jhola** (shoulder bag) with **8 slots** for tools and consumables (stack sizes: cells 4, matches 1 box of 10, salt 3 uses, nails 3), plus a **pouch** for key and story items (unlimited), a **letters folder** (documents) and a **tale register** (collected tales).
