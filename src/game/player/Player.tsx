@@ -160,6 +160,15 @@ export function Player(props: PlayerProps): ReactElement {
         order: 5,
         enabled: true,
         update: (_ctx, dt) => {
+          if (fx?.deathActive) {
+            // Dying (P14.8): no walking, running, jumping or leaning; the sequence has the view.
+            sim.move.x = 0;
+            sim.move.y = 0;
+            sim.sprintRequested = false;
+            sim.jump.bufferS = 0;
+            sim.leanInput = 0;
+            return;
+          }
           if (!hiding?.hidden) {
             wasHidden = false;
             if (fx) fx.shade01 = 0;

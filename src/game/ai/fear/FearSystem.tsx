@@ -227,7 +227,7 @@ export function FearSystem(props: FearProps): null {
 
           // A wound shows as the fear look's closing edges (P14.2b, GDD §7.7 "blurred edges").
           screenFx?.setFear(Math.max(fear01(fear.bpm, t), fx.wound01 * WOUND_TUNING.screen));
-          screenFx?.setShade(fx.shade01);
+          screenFx?.setShade(Math.max(fx.shade01, fx.deathShade01));
           fx.swayRad = swayRad(fear.bpm, t);
           fx.panicS = fear.panicS;
           fx.lookScale = t.panic.lookScale;

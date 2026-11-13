@@ -205,6 +205,7 @@ Hide spots: steel *almirah* (wardrobe), under a *charpai* or bed, behind a water
 ### 7.7 Harm and death
 There's no health bar. The **Chudail** and **Nishi** kill on a catch (short first-person sequence). **Pishach** *wound* you on the first hit (limping, blurred edges, 60 s, slower stamina regen); a second hit while wounded kills. **Listeners** grab: a cold freeze, fear spikes to max, and you're shunted 30 m backwards into darkness. Death reloads the last shrine save or autosave. Repeated deaths make the Director lengthen relax phases (§9).
 - **As built (P14.2b):** a Pishach's first blow wounds you for 60 s: you walk and run at 70 %, stamina comes back at half the rate, and the edges of the screen close in; a second blow while wounded kills. The wound isn't saved.
+- **As built (P14.8):** each kill has a short first-person sequence before the death screen: the Chudail screams in your face and you're thrown back (1.7 s); the Pishach's second blow knocks you down onto your side (1.8 s); the Nishi snaps your head round to the voice and the static takes you (1.4 s). Then the screen fades to black, and Try again loads the last save.
 
 ### 7.8 Fear: *Dhadkan* (heartbeat)
 - 60–180 BPM. It rises with darkness (no light within 5 m), creature proximity or sightings, scares, Nishi calls, being alone for long stretches, and hearing names. It falls in light, at shrines, while covering your ears, and with time.

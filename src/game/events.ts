@@ -224,7 +224,12 @@ export type GameEvents = {
    * The player died (GDD §7.7): `cause` a creature's id, `fall`, or `debug` (`__DS__.kill`). The
    * flow goes to `dead` (P12.7); P13–P14's creatures emit it.
    */
-  'player:died': { readonly cause: string; readonly pos: Vec3 };
+  'player:died': {
+    readonly cause: string;
+    readonly pos: Vec3;
+    /** Where the killer was (P14.8: the death sequence faces it), when there was one. */
+    readonly from?: Vec3;
+  };
   /**
    * The midnight broadcast is over (GDD §5): the autosave listens (P12.4); P15's broadcasts emit
    * it.

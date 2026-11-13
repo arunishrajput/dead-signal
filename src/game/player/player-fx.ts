@@ -1,3 +1,6 @@
+import type { DeathPose } from './death-sequence';
+import { createDeathPose } from './death-sequence';
+
 /**
  * What the body's state does to the player's view (P14.1, GDD §7.8): written by the fear system,
  * read by the camera rig (sway) and the intent system (panic). Hot data, GameRoot's, mutated in
@@ -22,6 +25,11 @@ export type PlayerFx = {
   wound01: number;
   /** The dark of a hiding place, 0–1 (P14.7: the screen closes in by this). */
   shade01: number;
+  /** A death sequence is playing (P14.8): the camera shows `deathPose`, the player is held. */
+  deathActive: boolean;
+  readonly deathPose: DeathPose;
+  /** The death sequence's dark, 0–1 (the screen closes in by this). */
+  deathShade01: number;
 };
 
 export function createPlayerFx(): PlayerFx {
@@ -35,5 +43,8 @@ export function createPlayerFx(): PlayerFx {
     regenScale: 1,
     wound01: 0,
     shade01: 0,
+    deathActive: false,
+    deathPose: createDeathPose(),
+    deathShade01: 0,
   };
 }

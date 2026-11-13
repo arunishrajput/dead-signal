@@ -112,9 +112,11 @@ export function NishiSystem(props: NishiSystemProps): null {
           if (diesAtS >= 0 && nowS >= diesAtS) {
             diesAtS = -1;
             s.phase = 'gone';
+            const call = s.calls[s.takenBy];
             events.emit('player:died', {
               cause: 'nishi',
               pos: { x: pose.x, y: pose.y, z: pose.z },
+              ...(call ? { from: { x: call.x, y: pose.y, z: call.z } } : {}),
             });
           }
           const e = stepNishi(s, pose, ears, t, rand, nowS);

@@ -554,9 +554,11 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
         if (caughtAtS >= 0 && nowS >= caughtAtS) {
           caughtAtS = -1;
           const cause = catcher?.kind ?? 'creature';
+          const m = catcher?.mover;
           events.emit('player:died', {
             cause,
             pos: { x: player.x, y: player.y, z: player.z },
+            ...(m ? { from: { x: m.x, y: m.y, z: m.z } } : {}),
           });
         }
       },

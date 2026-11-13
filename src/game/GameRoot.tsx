@@ -69,6 +69,7 @@ import { createInventoryService } from './items/inventory-service';
 import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
+import { registerDeathSequences } from './player/death.system';
 import { createFlashlight } from './player/flashlight';
 import { createHands } from './player/hands';
 import { createHideSpots } from './player/hiding';
@@ -211,6 +212,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // The heart (P14.1): saved; the fear system steps it and writes what it does to the view.
   const [fear] = useState(() => createFearState(FEAR_TUNING));
   const [playerFx] = useState(createPlayerFx);
+  // The screen for systems registered before it exists (the death sequence's static).
+  const screenFxRef = useRef<ScreenFx | null>(null);
   const [fearRand] = useState(() => {
     const rng = createRng('fear', seed ?? 0);
     return () => rng.next();
@@ -434,9 +437,16 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // Death (P12.7): the creatures (P13–P14) and falls say so; the flow goes to `dead`.
   useEffect(() => {
     const removers = [
-      events.on('player:died', () => {
-        closeOverlay(play.overlay);
-        flow.getState().send('die');
+      // The killer's sequence first (P14.8), then the death screen.
+      registerDeathSequences(scheduler, {
+        events,
+        pose,
+        fx: playerFx,
+        screen: () => screenFxRef.current,
+        onDead: () => {
+          closeOverlay(play.overlay);
+          flow.getState().send('die');
+        },
       }),
       exposeDebug('kill', (cause = 'debug') =>
         events.emit('player:died', { cause, pos: { x: pose.x, y: pose.y, z: pose.z } }),
@@ -445,7 +455,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
     return () => {
       for (const remove of removers) remove();
     };
-  }, [events, flow, play, pose]);
+  }, [events, flow, play, pose, scheduler, playerFx]);
   // Saving in play (P12.4): the port the shrine's slot list calls, the shrines and the autosave.
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const savePort = useMemo(
@@ -607,6 +617,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // The fear- and radio-reactive screen (P8.2), driven by the fear system (P14.1).
   // Shared with the audio (the heartbeat and radio static follow it, P9.3).
   const [screenFx, setScreenFx] = useState<ScreenFx | null>(null);
+  screenFxRef.current = screenFx;
   useEffect(() => {
     const registered = registerScreenFx(scheduler, post, {
       gentle: () => settings.getState().accessibility.photosensitivity,

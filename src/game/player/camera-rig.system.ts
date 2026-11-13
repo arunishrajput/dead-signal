@@ -105,6 +105,18 @@ export function createCameraRigSystem(
       const { accessibility, fovDeg } = settings.getState();
       const reduce = accessibility.reduceMotion;
 
+      if (fx?.deathActive) {
+        // A death sequence (P14.8): its pose over the eye, falling.
+        const dp = fx.deathPose;
+        eye.lerpVectors(sim.prevFeet, sim.feet, ctx.alpha);
+        const eyeY = hidden?.active ? hidden.eyeY : eye.y + eyeM;
+        const ex = hidden?.active ? hidden.eyeX : eye.x;
+        const ez = hidden?.active ? hidden.eyeZ : eye.z;
+        camera.position.set(ex, Math.max(eye.y + 0.25, eyeY - dp.dropM), ez);
+        camera.rotation.set(dp.pitchRad, dp.yawRad, dp.rollRad);
+        applyFov(fovDeg);
+        return;
+      }
       if (hidden?.active) {
         // Inside, under or behind the spot: its eye, shifted aside and tilted a little to peek.
         const rx = Math.cos(hidden.yawRad);
