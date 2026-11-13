@@ -59,6 +59,15 @@ export type DirectorInputs = {
   readonly bpm: number;
   /** No creature near and none chasing (the Nishi comes to the lonely). */
   readonly alone: boolean;
+  /** The player is in a Pishach zone on their night and hours (P14.4). */
+  readonly pishachZone: boolean;
+  /**
+   * The player is where the Chudail goes (GDD §8.1: the forest roads, the bazaar's edges, the
+   * haveli; not the Pishach's river ground).
+   */
+  readonly chudailZone: boolean;
+  /** A pack is abroad. */
+  readonly packAbroad: boolean;
 };
 
 export type DirectorRequest =
@@ -69,7 +78,7 @@ export type DirectorRequest =
       readonly hallucination: boolean;
       readonly story: boolean;
     }
-  | { readonly kind: 'spawn'; readonly creature: 'chudail' }
+  | { readonly kind: 'spawn'; readonly creature: 'chudail' | 'pishach' }
   /** Tell the creatures abroad where the player is: roughly (Build), or exactly (Peak). */
   | { readonly kind: 'hint'; readonly precise: boolean }
   /** The threat withdraws (Fade): creatures not chasing leave. */
@@ -92,6 +101,8 @@ export type DirectorSave = {
   readonly chudailNextAtS: number;
   /** When the last Nishi was sent (P14.5; absent in older saves). */
   readonly lastNishiAtS?: number | null;
+  /** When a pack may come again (P14.4; absent in older saves). */
+  readonly packNextAtS?: number;
 };
 
 /** Read-only view of the Director (debug, the system). */
@@ -127,7 +138,7 @@ export type Director = {
   /** The story plays a scare at the next tick that isn't blocked (budgets and cooldowns aside). */
   queue(id: string): void;
   /** A spawn asked for didn't happen (no hidden point): try again soon. */
-  spawnFailed(): void;
+  spawnFailed(creature?: 'chudail' | 'pishach'): void;
   /** When each scare last played (sim s on the Director's clock). */
   playedAt(id: string): number;
   save(): DirectorSave;
@@ -174,6 +185,8 @@ export function createDirector(deps: {
   let peakEventDone = false;
   let nextHintAtS = 0;
   let chudailNextAtS = 0;
+  let packNextAtS = 0;
+  let packWasAbroad = false;
   let wasAbroad = false;
   let mercyNow = false;
   const candidates: ScareOption[] = [];
@@ -282,6 +295,8 @@ export function createDirector(deps: {
       // Her comings and goings: not straight back after she's left.
       if (wasAbroad && !i.chudailAbroad) chudailNextAtS = view.clockS + t.chudail.respawnS;
       wasAbroad = i.chudailAbroad;
+      if (packWasAbroad && !i.packAbroad) packNextAtS = view.clockS + t.pishach.respawnS;
+      packWasAbroad = i.packAbroad;
 
       if (view.locked) return;
 
@@ -350,20 +365,33 @@ export function createDirector(deps: {
 
       // The Chudail: brought in at night in Build and Peak when she isn't abroad.
       const c = t.chudail;
-      // The navmesh is wanted while she's needed (a little before she can come); the spawn
-      // itself waits out her respawn time and a failed try's retry.
+      // The navmesh is wanted while she or a pack is needed (a little before they can come); a
+      // spawn itself waits out its respawn time and a failed try's retry.
       const needed =
         c.spawnStates.includes(view.pacing) &&
         i.night &&
+        i.chudailZone &&
         !i.safe &&
         !i.chudailAbroad &&
         view.sinceLoadS >= s.afterLoadS;
-      if (needed && !view.wantNav) {
+      const pk = t.pishach;
+      const packNeeded =
+        pk.spawnStates.includes(view.pacing) &&
+        i.pishachZone &&
+        !i.safe &&
+        !i.packAbroad &&
+        view.sinceLoadS >= s.afterLoadS;
+      const wantsNav = needed || packNeeded;
+      if (wantsNav && !view.wantNav) {
         view.wantNav = true;
         out.push({ kind: 'want-nav', on: true });
-      } else if (!needed && view.wantNav) {
+      } else if (!wantsNav && view.wantNav) {
         view.wantNav = false;
         out.push({ kind: 'want-nav', on: false });
+      }
+      if (packNeeded && i.navReady && view.clockS >= packNextAtS) {
+        out.push({ kind: 'spawn', creature: 'pishach' });
+        packNextAtS = view.clockS + pk.retryS;
       }
       if (needed && i.navReady && view.clockS >= chudailNextAtS) {
         out.push({ kind: 'spawn', creature: 'chudail' });
@@ -409,8 +437,9 @@ export function createDirector(deps: {
     queue(id) {
       storyQueue.push(id);
     },
-    spawnFailed() {
-      chudailNextAtS = view.clockS + t.chudail.retryS;
+    spawnFailed(creature = 'chudail') {
+      if (creature === 'pishach') packNextAtS = view.clockS + t.pishach.retryS;
+      else chudailNextAtS = view.clockS + t.chudail.retryS;
     },
     playedAt: (id) => played.get(id) ?? NEVER,
     save() {
@@ -426,6 +455,7 @@ export function createDirector(deps: {
         played: Object.fromEntries(played),
         chudailNextAtS,
         lastNishiAtS: finite(view.lastNishiAtS),
+        packNextAtS,
       };
     },
     load(save) {
@@ -443,6 +473,8 @@ export function createDirector(deps: {
       for (const [id, at] of Object.entries(save.played)) played.set(id, at);
       chudailNextAtS = save.chudailNextAtS;
       view.lastNishiAtS = save.lastNishiAtS ?? NEVER;
+      packNextAtS = save.packNextAtS ?? 0;
+      packWasAbroad = false;
       wasAbroad = false;
       earlyPeakS = 0;
       peakEventDone = save.pacing === 'peak';

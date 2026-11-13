@@ -241,6 +241,8 @@ const DirectorSaveSchema = z.object({
   chudailNextAtS: z.number(),
   // P14.5: added inside v1 (optional: v1 saves from before it load with no Nishi yet).
   lastNishiAtS: z.number().nullable().optional(),
+  // P14.4: likewise.
+  packNextAtS: z.number().optional(),
 });
 export type DirectorSaveData = z.output<typeof DirectorSaveSchema>;
 

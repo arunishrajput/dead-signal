@@ -1,3 +1,4 @@
+import { PISHACH_FROM_NIGHT, PISHACH_TUNING, PISHACH_ZONES } from '@content/creatures/pishach';
 import type { Pacing } from '@content/tuning/director';
 import { DIRECTOR_TUNING, PACINGS } from '@content/tuning/director';
 import { FEAR_TUNING } from '@content/tuning/fear';
@@ -10,6 +11,7 @@ import type { CreatureRuntime } from '@game/ai/creature-runtime';
 import type { FearState } from '@game/ai/fear/fear';
 import { fear01, hallucinationPerMin } from '@game/ai/fear/fear';
 import type { NishiApi } from '@game/ai/nishi/NishiSystem';
+import { spawnPack } from '@game/ai/pishach/pack';
 import type { GameTime } from '@game/atmosphere/time';
 import type { Weather } from '@game/atmosphere/weather';
 import type { GameEventBus } from '@game/events';
@@ -51,6 +53,13 @@ export type DirectorSystemProps = {
   /** Uniform [0, 1) (the rough hint's offset). */
   readonly rand: () => number;
 };
+
+/** Is the game hour inside a window that may wrap past midnight? */
+function activeAt(hour: number, w: { readonly fromHour: number; readonly untilHour: number }) {
+  return w.fromHour <= w.untilHour
+    ? hour >= w.fromHour && hour < w.untilHour
+    : hour >= w.fromHour || hour < w.untilHour;
+}
 
 /** Decisions kept for `__DS__.director.since` (a 10-minute playtest makes a few hundred). */
 const HISTORY = 2000;
@@ -121,6 +130,25 @@ export function DirectorSystem(props: DirectorSystemProps): null {
       navReady: false,
       bpm: 0,
       alone: true,
+      pishachZone: false,
+      packAbroad: false,
+      chudailZone: true,
+    };
+
+    /** Where a pack comes from: behind the player, `pishach.spawnM` off, on the navmesh. */
+    const scratch = { x: 0, y: 0, z: 0 };
+    const packPoint = (): { x: number; y: number; z: number } | null => {
+      const [lo, hi] = t.pishach.spawnM;
+      for (let k = 0; k < 6; k++) {
+        const b = pose.yawRad + Math.PI + (rand() - 0.5) * 1.6;
+        const d = lo + (hi - lo) * rand();
+        scratch.x = pose.x - Math.sin(b) * d;
+        scratch.y = pose.y;
+        scratch.z = pose.z - Math.cos(b) * d;
+        const out = { x: 0, y: 0, z: 0 };
+        if (env.nav.closest(scratch, out, 6)) return out;
+      }
+      return null;
     };
 
     const apply = (req: DirectorRequest): void => {
@@ -138,6 +166,14 @@ export function DirectorSystem(props: DirectorSystemProps): null {
           break;
         }
         case 'spawn': {
+          if (req.creature === 'pishach') {
+            // A pack, behind the player (out of sight), on the navmesh.
+            const at = packPoint();
+            const ids = rt && at ? spawnPack(rt, at, rand) : [];
+            if (ids.length === 0) director.spawnFailed('pishach');
+            note(ids.length > 0 ? `spawned a pack of ${ids.length}` : 'spawn pishach failed');
+            break;
+          }
           const sim = rt?.spawn(req.creature) ?? null;
           if (!sim) director.spawnFailed();
           note(sim ? `spawned ${sim.id}` : `spawn ${req.creature} failed`);
@@ -200,10 +236,12 @@ export function DirectorSystem(props: DirectorSystemProps): null {
           let chudailM = Number.POSITIVE_INFINITY;
           let chased = false;
           let abroad = false;
+          let pack = false;
           for (const sim of creatures.current?.list() ?? []) {
             const d = Math.hypot(sim.mover.x - pose.x, sim.mover.z - pose.z);
             if (sim.lod === 'near' && d < nearest) nearest = d;
             if (sim.state === 'chase') chased = true;
+            if (sim.kind === 'pishach') pack = true;
             if (sim.kind === 'chudail') {
               abroad = true;
               chudailM = Math.min(chudailM, d);
@@ -223,6 +261,15 @@ export function DirectorSystem(props: DirectorSystemProps): null {
           inputs.chudailM = chudailM;
           inputs.navReady = env.nav.covers(pose.x, pose.z);
           inputs.bpm = fear.bpm;
+          inputs.packAbroad = pack;
+          const onPishachGround = PISHACH_ZONES.some(
+            (z) => Math.hypot(z.x - pose.x, z.z - pose.z) <= z.radiusM,
+          );
+          inputs.pishachZone =
+            onPishachGround &&
+            time.night >= PISHACH_FROM_NIGHT &&
+            activeAt(time.clock.minuteOfDay / 60, PISHACH_TUNING.activeHours);
+          inputs.chudailZone = !onPishachGround;
           inputs.alone = !chased && nearest > t.nishi.aloneM;
           out.length = 0;
           director.step(inputs, dt, out);

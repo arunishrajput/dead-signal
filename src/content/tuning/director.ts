@@ -79,6 +79,17 @@ export type DirectorTuning = {
     readonly roughM: number;
   };
   /**
+   * The Pishach (P14.4, GDD §8.2): a pack is brought in, in these states, when the player is in
+   * one of their zones on their nights and hours and none is abroad, `spawnM` off (behind the
+   * player), not again within `respawnS` of the last pack leaving.
+   */
+  readonly pishach: {
+    readonly spawnStates: readonly Pacing[];
+    readonly respawnS: number;
+    readonly retryS: number;
+    readonly spawnM: readonly [number, number];
+  };
+  /**
    * The Nishi (P14.5, GDD §7.9): sent in these states when the player is alone (no creature within
    * `aloneM`, no chase), in darkness, not safe, at `minBpm` or more, `everyS` after the last.
    */
@@ -144,6 +155,7 @@ export const DIRECTOR_TUNING: DirectorTuning = {
     hintEveryS: 45,
     roughM: 20,
   },
+  pishach: { spawnStates: ['build', 'peak'], respawnS: 180, retryS: 5, spawnM: [30, 45] },
   nishi: { states: ['build', 'peak'], minBpm: 90, everyS: 240, aloneM: 40 },
   mercy: { deaths: 2, windowS: 600, durationS: 300, relaxScale: 1.5, chaseScale: 0.9 },
 };

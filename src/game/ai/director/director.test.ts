@@ -63,6 +63,9 @@ const BASE: DirectorInputs = {
   navReady: true,
   bpm: 70,
   alone: true,
+  pishachZone: false,
+  packAbroad: false,
+  chudailZone: true,
 };
 
 type Log = { atS: number; pacing: Pacing; req: DirectorRequest };
@@ -402,5 +405,59 @@ describe('the Director sends a Nishi (GDD §7.9)', () => {
     e.d.script('build');
     e.run(60, afraid);
     expect(nishis(e.out)).toBe(0);
+  });
+});
+
+describe('the Director brings in a Pishach pack (GDD §8.2)', () => {
+  const packs = (out: DirectorRequest[]): number =>
+    out.filter((r) => r.kind === 'spawn' && r.creature === 'pishach').length;
+  const rig = () => {
+    const rng = createRng('director-pack', 1);
+    const d = createDirector({ tuning: T, scares: [], rand: () => rng.next() });
+    const out: DirectorRequest[] = [];
+    const run = (seconds: number, i: Partial<DirectorInputs> = {}): void => {
+      for (let k = 0; k < seconds * T.tickHz; k++) d.step({ ...BASE, ...i }, 1 / T.tickHz, out);
+    };
+    return { d, out, run };
+  };
+
+  it('in its zone, in Build or Peak, wanting the navmesh first; once until it has gone', () => {
+    const { d, out, run } = rig();
+    d.script('build');
+    run(T.scares.afterLoadS + 1, { pishachZone: true, chudailAbroad: true, navReady: false });
+    expect(packs(out)).toBe(0);
+    expect(out.some((r) => r.kind === 'want-nav' && r.on)).toBe(true);
+    run(1, { pishachZone: true, chudailAbroad: true });
+    expect(packs(out)).toBe(1);
+    out.length = 0;
+    run(60, { pishachZone: true, chudailAbroad: true, packAbroad: true });
+    expect(packs(out)).toBe(0);
+    // Gone: not again within its respawn time.
+    run(T.pishach.respawnS - 2, { pishachZone: true, chudailAbroad: true });
+    expect(packs(out)).toBe(0);
+    run(4, { pishachZone: true, chudailAbroad: true });
+    expect(packs(out)).toBe(1);
+  });
+
+  it('keeps the Chudail off the Pishach’s ground', () => {
+    const { d, out, run } = rig();
+    d.script('build');
+    run(60, { pishachZone: true, chudailZone: false });
+    expect(out.some((r) => r.kind === 'spawn' && r.creature === 'chudail')).toBe(false);
+    // (Retried every few seconds here: nothing tells this Director a pack came.)
+    expect(packs(out)).toBeGreaterThan(0);
+  });
+
+  it('never outside its zones, at a shrine, or in Relax', () => {
+    for (const [pacing, i] of [
+      ['build', { pishachZone: false }],
+      ['peak', { pishachZone: true, safe: true }],
+      ['relax', { pishachZone: true }],
+    ] as const) {
+      const { d, out, run } = rig();
+      d.script(pacing);
+      run(120, { ...i, chudailAbroad: true });
+      expect(packs(out)).toBe(0);
+    }
   });
 });
