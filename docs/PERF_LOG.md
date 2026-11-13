@@ -9,6 +9,24 @@ What was measured, how, and what changed because of it (ARCHITECTURE §20). Newe
 - **Not GPU timer queries** (P8.1): on Apple GPUs WebGPU sums each pass's begin-to-end timestamps, and Metal samples a pass's start before the pass it reads has finished; a chain of small post passes read 50 ms of "GPU" at a steady 100 fps. WebGL times one query at a time and lumps nested passes. `__DS__.gpuMs()` (stats-gl) is fine for one big pass, not for comparing post effects.
 - **Hitches** in `?debug`: `__DS__.hitches()` and the `[debug] hitch …` warnings name the phase, the slowest systems and the shaders compiled that frame (P8.5).
 
+## 2026-11-14 · Phase 14 (creature roster & Horror Director), Dev (M4 Pro), Chrome 1920×1080
+The perf route v4 in a **storm** at Low and High, both renderers (`PERF_TIERS=low,high PERF_WEATHER=storm pnpm test:perf`, c6e100d), then WebGL again after the water tank's fix (c74189e + the fix). The route spawns no creature (the Director starts locked in test builds). What P14 adds to every frame: fear (10 Hz), the Director (2 Hz, locked here), the scare player, the Nishi system, the Listeners (336 shades in two shader-instanced meshes, near and far, no shadows: **2 draws** wherever any is in view; their movement only during a broadcast), the Pishach's shared body set; at load, the creatures' and the scares' warm-ups. At the dhaba: P14.7's water tank and woodpile behind the back room.
+
+| Run | Paired p95 | Max frame | Hitches | Systems p95 | Draw peak (where) / budget | P12 |
+|---|---|---|---|---|---|---|
+| WebGL Low storm | 16.7 ms | 33.3 | 0 | 1.1 ms | 117 (dhaba junction) / 120 | 113 |
+| WebGL High storm | 16.7 ms | 50.0 | 0 | 1.0 ms | **300** (dhaba hall) / 300 | 293 |
+| WebGPU Low storm | 16.7 ms | 16.8 | 0 | 1.0 ms | 118 (dhaba junction) / 150 | 114 |
+| WebGPU High storm | 16.7 ms | 50.0 | 0 | 1.0 ms | 301 (dhaba hall) / 400 | 295–297 |
+| *after the tank's fix:* WebGL Low storm | 16.7 ms | 100.1 | **1** | 1.1 ms | 116 (dhaba junction 115) / 120 | |
+| *after the tank's fix:* WebGL High storm | 16.7 ms | 16.8 | 0 | 1.0 ms | **296** (dhaba hall 295) / 300 | |
+| *rerun:* WebGL Low storm | 16.7 ms | 33.2 | 0 | 1.7 ms | 118 (dhaba junction 117) / 120 | |
+
+- **The dhaba hall on WebGL High reached the budget exactly** (300/300): the Listeners +2 and the water tank +4. The tank was its own `plastic` slot in the shell (a draw in the main pass, the near cascades and the lamps' and torch's shadows); drawn as `paint` it joins the shell's existing slot (near-black either way at night): **296** after.
+- **A Chudail in view adds 12 draws on WebGL High** (her skin and sari, 2 draws in each of 6 passes: main, the 2 near cascades, the torch, 2 lamps; she's already on the `detail` layer): standing in the dhaba hall in a storm that's **308/300**. On Low she adds 4 (main and the torch's shadow): at the junction's 115–117 that's 119–121/120, at the budget's edge; WebGPU has room (150 / 400). Not fixed here: one material for her (a mask between skin and drape) or the hall's 10 pickups as one batch (P18).
+- A pack of 5 adds +5 main draws (+15 shadow) and no hitch (P14.4); the Listeners' stress test (836 in view) stayed at p95 6.9–8.0 ms on WebGL, 4.2–4.6 ms on WebGPU (P14.6).
+- **Hitches:** none on the first four runs. The WebGL Low rerun had one 112 ms frame at 104 s with no blocking script (9 ms) and streaming idle: GPU-side, unattributed, with VS Code's renderer at ~146 % CPU and Google Drive at ~38 % at the time; the rerun on a quieter machine had none (max 33.2 ms). The junction's Low peak reads 115–117 across the three runs (the tank is out of its view; the Listeners are its +2): 3–5 draws of margin. In play, on WebGL only, a 230–250 ms frame came ~1 s after the Director's spawn of the Chudail out of sight (twice this phase; a long-animation-frame entry shows no script and no blocking; not on WebGPU; a debug spawn in view didn't do it): most likely a pipeline variant first drawn mid-play (ANGLE builds Metal pipelines at first draw), the P6.8/P8.5 issue (Known Issues).
+
 ## 2026-11-12 · Phase 13 (AI foundations: the Chudail), Dev (M4 Pro), Chrome 1920×1080
 The perf route v4 at High (schedule weather), both renderers (`pnpm test:perf`, commit fdbcac2). What P13 adds to the frame **with no creature in the world** (the route spawns none): the creature runtime's systems (`ai.view`, `ai.lod`, `ai.perception`, `ai.brain`, `ai.locomotion`: idle with no creature), the habits tracker (2 Hz), the footprints (0 instances: no draw), and the navmesh, which streams **only on demand** (a creature, the debug view, a test): nothing on the route. With a creature near: her body is 2 draws in the main pass (+2 per shadow map she's in: the torch, a shadowed lamp, each near sun cascade on Medium+), her prints 1 draw when any exist, the animator 0.09 ms, the navmesh's main-thread steps ≤ 0.5 ms a frame (rare single steps to 1.3–2.4 ms: Known Issues) and its worker 40–75 ms a tile.
 
