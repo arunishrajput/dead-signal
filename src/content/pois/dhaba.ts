@@ -243,6 +243,21 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     // Outside: a charpai along the west wall, the hand-pump, a bicycle by the booth.
     { asset: 'mdl/charpai-01', position: [-2.5, 0, -19.8], yawDeg: 90 },
     { asset: 'mdl/hand-pump-01', position: [-2.6, 0, -23.5] },
+    // Behind the back room (P14.7's hide spots): the water tank by the pump, the cooking fire's
+    // woodpile on the other side.
+    {
+      id: 'water-tank',
+      asset: 'mdl/water-tank-01',
+      position: [-3.6, 0, -27.4],
+      box: { center: [0, 0.65, 0], half: [0.6, 0.65, 0.6] },
+    },
+    {
+      id: 'woodpile',
+      asset: 'mdl/woodpile-01',
+      position: [-12.9, 0, -27.6],
+      yawDeg: 90,
+      box: { center: [0, 0.45, 0], half: [0.6, 0.45, 0.95] },
+    },
     { asset: 'mdl/bicycle-01', position: [-15, 0, -19.4], yawDeg: 8 },
     // The back room.
     { id: 'charpai', asset: 'mdl/charpai-01', position: at(BACK, 1.85, 0.02, 0.62) },
@@ -290,7 +305,13 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     'back-room': { position: at(BACK, 2.6, 0.02, 1.8), yawDeg: 180 },
     pco: { position: at(PCO, 1.05, 0.02, 1.15), yawDeg: 0 },
   },
-  hideSpots: [{ id: 'charpai', kind: 'under-charpai', position: at(BACK, 1.85, 0.02, 0.62) }],
+  hideSpots: [
+    { id: 'charpai', kind: 'under-charpai', position: at(BACK, 1.85, 0.02, 0.62) },
+    { id: 'almirah', kind: 'almirah', position: at(BACK, 0.385, 0.02, 1.2), yawDeg: 90 },
+    // Crouched behind them, away from the road: their fronts face the back.
+    { id: 'water-tank', kind: 'water-tank', position: [-3.6, 0, -27.4], yawDeg: 180 },
+    { id: 'woodpile', kind: 'woodpile', position: [-12.9, 0, -27.6], yawDeg: 180 },
+  ],
   interactables: [
     { id: 'phone', kind: 'phone', position: at(PCO, 1, 0.84, 0.42) },
     { id: 'radio', kind: 'radio', position: at(HALL, 0.33, 1.45, 3.5), yawDeg: 90 },

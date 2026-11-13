@@ -54,6 +54,8 @@ export type ScreenFx = {
   setStatic(target: number): void;
   /** Other Kalaghat's look (0–1), a stub until P17. */
   setOther(target: number): void;
+  /** The dark of a hiding place (0–1, P14.7): the vignette closes by this. */
+  setShade(target: number): void;
   readonly values: {
     readonly fear: number;
     readonly bpm: number;
@@ -62,6 +64,7 @@ export type ScreenFx = {
     readonly pulse: number;
     readonly static: number;
     readonly other: number;
+    readonly shade: number;
   };
 };
 
@@ -82,8 +85,16 @@ export function registerScreenFx(
   const t = POST_TUNING.fear;
   const v = POST_TUNING.vignette;
   const { lens, grade, vignette } = post;
-  const target = { fear: 0, static: 0, other: 0 };
-  const values = { fear: 0, bpm: t.bpm.rest as number, phase: 0, pulse: 0, static: 0, other: 0 };
+  const target = { fear: 0, static: 0, other: 0, shade: 0 };
+  const values = {
+    fear: 0,
+    bpm: t.bpm.rest as number,
+    phase: 0,
+    pulse: 0,
+    static: 0,
+    other: 0,
+    shade: 0,
+  };
 
   const fx: ScreenFx = {
     setFear: (x) => {
@@ -94,6 +105,9 @@ export function registerScreenFx(
     },
     setOther: (x) => {
       target.other = clamp01(x);
+    },
+    setShade: (x) => {
+      target.shade = clamp01(x);
     },
     values,
   };
@@ -117,7 +131,9 @@ export function registerScreenFx(
         );
         const { dread, fringe } = fearLevels(values.bpm, t);
         // Vignette: closes in and darkens, a little more on each beat.
-        const close = dread * (1 + t.vignette.pulse * values.pulse);
+        values.shade = approach(values.shade, target.shade, t.shadeSmoothingS, dt);
+        // Fear closes it (more on each beat); a hiding place's dark closes it as far, at least.
+        const close = Math.max(dread * (1 + t.vignette.pulse * values.pulse), values.shade);
         vignette.params.strength.value =
           v.strength + (1 - v.strength) * t.vignette.strength * close;
         const scale = 1 - (1 - t.vignette.radiusScale) * close;

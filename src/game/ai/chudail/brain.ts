@@ -134,6 +134,15 @@ function lookAtPlayer(c: ChudailCtx): void {
   c.sim.looking = true;
 }
 
+/** She learnt a hide spot just now (heard breathing in it, P14.7): it's searched at once. */
+function heardInSpot(c: ChudailCtx): boolean {
+  const now = c.world.nowS();
+  for (const atS of c.sim.memory.seenEntering.values()) {
+    if (now - atS <= c.t.search.heardSpotS) return true;
+  }
+  return false;
+}
+
 function canCatch(c: ChudailCtx): boolean {
   const p = c.world.player;
   // Not while a bell holds her (P14.2b).
@@ -563,6 +572,9 @@ const TRANSITIONS: TransitionDef<ChudailState, ChudailCtx>[] = [
     when: (c) => c.sim.memory.level === 2 && c.sim.seesPlayer && c.world.player.alive,
     reason: 'saw you',
   },
+  // Breathing heard from a hiding place (P14.7): like seeing them get in, she searches it.
+  { from: 'roam', to: 'search', when: heardInSpot, reason: 'heard you breathing' },
+  { from: 'alert', to: 'search', when: heardInSpot, reason: 'heard you breathing' },
   {
     from: 'investigate',
     to: 'stalk',

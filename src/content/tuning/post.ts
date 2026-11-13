@@ -72,6 +72,8 @@ export const POST_TUNING = {
     fringeFromBpm: 130,
     /** The fear eases toward its target with this time constant, s. */
     smoothingS: 0.6,
+    /** A hiding place's dark (P14.7) eases in and out this fast, s. */
+    shadeSmoothingS: 0.35,
     /** One beat: the lub at 0, the dub at `dubAt` of the beat, `dubGain` as strong; width of each. */
     pulse: { width: 0.05, dubAt: 0.28, dubGain: 0.6 },
     /**

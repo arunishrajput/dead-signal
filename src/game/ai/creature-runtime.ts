@@ -1,5 +1,6 @@
 import type { CreatureKindTuning } from '@content/creatures/kind';
 import type { CreaturesTuning } from '@content/tuning/creatures';
+import { HIDING_TUNING } from '@content/tuning/hiding';
 import type { LodCandidate } from '@engine/ai/lod';
 import { updateLods } from '@engine/ai/lod';
 import {
@@ -71,6 +72,8 @@ export type CreatureRuntimeDeps = {
     readonly hidden: HideSpotRef | null;
     near(x: number, z: number, radiusM: number, out: HideSpotRef[]): number;
     leave(pulled?: boolean): void;
+    /** P14.7: peeking out of the spot (seen close up). */
+    readonly view?: { readonly exposed: boolean };
   };
   readonly wards: Wards | null;
   readonly doors: () => CreatureDoors | null;
@@ -139,6 +142,8 @@ type Creature = {
   /** Noises heard since the last perception tick (strongest kept). */
   heardStrength: number;
   heardAt: Vec3 | null;
+  /** The loudest noise since the last tick came from the player hiding (their breath, a gasp). */
+  heardHidden: boolean;
   lastSawAtS: number;
   /** Ground snap scratch. */
   readonly ground: NavVec3;
@@ -388,6 +393,7 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
       nextThinkS: nowS,
       heardStrength: 0,
       heardAt: null,
+      heardHidden: false,
       lastSawAtS: Number.NEGATIVE_INFINITY,
       ground: { x: 0, y: 0, z: 0 },
     };
@@ -410,6 +416,7 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
     player.torchLit = deps.torchOn();
     player.torchFocused = player.torchLit && (deps.torchFocused?.() ?? false);
     player.wounded = deps.wound?.wounded ?? false;
+    player.peeking = player.hidden !== null && (deps.hideSpots.view?.exposed ?? false);
     player.light01 = lightExposure({
       torchOn: player.torchLit,
       lamps: NO_LAMPS,
@@ -424,7 +431,10 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
     const eyeY = m.y + (sim.gait === 'crawl' ? C.crawlEyeM : C.eyeM);
     let sight = 0;
     let rays = T.raysPerTick;
-    if (player.alive && player.hidden === null) {
+    // Hidden is unseen, unless peeking out close by (P14.7).
+    const peekSeen =
+      player.peeking && Math.hypot(player.x - m.x, player.z - m.z) <= HIDING_TUNING.peek.exposedM;
+    if (player.alive && (player.hidden === null || peekSeen)) {
       eye.x = m.x;
       eye.y = eyeY;
       eye.z = m.z;
@@ -454,9 +464,14 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
           : false;
       heard = hearingStrength(C.hearing, radius, d, occluded ? 1 : 0, 1);
       if (heard > 0) remember(sim.memory, 'heard', at.x, at.y, at.z, nowS);
+      // Breathing (or a gasp) from a hide spot gives the spot away: searched for sure (P14.7).
+      if (heard > 0 && c.heardHidden && player.hidden) {
+        sim.memory.seenEntering.set(player.hidden.id, nowS);
+      }
     }
     c.heardAt = null;
     c.heardStrength = 0;
+    c.heardHidden = false;
     sim.seesPlayer = sight > 0;
     sim.sight = sight;
     sim.heard = heard;
@@ -518,6 +533,7 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
         if (noise.radius > c.heardStrength) {
           c.heardStrength = noise.radius;
           c.heardAt = noise.pos;
+          c.heardHidden = noise.source === 'player' && player.hidden !== null;
         }
       }
     }),

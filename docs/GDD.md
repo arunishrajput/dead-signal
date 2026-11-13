@@ -189,6 +189,7 @@ Surface multipliers: puddle ×1.5, gravel ×1.3, wood ×1.2, glass/tin ×2, mud 
 Hide spots: steel *almirah* (wardrobe), under a *charpai* or bed, behind a water tank, a pyre-wood stack. Entering takes 0.6 s; you can peek (narrow view).
 **Hold breath** (Space while hidden): up to 8 s, then a loud gasp (6 m) and 6 s of recovery. Creatures that saw you enter will search it. The **Chudail learns** (§8.1).
 - **As built (P13.7, the part the Chudail needs; P14.7 brings peeking and held breath):** every prefab hide spot is something you can touch: hold *interact* 0.6 s to get in, press it to get out. Hidden, you stand pressed to it, unable to move, and creatures can't see you; one that saw you get in (within the last 0.6 s) will search it for sure.
+- **As built (P14.7):** all four kinds are in the world (the dhaba has an almirah and a charpai in its back room, and a water tank and a woodpile behind it). Hidden, you see from the spot: through the almirah's door crack or from under the charpai, looking out, or crouched behind the tank or woodpile; the view turns only a little and the dark closes in. Q/E peeks (the view opens, but anything within 6 m looking your way sees you). Your breathing can be heard a metre and a half off (more with a racing heart): a Chudail that hears it searches that spot and finds you. Space holds your breath, silent, for up to 8 s; then you gasp (heard 6 m off) and can't hold it again for 6 s.
 
 ### 7.6 Folk protections (scarce consumables, not weapons)
 | Item | Use | Effect |

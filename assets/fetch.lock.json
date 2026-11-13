@@ -749,6 +749,28 @@
       }
     ]
   },
+  "mdl/water-tank-01": {
+    "key": "7460a1691099bca1",
+    "files": [
+      {
+        "path": "water-tank-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "c46b0c93187984ccc9cddb3471ba918b7ba222fdca9ba425871fc6f667f038b5",
+        "bytes": 49384
+      }
+    ]
+  },
+  "mdl/woodpile-01": {
+    "key": "39766ce4d4b04d4e",
+    "files": [
+      {
+        "path": "woodpile-01.glb",
+        "url": "blender:scripts/blender/props.py",
+        "sha256": "28d5c748be895a3147d00f03c1025f82f668fb0b0769381591ef2ec1dc2a701b",
+        "bytes": 44440
+      }
+    ]
+  },
   "sfx/chudail-lure-cry-01": {
     "key": "07465dd615ffe3f1",
     "files": [

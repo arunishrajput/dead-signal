@@ -286,6 +286,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
       habits,
       tuning: HIDING_TUNING,
       place: (x, y, z, yawDeg) => placePort.current?.(x, y, z, yawDeg),
+      // A racing heart breathes louder in a hiding place (P14.7).
+      bpm: () => fear.bpm,
     }),
   );
   useEffect(() => {
@@ -295,7 +297,25 @@ export function GameRoot(props: GameRootProps): ReactElement {
         leave: () => hideSpots.leave(),
         list: () => hideSpots.list(),
       }),
-      exposeDebugState('hiding', () => ({ hidden: hideSpots.hidden?.id ?? null })),
+      exposeDebugState('hiding', () => {
+        const v = hideSpots.view;
+        return {
+          hidden: hideSpots.hidden?.id ?? null,
+          kind: hideSpots.hidden?.kind ?? null,
+          view: v.active
+            ? {
+                eye: [v.eyeX, v.eyeY, v.eyeZ],
+                yawDeg: (v.yawRad * 180) / Math.PI,
+                peek: v.peek,
+                exposed: v.exposed,
+                shade: v.shade,
+                holding: v.holding,
+                heldS: v.heldS,
+                recoverS: v.recoverS,
+              }
+            : null,
+        };
+      }),
     ];
     return () => {
       for (const remove of removers) remove();

@@ -1348,6 +1348,46 @@ def peepal(k):
             leaf_card(p, up, n, h.range(0.38, 0.48), h.range(0.3, 0.37), bm)
         k.add(bm, "leaf", col)
 
+def water_tank(k):
+    """A black plastic water tank (a hide spot, GDD §7.5): ribbed walls, a domed shoulder and a
+    screw lid, on a low concrete plinth (1.1 m across, 1.3 m tall)."""
+    k.add(box((1.25, 1.25, 0.12), (0.0, 0.0, 0.06)), "concrete", (0.15, 0.145, 0.135))
+    r, base, top = 0.55, 0.12, 1.1
+    profile = [(0.0, base), (r - 0.04, base), (r, base + 0.04)]
+    # Ribs: the wall bulges a little between grooves.
+    ribs = 7
+    for i in range(ribs):
+        z0 = base + 0.06 + (top - base - 0.1) * i / ribs
+        z1 = base + 0.06 + (top - base - 0.1) * (i + 0.5) / ribs
+        profile += [(r - 0.012, z0), (r, z1)]
+    profile += [(r, top - 0.04), (r * 0.82, top + 0.06), (0.2, top + 0.11), (0.0, top + 0.11)]
+    k.add(lathe(profile, 40), "plastic", (0.028, 0.028, 0.032), smooth=True)
+    k.add(lathe([(0.0, top + 0.1), (0.19, top + 0.1), (0.19, top + 0.16), (0.0, top + 0.17)], 24), "plastic", (0.035, 0.035, 0.04), smooth=True)
+
+
+def woodpile(k):
+    """A stack of split pyre wood (a hide spot, GDD §7.5): rows of logs on two bearers, each row
+    a log fewer, ends uneven (1.8 × 0.9 m, 1 m tall)."""
+    h = Hash(2311)
+    bark = ((0.13, 0.09, 0.06), (0.17, 0.12, 0.075), (0.11, 0.08, 0.055))
+    for y in (-0.3, 0.3):
+        k.add(box((1.9, 0.12, 0.08), (0.0, y, 0.04)), "wood", (0.09, 0.065, 0.045))
+    z = 0.08
+    for row in range(5):
+        count = 7 - row
+        rr = 0.075
+        span = count * 2 * rr
+        for i in range(count):
+            x = -span / 2 + rr + i * 2 * rr + h.range(-0.01, 0.01)
+            r = rr * h.range(0.82, 1.0)
+            length = 1.75 + h.range(-0.12, 0.08)
+            shift = h.range(-0.08, 0.08)
+            col = bark[int(h.range(0, 2.999))]
+            # Logs run along y (the pile's depth is their length).
+            k.add(rod((x, -length / 2 + shift, z + r), (x, length / 2 + shift, z + r), r, 7), "wood", col)
+        z += 2 * rr * 0.86
+
+
 KINDS = {
     "charpai": charpai,
     "bench": bench,
@@ -1379,6 +1419,8 @@ KINDS = {
     "temple-doorway": temple_doorway,
     "temple-finial": temple_finial,
     "peepal": peepal,
+    "water-tank": water_tank,
+    "woodpile": woodpile,
 }
 
 

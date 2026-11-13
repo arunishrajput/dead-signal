@@ -56,16 +56,47 @@ function fakeEffects(can: Partial<Record<string, boolean>> = {}) {
     sound: (asset) => {
       calls.push(`sound ${asset}`);
     },
-    ambience: (shot) => (calls.push(`ambience ${shot}`), true),
-    door: (action) => ok('door') && (calls.push(`door ${action}`), true),
-    lights: () => (calls.push('lights'), true),
-    lightning: (d) => (calls.push(`lightning ${Math.round(d)}`), true),
-    voice: (line) => (calls.push(`voice ${line}`), true),
-    apparition: (a) => (calls.push(`apparition ${a.figure}`), true),
-    echoSteps: (n) => (calls.push(`echo ${n}`), true),
-    object: (model) => (calls.push(`object ${model}`), true),
-    creature: (kind) => (calls.push(`creature ${kind}`), true),
-    meta: (a) => (calls.push(`meta ${a.what}`), true),
+    ambience: (shot) => {
+      calls.push(`ambience ${shot}`);
+      return true;
+    },
+    door: (action) => {
+      if (!ok('door')) return false;
+      calls.push(`door ${action}`);
+      return true;
+    },
+    lights: () => {
+      calls.push('lights');
+      return true;
+    },
+    lightning: (d) => {
+      calls.push(`lightning ${Math.round(d)}`);
+      return true;
+    },
+    voice: (line) => {
+      calls.push(`voice ${line}`);
+      return true;
+    },
+    apparition: (a) => {
+      calls.push(`apparition ${a.figure}`);
+      return true;
+    },
+    echoSteps: (n) => {
+      calls.push(`echo ${n}`);
+      return true;
+    },
+    object: (model) => {
+      calls.push(`object ${model}`);
+      return true;
+    },
+    creature: (kind) => {
+      calls.push(`creature ${kind}`);
+      return true;
+    },
+    meta: (a) => {
+      calls.push(`meta ${a.what}`);
+      return true;
+    },
     began: (def) => {
       calls.push(`began ${def.id}`);
     },

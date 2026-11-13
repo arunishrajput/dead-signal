@@ -302,6 +302,11 @@ export type GameEvents = {
   'creature:lured': { readonly id: string; readonly pos: Vec3 };
   /** The player got into a hide spot (P13.7; P14.7's full hiding adds peeking, held breath). */
   'hide:entered': { readonly spotId: string; readonly kind: string; readonly pos: Vec3 };
+  /**
+   * Hidden, the player began or stopped holding their breath (P14.7, GDD §7.5), or gasped after
+   * 8 s (`gasped`: heard 6 m off).
+   */
+  'hide:breath': { readonly holding: boolean; readonly gasped: boolean };
   /** The player came out of a hide spot (or was pulled out: `pulled`). */
   'hide:left': { readonly spotId: string; readonly pulled: boolean };
   /**

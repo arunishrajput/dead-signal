@@ -197,6 +197,22 @@ describe('the Chudail brain', () => {
     expect(r.calls.searched[0]).toEqual({ id: almirah.id, found: true });
   });
 
+  it('searches a spot she heard breathing in, straight from wandering (P14.7)', () => {
+    const r = rig([almirah]);
+    const p = r.world.player;
+    p.x = almirah.x;
+    p.z = almirah.z;
+    p.hidden = almirah;
+    run(r, 1);
+    expect(r.brain.hfsm.state).toBe('wander');
+    // The runtime heard their breath from the spot: where it came from, and the spot itself.
+    remember(r.sim.memory, 'heard', almirah.frontX, 0, almirah.frontZ, r.world.nowS());
+    r.sim.memory.seenEntering.set(almirah.id, r.world.nowS());
+    run(r, 40, {}, (s) => s === 'catch');
+    expect(r.log).toContain('wander>search');
+    expect(r.calls.searched[0]).toEqual({ id: almirah.id, found: true });
+  });
+
   it('catches a player in reach and in sight', () => {
     const r = rig();
     const p = r.world.player;

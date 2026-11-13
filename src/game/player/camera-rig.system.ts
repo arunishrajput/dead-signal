@@ -1,4 +1,5 @@
 import type { CameraTuning } from '@content/tuning/camera';
+import { HIDING_TUNING } from '@content/tuning/hiding';
 import type { PlayerTuning } from '@content/tuning/player';
 import type { System } from '@engine/core/scheduler';
 import type { GameEventBus } from '@game/events';
@@ -8,6 +9,7 @@ import { Vector3 } from 'three/webgpu';
 import type { PlayerBody } from './body';
 import type { BobAmplitude, BobOffset, LeanPose, Spring } from './camera';
 import { bobAmplitude, bobOffset, kickLanding, leanPose, smoothToward, stepSpring } from './camera';
+import type { HiddenView } from './hiding';
 import { eyeHeightFor } from './movement';
 import type { PlayerFx } from './player-fx';
 import type { PlayerSim } from './player-sim';
@@ -22,11 +24,15 @@ type CameraRigDeps = {
   readonly events: GameEventBus;
   /** Fear's sway (P14.1). */
   readonly fx?: PlayerFx;
+  /** Hidden (P14.7): the eye is the hide spot's, peeking shifts it aside. */
+  readonly hidden?: HiddenView;
 };
 
 /** Fear's sway (GDD §7.8): three slow, incommensurate swings on yaw, pitch and roll, s. */
 const SWAY_PERIODS_S = [3.7, 5.3, 4.1] as const;
 const TAU = Math.PI * 2;
+/** Peeking round cover tilts the head this much at full lean, radians. */
+const PEEK_ROLL_RAD = 0.1;
 
 /** What the rig did this frame, for `__DS__.state().camera` and tests. */
 export type CameraRigState = {
@@ -47,7 +53,7 @@ export type CameraRigState = {
 export function createCameraRigSystem(
   deps: CameraRigDeps,
 ): System & { readonly state: CameraRigState } {
-  const { sim, camera, tuning, cam, settings, body, events, fx } = deps;
+  const { sim, camera, tuning, cam, settings, body, events, fx, hidden } = deps;
   const eye = new Vector3();
   const head = new Vector3();
   const amplitude: BobAmplitude = { vertical: 0, lateral: 0, rollRad: 0 };
@@ -99,6 +105,17 @@ export function createCameraRigSystem(
       const { accessibility, fovDeg } = settings.getState();
       const reduce = accessibility.reduceMotion;
 
+      if (hidden?.active) {
+        // Inside, under or behind the spot: its eye, shifted aside and tilted a little to peek.
+        const rx = Math.cos(hidden.yawRad);
+        const rz = -Math.sin(hidden.yawRad);
+        const shift = hidden.peek * HIDING_TUNING.peek.shiftM;
+        camera.position.set(hidden.eyeX + rx * shift, hidden.eyeY, hidden.eyeZ + rz * shift);
+        camera.rotation.set(sim.pitchRad, sim.yawRad, -hidden.peek * PEEK_ROLL_RAD);
+        applyFov(fovDeg);
+        state.eyeM = hidden.eyeY - sim.feet.y;
+        return;
+      }
       eye.lerpVectors(sim.prevFeet, sim.feet, ctx.alpha);
       eyeM = smoothToward(eyeM, eyeHeightFor(sim.stance, tuning.body), cam.crouchBlendS, dtS);
 

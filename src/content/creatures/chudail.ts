@@ -79,6 +79,8 @@ export type ChudailTuning = {
     readonly sweepS: number;
     /** The search ends after this long in all, s. */
     readonly maxS: number;
+    /** A spot she learnt within this long (breathing heard in it, P14.7) is searched at once, s. */
+    readonly heardSpotS: number;
   };
   readonly catch: {
     /** The scream before the screen goes (the death sequence placeholder), s. */
@@ -154,7 +156,15 @@ export const CHUDAIL_TUNING: ChudailTuning = {
   investigate: { lingerS: 6, maxS: 30 },
   stalk: { keepM: { min: 12, max: 22 }, chaseWithinM: 8, maxS: 50 },
   chase: { burstS: 4, burstRestS: 5, loseSightS: 3, repathHz: 2, catchM: 1.1 },
-  search: { radiusM: 14, maxSpots: 3, checkS: 2.5, reachM: 1.5, sweepS: 12, maxS: 45 },
+  search: {
+    radiusM: 14,
+    maxSpots: 3,
+    checkS: 2.5,
+    reachM: 1.5,
+    sweepS: 12,
+    maxS: 45,
+    heardSpotS: 1.5,
+  },
   catch: { screamS: 0.9 },
   iron: { brandishM: 2 },
   retreat: { fleeM: 45, awayS: 90 },

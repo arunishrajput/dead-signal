@@ -127,6 +127,8 @@ export type PlayerView = {
   torchFocused: boolean;
   /** A Pishach's first hit wounded them (GDD §7.7): the next kills. */
   wounded: boolean;
+  /** Hidden but peeking out (P14.7): seen close up all the same. */
+  peeking: boolean;
 };
 
 export function createPlayerView(): PlayerView {
@@ -143,6 +145,7 @@ export function createPlayerView(): PlayerView {
     torchLit: false,
     torchFocused: false,
     wounded: false,
+    peeking: false,
   };
 }
 

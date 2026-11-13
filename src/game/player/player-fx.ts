@@ -20,6 +20,8 @@ export type PlayerFx = {
   regenScale: number;
   /** How much a wound shows on screen, 0–1 (the fear look's edges). */
   wound01: number;
+  /** The dark of a hiding place, 0–1 (P14.7: the screen closes in by this). */
+  shade01: number;
 };
 
 export function createPlayerFx(): PlayerFx {
@@ -32,5 +34,6 @@ export function createPlayerFx(): PlayerFx {
     speedScale: 1,
     regenScale: 1,
     wound01: 0,
+    shade01: 0,
   };
 }

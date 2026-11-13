@@ -1,5 +1,6 @@
 import type { LevelDef } from '@content/schemas/level.schema';
 import { CAMERA_TUNING } from '@content/tuning/camera';
+import { HIDING_TUNING } from '@content/tuning/hiding';
 import { NOISE_TUNING } from '@content/tuning/noise';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState, isDebugHookEnabled } from '@engine/debug/ds';
@@ -25,6 +26,7 @@ import { createLiveTuning, playerDebugFolder, playerOverlayLine } from './debug'
 import { FlashlightRig } from './FlashlightRig';
 import type { Flashlight } from './flashlight';
 import type { Hands } from './hands';
+import type { HiddenInput, HiddenView } from './hiding';
 import { createIntentSystem } from './intent.system';
 import { eyeHeightFor } from './movement';
 import { NoiseRings } from './NoiseRings';
@@ -59,7 +61,12 @@ type PlayerProps = {
   /** What the hands are doing (P11.7: a raised radio takes Q/E). */
   readonly hands?: Hands;
   /** Hidden in a hide spot (P13.7): the player is held still until they leave it. */
-  readonly hiding?: { readonly hidden: unknown };
+  readonly hiding?: {
+    readonly hidden: unknown;
+    /** P14.7: the hidden view (the camera rig's eye) and the step taking peek and breath. */
+    readonly view?: HiddenView;
+    step?(dtS: number, input: HiddenInput): void;
+  };
   /** Where the player's teleport is published for game code (hiding places the player), or null. */
   readonly placePort?: { current: PlaceFn | null };
   /** Fear's sway and panic (P14.1). */
@@ -123,7 +130,9 @@ export function Player(props: PlayerProps): ReactElement {
       body,
       events,
       ...(fx ? { fx } : {}),
+      ...(hiding?.view ? { hidden: hiding.view } : {}),
     });
+    let wasHidden = false;
     const writePose = (): void => {
       pose.x = sim.feet.x;
       pose.y = sim.feet.y;
@@ -150,13 +159,36 @@ export function Player(props: PlayerProps): ReactElement {
         phase: 'preUpdate',
         order: 5,
         enabled: true,
-        update: () => {
-          if (!hiding?.hidden) return;
+        update: (_ctx, dt) => {
+          if (!hiding?.hidden) {
+            wasHidden = false;
+            if (fx) fx.shade01 = 0;
+            return;
+          }
           sim.move.x = 0;
           sim.move.y = 0;
           sim.sprintRequested = false;
           sim.jump.bufferS = 0;
           sim.leanInput = 0;
+          const view = hiding.view;
+          if (!view) return;
+          // P14.7: Q/E peek, Space holds the breath; the look stays within the hidden view.
+          const peek = (input.held('leanRight') ? 1 : 0) - (input.held('leanLeft') ? 1 : 0);
+          hiding.step?.(dt, { peek, holdBreath: input.held('jump') });
+          if (!wasHidden) {
+            wasHidden = true;
+            sim.yawRad = view.yawRad;
+            sim.pitchRad = 0;
+          }
+          const yawMax = HIDING_TUNING.lookDeg.yaw * DEG;
+          const pitchMax = HIDING_TUNING.lookDeg.pitch * DEG;
+          const rel = Math.atan2(
+            Math.sin(sim.yawRad - view.yawRad),
+            Math.cos(sim.yawRad - view.yawRad),
+          );
+          sim.yawRad = view.yawRad + Math.min(yawMax, Math.max(-yawMax, rel));
+          sim.pitchRad = Math.min(pitchMax, Math.max(-pitchMax, sim.pitchRad));
+          if (fx) fx.shade01 = view.shade;
         },
       }),
       scheduler.register(

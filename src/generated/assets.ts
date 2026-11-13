@@ -515,6 +515,26 @@ export const ASSETS = {
       1268
     ]
   },
+  "mdl/water-tank-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 14700,
+    "gpuBytes": 0,
+    "url": "assets/models/props/water-tank-01.glb",
+    "lodTris": [
+      1628
+    ]
+  },
+  "mdl/woodpile-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 10908,
+    "gpuBytes": 0,
+    "url": "assets/models/props/woodpile-01.glb",
+    "lodTris": [
+      624
+    ]
+  },
   "sfx/chudail-lure-cry-01": {
     "type": "audio",
     "group": "world-core",
