@@ -275,6 +275,7 @@ describe('the focus beam', () => {
     const first = members[0] as PackMember;
     reg.froze(first, fw.world.nowS());
     first.sim.stunnedUntilS = fw.world.nowS() + T.beamFreezeS;
+    expect(reg.freezes.map((f) => f.id)).toEqual([first.sim.id]);
     // While it's frozen, no other.
     run(fw, reg, members, T.beamFreezeS - 0.2);
     expect(reg.beam.targetId).toBeNull();

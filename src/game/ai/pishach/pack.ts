@@ -78,6 +78,8 @@ export type PackRegistry = {
   readonly trail: ScentTrail;
   /** The focus beam: whom it freezes next (one at a time), and whom it holds until when. */
   readonly beam: { targetId: string | null; frozenId: string | null; frozenUntilS: number };
+  /** The latest beam freezes, oldest first (at most `FREEZE_LOG`; debug and tests). */
+  readonly freezes: { readonly id: string; readonly atS: number }[];
   /** A new member: into the pack `key` names (`spawnPack`), else the nearest with room, else a new one. */
   join(sim: CreatureSim, key: number | null): PackMember;
   leave(id: string): void;
@@ -106,6 +108,8 @@ export type PackSnapshot = {
   members: { id: string; status: MemberStatus; slot: number; slotAt: [number, number] }[];
 };
 
+/** Beam freezes remembered for debug. */
+const FREEZE_LOG = 16;
 /** A pack's update runs once per sim tick however many members tick in it. */
 const UPDATE_EPS_S = 0.05;
 /** A granted strike not taken up within this (the striker is busy fleeing, frozen) lapses. */
@@ -366,10 +370,12 @@ export function createPackRegistry(t: PishachTuning = PISHACH_TUNING): PackRegis
     }
   };
 
+  const freezes: { id: string; atS: number }[] = [];
   return {
     packs,
     trail,
     beam,
+    freezes,
     join(sim, key) {
       let pack: Pack | undefined;
       if (key !== null) {
@@ -447,6 +453,8 @@ export function createPackRegistry(t: PishachTuning = PISHACH_TUNING): PackRegis
       beam.frozenUntilS = nowS + t.beamFreezeS;
       beam.targetId = null;
       m.immuneUntilS = beam.frozenUntilS + t.beam.immuneS;
+      freezes.push({ id: m.sim.id, atS: nowS });
+      if (freezes.length > FREEZE_LOG) freezes.shift();
     },
     snapshot: () =>
       packs.map((pack) => ({

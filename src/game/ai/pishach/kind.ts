@@ -10,7 +10,8 @@ import { createPackRegistry, packBeingSpawned } from './pack';
  * scent trail and the focus beam's one-at-a-time rule live in this closure (`pack.ts`'s registry).
  * A Pishach spawned by `spawnPack` joins the pack being spawned; one spawned alone (the debug
  * `spawn`, a save's roster) joins the nearest pack with room, else starts its own.
- * Debug: `__DS__.pishach.packs()` (the packs as plain data).
+ * Debug: `__DS__.pishach.packs()` (the packs as plain data), `__DS__.pishach.freezes()` (the
+ * beam's freezes).
  */
 export function createPishachKind(): CreatureKindDef {
   const reg = createPackRegistry(PISHACH_TUNING);
@@ -24,7 +25,11 @@ export function createPishachKind(): CreatureKindDef {
       if (!exposed) {
         // Exposed once this kind's runtime spawns one (a remount's new kind replaces it).
         exposed = true;
-        exposeDebug('pishach', { packs: () => reg.snapshot() });
+        exposeDebug('pishach', {
+          packs: () => reg.snapshot(),
+          /** The focus beam's freezes (each a `creature:stunned` by `beam`), oldest first. */
+          freezes: () => reg.freezes.map((f) => ({ ...f })),
+        });
       }
       const member = reg.join(sim, packBeingSpawned());
       return createPishachBrain(sim, world, PISHACH_TUNING, reg, member, onState);
