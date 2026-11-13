@@ -394,6 +394,17 @@ describe('the Director sends a Nishi (GDD §7.9)', () => {
     }
   });
 
+  it("counts a call it didn't send (the story's, P14.9) against the interval", () => {
+    const { d, out, run } = rig();
+    d.script('build');
+    run(T.scares.afterLoadS - 1, afraid);
+    d.nishiCalled();
+    run(T.nishi.everyS - 5, afraid);
+    expect(nishis(out)).toBe(0);
+    run(10, afraid);
+    expect(nishis(out)).toBe(1);
+  });
+
   it('remembers the last one across a save', () => {
     const { d, run } = rig();
     d.script('build');

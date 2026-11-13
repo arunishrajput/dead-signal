@@ -282,6 +282,7 @@ export function DirectorSystem(props: DirectorSystemProps): null {
         },
       }),
       events.on('player:died', () => deaths.record(Date.now())),
+      events.on('nishi:called', () => director.nishiCalled()),
       exposeDebug('director', {
         state: () => ({ ...director.view }),
         force: (pacing: Pacing | null) => director.script(pacing),

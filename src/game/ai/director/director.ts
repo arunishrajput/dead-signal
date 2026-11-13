@@ -139,6 +139,11 @@ export type Director = {
   queue(id: string): void;
   /** A spawn asked for didn't happen (no hidden point): try again soon. */
   spawnFailed(creature?: 'chudail' | 'pishach'): void;
+  /**
+   * A Nishi called, whoever sent it (the story's scripted calls too): it counts against the
+   * Nishi's interval and as a major scare, so the Director never sends one right after another.
+   */
+  nishiCalled(): void;
   /** When each scare last played (sim s on the Director's clock). */
   playedAt(id: string): number;
   /**
@@ -445,6 +450,11 @@ export function createDirector(deps: {
     spawnFailed(creature = 'chudail') {
       if (creature === 'pishach') packNextAtS = view.clockS + t.pishach.retryS;
       else chudailNextAtS = view.clockS + t.chudail.retryS;
+    },
+    nishiCalled() {
+      view.lastNishiAtS = view.clockS;
+      view.lastMajorAtS = view.clockS;
+      view.lastScareAtS = view.clockS;
     },
     playedAt: (id) => played.get(id) ?? NEVER,
     recall(agoById) {
