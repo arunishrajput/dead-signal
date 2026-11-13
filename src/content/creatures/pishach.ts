@@ -256,3 +256,323 @@ export const PISHACH_ZONES: readonly {
 
 /** Packs are abroad from Night 2 (GDD §8.2). */
 export const PISHACH_FROM_NIGHT = 2;
+
+/** A gait row: at this ground speed, the stride's period, its stance share and the step's lift. */
+type GaitRow = {
+  readonly speedMps: number;
+  readonly periodS: number;
+  readonly duty: number;
+  readonly stepHeightM: number;
+};
+
+/** A body posture: the root-relative pelvis, the torso's lean from upright and the neck's. */
+type Posture = {
+  readonly pelvisM: number;
+  /** Pelvis behind (+) the root, m: on all fours the body's middle sits over the root. */
+  readonly pelvisBackM: number;
+  readonly leanDeg: number;
+  readonly neckLeanDeg: number;
+};
+
+/**
+ * The Pishach's body (P14.4, GDD §8.2, §13): a gaunt, ash-grey humanoid that crouches low, its
+ * long arms its front legs at speed, a jutting head, ribs and spine standing out, soot-black hands
+ * and feet, wet in the rain. Built procedurally as one skinned mesh (`game/ai/pishach/
+ * body-geometry.ts`: the bind pose stands tall facing −Z) and posed every frame by its animator
+ * (`body-animator.ts`). Metres, degrees, seconds; colours are sRGB hex.
+ */
+export type PishachBodyTuning = {
+  /** The bind pose's bones (standing tall). */
+  readonly skeleton: {
+    readonly thighM: number;
+    readonly shinM: number;
+    /** Ankle above the sole. */
+    readonly ankleM: number;
+    readonly footM: number;
+    /** The hip joints sit this far below the pelvis and this far either side. */
+    readonly hipDropM: number;
+    readonly hipHalfWidthM: number;
+    readonly spineM: number;
+    readonly chestM: number;
+    /** Chest bone to the neck's base (the ribcage's height). */
+    readonly ribcageM: number;
+    readonly neckM: number;
+    readonly shoulderHalfWidthM: number;
+    /** Shoulders below the neck's base. */
+    readonly shoulderDropM: number;
+    readonly upperArmM: number;
+    readonly forearmM: number;
+    readonly handM: number;
+    /** The jaw's hinge from the head bone (up, forward). */
+    readonly jawHinge: { readonly upM: number; readonly forwardM: number };
+  };
+  /** The mesh's shape (radii). */
+  readonly shape: {
+    readonly thighR: readonly [number, number];
+    readonly shinR: readonly [number, number];
+    readonly footR: readonly [number, number];
+    readonly upperArmR: readonly [number, number];
+    readonly forearmR: readonly [number, number];
+    /** Knees, elbows, heels, hips: the knobs of a starved body. */
+    readonly knobR: number;
+    /** Half-widths and half-depths of the torso's cross-sections. */
+    readonly hips: readonly [number, number];
+    readonly waist: readonly [number, number];
+    readonly ribcage: readonly [number, number];
+    readonly shoulders: readonly [number, number];
+    readonly neckR: number;
+    readonly ribs: number;
+    /** How far the ribs stand out (share of the radius) and the spine's knuckles. */
+    readonly ribDepth: number;
+    readonly spineRidge: number;
+    /** The skull's half-extents (side, up, front-back) and the jaw's. */
+    readonly skull: readonly [number, number, number];
+    readonly jaw: readonly [number, number, number];
+    readonly eyeR: number;
+    /** Finger length and how far the fingers splay, deg. */
+    readonly fingerM: number;
+    readonly fingerSplayDeg: number;
+  };
+  readonly look: {
+    readonly skin: number;
+    /** Hands, feet and the creases go this soot-black. */
+    readonly soot: number;
+    readonly ribHighlight: number;
+    readonly mouth: number;
+    readonly teeth: number;
+    readonly eye: number;
+    /** Mottling: ± this share of the albedo. */
+    readonly mottle: number;
+    readonly roughness: number;
+    /** How much rain the skin drinks (0 metal … 1 soil) and how much of a film it takes. */
+    readonly porosity: number;
+    readonly film: number;
+    /** Without the weather's uniform. */
+    readonly defaultWetness: number;
+    /** The eyeshine (the torch's light thrown back): colour, strength, how tightly it faces you. */
+    readonly eyeshine: {
+      readonly color: number;
+      readonly strength: number;
+      readonly power: number;
+    };
+  };
+  /** Postures: crouched lope (standing / moving), all fours, the screech, the lunge, the freeze. */
+  readonly postures: {
+    readonly stand: Posture;
+    readonly lope: Posture;
+    readonly crawl: Posture;
+    readonly screech: Posture;
+    readonly lunge: Posture;
+    readonly freeze: Posture;
+  };
+  /** The lope's speed at which the moving posture is fully in (the walk). */
+  readonly lopeFullMps: number;
+  /** The pelvis bobs this much per step (lope, all fours). */
+  readonly bobM: { readonly lope: number; readonly crawl: number };
+  readonly gaits: { readonly lope: readonly GaitRow[]; readonly crawl: readonly GaitRow[] };
+  readonly stride: {
+    readonly stopSpeedMps: number;
+    readonly restepM: number;
+    readonly maxLeadM: number;
+    /** Phases: left leg, right leg, left hand, right hand (a lateral-sequence crawl). */
+    readonly offsets: readonly [number, number, number, number];
+    /** Homes (lateral, forward) in the root's frame. */
+    readonly legSideM: number;
+    readonly legForwardM: { readonly lope: number; readonly crawl: number };
+    readonly handSideM: number;
+    readonly handForwardM: number;
+    /** IK never stretches a limb past this share of its length. */
+    readonly maxReachShare: number;
+  };
+  readonly arms: {
+    /** Hanging (the lope): wrists this high off the ground at most, swinging ± this, m. */
+    readonly dangleWristM: number;
+    readonly dangleSwingM: number;
+    /** On all fours the wrists ride this high (knuckle-walking). */
+    readonly crawlWristM: number;
+    /** The screech flings them out and back (side, down, back from the shoulder, m). */
+    readonly screech: readonly [number, number, number];
+    /** Frozen in the beam they come up to shield the face (across, up, forward from the shoulder, m). */
+    readonly shield: readonly [number, number, number];
+    /** The lunge reaches this share of the arm toward the look target, splayed apart. */
+    readonly lungeReachShare: number;
+    readonly lungeSplayM: number;
+  };
+  readonly head: {
+    readonly yawLimitDeg: number;
+    readonly pitchUpDeg: number;
+    readonly pitchDownDeg: number;
+    /** The neck's share of the head's turn. */
+    readonly neckShare: number;
+    readonly followPerS: number;
+    /** The screech throws the head up this much; the freeze turns it away from the light. */
+    readonly screechUpDeg: number;
+    readonly flinchYawDeg: number;
+    readonly flinchDownDeg: number;
+  };
+  /** The jaw opens this far: the screech, the lunge, a snarl while hunting, frozen agape. */
+  readonly jawDeg: {
+    readonly screech: number;
+    readonly lunge: number;
+    readonly snarl: number;
+    readonly freeze: number;
+  };
+  /** Blend rates toward a gait or an action, 1/s. */
+  readonly blendPerS: { readonly crawl: number; readonly action: number; readonly freeze: number };
+  /** Frozen in the beam: rigid and trembling (the brain's frozen wrongness and no speed). */
+  readonly freeze: {
+    readonly fromWrongness: number;
+    readonly belowMps: number;
+    readonly trembleDeg: number;
+    readonly trembleHz: number;
+  };
+  /** The wrong-motion layers (`body/wrong-motion.ts`): twitches of the upper body. */
+  readonly wrong: {
+    readonly stutter: {
+      readonly meanGapS: number;
+      readonly minGapS: number;
+      readonly holdS: { readonly min: number; readonly max: number };
+    };
+    readonly twitch: {
+      readonly meanGapS: number;
+      readonly minGapS: number;
+      readonly maxDeg: number;
+      readonly decayS: number;
+      readonly bones: readonly string[];
+    };
+    readonly cadenceJitter: number;
+  };
+  /** Frustum culling: a fixed sphere (its poses reach past the bind pose's bounds). */
+  readonly bounds: { readonly centerY: number; readonly radiusM: number };
+  /** Root jumps beyond this in a frame are teleports: the limbs replant at home. */
+  readonly teleportM: number;
+};
+
+export const PISHACH_BODY_TUNING: PishachBodyTuning = {
+  skeleton: {
+    thighM: 0.45,
+    shinM: 0.45,
+    ankleM: 0.07,
+    footM: 0.17,
+    hipDropM: 0.04,
+    hipHalfWidthM: 0.1,
+    spineM: 0.13,
+    chestM: 0.19,
+    ribcageM: 0.28,
+    neckM: 0.12,
+    shoulderHalfWidthM: 0.17,
+    shoulderDropM: 0.04,
+    // Long arms: standing, the fingertips hang past the knees.
+    upperArmM: 0.42,
+    forearmM: 0.41,
+    handM: 0.1,
+    jawHinge: { upM: 0.035, forwardM: 0.03 },
+  },
+  shape: {
+    thighR: [0.05, 0.034],
+    shinR: [0.036, 0.022],
+    footR: [0.028, 0.016],
+    upperArmR: [0.038, 0.027],
+    forearmR: [0.03, 0.02],
+    knobR: 0.038,
+    hips: [0.12, 0.085],
+    waist: [0.075, 0.06],
+    ribcage: [0.15, 0.11],
+    shoulders: [0.16, 0.085],
+    neckR: 0.036,
+    ribs: 7,
+    ribDepth: 0.045,
+    spineRidge: 0.12,
+    skull: [0.07, 0.085, 0.105],
+    jaw: [0.05, 0.026, 0.085],
+    eyeR: 0.013,
+    fingerM: 0.13,
+    fingerSplayDeg: 14,
+  },
+  look: {
+    // Dark, cool ash: the warm torch at 2–3 m lifts a mid-grey to bone-white and tans it.
+    skin: 0x393b3d,
+    soot: 0x121110,
+    ribHighlight: 0x5f5a53,
+    mouth: 0x2a0d0b,
+    teeth: 0xb8ad8a,
+    eye: 0xd8d2b0,
+    mottle: 0.12,
+    roughness: 0.62,
+    porosity: 0.35,
+    film: 0.9,
+    defaultWetness: 0.35,
+    eyeshine: { color: 0xffd38a, strength: 0.9, power: 6 },
+  },
+  postures: {
+    stand: { pelvisM: 0.5, pelvisBackM: 0.06, leanDeg: 48, neckLeanDeg: 58 },
+    lope: { pelvisM: 0.6, pelvisBackM: 0.04, leanDeg: 58, neckLeanDeg: 66 },
+    crawl: { pelvisM: 0.56, pelvisBackM: 0.24, leanDeg: 82, neckLeanDeg: 72 },
+    screech: { pelvisM: 0.62, pelvisBackM: 0.08, leanDeg: 30, neckLeanDeg: 52 },
+    lunge: { pelvisM: 0.5, pelvisBackM: 0.12, leanDeg: 74, neckLeanDeg: 82 },
+    freeze: { pelvisM: 0.5, pelvisBackM: 0.1, leanDeg: 52, neckLeanDeg: 40 },
+  },
+  lopeFullMps: 1.8,
+  bobM: { lope: 0.035, crawl: 0.045 },
+  gaits: {
+    lope: [
+      { speedMps: 0, periodS: 0.95, duty: 0.62, stepHeightM: 0.08 },
+      { speedMps: 1.8, periodS: 0.72, duty: 0.56, stepHeightM: 0.12 },
+      { speedMps: 3.5, periodS: 0.56, duty: 0.46, stepHeightM: 0.14 },
+    ],
+    crawl: [
+      { speedMps: 0, periodS: 0.85, duty: 0.66, stepHeightM: 0.08 },
+      // Quick, short strides at speed: limbs ~0.85 m long can't reach farther (stance ≈ 0.55 m).
+      { speedMps: 2, periodS: 0.5, duty: 0.55, stepHeightM: 0.12 },
+      { speedMps: 5.2, periodS: 0.3, duty: 0.35, stepHeightM: 0.15 },
+      { speedMps: 6.4, periodS: 0.27, duty: 0.32, stepHeightM: 0.17 },
+    ],
+  },
+  stride: {
+    stopSpeedMps: 0.15,
+    restepM: 0.22,
+    maxLeadM: 0.9,
+    offsets: [0, 0.5, 0.25, 0.75],
+    legSideM: 0.16,
+    legForwardM: { lope: 0.02, crawl: -0.18 },
+    handSideM: 0.2,
+    handForwardM: 0.32,
+    maxReachShare: 0.98,
+  },
+  arms: {
+    dangleWristM: 0.16,
+    dangleSwingM: 0.16,
+    crawlWristM: 0.09,
+    screech: [0.5, 0.18, 0.28],
+    shield: [0.12, 0.08, -0.36],
+    lungeReachShare: 0.95,
+    lungeSplayM: 0.14,
+  },
+  head: {
+    yawLimitDeg: 75,
+    pitchUpDeg: 65,
+    pitchDownDeg: 50,
+    neckShare: 0.35,
+    followPerS: 9,
+    screechUpDeg: 28,
+    flinchYawDeg: 22,
+    flinchDownDeg: 14,
+  },
+  jawDeg: { screech: 48, lunge: 32, snarl: 8, freeze: 18 },
+  blendPerS: { crawl: 5, action: 7, freeze: 10 },
+  freeze: { fromWrongness: 0.9, belowMps: 0.3, trembleDeg: 2.2, trembleHz: 17 },
+  wrong: {
+    // No stutters (the Chudail's tell); twitches of the head, neck and arms.
+    stutter: { meanGapS: 1e6, minGapS: 1e6, holdS: { min: 0, max: 0 } },
+    twitch: {
+      meanGapS: 1.6,
+      minGapS: 0.4,
+      maxDeg: 18,
+      decayS: 0.12,
+      bones: ['head', 'neck', 'upperArm.L', 'upperArm.R', 'chest'],
+    },
+    cadenceJitter: 0.18,
+  },
+  bounds: { centerY: 0.5, radiusM: 1.5 },
+  teleportM: 1.5,
+};

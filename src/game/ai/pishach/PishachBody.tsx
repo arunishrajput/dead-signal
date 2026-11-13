@@ -1,16 +1,19 @@
+import { PISHACH_BODY_TUNING as T } from '@content/creatures/pishach';
 import { useScheduler } from '@engine/core/scheduler-react';
+import { exposeDebug } from '@engine/debug/ds';
+import { hashSeed } from '@engine/procgen/rng';
 import { RENDER_LAYERS } from '@engine/render/layers';
 import type { ReactElement } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { color } from 'three/tsl';
-import {
-  CapsuleGeometry,
-  Group,
-  Mesh,
-  MeshStandardNodeMaterial,
-  SphereGeometry,
-} from 'three/webgpu';
+import { float } from 'three/tsl';
+import type { Bone, BufferGeometry, MeshStandardNodeMaterial, Node } from 'three/webgpu';
+import { Group, Skeleton, SkinnedMesh, Sphere, Vector3 } from 'three/webgpu';
 import type { CreatureBodyPose } from '../body/body-pose';
+import type { PishachAnimator } from './body-animator';
+import { createPishachAnimator } from './body-animator';
+import type { PishachBind } from './body-geometry';
+import { createPishachBones, createPishachGeometry } from './body-geometry';
+import { createPishachMaterial } from './body-material';
 
 export type PishachBodyProps = {
   /** Written by the creature runtime each frame (before this body's system runs). */
@@ -20,36 +23,46 @@ export type PishachBodyProps = {
   readonly shared: PishachBodyShared;
 };
 
-/** The geometry and material every Pishach body draws with (one set per session). */
+/** The geometry, material and bind pose every Pishach body draws with (one set per session). */
 export type PishachBodyShared = {
+  readonly geometry: BufferGeometry;
   readonly material: MeshStandardNodeMaterial;
-  readonly torso: CapsuleGeometry;
-  readonly head: SphereGeometry;
+  readonly bind: PishachBind;
   dispose(): void;
 };
 
-export function createPishachBodyShared(): PishachBodyShared {
-  const material = new MeshStandardNodeMaterial();
-  material.colorNode = color(0x1c1a17);
-  material.roughness = 0.85;
-  const torso = new CapsuleGeometry(0.22, 0.7, 4, 8);
-  const head = new SphereGeometry(0.16, 10, 8);
+/** What the shared set may be given (`Creatures.tsx`); each has a fallback. */
+export type PishachBodyDeps = {
+  /** The weather's wetness (`weather.uniforms.wetness`); the tuning's constant without it. */
+  readonly wetness?: Node<'float'>;
+};
+
+export function createPishachBodyShared(deps: PishachBodyDeps = {}): PishachBodyShared {
+  const { geometry, bind } = createPishachGeometry(T);
+  const material = createPishachMaterial(T.look, deps.wetness ?? float(T.look.defaultWetness));
   return {
+    geometry,
     material,
-    torso,
-    head,
+    bind,
     dispose: () => {
       material.dispose();
-      torso.dispose();
-      head.dispose();
+      geometry.dispose();
     },
   };
 }
 
+/** Animators of the mounted bodies by id (debug: `__DS__.pishachBodies()`, while any is mounted). */
+const animators = new Map<string, PishachAnimator>();
+const listBodies = () => [...animators.entries()].map(([id, a]) => ({ id, ...a.stats() }));
+let unexpose: (() => void) | null = null;
+
 /**
- * The Pishach's body: P14.2b's stand-in (a hunched, ash-dark shape low to the ground, so a
- * spawned Pishach can be seen and tested) until P14.4 brings the real one. Placed from the pose
- * each frame in `ai.body.anim:<id>` (update, order 40). Two draws, casting on the `detail` layer.
+ * The Pishach's body (P14.4, GDD §8.2): a gaunt, ash-grey thing crouched low, built in code
+ * (`body-geometry.ts`: one skinned mesh over a procedural skeleton; this body owns only its bones
+ * and skeleton) and posed every frame by its animator (`body-animator.ts`: the crouched lope, the
+ * all-fours run, the screech, the lunge, the freeze) in `ai.body.anim:<id>` (update, order 40).
+ * One draw in the main pass; it casts for the torch, the lamps and the sun's near cascades
+ * (`RENDER_LAYERS.detail`). Never disposes `shared`.
  */
 export function PishachBody(props: PishachBodyProps): ReactElement | null {
   const { pose, debugId, shared } = props;
@@ -63,33 +76,39 @@ export function PishachBody(props: PishachBodyProps): ReactElement | null {
   useEffect(() => {
     const g = new Group();
     g.name = `body:${id}`;
-    const torso = new Mesh(shared.torso, shared.material);
-    // Hunched: the torso tipped forward, low to the ground.
-    torso.rotation.x = -1.1;
-    torso.position.set(0, 0.55, 0.1);
-    const head = new Mesh(shared.head, shared.material);
-    head.position.set(0, 0.72, -0.42);
-    for (const mesh of [torso, head]) {
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.layers.set(RENDER_LAYERS.detail);
-      g.add(mesh);
-    }
+    const bones = createPishachBones(shared.bind);
+    const mesh = new SkinnedMesh(shared.geometry, shared.material);
+    mesh.name = 'pishach';
+    mesh.add(bones[0] as Bone);
+    mesh.updateMatrixWorld(true);
+    const skeleton = new Skeleton(bones);
+    mesh.bind(skeleton);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.layers.set(RENDER_LAYERS.detail);
+    // Its poses reach far past the bind pose's bounds (crawling, lunging): a fixed sphere.
+    mesh.boundingSphere = new Sphere(new Vector3(0, T.bounds.centerY, 0), T.bounds.radiusM);
+    g.add(mesh);
+    const animator = createPishachAnimator(g, bones, shared.bind, T, hashSeed('pishach-body', id));
+    animators.set(id, animator);
+    if (!unexpose) unexpose = exposeDebug('pishachBodies', listBodies);
     const remove = scheduler.register({
       id: `ai.body.anim:${id}`,
       phase: 'update',
       order: 40,
       enabled: true,
-      update: () => {
-        const p = live.current;
-        g.visible = p.visible;
-        g.position.set(p.x, p.y, p.z);
-        g.rotation.y = p.yawRad;
-      },
+      update: (ctx, dtS) => animator.update(live.current, dtS, ctx.elapsedS),
     });
     setGroup(g);
     return () => {
       remove();
+      if (animators.get(id) === animator) animators.delete(id);
+      if (animators.size === 0) {
+        unexpose?.();
+        unexpose = null;
+      }
+      // Only the body's own: the skeleton's bone matrices. `shared` stays built.
+      skeleton.dispose();
       g.removeFromParent();
       setGroup(null);
     };
