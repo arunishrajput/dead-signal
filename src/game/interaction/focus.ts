@@ -75,16 +75,19 @@ export type UseState = {
   needS: number;
   /** A hold completed: nothing starts again until `interact` is released. */
   latched: boolean;
+  /** A press with nothing in focus, still good for this long while `interact` stays held, s. */
+  bufferedS: number;
 };
 
 export function createUseState(): UseState {
-  return { holding: null, heldS: 0, needS: 0, latched: false };
+  return { holding: null, heldS: 0, needS: 0, latched: false, bufferedS: 0 };
 }
 
 /**
  * Press and hold-to-interact (GDD §11): a press uses a press-kind focus at once; on a hold-kind
  * one it starts a hold that fires after `holdS` of holding, cancelled by letting go or by the
  * focus moving to something else. After a hold fires, keeping `interact` held does nothing more.
+ * A press with nothing in focus is kept `bufferS` while held: focus arriving then still starts it.
  */
 export function stepUse(
   s: UseState,
@@ -93,7 +96,9 @@ export function stepUse(
   pressed: boolean,
   held: boolean,
   dtS: number,
+  bufferS = 0,
 ): UseStep {
+  s.bufferedS = pressed ? bufferS : held ? Math.max(0, s.bufferedS - dtS) : 0;
   if (s.latched) {
     if (held) return 'idle';
     s.latched = false;
@@ -109,9 +114,12 @@ export function stepUse(
     s.holding = null;
     s.heldS = 0;
     s.latched = true;
+    s.bufferedS = 0;
     return 'fire';
   }
-  if (!pressed || focus === null) return 'idle';
+  const press = pressed || (held && s.bufferedS > 0);
+  if (!press || focus === null) return 'idle';
+  s.bufferedS = 0;
   if (holdS <= 0) return 'fire';
   s.holding = focus;
   s.heldS = 0;

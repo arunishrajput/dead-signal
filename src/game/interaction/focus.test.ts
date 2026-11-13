@@ -139,4 +139,25 @@ describe('interactable registry', () => {
     r.add(item('a', { x: 0, y: 0, z: 0 }));
     expect(() => r.add(item('a', { x: 0, y: 0, z: 0 }))).toThrow(/already registered/);
   });
+
+  it('keeps a press made with nothing in focus while held, for the buffer only', () => {
+    const s = createUseState();
+    // Pressed on a frame focus flickered away; focus is back next frame, still held: it starts.
+    expect(stepUse(s, null, 0.5, true, true, 1 / 60, 0.15)).toBe('idle');
+    expect(stepUse(s, 'a', 0.5, false, true, 1 / 60, 0.15)).toBe('start');
+    // Past the buffer, a held key starts nothing.
+    const t = createUseState();
+    expect(stepUse(t, null, 0.5, true, true, 0.1, 0.15)).toBe('idle');
+    expect(stepUse(t, null, 0.5, false, true, 0.1, 0.15)).toBe('idle');
+    expect(stepUse(t, 'a', 0.5, false, true, 0.1, 0.15)).toBe('idle');
+    // Released in between: nothing kept.
+    const u = createUseState();
+    expect(stepUse(u, null, 0, true, true, 1 / 60, 0.15)).toBe('idle');
+    expect(stepUse(u, null, 0, false, false, 1 / 60, 0.15)).toBe('idle');
+    expect(stepUse(u, 'a', 0, false, true, 1 / 60, 0.15)).toBe('idle');
+    // A fired hold doesn't re-fire from the buffer while the key stays down.
+    const v = createUseState();
+    expect(stepUse(v, 'a', 0, true, true, 1 / 60, 0.15)).toBe('fire');
+    expect(stepUse(v, 'b', 0, false, true, 1 / 60, 0.15)).toBe('idle');
+  });
 });

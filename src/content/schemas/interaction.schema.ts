@@ -63,6 +63,11 @@ export const InteractionTuningSchema = z.object({
   /** After a try at something locked without its key, the prompt says Locked this long. */
   lockedNoteS: Positive,
   /**
+   * A press just before something comes into focus still counts while `interact` is held this long
+   * after it (a press on the frame focus flickers isn't lost), s.
+   */
+  pressBufferS: z.number().min(0).max(0.5),
+  /**
    * GDD §11 "subtle": the focused thing's own mesh, lit as it is, brightened by a warm share,
    * rim-weighted and breathing (nothing shows in the dark: it multiplies the surface's light).
    */

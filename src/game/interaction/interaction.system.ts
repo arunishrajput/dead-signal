@@ -128,6 +128,7 @@ export function registerInteraction(scheduler: Scheduler, deps: InteractionDeps)
           input.pressed('interact'),
           input.held('interact'),
           dtS,
+          INTERACTION_TUNING.pressBufferS,
         );
         if (step === 'start') holdStartedMs = performance.now();
         else if (step === 'cancel') holdStartedMs = null;
