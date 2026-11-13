@@ -26,6 +26,7 @@ An ADR records a significant decision: what was decided, why, and what it costs.
 | [0020](0020-interaction-items-overlays.md) | Interaction, items and overlays: one focus for everything you touch, an immutable inventory behind a service, overlays that pause the world, UI ports | Accepted |
 | [0021](0021-sessions-saves-menus.md) | Game sessions, saves and the menus: a session per scene mount, slices applied before anything reads them, quarantine instead of deletion, the radio dial as the menu | Accepted |
 | [0022](0022-creatures-runtime-and-the-chudail.md) | Creatures: a runtime of plain systems, brains as HFSMs over a world interface, a navmesh on demand, a CC0 body made wrong | Accepted |
+| [0023](0023-fear-and-the-horror-director.md) | Fear and the Horror Director: a heart in BPM, a Director that only asks, scares as data, logs that outlive a retry | Accepted |
 
 ## Template
 ```markdown
