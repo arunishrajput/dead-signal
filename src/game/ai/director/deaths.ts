@@ -46,3 +46,38 @@ export function createDeathLog(): DeathLog {
 
 /** The app's one log: it outlives game sessions (a retry), not the page. */
 export const SESSION_DEATHS = createDeathLog();
+
+/**
+ * The scares the Director played, by wall-clock time (P14.9): a death's retry starts a new
+ * session (and Director) from a save made before them, so without this the same scare could
+ * play again at once. Outlives a retry, not the page.
+ */
+export type ScareLog = {
+  record(id: string, nowMs: number): void;
+  /** Each scare played within `windowS`, and how long ago, s. */
+  ago(nowMs: number, windowS: number): Record<string, number>;
+  clear(): void;
+};
+
+export function createScareLog(): ScareLog {
+  const last = new Map<string, number>();
+  return {
+    record(id, nowMs) {
+      last.set(id, nowMs);
+    },
+    ago(nowMs, windowS) {
+      const out: Record<string, number> = {};
+      for (const [id, at] of last) {
+        const agoS = (nowMs - at) / 1000;
+        if (agoS <= windowS) out[id] = agoS;
+      }
+      return out;
+    },
+    clear() {
+      last.clear();
+    },
+  };
+}
+
+/** The app's one scare log: it outlives game sessions (a retry), not the page. */
+export const SESSION_SCARES = createScareLog();

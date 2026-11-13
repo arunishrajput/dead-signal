@@ -39,7 +39,7 @@ import { createCreatureRoster } from './ai/creature-roster';
 import type { CreatureRuntime } from './ai/creature-runtime';
 import type { ScareService } from './ai/director/DirectorSystem';
 import { DirectorSystem } from './ai/director/DirectorSystem';
-import { SESSION_DEATHS } from './ai/director/deaths';
+import { SESSION_DEATHS, SESSION_SCARES } from './ai/director/deaths';
 import { createDirector } from './ai/director/director';
 import { FearSystem } from './ai/fear/FearSystem';
 import { createFearState } from './ai/fear/fear';
@@ -864,6 +864,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
                 creatures={creaturePort}
                 scares={scarePort}
                 deaths={SESSION_DEATHS}
+                scareLog={SESSION_SCARES}
                 rand={directorRand}
                 nishi={nishiPort}
               />

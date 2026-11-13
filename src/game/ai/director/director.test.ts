@@ -2,7 +2,7 @@ import type { Pacing, ScareClass } from '@content/tuning/director';
 import { DIRECTOR_TUNING as T } from '@content/tuning/director';
 import { createRng } from '@engine/procgen/rng';
 import { describe, expect, it } from 'vitest';
-import { createDeathLog } from './deaths';
+import { createDeathLog, createScareLog } from './deaths';
 import type { DirectorInputs, DirectorRequest, ScareOption } from './director';
 import { createDirector } from './director';
 
@@ -459,5 +459,29 @@ describe('the Director brings in a Pishach pack (GDD §8.2)', () => {
       run(120, { ...i, chudailAbroad: true });
       expect(packs(out)).toBe(0);
     }
+  });
+});
+
+describe('scares outlive a retry (P14.9)', () => {
+  it('a new Director recalls what played before: no repeat, no jump too soon', () => {
+    const log = createScareLog();
+    log.record('ambient:crying', 0);
+    log.record('jump:tree', 30_000);
+    log.record('ambient:old', -2_000_000);
+    const recalled = log.ago(60_000, T.scares.repeatS);
+    expect(Object.keys(recalled).sort()).toEqual(['ambient:crying', 'jump:tree']);
+    expect(recalled['jump:tree']).toBeCloseTo(30, 6);
+    const rng = createRng('director-recall', 1);
+    const d = createDirector({ tuning: T, scares: LIBRARY, rand: () => rng.next() });
+    d.recall(recalled);
+    expect(d.playedAt('ambient:crying')).toBeCloseTo(-60, 6);
+    expect(d.view.lastJumpAtS).toBeCloseTo(-30, 6);
+    expect(d.view.lastMajorAtS).toBeCloseTo(-30, 6);
+    // In the next ten minutes neither plays again, whatever the pacing.
+    const out: DirectorRequest[] = [];
+    for (let k = 0; k < 600 * T.tickHz; k++) d.step(BASE, 1 / T.tickHz, out);
+    const ids = out.flatMap((r) => (r.kind === 'scare' ? [r.id] : []));
+    expect(ids).not.toContain('ambient:crying');
+    expect(ids).not.toContain('jump:tree');
   });
 });

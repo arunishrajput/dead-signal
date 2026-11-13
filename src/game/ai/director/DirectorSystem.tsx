@@ -21,7 +21,7 @@ import type { HideSpots } from '@game/player/hiding';
 import type { PlayerPose } from '@game/player/pose';
 import type { OverlayStore } from '@game/stores/overlay.store';
 import { useEffect } from 'react';
-import type { DeathLog } from './deaths';
+import type { DeathLog, ScareLog } from './deaths';
 import type { Director, DirectorInputs, DirectorRequest } from './director';
 
 const directorLog = log.logger('director');
@@ -48,6 +48,8 @@ export type DirectorSystemProps = {
   /** P14.3's scares (null until there is a scare system). */
   readonly scares: { readonly current: ScareService | null };
   readonly deaths: DeathLog;
+  /** Scares played, by wall clock: a retry's new Director recalls them (no repeats on dying). */
+  readonly scareLog: ScareLog;
   /** The Nishi (P14.5): sent through this. */
   readonly nishi: { readonly current: NishiApi | null };
   /** Uniform [0, 1) (the rough hint's offset). */
@@ -84,12 +86,14 @@ const BANDS: Record<Pacing, string> = {
  */
 export function DirectorSystem(props: DirectorSystemProps): null {
   const { director, fear, events, pose, torch, time, weather, overlay, hideSpots } = props;
-  const { creatures, scares, deaths, rand, nishi } = props;
+  const { creatures, scares, deaths, rand, nishi, scareLog } = props;
   const scheduler = useScheduler();
   const env = useLevelEnv();
 
   useEffect(() => {
     const t = DIRECTOR_TUNING;
+    // What played before a death's retry still counts (the repeat rule, the budgets).
+    director.recall(scareLog.ago(Date.now(), t.scares.repeatS));
     const pois = (env.world?.layout.pois ?? []).map((p) => ({
       id: p.id,
       x: p.position[0],
@@ -160,6 +164,7 @@ export function DirectorSystem(props: DirectorSystemProps): null {
           break;
         case 'scare': {
           const played = scares.current?.play(req.id, req) ?? false;
+          scareLog.record(req.id, Date.now());
           note(
             `scare ${req.id}${req.hallucination ? ' (hallucination)' : ''}${played ? '' : ' (unplayed)'}`,
           );
@@ -357,6 +362,7 @@ export function DirectorSystem(props: DirectorSystemProps): null {
     deaths,
     rand,
     nishi,
+    scareLog,
   ]);
   return null;
 }

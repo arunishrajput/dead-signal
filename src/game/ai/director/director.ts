@@ -141,6 +141,11 @@ export type Director = {
   spawnFailed(creature?: 'chudail' | 'pishach'): void;
   /** When each scare last played (sim s on the Director's clock). */
   playedAt(id: string): number;
+  /**
+   * Scares that played `agoS` seconds before this Director began (a death's retry starts a new
+   * one): they count as played that long ago, for the repeat rule and the jump and major budgets.
+   */
+  recall(played: Readonly<Record<string, number>>): void;
   save(): DirectorSave;
   load(save: DirectorSave): void;
 };
@@ -442,6 +447,15 @@ export function createDirector(deps: {
       else chudailNextAtS = view.clockS + t.chudail.retryS;
     },
     playedAt: (id) => played.get(id) ?? NEVER,
+    recall(agoById) {
+      for (const [id, agoS] of Object.entries(agoById)) {
+        const at = view.clockS - agoS;
+        if (at > (played.get(id) ?? NEVER)) played.set(id, at);
+        const o = scares.find((x) => x.id === id);
+        if (o?.class === 'jump') view.lastJumpAtS = Math.max(view.lastJumpAtS, at);
+        if (o?.major || o?.class === 'jump') view.lastMajorAtS = Math.max(view.lastMajorAtS, at);
+      }
+    },
     save() {
       const finite = (x: number): number | null => (Number.isFinite(x) ? x : null);
       return {
