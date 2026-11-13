@@ -22,7 +22,7 @@ import { groundAt, POSE_LIE, POSE_SIT } from './placement';
  * camera rig) runs the crowd's three passes (`behaviour.ts`) while they're awake: the view
  * frustum, sight rays against the static world under `raysPerFrame`, the unobserved step under
  * `sliceMs`; one that reaches the player grabs (a cooldown apart): `listener:grabbed` (the heart
- * maxes), `scare:triggered` (`listener:grab`, the stinger), then the shunt (`grab.ts`) through
+ * maxes), `scare:triggered` (`scare:listener-grab`, a hit), then the shunt (`grab.ts`) through
  * `place`. Asleep, it costs nothing.
  */
 
@@ -181,7 +181,7 @@ export function createListenersSystem(deps: ListenersSystemDeps): ListenersSyste
     stats.grabs++;
     stats.lastShunt = to;
     events.emit('listener:grabbed', { pos: from, to: { x: to.x, y: to.y, z: to.z } });
-    events.emit('scare:triggered', { scareId: 'listener:grab' });
+    events.emit('scare:triggered', { scareId: 'scare:listener-grab', stinger: 'hit' });
     deps.place(to.x, to.y, to.z, pose.yawRad / DEG);
     // The one that caught them keeps its place: shunted back, the player faces it.
     crowd.moving[i] = 0;

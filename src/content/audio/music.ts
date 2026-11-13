@@ -18,7 +18,7 @@ export const MUSIC = MusicSchema.parse({
   fadeS: 3,
   stingers: {
     gain: { rise: 0.55, hit: 0.7 },
-    scares: { 'scare:slice-figure': 'hit', 'scare:test': 'hit', 'listener:grab': 'hit' },
+    scares: { 'scare:slice-figure': 'hit', 'scare:test': 'hit' },
     fallback: 'hit',
     lightsOut: 'rise',
   },
