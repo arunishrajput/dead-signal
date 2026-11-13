@@ -750,13 +750,13 @@
     ]
   },
   "mdl/water-tank-01": {
-    "key": "7460a1691099bca1",
+    "key": "1c5051b81e43a2c9",
     "files": [
       {
         "path": "water-tank-01.glb",
         "url": "blender:scripts/blender/props.py",
-        "sha256": "c46b0c93187984ccc9cddb3471ba918b7ba222fdca9ba425871fc6f667f038b5",
-        "bytes": 49384
+        "sha256": "907fb9fdd536d0a74a7daa69a808c4491b396ee6d83ad0e3de574215b00a31c9",
+        "bytes": 49364
       }
     ]
   },

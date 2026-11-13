@@ -518,7 +518,7 @@ export const ASSETS = {
   "mdl/water-tank-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 14700,
+    "bytes": 14680,
     "gpuBytes": 0,
     "url": "assets/models/props/water-tank-01.glb",
     "lodTris": [

@@ -1350,7 +1350,8 @@ def peepal(k):
 
 def water_tank(k):
     """A black plastic water tank (a hide spot, GDD §7.5): ribbed walls, a domed shoulder and a
-    screw lid, on a low concrete plinth (1.1 m across, 1.3 m tall)."""
+    screw lid, on a low concrete plinth (1.1 m across, 1.3 m tall). Its plastic is the "paint"
+    material (near enough at night): a slot of its own cost the dhaba's shell 4 draws on High."""
     k.add(box((1.25, 1.25, 0.12), (0.0, 0.0, 0.06)), "concrete", (0.15, 0.145, 0.135))
     r, base, top = 0.55, 0.12, 1.1
     profile = [(0.0, base), (r - 0.04, base), (r, base + 0.04)]
@@ -1361,8 +1362,8 @@ def water_tank(k):
         z1 = base + 0.06 + (top - base - 0.1) * (i + 0.5) / ribs
         profile += [(r - 0.012, z0), (r, z1)]
     profile += [(r, top - 0.04), (r * 0.82, top + 0.06), (0.2, top + 0.11), (0.0, top + 0.11)]
-    k.add(lathe(profile, 40), "plastic", (0.028, 0.028, 0.032), smooth=True)
-    k.add(lathe([(0.0, top + 0.1), (0.19, top + 0.1), (0.19, top + 0.16), (0.0, top + 0.17)], 24), "plastic", (0.035, 0.035, 0.04), smooth=True)
+    k.add(lathe(profile, 40), "paint", (0.028, 0.028, 0.032), smooth=True)
+    k.add(lathe([(0.0, top + 0.1), (0.19, top + 0.1), (0.19, top + 0.16), (0.0, top + 0.17)], 24), "paint", (0.035, 0.035, 0.04), smooth=True)
 
 
 def woodpile(k):
