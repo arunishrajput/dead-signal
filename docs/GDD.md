@@ -246,6 +246,7 @@ Light the diya at a **Deep Sthaan** roadside shrine to save (diegetic). There ar
 - **Tactics:** an alpha-led encirclement. Two flank wide, one holds and screeches to draw your light, one closes from behind.
 - **Light-averse:** the focus beam freezes one for 3 s; fire makes them flee at 4–6 m; they won't cross salt. Normal light only slows them by 20%.
 - **Harm:** wound, then death (§7.7).
+- **As built (P14.4):** packs of 3–5 with one alpha, abroad 20:00–04:30 from Night 2 in their zones (Kaal Ghat, the riverbank, the PHC morgue, low forest down the river). Poor sight (60°, 10 m; 14 m on a lit player), hearing × 1.5, and your last 30 s of path to follow. They ring you: the alpha holds the front and screeches every 5–8 s to draw your light, two flank wide, one or two close from behind, the ring tightening from 9 m to 4 m over 20 s. One strikes at a time, only from outside your view, then runs back out. The first blow wounds, a second while wounded kills. The focus beam freezes the one it holds for 3 s (arms over its face, trembling; it can't be refrozen for 2 s after); a diya's fire drives them out of its circle; salt stops them; ordinary light slows them by 20 %. Gaunt, dark ash-grey, crouched low, ribs and spine showing, long arms that become front legs at a run, eyes that throw the torch back.
 
 ### 8.3 Nishi: the Caller
 Invisible. Purely audio and psychological, plus a single-frame silhouette if you break the rule. Rules in §7.9.
@@ -254,6 +255,7 @@ Invisible. Purely audio and psychological, plus a single-frame silhouette if you
 - Nearly 1,900 shades, rendered as instanced silhouettes and impostors with wet-cloth sheen, placed authentically: by radios, at stalls, on beds, in the cinema seats.
 - **Inert** except during the Midnight Broadcast. Then, **while unobserved** (out of the frustum or occluded), they move toward you at up to 2.5 m/s and freeze the instant they're seen. Their heads all turn toward the nearest radio.
 - **Grab** effect (§7.7). Diyas keep them at 6 m.
+- **As built (P14.6):** 336 of them so far (the dhaba's hall and charpai, the tea stall, the radio shop, before the shut shops, the mandir's platform, a crowd at the chowk turned to the radio shop, the bus stand, the road verges), all still until the broadcast. Awake (P15.5 wakes them), those out of view or behind walls within 90 m close in at up to 2.5 m/s and freeze the moment you see them; their heads turn to the nearest radio. A lit diya holds them 6 m off. A grab maxes your heart and throws you 30 m back into the darkest spot near, facing the way you were.
 
 ### 8.5 The Vetala
 It is not a chase monster except during the Night 5 mast climb (scripted pursuit: it crawls the lattice above and below you; lightning frames it). Otherwise it's a presence: radio interruptions, the banyan scene, riddles, the true-voice games.

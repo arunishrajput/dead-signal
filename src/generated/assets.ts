@@ -675,6 +675,41 @@ export const ASSETS = {
     "url": "assets/audio/sfx/page-turn-03.webm",
     "loop": false
   },
+  "sfx/pishach-hit-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 9747,
+    "url": "assets/audio/sfx/pishach-hit-01.webm",
+    "loop": false
+  },
+  "sfx/pishach-screech-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 12871,
+    "url": "assets/audio/sfx/pishach-screech-01.webm",
+    "loop": false
+  },
+  "sfx/pishach-snarl-01": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 24450,
+    "url": "assets/audio/sfx/pishach-snarl-01.webm",
+    "loop": false
+  },
+  "sfx/pishach-snarl-02": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 18002,
+    "url": "assets/audio/sfx/pishach-snarl-02.webm",
+    "loop": false
+  },
+  "sfx/pishach-snarl-03": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 22486,
+    "url": "assets/audio/sfx/pishach-snarl-03.webm",
+    "loop": false
+  },
   "sfx/step-carpet-01": {
     "type": "audio",
     "group": "world-core",

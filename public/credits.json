@@ -632,6 +632,51 @@
       "attribution": "RPG Audio by Kenney (kenney.nl), CC0"
     },
     {
+      "id": "sfx/pishach-hit-01",
+      "title": "bfh1_hit_02",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "url",
+      "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+      "attribution": "75 CC0 breaking / falling / hit sfx by rubberduck, OpenGameArt (CC0)"
+    },
+    {
+      "id": "sfx/pishach-screech-01",
+      "title": "scream_01",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "url",
+      "url": "https://opengameart.org/content/80-cc0-creature-sfx",
+      "attribution": "80 CC0 creature SFX by rubberduck, OpenGameArt (CC0)"
+    },
+    {
+      "id": "sfx/pishach-snarl-01",
+      "title": "monster-snarl-attack",
+      "author": "Darsycho",
+      "license": "CC0",
+      "source": "url",
+      "url": "https://opengameart.org/content/monster-snarls",
+      "attribution": "Monster snarls by Darsycho, OpenGameArt (CC0)"
+    },
+    {
+      "id": "sfx/pishach-snarl-02",
+      "title": "monster-snarl-attack",
+      "author": "Darsycho",
+      "license": "CC0",
+      "source": "url",
+      "url": "https://opengameart.org/content/monster-snarls",
+      "attribution": "Monster snarls by Darsycho, OpenGameArt (CC0)"
+    },
+    {
+      "id": "sfx/pishach-snarl-03",
+      "title": "monster-snarl-attack",
+      "author": "Darsycho",
+      "license": "CC0",
+      "source": "url",
+      "url": "https://opengameart.org/content/monster-snarls",
+      "attribution": "Monster snarls by Darsycho, OpenGameArt (CC0)"
+    },
+    {
       "id": "sfx/step-carpet-01",
       "title": "footstep_carpet_000",
       "author": "Kenney",

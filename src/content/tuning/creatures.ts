@@ -34,7 +34,8 @@ export type CreaturesTuning = {
 };
 
 export const CREATURES_TUNING: CreaturesTuning = {
-  lod: { nearM: 60, farM: 250, hysteresisM: 8, maxNear: 2, engagedMaxM: 120 },
+  // A whole pack (up to 5, P14.4) and the Chudail can be near at once.
+  lod: { nearM: 60, farM: 250, hysteresisM: 8, maxNear: 6, engagedMaxM: 120 },
   perceptionHz: 10,
   brainHz: 10,
   raysPerTick: 2,

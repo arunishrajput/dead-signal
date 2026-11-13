@@ -81,7 +81,8 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
   useEffect(() => {
     const s: BodySharing = {
       chudail: createBodyMaterials(CHUDAIL_BODY_TUNING.material, weather.uniforms.wetness),
-      pishach: createPishachBodyShared(),
+      // The Pishach's skin wets too, and its body voices its screech and snarls (P14.4).
+      pishach: createPishachBodyShared({ wetness: weather.uniforms.wetness, events }),
     };
     setShared(s);
     return () => {
@@ -89,7 +90,7 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
       s.chudail.dispose();
       s.pishach.dispose();
     };
-  }, [weather]);
+  }, [weather, events]);
   // A loaded save's creatures (the roster's own closure: safe to call detached).
   const takeRestored = props.roster.take;
   const scheduler = useScheduler();
