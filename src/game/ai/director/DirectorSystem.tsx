@@ -189,7 +189,7 @@ export function DirectorSystem(props: DirectorSystemProps): null {
           let z = pose.z;
           if (!req.precise) {
             const a = rand() * Math.PI * 2;
-            const r = rand() * t.chudail.roughM;
+            const r = t.chudail.roughMinM + rand() * (t.chudail.roughM - t.chudail.roughMinM);
             x += Math.cos(a) * r;
             z += Math.sin(a) * r;
           }

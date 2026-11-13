@@ -74,8 +74,12 @@ export type DirectorTuning = {
     readonly respawnS: number;
     /** A failed spawn (no navmesh, no hidden point) is retried this soon, s. */
     readonly retryS: number;
-    /** In Build she's told roughly where the player is this often, s, within `roughM`. */
+    /**
+     * In Build she's told roughly where the player is this often, s: a point `roughMinM`–`roughM`
+     * from them, so she prowls near enough to stalk, not on top of them (the chase is Peak's).
+     */
     readonly hintEveryS: number;
+    readonly roughMinM: number;
     readonly roughM: number;
   };
   /**
@@ -152,8 +156,9 @@ export const DIRECTOR_TUNING: DirectorTuning = {
     spawnStates: ['build', 'peak'],
     respawnS: 120,
     retryS: 5,
-    hintEveryS: 45,
-    roughM: 20,
+    hintEveryS: 60,
+    roughMinM: 18,
+    roughM: 35,
   },
   pishach: { spawnStates: ['build', 'peak'], respawnS: 180, retryS: 5, spawnM: [30, 45] },
   nishi: { states: ['build', 'peak'], minBpm: 90, everyS: 240, aloneM: 40 },
