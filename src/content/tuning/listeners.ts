@@ -117,8 +117,8 @@ export const LISTENERS_TUNING = {
     film: 0.85,
     /** A faint cold rim (unlit, view-facing edges) so a silhouette reads against the dark. */
     rimColor: '#8ea2b8',
-    rimStrength: 0.05,
-    rimPower: 3,
+    rimStrength: 0.03,
+    rimPower: 4,
   },
 } as const;
 export type ListenersTuning = typeof LISTENERS_TUNING;
