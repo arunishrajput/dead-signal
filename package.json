@@ -22,6 +22,7 @@
     "test:perf": "playwright test -c playwright.perf.config.ts",
     "perf:post": "node tests/perf/post-costs.ts",
     "perf:browsers": "node tests/perf/browsers.ts",
+    "playtest:night": "node tests/perf/night-walk.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm check:layers && pnpm test",
     "assets:validate": "node scripts/assets/validate.ts",
     "assets:fetch": "node scripts/assets/fetch.ts",

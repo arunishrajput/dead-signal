@@ -52,6 +52,9 @@ export type DirectorSystemProps = {
   readonly rand: () => number;
 };
 
+/** Decisions kept for `__DS__.director.since` (a 10-minute playtest makes a few hundred). */
+const HISTORY = 2000;
+
 /** Pacing colours for the graph's bands (translucent: the lines stay readable). */
 const BANDS: Record<Pacing, string> = {
   relax: 'rgb(60 140 80 / 0.28)',
@@ -67,7 +70,7 @@ const BANDS: Record<Pacing, string> = {
  * carries out its asks: pacing (`director:paced`), scares (P14.3's player), the Chudail's spawns
  * (wanting the navmesh first: `LevelEnv.navDemand`), hints, Fade's withdrawal. Deaths feed the
  * mercy (`deaths`, wall clock). Debug: `__DS__.director.{state(), force(pacing | null),
- * lock(on), reserve(ids), release(ids), queue(id), log()}`, `state().director`, the Director
+ * lock(on), reserve(ids), release(ids), queue(id), log(), since(n)}`, `state().director`, the Director
  * panel folder, an overlay line and the `director` graph (tension and fear over pacing bands).
  */
 export function DirectorSystem(props: DirectorSystemProps): null {
@@ -87,11 +90,17 @@ export function DirectorSystem(props: DirectorSystemProps): null {
     const tags = new Set<string>();
     const out: DirectorRequest[] = [];
     const recent: string[] = [];
+    // Every decision, numbered, for playtests (a ring of the last `HISTORY`).
+    const history: string[] = [];
+    let decided = 0;
     let mercy = false;
     let deathsNow = 0;
     const note = (line: string): void => {
       recent.push(`${director.view.clockS.toFixed(0)}s ${line}`);
       if (recent.length > 24) recent.shift();
+      history.push(line);
+      if (history.length > HISTORY) history.shift();
+      decided++;
       directorLog.debug(line);
     };
     const inputs: { -readonly [K in keyof DirectorInputs]: DirectorInputs[K] } = {
@@ -229,6 +238,11 @@ export function DirectorSystem(props: DirectorSystemProps): null {
         release: (ids: readonly string[]) => director.release(ids),
         queue: (id: string) => director.queue(id),
         log: () => [...recent],
+        /** The decisions from number `n` on (as far as the ring still holds) and the next number. */
+        since: (n: number) => {
+          const first = decided - history.length;
+          return { next: decided, lines: history.slice(Math.max(0, n - first)) };
+        },
       }),
       exposeDebugState('director', () => ({
         pacing: director.view.pacing,
