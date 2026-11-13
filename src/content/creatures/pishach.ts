@@ -576,3 +576,33 @@ export const PISHACH_BODY_TUNING: PishachBodyTuning = {
   bounds: { centerY: 0.5, radiusM: 1.5 },
   teleportM: 1.5,
 };
+
+/**
+ * The Pishach's sounds (P14.4): CC0 recordings through the asset pipeline (`assets/manifest.json`,
+ * credited there), played with `sound:requested` by each body (`game/ai/pishach/voice.ts`).
+ */
+export type PishachSoundTuning = {
+  /** The alpha's screech (it holds the front of the ring to draw the light). */
+  readonly screech: readonly string[];
+  /** Snarls: at a strike, and now and then while it watches the player close. */
+  readonly snarls: readonly string[];
+  /** The blow landing (a wound or the kill). */
+  readonly hit: readonly string[];
+  /** It snarls while the player is within this, m (its look target)… */
+  readonly snarlWithinM: number;
+  /** …once per this span, s (a fresh draw each time, so a pack doesn't snarl together). */
+  readonly snarlEveryS: Span;
+  readonly gain: { readonly screech: number; readonly snarl: number; readonly hit: number };
+  /** The voice comes from its head, this high above its feet, m. */
+  readonly mouthM: number;
+};
+
+export const PISHACH_SOUNDS: PishachSoundTuning = {
+  screech: ['sfx/pishach-screech-01'],
+  snarls: ['sfx/pishach-snarl-01', 'sfx/pishach-snarl-02', 'sfx/pishach-snarl-03'],
+  hit: ['sfx/pishach-hit-01'],
+  snarlWithinM: 9,
+  snarlEveryS: { min: 6, max: 14 },
+  gain: { screech: 1, snarl: 0.75, hit: 1 },
+  mouthM: 0.8,
+};

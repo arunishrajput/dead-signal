@@ -1,8 +1,9 @@
-import { PISHACH_BODY_TUNING as T } from '@content/creatures/pishach';
+import { PISHACH_SOUNDS, PISHACH_BODY_TUNING as T } from '@content/creatures/pishach';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug } from '@engine/debug/ds';
-import { hashSeed } from '@engine/procgen/rng';
+import { createRng, hashSeed } from '@engine/procgen/rng';
 import { RENDER_LAYERS } from '@engine/render/layers';
+import type { GameEventBus } from '@game/events';
 import type { ReactElement } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { float } from 'three/tsl';
@@ -14,6 +15,8 @@ import { createPishachAnimator } from './body-animator';
 import type { PishachBind } from './body-geometry';
 import { createPishachBones, createPishachGeometry } from './body-geometry';
 import { createPishachMaterial } from './body-material';
+import type { VoiceEmit } from './voice';
+import { createPishachVoice } from './voice';
 
 export type PishachBodyProps = {
   /** Written by the creature runtime each frame (before this body's system runs). */
@@ -28,6 +31,8 @@ export type PishachBodyShared = {
   readonly geometry: BufferGeometry;
   readonly material: MeshStandardNodeMaterial;
   readonly bind: PishachBind;
+  /** Where its voice goes (`sound:requested`), or null: silent. */
+  readonly events: GameEventBus | null;
   dispose(): void;
 };
 
@@ -35,6 +40,8 @@ export type PishachBodyShared = {
 export type PishachBodyDeps = {
   /** The weather's wetness (`weather.uniforms.wetness`); the tuning's constant without it. */
   readonly wetness?: Node<'float'>;
+  /** The game's bus: the bodies' screech, snarls and blows (`sound:requested`); silent without. */
+  readonly events?: GameEventBus;
 };
 
 export function createPishachBodyShared(deps: PishachBodyDeps = {}): PishachBodyShared {
@@ -44,6 +51,7 @@ export function createPishachBodyShared(deps: PishachBodyDeps = {}): PishachBody
     geometry,
     material,
     bind,
+    events: deps.events ?? null,
     dispose: () => {
       material.dispose();
       geometry.dispose();
@@ -92,16 +100,50 @@ export function PishachBody(props: PishachBodyProps): ReactElement | null {
     const animator = createPishachAnimator(g, bones, shared.bind, T, hashSeed('pishach-body', id));
     animators.set(id, animator);
     if (!unexpose) unexpose = exposeDebug('pishachBodies', listBodies);
-    const remove = scheduler.register({
-      id: `ai.body.anim:${id}`,
-      phase: 'update',
-      order: 40,
-      enabled: true,
-      update: (ctx, dtS) => animator.update(live.current, dtS, ctx.elapsedS),
-    });
+    // Its voice (P14.4, s4): from its head, through the bus, when the session gave one.
+    const events = shared.events;
+    const voice = events
+      ? createPishachVoice(
+          PISHACH_SOUNDS,
+          createRng('pishach-voice', hashSeed('pishach-voice', id)).next,
+          T.freeze.fromWrongness,
+        )
+      : null;
+    const emit: VoiceEmit = (asset, gain, falloff) => {
+      const p = live.current;
+      events?.emit('sound:requested', {
+        asset,
+        pos: { x: p.x, y: p.y + PISHACH_SOUNDS.mouthM, z: p.z },
+        gain,
+        falloff,
+      });
+    };
+    const removers = [
+      scheduler.register({
+        id: `ai.body.anim:${id}`,
+        phase: 'update',
+        order: 40,
+        enabled: true,
+        update: (ctx, dtS) => {
+          animator.update(live.current, dtS, ctx.elapsedS);
+          voice?.update(live.current, ctx.elapsedS, emit);
+        },
+      }),
+    ];
+    if (events && voice) {
+      // Its blow landed: the first wounds, a second kills (the runtime's `hitPlayer`).
+      removers.push(
+        events.on('player:wounded', (e) => {
+          if (e.by === id) voice.hit(emit);
+        }),
+        events.on('creature:caught', (e) => {
+          if (e.id === id) voice.hit(emit);
+        }),
+      );
+    }
     setGroup(g);
     return () => {
-      remove();
+      for (const remove of removers) remove();
       if (animators.get(id) === animator) animators.delete(id);
       if (animators.size === 0) {
         unexpose?.();

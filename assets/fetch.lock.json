@@ -987,6 +987,63 @@
       }
     ]
   },
+  "sfx/pishach-hit-01": {
+    "key": "0632f04d8aeb74cb",
+    "files": [
+      {
+        "path": "bfh1_hit_02.ogg",
+        "url": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+        "member": "bfh1_hit_02.ogg",
+        "sha256": "a3bd154c391e65947dcd700dfa64b927676253a2e1d229e63443f0ef5f955474",
+        "bytes": 30619
+      }
+    ]
+  },
+  "sfx/pishach-screech-01": {
+    "key": "be59b7f08a4c340d",
+    "files": [
+      {
+        "path": "scream_01.ogg",
+        "url": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+        "member": "scream_01.ogg",
+        "sha256": "54da7bba4c4272b0b77dc3fe26a91d0a26d9280797fecb8197d716b47745eb85",
+        "bytes": 38406
+      }
+    ]
+  },
+  "sfx/pishach-snarl-01": {
+    "key": "53fb13b8bb260966",
+    "files": [
+      {
+        "path": "monster-snarl-attack.ogg",
+        "url": "https://opengameart.org/sites/default/files/monster-snarl-attack.ogg",
+        "sha256": "34bf1ceef265725abf00ab3263bbbb492792e126bb1619addd4a5d3ad123347f",
+        "bytes": 185872
+      }
+    ]
+  },
+  "sfx/pishach-snarl-02": {
+    "key": "53fb13b8bb260966",
+    "files": [
+      {
+        "path": "monster-snarl-attack.ogg",
+        "url": "https://opengameart.org/sites/default/files/monster-snarl-attack.ogg",
+        "sha256": "34bf1ceef265725abf00ab3263bbbb492792e126bb1619addd4a5d3ad123347f",
+        "bytes": 185872
+      }
+    ]
+  },
+  "sfx/pishach-snarl-03": {
+    "key": "53fb13b8bb260966",
+    "files": [
+      {
+        "path": "monster-snarl-attack.ogg",
+        "url": "https://opengameart.org/sites/default/files/monster-snarl-attack.ogg",
+        "sha256": "34bf1ceef265725abf00ab3263bbbb492792e126bb1619addd4a5d3ad123347f",
+        "bytes": 185872
+      }
+    ]
+  },
   "sfx/step-carpet-01": {
     "key": "303fb165cbcd0fe6",
     "files": [
