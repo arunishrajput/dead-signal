@@ -58,6 +58,7 @@ Delegation: **P15.8a** (VOICE_SCRIPT.md, the script as data, the casting table, 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
+| `P15-T8-voice-script` | P15.8a | parallel (worktree) | (set on spawn) | pending |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
