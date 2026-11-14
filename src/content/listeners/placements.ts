@@ -1,5 +1,9 @@
+import { BUS_STAND_LISTENERS } from './bus-stand';
+import { PHC_HOSTEL_LISTENERS } from './phc-hostel';
+import { POST_EXCHANGE_LISTENERS } from './post-exchange';
 import type { ListenerPlacements } from './schema';
 import { ListenerPlacementsSchema } from './schema';
+import { TALKIES_LISTENERS } from './talkies';
 
 /**
  * The Listeners as placed today (P14.6, GDD §8.4: "placed authentically: by radios, at stalls, on
@@ -131,6 +135,11 @@ export const LISTENER_PLACEMENTS: ListenerPlacements = ListenerPlacementsSchema.
         { x0: -7, z0: 6.5, x1: -4, z1: 9.5, y: 0.45 },
       ],
     },
+    // P16's POIs, each in its own file.
+    TALKIES_LISTENERS,
+    BUS_STAND_LISTENERS,
+    POST_EXCHANGE_LISTENERS,
+    PHC_HOSTEL_LISTENERS,
   ],
   areas: [
     {

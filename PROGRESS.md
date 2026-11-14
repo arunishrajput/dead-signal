@@ -55,6 +55,9 @@ Phase 16: Content, Prologue + Nights 1–2 (GDD §4, §6.2, §10). Phase 15's sk
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
 | `P15-T8-voice-script` | P15.8a | parallel (worktree) | merged at 407075d, worktree removed | blocked at s6 (ElevenLabs billing, M15.1 step A): resume from the main checkout, no worker needed |
+| `P16-T2-talkies-bus` | P16.2 | parallel (worktree) | (pending spawn) | pending |
+| `P16-T4-post-exchange` | P16.4 | parallel (worktree) | (pending spawn) | pending |
+| `P16-T5-phc-hostel` | P16.5 | parallel (worktree) | (pending spawn) | pending |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
