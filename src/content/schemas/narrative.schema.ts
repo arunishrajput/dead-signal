@@ -167,3 +167,100 @@ export const TalesSchema = z.array(TaleDefSchema).superRefine((list, ctx) => {
 /** A note Vikram jots in his diary (the journal's notes; its text `en.journal.notes[id]`). */
 export const NoteDefSchema = z.object({ id: NoteIdSchema, chapter: z.enum(CHAPTER_IDS) }).strict();
 export type NoteDef = z.output<typeof NoteDefSchema>;
+
+// --- triggers (P15.2) -------------------------------------------------------------------------
+
+/** A place: a POI's centre plus an offset (x, z, m), or a world point; a circle of `radiusM`. */
+export const AreaSchema = z
+  .object({
+    poi: z.string().regex(/^poi:/).optional(),
+    at: z.tuple([z.number(), z.number()]).default([0, 0]),
+    radiusM: z.number().positive(),
+  })
+  .strict();
+export type Area = z.output<typeof AreaSchema>;
+
+/** A point to look at: a POI's centre plus an offset (x, y, z, m; y above the POI's ground). */
+export const LookTargetSchema = z
+  .object({
+    poi: z.string().regex(/^poi:/).optional(),
+    at: z.tuple([z.number(), z.number(), z.number()]),
+  })
+  .strict();
+
+/**
+ * When a trigger fires (P15.2): on entering or leaving an area, after looking at a point (within
+ * `withinDeg` of the view's centre, from no further than `maxM`, for `holdS`), on entering a time
+ * window, when a condition becomes true, or on a story event.
+ */
+export const TriggerWhenSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('enter'), area: AreaSchema }).strict(),
+  z.object({ kind: z.literal('exit'), area: AreaSchema }).strict(),
+  z
+    .object({
+      kind: z.literal('look-at'),
+      target: LookTargetSchema,
+      withinDeg: z.number().positive().max(90),
+      maxM: z.number().positive(),
+      holdS: z.number().nonnegative().default(0.5),
+    })
+    .strict(),
+  z.object({ kind: z.literal('time'), from: HhmmSchema, until: HhmmSchema }).strict(),
+  z.object({ kind: z.literal('flag'), condition: ConditionSchema }).strict(),
+  z.object({ kind: z.literal('event'), match: EventMatchSchema }).strict(),
+]);
+export type TriggerWhen = z.output<typeof TriggerWhenSchema>;
+
+/**
+ * What the story does (P15.2; the sequences' steps reuse them, P15.3): set a flag, jot a note,
+ * play a voice line (clean, through the radio, or from a point), queue a Director scare, send a
+ * Nishi call, run a sequence.
+ */
+export const StoryActionSchema = z.discriminatedUnion('do', [
+  z
+    .object({ do: z.literal('setFlag'), flag: FlagKeySchema, value: FlagValueSchema.default(true) })
+    .strict(),
+  z.object({ do: z.literal('note'), note: NoteIdSchema }).strict(),
+  z
+    .object({
+      do: z.literal('voice'),
+      line: z.string().regex(/^line:/),
+      radio: z.boolean().default(false),
+      at: LookTargetSchema.optional(),
+    })
+    .strict(),
+  z.object({ do: z.literal('scare'), scare: z.string().regex(/^scare:/) }).strict(),
+  z
+    .object({
+      do: z.literal('nishi'),
+      voice: z.enum(['sharda', 'bhola', 'jaiswal']).optional(),
+      third: z.boolean().default(false),
+    })
+    .strict(),
+  z.object({ do: z.literal('sequence'), sequence: z.string().regex(/^sequence:/) }).strict(),
+]);
+export type StoryAction = z.output<typeof StoryActionSchema>;
+
+/**
+ * A trigger (P15.2): when it fires, if its `conditions` hold, its actions run in order. A `once`
+ * trigger fires a single time per game (saved); a repeating one waits `cooldownS` between fires.
+ */
+export const TriggerDefSchema = z
+  .object({
+    id: z.string().regex(/^trigger:[a-z0-9-]+\.[a-z0-9-]+$/),
+    when: TriggerWhenSchema,
+    conditions: ConditionSchema.optional(),
+    once: z.boolean().default(true),
+    cooldownS: z.number().nonnegative().default(0),
+    actions: z.array(StoryActionSchema).min(1),
+  })
+  .strict();
+export type TriggerDef = z.output<typeof TriggerDefSchema>;
+
+export const TriggersSchema = z.array(TriggerDefSchema).superRefine((list, ctx) => {
+  const ids = new Set<string>();
+  for (const t of list) {
+    if (ids.has(t.id)) ctx.addIssue({ code: 'custom', message: `duplicate trigger ${t.id}` });
+    ids.add(t.id);
+  }
+});

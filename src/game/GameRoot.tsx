@@ -1,3 +1,4 @@
+import { TRIGGERS } from '@content/narrative/triggers';
 import { STATIONS } from '@content/radio/stations';
 import { SCARES } from '@content/scares/library';
 import { AI_TUNING } from '@content/tuning/ai';
@@ -69,8 +70,11 @@ import { createInventoryService } from './items/inventory-service';
 import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
+import type { StoryPorts } from './narrative/actions';
 import { chapterOfNight } from './narrative/chapter';
 import { createNarrative, registerNarrative } from './narrative/narrative';
+import { placeTriggers } from './narrative/triggers';
+import { registerTriggers } from './narrative/triggers.system';
 import { registerDeathSequences } from './player/death.system';
 import { createFlashlight } from './player/flashlight';
 import { createHands } from './player/hands';
@@ -119,6 +123,7 @@ const FRAME_LIMITS = ['off', '60', '30', '24', '15'] as const;
 
 const levelLog = log.logger('level');
 const weatherLog = log.logger('weather');
+const storyLog = log.logger('narrative');
 
 /** Every callback must be stable: R3F creates the renderer once per mount. */
 export type GameRootProps = {
@@ -528,6 +533,49 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // The Horror Director haunts the open world (not the test levels, not the scripted slice, which
   // has its own director), unless `?nocreatures`.
   const directed = world !== null && !resolved.level.script && props.nocreatures !== true;
+  // The story's ports (P15.2): what triggers and sequences reach.
+  const storyPorts = useMemo<StoryPorts>(() => {
+    const pois = world?.layout.pois ?? [];
+    const ground = (x: number, z: number): number => world?.terrain.height(x, z) ?? 0;
+    return {
+      narrative,
+      playVoice: (line, { radio, at }) => {
+        radioPort.current?.voice.playVoice(line, { radio, ...(at ? { position: at } : {}) });
+      },
+      queueScare: (id) => director.queue(id),
+      callNishi: ({ voice, third }) => {
+        nishiPort.current?.call({
+          ...(voice ? { voice: voice as 'sharda' | 'bhola' | 'jaiswal' } : {}),
+          third,
+        });
+      },
+      runSequence: (id) => storyLog.warn(`sequence ${id}: sequences arrive in P15.3`),
+      point: (target) => {
+        const o: readonly [number, number] | undefined = target.poi
+          ? pois.find((p) => p.id === target.poi)?.position
+          : [0, 0];
+        if (!o) return null;
+        const y = (target.poi ? ground(o[0], o[1]) : 0) + target.at[1];
+        return { x: o[0] + target.at[0], y, z: o[1] + target.at[2] };
+      },
+    };
+  }, [world, narrative, radioPort, director, nishiPort]);
+  // The story's triggers in the open world (P15.2).
+  useEffect(() => {
+    if (!world) return;
+    const { placed, missing } = placeTriggers(TRIGGERS, world.layout.pois, (x, z) =>
+      world.terrain.height(x, z),
+    );
+    if (missing.length > 0) storyLog.warn(`triggers not in this level: ${missing.join(', ')}`);
+    return registerTriggers(scheduler, {
+      narrative,
+      pose,
+      events,
+      story: play.story,
+      triggers: placed,
+      ports: storyPorts,
+    });
+  }, [world, scheduler, narrative, pose, events, play, storyPorts]);
   // Bhola's map and the watch (P11.8): the level's places (the open world's POIs).
   useEffect(
     () =>

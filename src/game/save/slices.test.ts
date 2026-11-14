@@ -33,6 +33,7 @@ import {
   createNarrativeSlice,
   createPlayerSlice,
   createRadioSlice,
+  createStorySlice,
   createWorldSlice,
 } from './slices';
 
@@ -191,6 +192,17 @@ describe('world, narrative, radio and AI slices', () => {
     expect(data).toEqual({ ...v1, objectives: {}, opened: [], notes: [] });
   });
 
+  it('round-trips the once-only triggers fired (story, P15.2)', () => {
+    const play = createPlayStores();
+    play.story.setState({ fired: ['trigger:n1.relay-gate', 'trigger:n1.ears-rule'] });
+    const slice = createStorySlice(play.story);
+    const data = slice.serialize();
+    resetPlayStores(play);
+    expect(play.story.getState().fired).toEqual([]);
+    slice.deserialize(slice.schema.parse(data));
+    expect(play.story.getState().fired).toEqual(['trigger:n1.relay-gate', 'trigger:n1.ears-rule']);
+  });
+
   it('round-trips the radio’s dial and cell; it loads off and lowered', () => {
     const radio = createRadioItemState(RADIO_ITEM_TUNING);
     Object.assign(radio, { freqKhz: 1179, charge: 0.3, on: true, raised: true });
@@ -308,6 +320,7 @@ describe('a session’s slices', () => {
       'inventory',
       'world',
       'narrative',
+      'story',
       'radio',
       'ai',
       'fear',

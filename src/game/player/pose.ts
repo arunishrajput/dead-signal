@@ -10,6 +10,8 @@ export type PlayerPose = {
   z: number;
   /** View yaw: 0 faces −z, positive turns left. */
   yawRad: number;
+  /** View pitch: positive looks up (P15.2: the story's look-at triggers). */
+  pitchRad: number;
   /** Eye height above the feet for the stance (P13: creatures' line of sight). */
   eyeM: number;
   crouched: boolean;
@@ -24,6 +26,7 @@ export function createPlayerPose(
     y: feet[1],
     z: feet[2],
     yawRad: (yawDeg * Math.PI) / 180,
+    pitchRad: 0,
     eyeM: 1.62,
     crouched: false,
   };

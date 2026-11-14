@@ -20,6 +20,8 @@ import type { OverlayStore } from './overlay.store';
 import { createOverlayStore } from './overlay.store';
 import type { RadioStore } from './radio.store';
 import { createRadioStore } from './radio.store';
+import type { StoryStore } from './story.store';
+import { createStoryStore } from './story.store';
 import type { WorldDeltasStore } from './world-deltas.store';
 import { createWorldDeltasStore } from './world-deltas.store';
 
@@ -66,6 +68,8 @@ export type PlayStores = {
   readonly meta: MetaStore;
   /** Vikram's diary: objectives and notes (P15.1). */
   readonly journal: JournalStore;
+  /** The story's progress: fired triggers (P15.2), the chapter (P15.4). */
+  readonly story: StoryStore;
   readonly ports: PlayPorts;
 };
 
@@ -83,6 +87,7 @@ export function createPlayStores(): PlayStores {
     watch: createWatchStore(),
     meta: createMetaStore(),
     journal: createJournalStore(),
+    story: createStoryStore(),
     ports: { inventory: null, examine: null, saves: null },
   };
 }
@@ -104,4 +109,5 @@ export function resetPlayStores(play: PlayStores): void {
   play.watch.setState(createWatchStore().getState(), true);
   play.meta.setState(createMetaStore().getState(), true);
   play.journal.setState(createJournalStore().getState(), true);
+  play.story.setState(createStoryStore().getState(), true);
 }

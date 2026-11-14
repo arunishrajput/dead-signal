@@ -18,6 +18,7 @@ import type { FlagsStore } from '@game/stores/flags.store';
 import type { InventoryStore } from '@game/stores/inventory.store';
 import type { JournalStore } from '@game/stores/journal.store';
 import type { MapStore } from '@game/stores/map.store';
+import type { StoryStore } from '@game/stores/story.store';
 import type { WorldDeltasStore } from '@game/stores/world-deltas.store';
 import { z } from 'zod';
 
@@ -204,6 +205,25 @@ export function createNarrativeSlice(
         notes: [],
       }),
     },
+  };
+}
+
+// --- the story ------------------------------------------------------------------------------
+
+const StorySaveSchema = z.object({
+  /** Once-only triggers that have fired (P15.2). */
+  fired: z.array(z.string()),
+});
+export type StorySave = z.output<typeof StorySaveSchema>;
+
+/** The story's progress (P15.2): the once-only triggers fired; P15.4 adds the chapter's state. */
+export function createStorySlice(story: StoryStore): SaveSlice<StorySave> {
+  return {
+    key: 'story',
+    version: 1,
+    schema: StorySaveSchema,
+    serialize: () => ({ fired: [...story.getState().fired] }),
+    deserialize: (data) => story.setState({ fired: data.fired }),
   };
 }
 

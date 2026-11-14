@@ -138,6 +138,7 @@ export function Player(props: PlayerProps): ReactElement {
       pose.y = sim.feet.y;
       pose.z = sim.feet.z;
       pose.yawRad = sim.yawRad;
+      pose.pitchRad = sim.pitchRad;
       pose.eyeM = eyeHeightFor(sim.stance, tuning.body);
       pose.crouched = sim.stance === 'crouching';
     };

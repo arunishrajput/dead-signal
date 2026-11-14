@@ -20,6 +20,7 @@ import {
   createNarrativeSlice,
   createPlayerSlice,
   createRadioSlice,
+  createStorySlice,
   createWorldSlice,
 } from './slices';
 
@@ -68,6 +69,7 @@ export function registerGameSlices(manager: SaveManager, deps: GameSliceDeps): (
     manager.register(createInventorySlice(play.inventory)),
     manager.register(createWorldSlice(play.world)),
     manager.register(createNarrativeSlice(play.flags, play.map, play.journal)),
+    manager.register(createStorySlice(play.story)),
     manager.register(createRadioSlice(deps.radio)),
     manager.register(createAiSlice(deps.habits, deps.roster)),
     manager.register(createFearSlice(deps.fear)),
