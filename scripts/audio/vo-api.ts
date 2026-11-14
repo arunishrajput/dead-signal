@@ -30,6 +30,10 @@ export type Subscription = {
   readonly characterLimit: number;
   /** Unix seconds, when the count resets. */
   readonly nextResetUnix: number | null;
+  /** Stripe-style: `active`, `trialing`, `past_due`, `unpaid`, `canceled`… */
+  readonly status: string;
+  /** An unpaid invoice: ElevenLabs refuses text-to-speech until it's paid. */
+  readonly hasOpenInvoices: boolean;
 };
 
 export type VoiceSettingsBody = {
@@ -109,6 +113,8 @@ export function parseSubscription(json: unknown): Subscription {
     characterCount: o.character_count,
     characterLimit: o.character_limit,
     nextResetUnix: typeof reset === 'number' ? reset : null,
+    status: str(o.status) || 'unknown',
+    hasOpenInvoices: o.has_open_invoices === true,
   };
 }
 
