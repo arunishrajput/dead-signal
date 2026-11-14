@@ -117,13 +117,30 @@ Why: since 2026-11-11 22:03 GitHub refuses to start any CI job on the repo ("The
 You should see: the run's jobs start within a minute (check, then five e2e shards of ~15–30 min each).
 How Claude verifies: `gh run list -L 1` shows a run that actually ran its jobs (not finished in seconds), and its result.
 
-### M15.1: Voice lines (Phase 15)
-The game has about 250 short voice lines (Hindi/Hinglish), listed in `docs/VOICE_SCRIPT.md`.
-- ✅ **Decided 2026-10-24:** Claude generates them with **ElevenLabs Eleven v4** (`eleven_v4`, ADR-0009). Your API key is stored in `.env.local` on this Mac (never committed). Plan: Creator (131k characters/month; a full pass needs about 15–20k).
-- ⏳ **In Phase 15, Claude will ask you to approve the casting:** short audition clips per character (Sharda, the Vetala, Bhola Kaka, Jaiswal-ji, child Vikram…). Listen and pick, or ask for changes. Claude adds the exact steps here when the phase arrives.
+### M15.1: Voice lines (Phase 15) ⏳
+The game has 237 short voice lines (Hindi/Hinglish), listed with their casting in `docs/VOICE_SCRIPT.md`.
+- ✅ **Decided 2026-10-24:** Claude generates them with **ElevenLabs Eleven v4** (`eleven_v4`, ADR-0009). Your API key is stored in `.env.local` on this Mac (never committed). Plan: Creator (131k characters/month; the whole script is 11,611 characters, the auditions 690).
 - **Keep the ElevenLabs plan on a paid tier** while lines are being generated (that is what grants commercial use).
 - **If you ever rotate the key** (ElevenLabs dashboard → API Keys): open `.env.local` in the project folder, replace the value after `ELEVENLABS_API_KEY=`, save. Or just give Claude the new key.
 - Placeholder subtitles and beeps work until the lines exist.
+
+**Step A: pay the open ElevenLabs invoice ⏳ (blocks every voice line)**
+Why: since the 2026-11-04 renewal the subscription is `past_due` with an open invoice. ElevenLabs refuses text-to-speech until it's paid ("Your subscription has a failed or incomplete payment"), and the commercial licence needs a paid plan in good standing.
+1. Open https://elevenlabs.io/app/subscription and sign in.
+2. Find the unpaid invoice (a banner, or **Billing → Invoices**) and press **Pay** (update the card first if it was declined).
+3. Wait until the page shows the Creator plan as active, with no unpaid invoice.
+4. Tell Claude: "ElevenLabs is paid."
+You should see: the Creator plan active, 131,000 characters a month.
+Claude verifies: `node scripts/audio/generate-vo.ts --dry-run --only line:sample-sharda --env-file .env.local` prints `status active` and "A real run would spend 46 characters".
+
+**Step B: approve the casting ⏳ (after step A)**
+Why: the voices are a creative decision. Claude has picked one ElevenLabs Voice Library voice per character (the table at the top of `docs/VOICE_SCRIPT.md` says which and why); nothing is generated in bulk until you approve.
+1. Claude generates the sample line (Sharda: "नमस्कार, कालाघाट। चाय गरम रखिए, बारिश लंबी है।") and one short audition clip per character, about 740 characters in all, and tells you when they're ready.
+2. In Finder, open the project folder, then `assets-src/vo/auditions/`: one `.mp3` per character (`sharda.mp3`, `vetala.mp3`, `bhola.mp3`, `jaiswal.mp3`, `vikram.mp3`, `child-vikram.mp3`, `dinesh.mp3`, `announcer.mp3`, `ghost.mp3`, `ghost-man.mp3`, `ghost-child.mp3`, `kamini.mp3`, `bhairav.mp3`). Select one and press Space to listen. The sample is `public/assets/audio/vo/sample-sharda.webm` (open it in Chrome).
+3. For each character, ask yourself: does this sound like the person in `docs/VOICE_SCRIPT.md` (age, warmth, a Kumaon hill-town Hindi rather than a city ad voice)? Is the Hindi pronounced right, names included?
+4. Reply to Claude with either **"Casting approved"**, or the changes you want, in plain words, for example: "Bhola older and rougher", "Sharda warmer; try the Kahani voice", "the Vetala should sound more wrong". To pick a voice yourself, browse https://elevenlabs.io/app/voice-library (filter Language: Hindi) and paste its name or link.
+You should see: 13 short clips and the sample, each a few seconds long.
+Claude then: changes `src/content/audio/voices.ts` for every voice you asked about, regenerates only those auditions (`pnpm vo:generate --audition --force`, a few hundred characters), and asks again. Once you approve, it generates the whole script (`pnpm vo:generate`, about 11.6k characters, checked with `--dry-run` first), processes it (`pnpm vo:process`) and wires the lines into the game (P15.8b). Mispronounced words are fixed by respelling them in the script and regenerating only those lines.
 
 ### M19.1: Hosting account (Phase 19)
 Claude will walk you through creating a free **Cloudflare Pages** account and connecting the private GitHub repo (or creating an API token Claude can use with `wrangler`).

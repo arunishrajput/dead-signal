@@ -120,13 +120,30 @@ function intact(r: BuildRecord): boolean {
   });
 }
 
+/**
+ * A voice line with no source here keeps its committed recording (P15.8, ADR-0009): raw takes stay
+ * out of git and regenerating one costs quota, so a fresh checkout or another worktree still builds
+ * and writes the same registry. Undefined when the line has a source, or nothing is committed.
+ */
+function committedVoiceLine(e: AssetEntry): BuildRecord | undefined {
+  if (e.type !== 'audio' || e.source !== 'elevenlabs' || listFiles(inputDir(e)).length > 0) {
+    return undefined;
+  }
+  const [path] = outputPaths(e, AUDIO_EXTENSIONS[AUDIO_FORMAT]);
+  if (path === undefined || !existsSync(join(PUBLIC, path))) return undefined;
+  const files = [outputFile(path)];
+  return { id: e.id, group: e.group, type: 'audio', files, gpuBytes: 0, url: path, loop: e.loop };
+}
+
 async function buildEntry(e: AssetEntry, io: () => Promise<NodeIO>): Promise<BuildRecord> {
   const src = inputDir(e);
   if (e.source === 'procedural') throw new Error(`${e.id}: procedural assets have no builder yet`);
   if (!existsSync(src) || listFiles(src).length === 0) {
-    throw new Error(
-      `${e.id}: no source files in ${relative(REPO_ROOT, src)} (run pnpm assets:fetch)`,
-    );
+    const how =
+      e.source === 'elevenlabs'
+        ? `pnpm vo:generate --only ${e.sourceId ?? ''}, then pnpm vo:process`
+        : 'pnpm assets:fetch';
+    throw new Error(`${e.id}: no source files in ${relative(REPO_ROOT, src)} (run ${how})`);
   }
   const [path, ...rest] = outputPaths(e, AUDIO_EXTENSIONS[AUDIO_FORMAT]);
   if (path === undefined) throw new Error(`${e.id}: no outputs`);
@@ -258,9 +275,16 @@ async function main(): Promise<void> {
     const cached = cache[e.id];
     try {
       if (!selected.has(e.id)) {
-        if (cached === undefined)
+        const record = cached?.record ?? committedVoiceLine(e);
+        if (record === undefined)
           throw new Error(`${e.id}: not built yet; run a full pnpm assets:build`);
-        records.push(cached.record);
+        records.push(record);
+        continue;
+      }
+      const committed = committedVoiceLine(e);
+      if (committed !== undefined) {
+        records.push(committed);
+        console.log(`· ${e.id}: no source here (raw takes aren't in git); kept the committed file`);
         continue;
       }
       const key = cacheKey(e, tools);

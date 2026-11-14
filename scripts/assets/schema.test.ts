@@ -159,7 +159,38 @@ describe('asset entry schema', () => {
       sourceUrl: 'https://elevenlabs.io',
     };
     expect(messages(vo)).toEqual(['id: elevenlabs entries are voice lines (vo/…)']);
-    expect(messages({ ...vo, id: 'vo/sharda-n1-004' })).toEqual([]);
+    expect(messages({ ...vo, id: 'vo/sharda-n1-004', sourceId: 'line:sharda-n1-004' })).toEqual([]);
+  });
+
+  it('names a voice line after its script line, line:<slug> to vo/<slug> (P15.8)', () => {
+    const vo = {
+      ...texture,
+      id: 'vo/n1-riddle',
+      type: 'audio',
+      preset: 'vo',
+      source: 'elevenlabs',
+      sourceId: 'line:n1-riddle',
+      license: 'ElevenLabs',
+      sourceUrl: 'https://elevenlabs.io',
+    };
+    expect(messages(vo)).toEqual([]);
+    expect(messages({ ...vo, license: 'Own' })).toEqual([]);
+    expect(messages({ ...vo, sourceId: 'n1-riddle' })).toEqual([
+      'sourceId: an elevenlabs sourceId is the line id, line:<slug>',
+    ]);
+    expect(messages({ ...vo, sourceId: 'line:n2-riddle' })).toEqual([
+      "id: a voice line's id is vo/n2-riddle",
+    ]);
+    // Only the pipeline's lines go unnumbered.
+    const kenney = {
+      ...vo,
+      source: 'kenney',
+      license: 'CC0',
+      url: 'https://kenney.nl/a.zip',
+      sourceId: undefined,
+    };
+    expect(messages(kenney)).toEqual(['id: id must be <prefix>/<kebab-name>-NN']);
+    expect(assetName('vo/n1-riddle')).toBe('n1-riddle');
   });
 });
 

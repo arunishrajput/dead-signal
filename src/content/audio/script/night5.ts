@@ -1,0 +1,111 @@
+import type { ScriptLineInput } from '../../schemas/voice-script.schema';
+
+/**
+ * Night 5, Aadhi Raat (GDD §4): the relay station. The staff quarters (Vikram's childhood home and
+ * a birthday tape), the generator, and the mast climb in the storm with the Vetala on the lattice.
+ */
+const MAST =
+  'Sharda’s voice from the lattice, close in the wind, conversational; it is enjoying this.';
+
+export const NIGHT5_LINES: readonly ScriptLineInput[] = [
+  {
+    id: 'line:n5-sharda-tape-1',
+    speaker: 'sharda',
+    chapter: 'n5',
+    hi: 'विक्रम, बेटा… ये टेप तेरे लिए। तेरे जन्मदिन पर।',
+    en: 'Vikram, beta… this tape is for you. For your birthday.',
+    direction: 'A home recording, 1985: laughing, a kettle somewhere, utterly alive.',
+    radio: false,
+    use: 'N5: Sharda’s birthday tape in the staff quarters, 1/3 (cassette)',
+  },
+  {
+    id: 'line:n5-sharda-tape-2',
+    speaker: 'sharda',
+    chapter: 'n5',
+    hi: 'आज पूरे आठ साल का हो गया। दरवाज़े पर निशान लगाया?',
+    en: 'Eight whole years old today. Did you mark the doorframe?',
+    direction: 'Teasing, proud.',
+    radio: false,
+    use: 'N5: the birthday tape, 2/3 (the height marks)',
+  },
+  {
+    id: 'line:n5-sharda-tape-3',
+    speaker: 'sharda',
+    chapter: 'n5',
+    hi: 'ट्रक चलाएगा? ठीक है। पर हॉर्न धीरे बजाना, लोग सो रहे होंगे।',
+    en: 'You’ll drive a truck? All right. But honk softly; people will be asleep.',
+    direction: 'Wry, a laugh caught at the end.',
+    radio: false,
+    use: 'N5: the birthday tape, 3/3',
+  },
+  {
+    id: 'line:n5-vikram-home',
+    speaker: 'vikram',
+    chapter: 'n5',
+    hi: 'मेरा घर। मुझे… कुछ याद नहीं।',
+    en: 'My home. I don’t… remember any of it.',
+    direction: 'At the door of the staff quarters; lost.',
+    radio: false,
+    use: 'N5: the staff quarters',
+  },
+  {
+    id: 'line:n5-vikram-marks',
+    speaker: 'vikram',
+    chapter: 'n5',
+    hi: 'सात… आठ… नौ। आख़िरी निशान।',
+    en: 'Seven… eight… nine. The last mark.',
+    direction: 'Touching the doorframe’s pencil marks, counting.',
+    radio: false,
+    use: 'N5: his height marks on the doorframe',
+  },
+  {
+    id: 'line:n5-vikram-generator',
+    speaker: 'vikram',
+    chapter: 'n5',
+    hi: 'डीज़ल डाल दिया। क्रैंक… चल जा। चल जा!',
+    en: 'Diesel’s in. Crank… come on. Come on!',
+    direction: 'Effort, breath, the generator coughing.',
+    radio: false,
+    use: 'N5: the diesel generator puzzle',
+  },
+  {
+    id: 'line:n5-vetala-mast-1',
+    speaker: 'vetala',
+    chapter: 'n5',
+    hi: 'ऊपर आ रहे हो? मैं भी।',
+    en: 'Climbing up? So am I.',
+    direction: MAST,
+    radio: false,
+    use: 'N5: the mast climb, the Vetala above and below',
+  },
+  {
+    id: 'line:n5-vetala-mast-2',
+    speaker: 'vetala',
+    chapter: 'n5',
+    hi: 'बिजली चमकेगी, तो मुझे देखोगे।',
+    en: 'When the lightning flashes, you’ll see me.',
+    direction: MAST,
+    radio: false,
+    use: 'N5: the mast climb (lightning frames it)',
+  },
+  {
+    id: 'line:n5-vetala-mast-3',
+    speaker: 'vetala',
+    chapter: 'n5',
+    hi: 'तुम्हारे पिता भी इसी खंभे से गिरे थे। सन इक्यासी में।',
+    en: 'Your father fell from this very mast. In eighty-one.',
+    direction: `${MAST} Gently, as a fact.`,
+    radio: false,
+    use: 'N5: the mast climb',
+  },
+  {
+    id: 'line:n5-vetala-mast-4',
+    speaker: 'vetala',
+    chapter: 'n5',
+    hi: 'स्टूडियो का माइक चालू है। आख़िरी सवाल वहीं पूछा जाएगा।',
+    en: 'The studio mic is live. The last question will be asked there.',
+    direction: `${MAST} Courteous, an appointment kept.`,
+    radio: false,
+    use: 'N5: the top of the mast; down to the studio',
+  },
+];

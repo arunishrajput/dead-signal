@@ -1,9 +1,9 @@
 ---
 id: P15-T8-voice-script
 task: P15.8a
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: blocked      # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
-branch: "-"          # parallel mode: the worktree branch, filled in by the orchestrator once known
+branch: "worktree-agent-a042786f36f9c402c" # parallel mode: the worktree branch, filled in by the orchestrator once known
 created: 2026-11-14
 ---
 
@@ -88,20 +88,20 @@ Pipeline rules (ADR-0009, CLAUDE.md, hard):
 - Spend at most ~2,000 characters of quota in total (auditions excluded unless trivial). Generate only `line:sample-sharda` for real (plus, optionally, one short audition clip per main speaker if the quota check shows > 50k characters left, saved under `assets-src/vo/auditions/` and **not** shipped; list them in M15.1 for the owner).
 
 ## Steps
-- [ ] s1. Schema + casting table + an empty-ish script index with tests (unique ids, required ids present, every speaker cast, no empty texts). Pick Voice Library voices that fit (warm 40-ish Hindi female for Sharda; the Vetala = Sharda's voice with different settings, or a designed "many voices" voice; elderly male Hindi for Bhola; middle-aged official for Jaiswal; young male for Vikram; child for child Vikram…). Use `GET /v1/voices` / the shared-voices endpoint read-only to find real ids; record why in `note`.
-- [ ] s2. Write the script (all chapters, ~250 lines, the contract ids above included), Devanagari for `hi`, natural Hinglish where people would use English words (1997 radio/telephone vocabulary), short lines (most under 12 words), with directions. Respect GDD §14 (cultural care): folk belief treated with respect, no mockery, no real religious figures voiced.
-- [ ] s3. `docs/VOICE_SCRIPT.md`: rendered from the data by a small script (`scripts/audio/vo-doc.ts`, run via `node`) so the doc never drifts; a test checks the committed doc matches the data. Tables per chapter: ID, speaker, Hindi, English subtitle, direction, radio.
-- [ ] s4. `generate-vo.ts` with the cache, `--dry-run` (cost + quota), `--env-file`, owner-file override; unit tests for the pure parts (hashing, cost, selection, quota check) with no network.
-- [ ] s5. `process-vo.ts` + the asset-build integration; unit tests for the pure parts.
-- [ ] s6. End to end on `line:sample-sharda`: dry-run (paste its output into the Resume Log, key-free), real generation, processing, the asset build; the file exists in `public/assets/audio/vo/`, the id is in `src/generated/assets.ts`, a second run is a no-op.
-- [ ] s7. Docs: ASSETS.md subsection, MANUAL_SETUP M15.1 (the owner's casting approval: numbered steps to listen to the auditions or the sample, how to ask for changes, what Claude then does), ADR-0009 "As built".
+- [x] s1. Schema + casting table + an empty-ish script index with tests (unique ids, required ids present, every speaker cast, no empty texts). Pick Voice Library voices that fit (warm 40-ish Hindi female for Sharda; the Vetala = Sharda's voice with different settings, or a designed "many voices" voice; elderly male Hindi for Bhola; middle-aged official for Jaiswal; young male for Vikram; child for child Vikram…). Use `GET /v1/voices` / the shared-voices endpoint read-only to find real ids; record why in `note`.
+- [x] s2. Write the script (all chapters, ~250 lines, the contract ids above included), Devanagari for `hi`, natural Hinglish where people would use English words (1997 radio/telephone vocabulary), short lines (most under 12 words), with directions. Respect GDD §14 (cultural care): folk belief treated with respect, no mockery, no real religious figures voiced.
+- [x] s3. `docs/VOICE_SCRIPT.md`: rendered from the data by a small script (`scripts/audio/vo-doc.ts`, run via `node`) so the doc never drifts; a test checks the committed doc matches the data. Tables per chapter: ID, speaker, Hindi, English subtitle, direction, radio.
+- [x] s4. `generate-vo.ts` with the cache, `--dry-run` (cost + quota), `--env-file`, owner-file override; unit tests for the pure parts (hashing, cost, selection, quota check) with no network.
+- [x] s5. `process-vo.ts` + the asset-build integration; unit tests for the pure parts.
+- [ ] s6. (BLOCKED after the dry run, see Blockers) End to end on `line:sample-sharda`: dry-run (paste its output into the Resume Log, key-free), real generation, processing, the asset build; the file exists in `public/assets/audio/vo/`, the id is in `src/generated/assets.ts`, a second run is a no-op.
+- [x] s7. Docs: ASSETS.md subsection, MANUAL_SETUP M15.1 (the owner's casting approval: numbered steps to listen to the auditions or the sample, how to ask for changes, what Claude then does), ADR-0009 "As built".
 
 ## Acceptance criteria
-- [ ] `VOICE_SCRIPT` validates; every contract id above exists; ~250 lines (±30); `docs/VOICE_SCRIPT.md` matches the data (test).
-- [ ] `node scripts/audio/generate-vo.ts --dry-run --env-file …` prints per-line character cost, the total, and the remaining quota, without the key appearing anywhere in output or files.
-- [ ] `line:sample-sharda` generated, processed and built: `public/assets/audio/vo/sample-sharda.*` committed, `vo/sample-sharda` in `src/generated/assets.ts`; a re-run spends 0 characters.
-- [ ] `pnpm check` passes in the worktree (run with `--config.verify-deps-before-run=false` if pnpm complains about the symlinked node_modules); `pnpm assets:validate` passes.
-- [ ] `git grep -n "sk_"` and a search for the key's value find nothing committed.
+- [x] `VOICE_SCRIPT` validates; every contract id above exists; ~250 lines (±30); `docs/VOICE_SCRIPT.md` matches the data (test).
+- [x] `node scripts/audio/generate-vo.ts --dry-run --env-file …` prints per-line character cost, the total, and the remaining quota, without the key appearing anywhere in output or files.
+- [ ] (BLOCKED: ElevenLabs refuses text-to-speech, see Blockers) `line:sample-sharda` generated, processed and built: `public/assets/audio/vo/sample-sharda.*` committed, `vo/sample-sharda` in `src/generated/assets.ts`; a re-run spends 0 characters.
+- [x] `pnpm check` passes in the worktree (run with `--config.verify-deps-before-run=false` if pnpm complains about the symlinked node_modules); `pnpm assets:validate` passes.
+- [x] `git grep -n "sk_"` and a search for the key's value find nothing committed.
 
 ## Verification commands
 ```bash
@@ -117,7 +117,22 @@ node scripts/audio/generate-vo.ts --dry-run --only line:sample-sharda --env-file
 - Dependency changes; CI changes.
 
 ## Blockers
-_(none)_
+- **2026-11-14, s6: ElevenLabs refuses text-to-speech; the account's subscription is past due.** What: the first take (a 7-character probe, then the sample run) got `HTTP 401 {"detail":{"type":"payment_required","code":"payment_issue","message":"Your subscription has a failed or incomplete payment. Complete the latest invoice to continue usage."}}`; `GET /v1/user/subscription` reports `tier creator, status past_due, has_open_invoices true` since the 2026-11-04 renewal (97,076 of 131,000 characters left). Why it blocks: no audio can be generated, and ADR-0009's commercial licence needs a paid plan in good standing. Tried: the probe once, the sample once (refused by the generator's own standing check before any request); re-checked after the usage-limit pause, still past_due. Nothing was generated and 0 characters were spent. Need: the owner pays the open invoice (MANUAL_SETUP M15.1, step A; numbered steps written), then rerun s6: `node scripts/audio/generate-vo.ts --only line:sample-sharda --env-file <main>/.env.local && node scripts/audio/process-vo.ts --only line:sample-sharda` (plus `--audition` for the 13 casting clips, 690 characters), commit `public/assets/audio/vo/sample-sharda.webm`, `assets/manifest.json`, `assets/vo-cache.json`, `src/generated/assets.ts`, `public/credits.json`, and check a second run prints "Nothing to generate: 0 characters spent" and "0 built". The rest of the pipeline was proven end to end in s5 with a local stand-in recording (not committed).
 
 ## Resume Log
 - 2026-11-14T11:30 created by orchestrator
+- 2026-11-14T11:20 s1 done: schema (+3 speakers: ghost-man, ghost-child, bhairav; optional `tags` for v4 audio tags; `voiceName` in the cast), casting from the Voice Library (13 voices, notes say why), contract ids, vo-api client + vo-voices browser; test lives in `scripts/audio/vo-script.test.ts` (check:layers forbids vitest in src/content); verified: pnpm typecheck → exit 0, check:layers → 0, vitest scripts/audio → 11 passed, biome → clean
+- 2026-11-14T11:27 s2 done: 237 lines (prologue 25, n1 33, n2 34, n3 35, n4 33, n5 32, epilogue 12, any 33), 11,473 characters of Hindi; all 91 contract ids; 17 voiced tales (fragment + the Vetala's question); 65% of lines under 12 Hindi words (riddles and tale questions run long); verified: vitest scripts/audio → 20 passed, pnpm typecheck → 0, check:layers → 0, biome → clean
+- 2026-11-14T11:33 s3 done: `node scripts/audio/vo-doc.ts [--check]` renders docs/VOICE_SCRIPT.md (casting table + one table per chapter: ID, speaker, Hindi/roman, English, direction with tags, radio, use); content loads through Vite's runner (`vo-load.ts`, like world:preview); `vo-doc.test.ts` fails when doc and data differ; verified: vo-doc.ts --check → up to date, vitest scripts/audio → 23 passed, pnpm typecheck → 0, biome → clean
+- 2026-11-14T11:45 s4 done: generate-vo.ts (cache `assets/vo-cache.json` keyed by sha256 of text+tags, voice id, settings, model, language; statuses generate/cached/shipped/owner; `--dry-run` cost + quota; `--env-file`; owner files never overwritten; `--audition`; refuses a run the quota doesn't cover or a plan not paid up) + pure core vo-plan.ts; `pnpm vo:generate`; verified: vitest scripts/audio → 49 passed (no network), pnpm typecheck → 0, biome → clean; dry run against the API works (output in s6)
+- 2026-11-14T16:10 s5 done: process-vo.ts (trim with silenceremove keeping 80 ms lead / 250 ms tail → mono 48 kHz bit-exact WAV in assets-src/vo/<slug>/; manifest entry upserted textually, every other byte untouched; then `assets:build --only vo/…` levels to the vo preset's −16 LUFS and encodes Opus; no baked radio variant) + pure vo-process.ts; schema: voice lines are `vo/<slug>` (sourceId `line:<slug>`, license ElevenLabs or Own for an owner recording); build: an elevenlabs entry with no local source keeps its committed file (fresh checkouts, other worktrees); `pnpm vo:process`; verified with a local stand-in tone (not committed): trimmed 2.70 s → 1.83 s, −16.0 LUFS mono Opus, registry/credits diff only the new entry, second run byte-identical (0 built), build without source kept the committed file; pnpm check → exit 0 (212 files, 1859 tests; 1 lint warning in src/game/ai/footprints/emitter.ts, not mine); assets:validate → 131 entries valid
+- 2026-11-14T16:20 s6 partial: dry run (`node scripts/audio/generate-vo.ts --dry-run --only line:sample-sharda --env-file …/.env.local`, exit 0), output verbatim, key-free:
+  ```
+  Voice lines: 1 selected of 237.
+    generate line:sample-sharda                 sharda (Ritu Rathore - Soulful, Expressive): 46 chars
+  To generate: 1 line(s), 46 characters (0 cached, 0 shipped, 0 owner recordings).
+  ElevenLabs: creator plan, status past_due (open invoice); 33,924 of 131,000 characters used, 97,076 left; resets 2026-11-04.
+  Dry run: nothing generated. A real run would be refused: the ElevenLabs subscription isn't paid up (creator, past_due, an open invoice): ElevenLabs refuses text-to-speech, and ADR-0009's commercial licence needs a paid plan in good standing (MANUAL_SETUP M15.1).
+  ```
+  The whole script dry-runs at 237 lines / 11,611 characters, the auditions at 13 / 690. Real run → "Refused: …" exit 1, nothing written. BLOCKED (see Blockers).
+- 2026-11-14T16:35 s7 done: ASSETS §4.2 "Voice lines" (+ §3 id/license rows), MANUAL_SETUP M15.1 (step A pay the invoice, step B approve the casting: listen, ask for changes, what Claude then does), ADR-0009 "As built" (licence re-checked: paid plans include a commercial licence unless Beta Services; `eleven_v4` has requires_alpha_access false); key scan: `git grep -n "sk_"` matches only this brief's own text and three pre-existing binary assets, the key's value is in no tracked file and no patch on this branch (scanned in memory, never printed); verified: pnpm check → exit 0 (212 files, 1859 tests), assets:validate → 131 entries valid, vo-doc.ts --check → up to date

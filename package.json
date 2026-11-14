@@ -27,6 +27,8 @@
     "assets:validate": "node scripts/assets/validate.ts",
     "assets:fetch": "node scripts/assets/fetch.ts",
     "assets:build": "node scripts/assets/build.ts",
+    "vo:generate": "node scripts/audio/generate-vo.ts",
+    "vo:process": "node scripts/audio/process-vo.ts",
     "world:preview": "node scripts/world/preview.ts"
   },
   "dependencies": {

@@ -90,7 +90,8 @@ const SOURCE_LICENSES: Readonly<Record<AssetSource, readonly License[]>> = {
   manual: THIRD_PARTY_LICENSES,
   procedural: ['Own'],
   blender: ['Own'],
-  elevenlabs: ['ElevenLabs'],
+  // A voice line (P15.8): generated with ElevenLabs, or recorded by the owner in its place.
+  elevenlabs: ['ElevenLabs', 'Own'],
   fontsource: ['OFL-1.1', 'Apache-2.0'],
 };
 
@@ -100,6 +101,18 @@ export type FontSubset = (typeof FONT_SUBSETS)[number];
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ID = /^([a-z]+)\/([a-z0-9]+(?:-[a-z0-9]+)*-\d{2,})$/;
+/**
+ * A voice line from the VO pipeline (P15.8): `vo/<slug>` for the script's `line:<slug>`, unnumbered,
+ * so the game finds a line's recording from its id (`docs/VOICE_SCRIPT.md`).
+ */
+const VO_LINE_ID = /^(vo)\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const LINE_KEY = /^line:([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+
+/** An id's prefix and name, numbered (`tex/forest-floor-01`) or a voice line (`vo/n1-riddle`). */
+function idParts(id: string): { prefix: string; name: string } | undefined {
+  const m = ID.exec(id) ?? VO_LINE_ID.exec(id);
+  return m?.[1] === undefined || m[2] === undefined ? undefined : { prefix: m[1], name: m[2] };
+}
 /** `boot`, `title`, `world-core` and one group per POI (ARCHITECTURE §18); `dev` is viewer-only. */
 const GROUP = /^(boot|title|world-core|dev|poi-[a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
@@ -111,8 +124,10 @@ function keysOf<T extends Record<string, unknown>>(
 }
 
 const base = {
-  /** `<type-prefix>/<kebab-name>-NN`, e.g. `tex/limewash-blue-01` (ASSETS §6). */
-  id: z.string().regex(ID, 'id must be <prefix>/<kebab-name>-NN'),
+  /** `<type-prefix>/<kebab-name>-NN`, e.g. `tex/limewash-blue-01` (ASSETS §6); voice lines `vo/<slug>`. */
+  id: z
+    .string()
+    .refine((id) => ID.test(id) || VO_LINE_ID.test(id), 'id must be <prefix>/<kebab-name>-NN'),
   /** Human title for the credits ledger. */
   title: z.string().min(1),
   source: z.enum(SOURCES),
@@ -224,7 +239,7 @@ export const assetEntrySchema = z
     const issue = (message: string, path: string): void => {
       ctx.addIssue({ code: 'custom', message, path: [path] });
     };
-    const prefix = ID.exec(e.id)?.[1];
+    const prefix = idParts(e.id)?.prefix;
     if (prefix !== undefined && !ID_PREFIXES[e.type].includes(prefix)) {
       issue(`a ${e.type} id starts with ${ID_PREFIXES[e.type].join('/ or ')}/`, 'id');
     }
@@ -266,6 +281,15 @@ export const assetEntrySchema = z
     }
     if (e.type === 'audio' && e.source === 'elevenlabs' && !e.id.startsWith('vo/')) {
       issue('elevenlabs entries are voice lines (vo/…)', 'id');
+    } else if (e.source === 'elevenlabs' && e.sourceId !== undefined) {
+      // P15.8: the line key names the recording, `line:<slug>` → `vo/<slug>`.
+      const slug = LINE_KEY.exec(e.sourceId)?.[1];
+      if (slug === undefined)
+        issue('an elevenlabs sourceId is the line id, line:<slug>', 'sourceId');
+      else if (e.id !== `vo/${slug}`) issue(`a voice line's id is vo/${slug}`, 'id');
+    }
+    if (!ID.test(e.id) && VO_LINE_ID.test(e.id) && e.source !== 'elevenlabs') {
+      issue('id must be <prefix>/<kebab-name>-NN', 'id');
     }
   });
 
@@ -323,9 +347,9 @@ function idAt(json: unknown, index: number): string | undefined {
   return typeof entry.id === 'string' ? entry.id : undefined;
 }
 
-/** The kebab name after the prefix: `tex/forest-floor-01` → `forest-floor-01`. */
+/** The kebab name after the prefix: `tex/forest-floor-01` → `forest-floor-01`, `vo/n1-riddle` → `n1-riddle`. */
 export function assetName(id: string): string {
-  const name = ID.exec(id)?.[2];
+  const name = idParts(id)?.name;
   if (name === undefined || !KEBAB.test(name)) throw new Error(`not an asset id: ${id}`);
   return name;
 }
