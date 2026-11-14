@@ -105,9 +105,12 @@ test('the riddles: right, wrong, Meri, Uski, Haan, the Third Call, emptiness', a
   await speak(page, 5, 666);
   await expect.poll(() => flag(page, 'flag:n5.final-answer'), { timeout: STATE_MS }).toBe('meri');
   await ds(page, (h) => h.input.releaseAll());
+  // Each Night 5 answer reaches an ending (its dawn, the Epilogue): back to Night 5 for the next.
+  await skip(page, 'n5');
   await speak(page, 5, 1224);
   await expect.poll(() => flag(page, 'flag:n5.final-answer'), { timeout: STATE_MS }).toBe('uski');
   await ds(page, (h) => h.input.releaseAll());
+  await skip(page, 'n5');
 
   // Haan: in the silence, turn to the Nishi's call (spared: no death, the secret ending's answer).
   // (The sped Uski step may have sent a call already: wait it out, then for this one's.)
@@ -134,6 +137,7 @@ test('the riddles: right, wrong, Meri, Uski, Haan, the Third Call, emptiness', a
   });
   await expect.poll(() => flag(page, 'flag:n5.final-answer'), { timeout: STATE_MS }).toBe('haan');
   expect(await flowState(page)).toBe('playing');
+  await skip(page, 'n5');
 
   // The silence with every tale: the Third Call, answered by turning round to it.
   await ds(page, (h) => {

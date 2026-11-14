@@ -27,6 +27,8 @@ export function registerEndings(deps: {
   readonly storage: SaveStorage;
 }): () => void {
   const { events, narrative, story, flow, sequences, storage } = deps;
+  // An ending's sequence stopped by a skip out of the Epilogue doesn't end the game.
+  let aborting = false;
   const reach = (id: EndingId): void => {
     storyLog.info(`ending ${id}`);
     story.setState({ ending: id });
@@ -41,14 +43,22 @@ export function registerEndings(deps: {
     }),
     // The Epilogue's dawn: the ending's sequence.
     events.on('chapter:started', (e) => {
-      if (e.id !== 'epilogue') return;
+      if (e.id !== 'epilogue') {
+        const runner = sequences();
+        if (runner?.running?.id.startsWith('sequence:ending.')) {
+          aborting = true;
+          runner.abort();
+          aborting = false;
+        }
+        return;
+      }
       const id = narrative.flag('flag:ending.reached');
       if (!isEndingId(id)) return;
       story.setState({ ending: id });
       if (!sequences()?.start(ENDINGS[id].sequence)) flow.getState().send('reachEnding');
     }),
     events.on('sequence:ended', (e) => {
-      if (!e.id.startsWith('sequence:ending.')) return;
+      if (!e.id.startsWith('sequence:ending.') || aborting) return;
       flow.getState().send('reachEnding');
     }),
     exposeDebug('ending', {
