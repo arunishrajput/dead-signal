@@ -160,7 +160,12 @@ describe('world, narrative, radio and AI slices', () => {
     const play = createPlayStores();
     play.flags.setState({ 'flag:payal.name': true, 'flag:night': 2, 'flag:who': 'Munni' });
     play.map.setState({ discovered: ['poi:dhaba', 'poi:bazaar'], here: 'poi:dhaba' });
-    const slice = createNarrativeSlice(play.flags, play.map);
+    play.journal.setState({
+      objectives: { 'objective:n1.midnight': 'done', 'objective:n1.riddle': 'active' },
+      opened: ['objective:n1.midnight', 'objective:n1.riddle'],
+      notes: ['note:n1.gate-chained'],
+    });
+    const slice = createNarrativeSlice(play.flags, play.map, play.journal);
     const data = slice.serialize();
     resetPlayStores(play);
     slice.deserialize(slice.schema.parse(data));
@@ -170,6 +175,20 @@ describe('world, narrative, radio and AI slices', () => {
       'flag:who': 'Munni',
     });
     expect(play.map.getState().discovered).toEqual(['poi:dhaba', 'poi:bazaar']);
+    expect(play.journal.getState()).toEqual({
+      objectives: { 'objective:n1.midnight': 'done', 'objective:n1.riddle': 'active' },
+      opened: ['objective:n1.midnight', 'objective:n1.riddle'],
+      notes: ['note:n1.gate-chained'],
+    });
+  });
+
+  it('migrates a v1 narrative save to an empty diary (v2, P15.1)', () => {
+    const play = createPlayStores();
+    const slice = createNarrativeSlice(play.flags, play.map, play.journal);
+    const v1 = { flags: { 'flag:item.payal-inscription': true }, discovered: ['poi:dhaba'] };
+    const migrated = slice.migrations?.[1]?.(v1);
+    const data = slice.schema.parse(migrated);
+    expect(data).toEqual({ ...v1, objectives: {}, opened: [], notes: [] });
   });
 
   it('round-trips the radio’s dial and cell; it loads off and lowered', () => {

@@ -1,0 +1,129 @@
+/**
+ * The journal's strings (P15.1), spread into `en.journal`: Vikram's pocket diary of what he's
+ * doing (objectives), the tales he's gathered and the notes he jots. Every objective, tale and
+ * note in content has its text here (a content test checks).
+ */
+export const enJournal = {
+  title: 'Diary',
+  titleHi: 'डायरी',
+  /** The overlay's label for screen readers. */
+  label: "Vikram's diary: what to do, the tales, notes",
+  tabs: {
+    objectives: 'To do',
+    objectivesHi: 'करना है',
+    tales: 'Tales',
+    talesHi: 'कहानियाँ',
+    notes: 'Notes',
+    notesHi: 'नोट',
+  },
+  /** Headings inside the objectives page. */
+  now: 'Now',
+  done: 'Done',
+  optional: 'If I can',
+  empty: {
+    objectives: 'Nothing written yet.',
+    tales: 'No tales yet. The radio, old tapes and letters keep them.',
+    notes: 'No notes yet.',
+  },
+  /** "7 of 25". */
+  talesCount: '{n} of {total}',
+  /** A tale not found yet: its number only. */
+  taleUnknown: '…',
+  /** The hint under the tabs. */
+  keys: '← → pages · ↑ ↓ entries · J or Esc to close',
+  objectives: {
+    'objective:prologue.reach-dhaba': {
+      title: "Get to Bhola's dhaba",
+      detail: 'The jeep is dead at the barricade. The dhaba is down the road, at the junction.',
+    },
+    'objective:prologue.answer-phone': {
+      title: 'Answer the phone',
+      detail: 'The PCO phone in the dhaba is ringing. Nobody else is here to pick it up.',
+    },
+    'objective:prologue.rest': {
+      title: 'Wait for the night to pass',
+      detail: 'Bhola says to sleep in the back room. The tower is for tomorrow.',
+    },
+    'objective:n1.midnight': {
+      title: 'Be at the chowk by midnight',
+      detail: 'The broadcast comes at midnight. My watch will stop at 11:55 until I get there.',
+    },
+    'objective:n1.riddle': {
+      title: 'Answer the riddle',
+      detail: 'It asks, and I answer on the dial: tune to the word and hold it.',
+    },
+    'objective:n2.midnight': {
+      title: 'Be at the exchange by midnight',
+      detail: 'The phones will ring at midnight. Bhola said he would call.',
+    },
+    'objective:n2.riddle': {
+      title: 'Answer the riddle',
+      detail: 'The voices say words on the dial. One of them is the answer.',
+    },
+    'objective:n3.midnight': {
+      title: 'Be at the haveli by midnight',
+      detail: 'Dinesh Rawat is hiding in the haveli. Tonight it reads his name.',
+    },
+    'objective:n3.riddle': {
+      title: 'Answer the riddle',
+      detail: 'Tune to the word and hold it. A wrong word costs a tale.',
+    },
+    'objective:n4.midnight': {
+      title: 'Be at Kaal Ghat by midnight',
+      detail: 'Across the iron bridge, under the bargad.',
+    },
+    'objective:n4.riddle': {
+      title: 'Answer the riddle',
+      detail: 'It cannot lie. It must ask.',
+    },
+    'objective:n5.midnight': {
+      title: 'Climb the mast before midnight',
+      detail: 'The relay station. The last broadcast.',
+    },
+    'objective:n5.answer': {
+      title: 'Answer it, or don’t',
+      detail: 'Some questions are answered by the stories you carry.',
+    },
+    'objective:story.tales': {
+      title: 'Gather the 25 tales',
+      detail: 'Every tale gives a name back.',
+    },
+  },
+  /** Who tells each tale (or who it's about) and its title. */
+  tales: {
+    'tale:01': { teller: 'Gurnam Singh, trucker', title: 'The Truck That Kept Running' },
+    'tale:02': { teller: 'The tailor of the bazaar', title: "The Tailor's Measurements" },
+    'tale:03': { teller: 'The projectionist, Rajmahal Talkies', title: 'The Last Reel' },
+    'tale:04': { teller: 'The tea-seller at the chowk', title: 'Two Cups' },
+    'tale:05': { teller: 'The postman', title: 'Letters Without Stamps' },
+    'tale:06': { teller: 'The exchange operator', title: 'The Trunk Call' },
+    'tale:07': { teller: 'The schoolteacher', title: 'The Bell Tower' },
+    'tale:08': { teller: 'The PHC nurse', title: 'No Saline' },
+    'tale:09': { teller: 'The bus conductor', title: 'The Last Bus Down' },
+    'tale:10': { teller: 'Bisht, the radio repairman', title: 'Valves' },
+    'tale:11': { teller: 'The haveli cook', title: 'Salt in Everything' },
+    'tale:12': { teller: 'Kamini Rawat', title: 'The Stepwell' },
+    'tale:13': { teller: 'The Rawats’ munshi', title: 'One Name a Year' },
+    'tale:14': { teller: "The priest's wife", title: 'The Unrung Bell' },
+    'tale:15': { teller: 'The wedding drummer', title: 'The Half-Decorated Mandap' },
+    'tale:16': { teller: 'The washerman at the ghat', title: 'Clothes That Never Dry' },
+    'tale:17': { teller: 'The keeper of the pyres', title: 'Without Rites' },
+    'tale:18': { teller: 'The boatman', title: 'The River Takes No Fare' },
+    'tale:19': { teller: 'A child who counted names', title: 'Counting' },
+    'tale:20': { teller: 'Mohan Negi, lineman', title: 'The Mast' },
+    'tale:21': { teller: 'The station engineer', title: 'Dead Air' },
+    'tale:22': { teller: 'The announcer before Sharda', title: 'Midnight Letters' },
+    'tale:23': { teller: 'Dinesh Rawat', title: 'The Name in the Envelope' },
+    'tale:24': { teller: 'Sharda Negi', title: 'A Lullaby with a Rule' },
+    'tale:25': { teller: 'The Vetala', title: 'The King Who Did Not Answer' },
+  },
+  notes: {
+    'note:prologue.barricade':
+      'Landslide barricade on the old highway. The jeep won’t start. Walking from here.',
+    'note:prologue.broadcast': 'The truck’s radio was playing it. 1008. Her voice.',
+    'note:n1.gate-chained': 'Relay station gate: chained, padlocked. No power on the line.',
+    'note:n1.mast-lights': 'The mast’s red lights are blinking. With no power.',
+    'note:any.ears': 'When it reads names: cover your ears (V). Don’t hear yours.',
+    'note:any.second-call': 'If it calls twice, don’t answer. Don’t turn around.',
+  },
+} as const;

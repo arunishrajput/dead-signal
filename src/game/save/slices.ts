@@ -16,6 +16,7 @@ import type { PlayerPose } from '@game/player/pose';
 import type { RadioItemState } from '@game/radio/radio-item';
 import type { FlagsStore } from '@game/stores/flags.store';
 import type { InventoryStore } from '@game/stores/inventory.store';
+import type { JournalStore } from '@game/stores/journal.store';
 import type { MapStore } from '@game/stores/map.store';
 import type { WorldDeltasStore } from '@game/stores/world-deltas.store';
 import { z } from 'zod';
@@ -149,31 +150,59 @@ export function createWorldSlice(store: WorldDeltasStore): SaveSlice<WorldSave> 
   };
 }
 
-// --- narrative (stub until P15) ---------------------------------------------------------------
+// --- narrative ------------------------------------------------------------------------------
 
 const NarrativeSaveSchema = z.object({
   flags: z.record(z.string(), z.union([z.boolean(), finite, z.string()])),
   /** Places found on Bhola's map (POI ids, in order). */
   discovered: z.array(z.string()),
+  /** The diary (P15.1): objectives that aren't locked, the order they opened, the notes. */
+  objectives: z.record(z.string(), z.enum(['active', 'done'])),
+  opened: z.array(z.string()),
+  notes: z.array(z.string()),
 });
 export type NarrativeSave = z.output<typeof NarrativeSaveSchema>;
 
 /**
- * The story so far: its flags and the places found on the map. A stub P15's narrative extends
- * (bump the version and migrate from this one).
+ * The story so far: its flags, the places found on the map and the diary. v1 (P12.3) was flags
+ * and places; v2 (P15.1) adds the objectives and notes (re-evaluated from the flags at the next
+ * tick, so an older save opens what it has earned).
  */
-export function createNarrativeSlice(flags: FlagsStore, map: MapStore): SaveSlice<NarrativeSave> {
+export function createNarrativeSlice(
+  flags: FlagsStore,
+  map: MapStore,
+  journal: JournalStore,
+): SaveSlice<NarrativeSave> {
   return {
     key: 'narrative',
-    version: 1,
+    version: 2,
     schema: NarrativeSaveSchema,
-    serialize: () => ({
-      flags: { ...flags.getState() },
-      discovered: [...map.getState().discovered],
-    }),
+    serialize: () => {
+      const j = journal.getState();
+      return {
+        flags: { ...flags.getState() },
+        discovered: [...map.getState().discovered],
+        objectives: { ...j.objectives },
+        opened: [...j.opened],
+        notes: [...j.notes],
+      };
+    },
     deserialize: (data) => {
       flags.setState(data.flags, true);
       map.setState({ discovered: data.discovered });
+      journal.setState(
+        { objectives: data.objectives, opened: data.opened, notes: data.notes },
+        true,
+      );
+    },
+    migrations: {
+      // v1 → v2: an empty diary.
+      1: (old) => ({
+        ...(typeof old === 'object' && old !== null ? old : {}),
+        objectives: {},
+        opened: [],
+        notes: [],
+      }),
     },
   };
 }

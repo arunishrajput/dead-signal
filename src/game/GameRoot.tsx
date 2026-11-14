@@ -69,6 +69,8 @@ import { createInventoryService } from './items/inventory-service';
 import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
+import { chapterOfNight } from './narrative/chapter';
+import { createNarrative, registerNarrative } from './narrative/narrative';
 import { registerDeathSequences } from './player/death.system';
 import { createFlashlight } from './player/flashlight';
 import { createHands } from './player/hands';
@@ -429,6 +431,33 @@ export function GameRoot(props: GameRootProps): ReactElement {
     director,
     onLoadFailed,
   ]);
+  // The story (P15): flags, the objectives graph, the diary's notes.
+  const [narrative] = useState(() =>
+    createNarrative({
+      events,
+      flags: play.flags,
+      inventory: play.inventory,
+      journal: play.journal,
+      clock: {
+        get night() {
+          return time.night;
+        },
+        get minuteOfDay() {
+          return time.clock.minuteOfDay;
+        },
+      },
+      chapter: () => chapterOfNight(time.night),
+    }),
+  );
+  useEffect(
+    () =>
+      registerNarrative(scheduler, narrative, {
+        flags: play.flags,
+        journal: play.journal,
+        chapter: () => chapterOfNight(time.night),
+      }),
+    [scheduler, narrative, play, time],
+  );
   // The habits tracker (routes, the torch); `__DS__.state().ai.habits`.
   useEffect(
     () => registerHabits(scheduler, { habits, pose, events, tuning: AI_TUNING, torch }),

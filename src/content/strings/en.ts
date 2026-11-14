@@ -1,5 +1,6 @@
 import { enDocuments } from './en-documents';
 import { enJhola } from './en-jhola';
+import { enJournal } from './en-journal';
 import { enMap } from './en-map';
 import { enSettings } from './en-settings';
 import { enTitle } from './en-title';
@@ -195,6 +196,8 @@ export const en = {
   documents: enDocuments,
   /** Bhola's map and the wristwatch (P11.8, `en-map.ts`). */
   map: enMap,
+  /** Vikram's diary: objectives, tales, notes (P15.1, `en-journal.ts`). */
+  journal: enJournal,
   title: enTitle,
   settings: enSettings,
   /** The interaction prompt (GDD §11): a glyph for the binding and a verb near the reticle. */

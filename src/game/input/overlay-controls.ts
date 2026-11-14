@@ -26,7 +26,7 @@ const PAD_NAV: readonly (readonly [ActionId, NavDir])[] = [
 
 /**
  * `ui.overlays` (input phase, after the poll; it runs while the world is paused): while playing,
- * `inventory` toggles the jhola and `map` the map (`nextOverlay`); while an overlay with a cursor
+ * `inventory` toggles the jhola, `journal` the diary and `map` the map (`nextOverlay`); while an overlay with a cursor
  * is open, a gamepad's buttons become `nav` in the overlay store (keys and the mouse reach the
  * overlay's DOM themselves). Esc is the pause controls' (app): it closes an overlay first.
  * Debug: `__DS__.overlay.{open(id, subject?), close(), nav(dir)}`, `__DS__.state().overlay`.
@@ -62,6 +62,7 @@ export function registerOverlayControls(
     update: () => {
       if (flow.getState().state !== 'playing') return;
       if (input.pressed('inventory')) applyOverlayAction(overlay, 'inventory');
+      else if (input.pressed('journal')) applyOverlayAction(overlay, 'journal');
       else if (input.pressed('map')) applyOverlayAction(overlay, 'map');
       if (input.device !== 'gamepad' || !wantsCursor(overlay.getState().open)) return;
       for (const [action, dir] of PAD_NAV) if (input.pressed(action)) navigate(overlay, dir);

@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 15 (Narrative systems)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P15.1 (flags and objectives)
-- **Next action:** P15.1, then P15.2. The P15.8a voice-script worker runs in a worktree meanwhile (brief `P15-T8-voice-script`). **CI is still blocked (M13.1: checked 2026-11-14, the last 5 runs' jobs failed in 3–8 s with no steps), so Phase 15 is verified locally too.**
+- **Current task:** P15.2 (triggers)
+- **Next action:** P15.2, then P15.3. The P15.8a voice-script worker runs in a worktree meanwhile (brief `P15-T8-voice-script`). **CI is still blocked (M13.1: checked 2026-11-14, the last 5 runs' jobs failed in 3–8 s with no steps), so Phase 15 is verified locally too.**
 - **Waiting on user:** **M13.1** (GitHub Actions won't start jobs: a failed payment or the spending limit; CI can't run). **M12.1** (save and continue in Safari) and **M12.2** (the credits' "made by" line). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-14, Phase 15 started
 
@@ -43,8 +43,8 @@ Code lives in `src/game/narrative/` (pure logic + systems), `src/content/narrati
 Decisions at the start: the chapter follows the clock's night (0 = Prologue … 5, then the Epilogue as story state), so a new game still starts at Night 1's dusk at the dhaba until P16 authors the Prologue and moves the start there (specs keep their night); `__DS__.skipTo` jumps between chapters setting earlier chapters' flags. Placeholder voice audio is synthesized (beeps sized to the subtitle) until the ElevenLabs lines are cast (M15.1).
 Delegation: **P15.8a** (VOICE_SCRIPT.md, the script as data, the casting table, `generate-vo`/`process-vo`, one sample line end to end) to a task-worker in a worktree, in parallel with P15.1–P15.3 (disjoint files); everything else here.
 
-- [~] **P15.1 Flags and objectives.** Typed flag keys, an objectives graph (prerequisites, completion conditions via events), journal UI (objectives, tales, notes); SaveSlice. **AC:** unit tests for the graph evaluation.
-- [ ] **P15.2 Triggers.** Enter/exit/look-at/time-window/flag triggers with conditions and actions (data-driven). **AC:** unit tests; E2E sample.
+- [x] **P15.1 Flags and objectives.** Typed flag keys, an objectives graph (prerequisites, completion conditions via events), journal UI (objectives, tales, notes); SaveSlice. **AC:** unit tests for the graph evaluation. → `FLAG_DEFS` (typed `FlagKey`), zod conditions/objectives (no cycles), pure `evaluateObjectives` to a fixed point (events only finish already-active objectives), the narrative system (4 Hz + at once on awaited events), the diary on J (To do / Tales 1–25 / Notes; Kalam ballpoint on ruled paper), narrative slice v2 (+ diary, v1 migrates); 25 tale stubs; unit tests (graph, conditions, content, diary model, slice) + `journal.spec` both renderers.
+- [~] **P15.2 Triggers.** Enter/exit/look-at/time-window/flag triggers with conditions and actions (data-driven). **AC:** unit tests; E2E sample.
 - [ ] **P15.3 Scripted sequences.** A timeline system (camera nudge, input slowdown, VO, set time and weather, spawn/despawn, fades, Director lock) with first person always kept. **AC:** a sample sequence runs, can be skipped in debug, and is save-safe.
 - [ ] **P15.4 Chapter manager.** Prologue, Nights 1–5, Epilogue: time windows, the 23:55 hold condition, POI availability, Director profiles, creature sets, chapter cards; SaveSlice; `__DS__.skipTo`. **AC:** E2E skips through every chapter.
 - [ ] **P15.5 Midnight Broadcast.** Radios switch on everywhere, Listeners activate, the Other Kalaghat transition (post, fog, sky, lighting, upward rain, world-variant props), name-reading VO, the ear-cover "hearing your name" rule, completion conditions. **AC:** E2E: trigger the broadcast; screenshots of the Other Kalaghat on both renderers.

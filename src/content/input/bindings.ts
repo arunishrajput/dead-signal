@@ -24,6 +24,7 @@ export const ACTIONS = [
   'coverEars',
   'inventory',
   'map',
+  'journal',
   'watch',
   'leanLeft',
   'leanRight',
@@ -58,6 +59,8 @@ export const DEFAULT_BINDINGS: Bindings<ActionId> = {
   coverEars: ['key:KeyV', 'pad:lb'],
   inventory: ['key:Tab', 'key:KeyI', 'pad:back'],
   map: ['key:KeyM'],
+  // P15.1: Vikram's diary (objectives, tales, notes).
+  journal: ['key:KeyJ'],
   // GDD §11: raise your wrist with T.
   watch: ['key:KeyT', 'pad:rs'],
   leanLeft: ['key:KeyQ', 'pad:left'],

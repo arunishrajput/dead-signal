@@ -178,6 +178,12 @@ export type GameEvents = {
   };
   /** A story flag changed (P11.5: a hidden detail found; P15's narrative). */
   'flag:set': { readonly key: string; readonly value: boolean | number | string };
+  /** An objective opened in the diary (P15.1: its prerequisites done, its condition met). */
+  'objective:started': { readonly id: string };
+  /** An objective was done (P15.1); its flags are set right after. */
+  'objective:done': { readonly id: string };
+  /** Vikram jotted a note in his diary (P15.1). */
+  'note:added': { readonly id: string };
   /** A hidden detail was found on an examined item (P11.5); its flag is set with it. */
   'examine:discovered': { readonly itemId: ItemId; readonly detailId: string };
   /**

@@ -21,6 +21,16 @@ describe('overlay transitions', () => {
     expect(nextOverlay(EXAMINE, 'inventory')).toBe(EXAMINE);
   });
 
+  it('toggles the diary like the jhola (P15.1)', () => {
+    const DIARY = { id: 'journal', subject: null } as const;
+    expect(nextOverlay(null, 'journal')).toEqual(DIARY);
+    expect(nextOverlay(DIARY, 'journal')).toBeNull();
+    expect(nextOverlay(MAP, 'journal')).toEqual(DIARY);
+    expect(nextOverlay(JHOLA, 'journal')).toBe(JHOLA);
+    expect(nextOverlay(DIARY, 'escape')).toBeNull();
+    expect(pausesWorld(DIARY) && wantsCursor(DIARY)).toBe(true);
+  });
+
   it('toggles the map only over nothing', () => {
     expect(nextOverlay(null, 'map')).toEqual(MAP);
     expect(nextOverlay(MAP, 'map')).toBeNull();

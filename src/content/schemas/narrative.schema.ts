@@ -1,0 +1,169 @@
+import { z } from 'zod';
+
+/**
+ * The story's data (P15, GDD §4–§5, §10): chapters, flags, the conditions that read them, the
+ * objectives graph, tales and the journal's notes. Pure data; `game/narrative/` evaluates it.
+ */
+
+/** The chapters (GDD §4): the Prologue, five nights, the Epilogue. */
+export const CHAPTER_IDS = ['prologue', 'n1', 'n2', 'n3', 'n4', 'n5', 'epilogue'] as const;
+export type ChapterId = (typeof CHAPTER_IDS)[number];
+
+/** `flag:<area>.<name>` (CONVENTIONS §1). */
+export const FlagKeySchema = z.string().regex(/^flag:[a-z0-9-]+(\.[a-z0-9-]+)+$/);
+export type FlagValue = boolean | number | string;
+const FlagValueSchema = z.union([z.boolean(), z.number().finite(), z.string()]);
+
+/** A flag the story declares: its kind and what it means (the table is the typed key set). */
+export const FlagDefSchema = z.object({
+  kind: z.enum(['boolean', 'number', 'string']),
+  note: z.string().min(1),
+});
+export type FlagDef = z.output<typeof FlagDefSchema>;
+
+/** `HH:MM`, 00:00–23:59. */
+export const HhmmSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+export const ObjectiveIdSchema = z.string().regex(/^objective:[a-z0-9-]+\.[a-z0-9-]+$/);
+export const TaleIdSchema = z.string().regex(/^tale:\d\d$/);
+export const NoteIdSchema = z.string().regex(/^note:[a-z0-9-]+\.[a-z0-9-]+$/);
+
+/**
+ * A condition over the story's state (pure data; `game/narrative/conditions.ts` evaluates it):
+ * a flag (truthy, or equal to `is`), an item carried, tales collected, the night, a time-of-day
+ * window (may wrap past midnight), an objective's status, the chapter; combined with all / any /
+ * not.
+ */
+export type Condition =
+  | { readonly flag: string; readonly is?: FlagValue }
+  | { readonly item: string }
+  | { readonly tales: { readonly min: number } }
+  | { readonly night: { readonly min?: number; readonly max?: number } }
+  | { readonly time: { readonly from: string; readonly until: string } }
+  | { readonly objective: string; readonly is: 'active' | 'done' }
+  | { readonly chapter: ChapterId }
+  | { readonly all: readonly Condition[] }
+  | { readonly any: readonly Condition[] }
+  | { readonly not: Condition };
+
+export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
+  z.union([
+    z.object({ flag: FlagKeySchema, is: FlagValueSchema.optional() }).strict(),
+    z.object({ item: z.string().regex(/^item:/) }).strict(),
+    z.object({ tales: z.object({ min: z.number().int().min(0).max(25) }) }).strict(),
+    z
+      .object({
+        night: z
+          .object({ min: z.number().int().min(0).optional(), max: z.number().int().optional() })
+          .strict(),
+      })
+      .strict(),
+    z.object({ time: z.object({ from: HhmmSchema, until: HhmmSchema }).strict() }).strict(),
+    z.object({ objective: ObjectiveIdSchema, is: z.enum(['active', 'done']) }).strict(),
+    z.object({ chapter: z.enum(CHAPTER_IDS) }).strict(),
+    z.object({ all: z.array(ConditionSchema).min(1) }).strict(),
+    z.object({ any: z.array(ConditionSchema).min(1) }).strict(),
+    z.object({ not: ConditionSchema }).strict(),
+  ]),
+);
+
+/**
+ * An event to wait for: a game event's name and payload fields that must match exactly (shallow;
+ * `pos` and the like can't be matched). The game checks the names against its event map.
+ */
+export const EventMatchSchema = z
+  .object({
+    event: z.string().regex(/^[a-z]+:[a-z-]+$/),
+    where: z.record(z.string(), FlagValueSchema).default({}),
+  })
+  .strict();
+export type EventMatch = z.output<typeof EventMatchSchema>;
+
+/** A flag to set (true by default). */
+export const FlagSetSchema = z
+  .object({ flag: FlagKeySchema, value: FlagValueSchema.default(true) })
+  .strict();
+
+/**
+ * An objective (P15.1): locked until every `requires` is done (and `activeWhen` holds, if given),
+ * then active until it's done: when `completeWhen` holds, or `completeOn` happens while it's
+ * active. Done sets its `sets`. `hidden` keeps an optional one out of the journal until active.
+ * Its text is the journal's (`en.journal.objectives[id]`).
+ */
+export const ObjectiveDefSchema = z
+  .object({
+    id: ObjectiveIdSchema,
+    chapter: z.enum(CHAPTER_IDS),
+    requires: z.array(ObjectiveIdSchema).default([]),
+    activeWhen: ConditionSchema.optional(),
+    completeWhen: ConditionSchema.optional(),
+    completeOn: EventMatchSchema.optional(),
+    sets: z.array(FlagSetSchema).default([]),
+    optional: z.boolean().default(false),
+  })
+  .strict()
+  .refine((o) => o.completeWhen !== undefined || o.completeOn !== undefined, {
+    message: 'an objective needs completeWhen or completeOn',
+  });
+export type ObjectiveDef = z.output<typeof ObjectiveDefSchema>;
+
+/** The graph: unique ids, prerequisites that exist and come with no cycle. */
+export const ObjectivesSchema = z.array(ObjectiveDefSchema).superRefine((list, ctx) => {
+  const byId = new Map<string, ObjectiveDef>();
+  for (const o of list) {
+    if (byId.has(o.id)) ctx.addIssue({ code: 'custom', message: `duplicate objective ${o.id}` });
+    byId.set(o.id, o);
+  }
+  for (const o of list) {
+    for (const r of o.requires) {
+      if (!byId.has(r)) ctx.addIssue({ code: 'custom', message: `${o.id} requires unknown ${r}` });
+    }
+  }
+  // A cycle would leave its objectives locked for ever.
+  const state = new Map<string, 'visiting' | 'done'>();
+  const visit = (id: string, path: readonly string[]): void => {
+    const s = state.get(id);
+    if (s === 'done') return;
+    if (s === 'visiting') {
+      ctx.addIssue({ code: 'custom', message: `objective cycle: ${[...path, id].join(' → ')}` });
+      return;
+    }
+    state.set(id, 'visiting');
+    for (const r of byId.get(id)?.requires ?? []) visit(r, [...path, id]);
+    state.set(id, 'done');
+  };
+  for (const o of list) visit(o.id, []);
+});
+
+/**
+ * One of the 25 tales (GDD §10, *Kahaniyan*): a townsperson's story from before the Night, found
+ * on the radio, a tape, a letter or in the world. Its texts are the journal's
+ * (`en.journal.tales[id]`).
+ */
+export const TaleDefSchema = z
+  .object({
+    id: TaleIdSchema,
+    number: z.number().int().min(1).max(25),
+    source: z.enum(['broadcast', 'tape', 'letter', 'world']),
+    chapter: z.enum(CHAPTER_IDS),
+  })
+  .strict();
+export type TaleDef = z.output<typeof TaleDefSchema>;
+
+export const TalesSchema = z.array(TaleDefSchema).superRefine((list, ctx) => {
+  const ids = new Set<string>();
+  const numbers = new Set<number>();
+  for (const t of list) {
+    if (ids.has(t.id)) ctx.addIssue({ code: 'custom', message: `duplicate tale ${t.id}` });
+    if (numbers.has(t.number)) ctx.addIssue({ code: 'custom', message: `tale ${t.number} twice` });
+    if (t.id !== `tale:${String(t.number).padStart(2, '0')}`) {
+      ctx.addIssue({ code: 'custom', message: `${t.id} isn't tale number ${t.number}` });
+    }
+    ids.add(t.id);
+    numbers.add(t.number);
+  }
+});
+
+/** A note Vikram jots in his diary (the journal's notes; its text `en.journal.notes[id]`). */
+export const NoteDefSchema = z.object({ id: NoteIdSchema, chapter: z.enum(CHAPTER_IDS) }).strict();
+export type NoteDef = z.output<typeof NoteDefSchema>;

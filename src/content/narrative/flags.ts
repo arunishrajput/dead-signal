@@ -1,0 +1,51 @@
+import type { FlagDef } from '../schemas/narrative.schema';
+
+/**
+ * Every story flag (P15.1, CONVENTIONS §1 `flag:<area>.<name>`): the typed key set. Conditions,
+ * objectives and triggers may only name these (a content test checks); `setStoryFlag` takes a
+ * `FlagKey`. Per-night flags repeat for nights 1–5; the Prologue's and the endings' are their own.
+ */
+export const FLAG_DEFS = {
+  // P11.5: the payal's hidden name, found by turning it close in the examine view.
+  'flag:item.payal-inscription': { kind: 'boolean', note: 'मुन्नी · १९८५ found inside the payal' },
+
+  // The Prologue (GDD §4 "Sanket").
+  'flag:prologue.arrived': { kind: 'boolean', note: 'reached Bhola Dhaba' },
+  'flag:prologue.phone-answered': { kind: 'boolean', note: 'answered the PCO phone (Jaiswal)' },
+  'flag:prologue.radio-given': { kind: 'boolean', note: "Bhola gave Vikram the Negis' transistor" },
+  'flag:prologue.nishi-survived': { kind: 'boolean', note: 'the first, scripted Nishi call' },
+  'flag:prologue.done': { kind: 'boolean', note: 'the Prologue is over (Vikram sleeps)' },
+
+  // Each night (GDD §4): the broadcast heard to its end, the riddle answered (right or not), the
+  // player's own name heard with ears open (GDD §2.4 rule 1).
+  'flag:n1.broadcast-done': { kind: 'boolean', note: "Night 1's broadcast is over" },
+  'flag:n1.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 1' },
+  'flag:n1.riddle-done': { kind: 'boolean', note: 'Riddle 1 answered' },
+  'flag:n1.riddle-right': { kind: 'boolean', note: 'Riddle 1 answered right (Naam)' },
+  'flag:n2.broadcast-done': { kind: 'boolean', note: "Night 2's broadcast is over" },
+  'flag:n2.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 2' },
+  'flag:n2.riddle-done': { kind: 'boolean', note: 'Riddle 2 answered' },
+  'flag:n2.riddle-right': { kind: 'boolean', note: 'Riddle 2 answered right (Awaaz)' },
+  'flag:n3.broadcast-done': { kind: 'boolean', note: "Night 3's broadcast is over" },
+  'flag:n3.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 3' },
+  'flag:n3.riddle-done': { kind: 'boolean', note: 'Riddle 3 answered' },
+  'flag:n3.riddle-right': { kind: 'boolean', note: 'Riddle 3 answered right (Saans)' },
+  'flag:n4.broadcast-done': { kind: 'boolean', note: "Night 4's broadcast is over" },
+  'flag:n4.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 4' },
+  'flag:n4.riddle-done': { kind: 'boolean', note: 'Riddle 4 answered' },
+  'flag:n4.riddle-right': { kind: 'boolean', note: 'Riddle 4 answered right (Raaz)' },
+  'flag:n5.broadcast-done': { kind: 'boolean', note: "Night 5's broadcast is over" },
+  'flag:n5.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 5' },
+  'flag:n5.riddle-done': { kind: 'boolean', note: 'the final riddle met (answered or silent)' },
+  'flag:n5.final-answer': { kind: 'string', note: "the final riddle: 'meri', 'uski' or 'silence'" },
+
+  // Across the story.
+  'flag:story.tales-burned': { kind: 'number', note: 'tales the Vetala burned for wrong answers' },
+  'flag:ending.reached': { kind: 'string', note: "the ending: 'a', 'b', 'c' or 'secret'" },
+} as const satisfies Record<string, FlagDef>;
+
+export type FlagKey = keyof typeof FLAG_DEFS;
+
+export function isFlagKey(key: string): key is FlagKey {
+  return Object.hasOwn(FLAG_DEFS, key);
+}

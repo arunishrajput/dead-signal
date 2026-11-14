@@ -10,6 +10,8 @@ export const OVERLAY_TUNING = {
   map: { pausesWorld: false, cursor: false },
   // A Deep Sthaan's save (P12.4): choosing a slot stops the world, like the jhola.
   shrine: { pausesWorld: true, cursor: true },
+  // Vikram's diary (P15.1): reading it stops the world, like the jhola.
+  journal: { pausesWorld: true, cursor: true },
 } as const satisfies Record<string, { pausesWorld: boolean; cursor: boolean }>;
 
 export type OverlayId = keyof typeof OVERLAY_TUNING;

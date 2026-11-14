@@ -82,6 +82,7 @@ export const enSettings = {
       coverEars: 'Cover ears',
       inventory: 'Jhola (inventory)',
       map: 'Map',
+      journal: 'Diary (objectives)',
       watch: 'Watch',
       leanLeft: 'Lean left',
       leanRight: 'Lean right',

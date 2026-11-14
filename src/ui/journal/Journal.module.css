@@ -1,0 +1,291 @@
+/* Vikram's diary (P15.1, GDD §11): a cheap 1997 pocket diary held open over the dimmed, paused
+   world. Ruled pages with a red margin, his ballpoint (blue-black Kalam) for every entry, paper
+   tabs for the three pages. Drawn in CSS so the text stays real text. Done entries are ticked AND
+   struck through: colour is never the only signal. */
+
+@font-face {
+  font-family: "DS Diary";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/kalam-regular-01/latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "DS Diary";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/kalam-regular-01/devanagari.woff2") format("woff2");
+  unicode-range:
+    U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+
+@font-face {
+  font-family: "DS Diary";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/fonts/kalam-bold-01/latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "DS Diary";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/fonts/kalam-bold-01/devanagari.woff2") format("woff2");
+  unicode-range:
+    U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+
+.journal {
+  /* Ballpoint on cheap paper: both well over 4.5:1 on the page. */
+  --ink: #1f2a4a;
+  --ink-soft: #3c4566;
+  --paper: #e9dfc4;
+  --paper-edge: #d6c79f;
+  --rule: rgb(70 100 150 / 0.22);
+  --margin: rgb(170 50 45 / 0.5);
+  --line: 1.9rem;
+
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 4vh, 3rem) 16px;
+  /* The world stays there, held back. */
+  background: radial-gradient(ellipse at 50% 45%, rgb(6 4 3 / 0.55), rgb(6 4 3 / 0.88) 75%);
+  font-family: "DS Diary", "Kalam", "Comic Sans MS", cursive;
+  color: var(--ink);
+}
+
+.diary {
+  position: relative;
+  box-sizing: border-box;
+  width: min(36rem, 100%);
+  max-height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  rotate: -0.6deg;
+  animation: lift 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.35rem;
+  padding-left: 3.2rem;
+}
+
+.tab {
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  padding: 0.35rem 0.9rem 0.45rem;
+  border: 0;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: #b9a777;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.15;
+  cursor: pointer;
+  translate: 0 0.25rem;
+  transition:
+    translate 120ms ease-out,
+    background 120ms ease-out;
+}
+
+.tab[aria-selected="true"] {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  translate: 0 0;
+}
+
+.tab:focus-visible {
+  outline: 2px solid #e0b56a;
+  outline-offset: 2px;
+}
+
+.tabHi {
+  font-size: 0.85em;
+}
+
+.page {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 18rem;
+  /* A whole line of top padding: the writing sits on the rules. */
+  padding: var(--line) 1.6rem var(--line) 3.6rem;
+  border-radius: 0.2rem 0.4rem 0.4rem 0.3rem;
+  background:
+    /* The red margin. */
+    linear-gradient(
+      to right,
+      transparent 2.7rem,
+      var(--margin) 2.7rem,
+      var(--margin) calc(2.7rem + 1px),
+      transparent calc(2.7rem + 1px)
+    ),
+    /* Ruled lines. */
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--line) - 1px),
+      var(--rule) calc(var(--line) - 1px),
+      var(--rule) var(--line)
+    ),
+    linear-gradient(160deg, var(--paper) 0%, var(--paper-edge) 100%);
+  background-attachment: local;
+  box-shadow:
+    0 1.2rem 2.5rem rgb(0 0 0 / 0.55),
+    inset 0 0 2.5rem rgb(120 90 40 / 0.18);
+  font-size: 1.12rem;
+  line-height: var(--line);
+  scrollbar-color: rgb(60 45 25 / 0.45) transparent;
+  scrollbar-width: thin;
+}
+
+.page:focus {
+  outline: none;
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: var(--line);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3rem;
+}
+
+.list,
+.tales {
+  margin: 0 0 var(--line);
+  padding: 0;
+  list-style: none;
+}
+
+.objective {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr;
+  column-gap: 0.4rem;
+}
+
+.objective:focus-visible,
+.tale:focus-visible,
+.note:focus-visible {
+  outline: 1px dashed var(--ink-soft);
+  outline-offset: 2px;
+}
+
+.box {
+  grid-row: span 2;
+  align-self: start;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-top: 0.45rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 0.8;
+  text-align: center;
+}
+
+.title {
+  font-weight: 700;
+}
+
+.detail {
+  grid-column: 2;
+  color: var(--ink-soft);
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.isDone .title {
+  font-weight: 400;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  color: var(--ink-soft);
+}
+
+.tales {
+  columns: 2 13rem;
+  column-gap: 1.5rem;
+}
+
+.tale {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  break-inside: avoid;
+}
+
+.tale .detail {
+  grid-column: 2;
+  font-size: 0.95rem;
+}
+
+.number {
+  color: var(--ink-soft);
+}
+
+.unknown {
+  color: var(--ink-soft);
+}
+
+.note {
+  padding-left: 1rem;
+  text-indent: -1rem;
+}
+
+.note::before {
+  content: "– ";
+}
+
+.empty {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.keys {
+  margin: 0.6rem 0 0;
+  color: rgb(236 228 207 / 0.7);
+  font:
+    400 0.85rem / 1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  text-align: center;
+  rotate: 0.6deg;
+}
+
+.journal[data-motion="reduced"] .diary,
+.journal[data-motion="reduced"] .tab {
+  animation: none;
+  transition: none;
+}
+
+@keyframes lift {
+  from {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diary,
+  .tab {
+    animation: none;
+    transition: none;
+  }
+}

@@ -10,6 +10,8 @@ import type { InventoryStore } from './inventory.store';
 import { createInventoryStore } from './inventory.store';
 import type { ItemIconsStore } from './item-icons.store';
 import { createItemIconsStore } from './item-icons.store';
+import type { JournalStore } from './journal.store';
+import { createJournalStore } from './journal.store';
 import type { MapStore, WatchStore } from './map.store';
 import { createMapStore, createWatchStore } from './map.store';
 import type { MetaStore } from './meta.store';
@@ -62,6 +64,8 @@ export type PlayStores = {
   readonly watch: WatchStore;
   /** The meta scares armed for the UI (P14.3). */
   readonly meta: MetaStore;
+  /** Vikram's diary: objectives and notes (P15.1). */
+  readonly journal: JournalStore;
   readonly ports: PlayPorts;
 };
 
@@ -78,6 +82,7 @@ export function createPlayStores(): PlayStores {
     map: createMapStore(),
     watch: createWatchStore(),
     meta: createMetaStore(),
+    journal: createJournalStore(),
     ports: { inventory: null, examine: null, saves: null },
   };
 }
@@ -98,4 +103,5 @@ export function resetPlayStores(play: PlayStores): void {
   play.map.setState(createMapStore().getState(), true);
   play.watch.setState(createWatchStore().getState(), true);
   play.meta.setState(createMetaStore().getState(), true);
+  play.journal.setState(createJournalStore().getState(), true);
 }

@@ -67,7 +67,7 @@ export function registerGameSlices(manager: SaveManager, deps: GameSliceDeps): (
     manager.register(createPlayerSlice(deps.pose, deps.torch), { required: true }),
     manager.register(createInventorySlice(play.inventory)),
     manager.register(createWorldSlice(play.world)),
-    manager.register(createNarrativeSlice(play.flags, play.map)),
+    manager.register(createNarrativeSlice(play.flags, play.map, play.journal)),
     manager.register(createRadioSlice(deps.radio)),
     manager.register(createAiSlice(deps.habits, deps.roster)),
     manager.register(createFearSlice(deps.fear)),

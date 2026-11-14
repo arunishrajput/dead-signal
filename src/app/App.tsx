@@ -22,6 +22,7 @@ import { InteractionPrompt } from '@ui/hud/InteractionPrompt';
 import { RadioDial } from '@ui/hud/RadioDial';
 import { Watch } from '@ui/hud/Watch';
 import { Jhola } from '@ui/jhola/Jhola';
+import { Journal } from '@ui/journal/Journal';
 import { BholaMap } from '@ui/map/BholaMap';
 import { useReduceMotion } from '@ui/menu/use-reduce-motion';
 import { ShrineSave } from '@ui/shrine/ShrineSave';
@@ -283,6 +284,7 @@ export function App(props: AppProps): ReactElement {
       {state === 'playing' && !overlayOpen && <Watch watch={play.watch} />}
       {state === 'playing' && <BholaMap play={play} />}
       {state === 'playing' && <Jhola play={play} settings={settings} />}
+      {state === 'playing' && <Journal play={play} settings={settings} />}
       {state === 'playing' && <DocumentReader play={play} settings={settings} />}
       {state === 'playing' && <ExaminePanel play={play} />}
       {state === 'playing' && <ShrineSave play={play} settings={settings} />}
