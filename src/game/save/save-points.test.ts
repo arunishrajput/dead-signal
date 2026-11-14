@@ -64,6 +64,9 @@ describe('save points', () => {
     playing.events.emit('chapter:started', { id: 'n2', night: 2, first: false });
     playing.events.emit('broadcast:ended', { night: 1 });
     expect(playing.autosaves).toHaveLength(2);
+    // The Epilogue keeps the save before the final choice (GDD §5).
+    playing.events.emit('chapter:started', { id: 'epilogue', night: 5, first: false });
+    expect(playing.autosaves).toHaveLength(2);
     const paused = setup('paused');
     paused.events.emit('chapter:started', { id: 'n2', night: 2, first: false });
     expect(paused.autosaves).toHaveLength(0);

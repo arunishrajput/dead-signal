@@ -66,6 +66,9 @@ export type AppProps = {
   readonly saveStorage: SaveStorage;
 };
 
+const CODE_ONLY: ReadonlySet<LoadStep> = new Set<LoadStep>(['code']);
+const NO_STEPS: ReadonlySet<LoadStep> = new Set<LoadStep>();
+
 /** The shell: flow-driven screens over the lazily loaded game scene (ARCHITECTURE §5.1, §11). */
 export function App(props: AppProps): ReactElement {
   const { flags, settings, flow, stats, subtitles, play, fatal, saveStorage } = props;
@@ -187,12 +190,22 @@ export function App(props: AppProps): ReactElement {
     () => exposeDebug('flowSend', (action: FlowAction) => flow.getState().send(action)),
     [flow],
   );
+  // The session the load steps belong to: a new session's first render must not show the last
+  // one's finished steps (P15.10: "Click to begin" flashed on a load from the title after a game).
+  const [loadedSession, setLoadedSession] = useState(0);
   useEffect(() => {
     if (sessionId === 0) return;
     setLoaded((prev) => (prev.has('code') ? new Set<LoadStep>(['code']) : new Set<LoadStep>()));
+    setLoadedSession(sessionId);
   }, [sessionId]);
+  const steps: ReadonlySet<LoadStep> =
+    loadedSession === sessionId || sessionId === 0
+      ? loaded
+      : loaded.has('code')
+        ? CODE_ONLY
+        : NO_STEPS;
 
-  const loadedAll = pendingStep(loaded) === null;
+  const loadedAll = pendingStep(steps) === null;
   useEffect(() => (loadedAll ? exposeDebug('ready', true) : undefined), [loadedAll]);
 
   const toTitle = useCallback(() => flow.getState().send('bootComplete'), [flow]);
@@ -292,7 +305,7 @@ export function App(props: AppProps): ReactElement {
       {state === 'credits' && (
         <CreditsScreen onDone={creditsDone} reduceMotion={reduceMotion} postCredits={postCredits} />
       )}
-      {state === 'loading' && <LoadingScreen done={loaded} onBegin={begin} />}
+      {state === 'loading' && <LoadingScreen done={steps} onBegin={begin} />}
       {state === 'playing' && !overlayOpen && (
         <InteractionPrompt interaction={play.interaction} settings={settings} />
       )}

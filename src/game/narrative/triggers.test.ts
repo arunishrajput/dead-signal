@@ -109,6 +109,30 @@ describe('trigger edges', () => {
     expect([...s.fired]).toEqual(['trigger:t.in']);
   });
 
+  it('an entry stays armed while inside: conditions that come true later still fire it', () => {
+    const list = place([
+      {
+        id: 'trigger:t.late',
+        when: { kind: 'enter', area: { poi: 'poi:a', radiusM: 10 } },
+        conditions: { chapter: 'prologue' },
+        actions: note,
+      },
+    ]);
+    const s = createTriggerState();
+    expect(step(list, s, view(100, 55))).toEqual([]);
+    expect(step(list, s, view(100, 55), ctxOf({ chapter: 'prologue' }))).toEqual([
+      'trigger:t.late',
+    ]);
+    // Left and back while the condition fails: armed again, fires when it holds.
+    const s2 = createTriggerState();
+    step(list, s2, view(100, 55));
+    step(list, s2, view(0, 0), ctxOf({ chapter: 'prologue' }));
+    expect(step(list, s2, view(100, 55))).toEqual([]);
+    expect(step(list, s2, view(100, 55), ctxOf({ chapter: 'prologue' }))).toEqual([
+      'trigger:t.late',
+    ]);
+  });
+
   it('exit fires only after being inside; a repeating trigger waits out its cooldown', () => {
     const list = place([
       {

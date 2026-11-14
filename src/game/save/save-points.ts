@@ -117,9 +117,10 @@ export function registerSavePoints(deps: SavePointsDeps): () => void {
       if (!deltas.getState().lit.includes(poi)) events.emit('shrine:lit', { poi, pos: e.pos });
       openOverlay(overlay, 'shrine', poi);
     }),
-    // A chapter's start (P15.4; not a new game's first): its dawn, or a skip.
+    // A chapter's start (P15.4; not a new game's first): its dawn, or a skip. Not the Epilogue:
+    // the save before the final choice is kept, to reload to it (GDD §5).
     events.on('chapter:started', (e) => {
-      if (!e.first) autosave(`chapter ${e.id}`);
+      if (!e.first && e.id !== 'epilogue') autosave(`chapter ${e.id}`);
     }),
     events.on('broadcast:ended', () => autosave('broadcast')),
   ];

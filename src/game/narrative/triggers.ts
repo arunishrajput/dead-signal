@@ -59,6 +59,8 @@ export type TriggerState = {
   readonly fired: Set<string>;
   /** Was the player inside each area (absent: not yet known)? */
   readonly inside: Map<string, boolean>;
+  /** Areas entered whose trigger hasn't fired yet (its conditions may come true while inside). */
+  readonly armed: Set<string>;
   /** Did each time window / condition hold at the last tick? */
   readonly held: Map<string, boolean>;
   /** Seconds each look target has been looked at (-1: fired, wait for a look away). */
@@ -71,6 +73,7 @@ export function createTriggerState(fired: readonly string[] = []): TriggerState 
   return {
     fired: new Set(fired),
     inside: new Map(),
+    armed: new Set(),
     held: new Map(),
     lookS: new Map(),
     lastFiredS: new Map(),
@@ -123,7 +126,8 @@ function admit(t: PlacedTrigger, state: TriggerState, ctx: StoryContext): boolea
 
 /**
  * One tick of the triggers (pure but for `state`, P15.2): each fires on its edge, entering an
- * area (inside at the first tick counts), leaving one (after being inside), a look held for
+ * area (inside at the first tick counts; an entry stays armed while inside, so conditions that
+ * come true later still fire it), leaving one (after being inside), a look held for
  * `holdS` (re-armed by looking away), a time window or a condition becoming true (true at the
  * first tick counts), then only if it may (once, cooldown, its `conditions`). Fired triggers are
  * pushed onto `out` in content order. Event triggers fire through `triggerEvent`.
@@ -144,7 +148,17 @@ export function stepTriggers(
       const inside = Math.hypot(view.x - t.area.x, view.z - t.area.z) <= t.area.r;
       const prev = state.inside.get(t.def.id);
       state.inside.set(t.def.id, inside);
-      edge = w.kind === 'enter' ? inside && prev !== true : !inside && prev === true;
+      if (w.kind === 'exit') edge = !inside && prev === true;
+      else {
+        if (inside && prev !== true) state.armed.add(t.def.id);
+        if (!inside) state.armed.delete(t.def.id);
+        // Armed while inside: fires the first tick it may.
+        if (state.armed.has(t.def.id) && admit(t, state, ctx)) {
+          state.armed.delete(t.def.id);
+          out.push(t);
+        }
+        continue;
+      }
     } else if (w.kind === 'look-at' && t.target) {
       const prev = state.lookS.get(t.def.id) ?? 0;
       const looking = lookingAt(view, t.target, w.withinDeg, w.maxM);
