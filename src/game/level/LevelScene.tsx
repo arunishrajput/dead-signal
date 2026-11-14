@@ -16,6 +16,7 @@ import { gridOfLevel, gridOfWorld } from '@game/ai/nav/nav-config';
 import { AmbientParticles } from '@game/atmosphere/AmbientParticles';
 import { createAmbientVolumes } from '@game/atmosphere/ambient-volumes';
 import type { Lightning } from '@game/atmosphere/lightning';
+import type { OtherWorld } from '@game/atmosphere/other-world';
 import type { GameTime } from '@game/atmosphere/time';
 import { WeatherRain } from '@game/atmosphere/WeatherRain';
 import { WorldAtmosphere } from '@game/atmosphere/WorldAtmosphere';
@@ -88,6 +89,8 @@ type LevelSceneProps = {
   readonly volumetrics: Volumetrics;
   /** Where an open world writes its exposure per time band (the post pipeline reads it). */
   readonly exposure: { value: number };
+  /** The Other Kalaghat's blend (P15.5): the open world's sky, fog, light and rain read it. */
+  readonly other?: OtherWorld;
   readonly surfaces: SurfaceMap;
   /** The player's position (the open world streams around it). */
   readonly pose: PlayerPose;
@@ -234,6 +237,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
           quality={quality}
           ambient={ambientVolumes}
           exposure={exposure}
+          {...(props.other ? { other: props.other } : {})}
         />
       ) : (
         <>
@@ -386,6 +390,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
             quality={quality}
             uniforms={world ? uniforms : null}
             ambient={rainAmbient}
+            {...(props.other ? { other: props.other } : {})}
           />
           <AmbientParticles
             weather={weather}

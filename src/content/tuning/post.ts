@@ -91,8 +91,10 @@ export const POST_TUNING = {
     /** Other Kalaghat (a stub until P17): an orange multiply and haze, with some static. */
     other: {
       smoothingS: 1.5,
-      tint: [1.12, 0.9, 0.7],
-      lift: [0.05, 0.022, 0],
+      tint: [1.12, 0.88, 0.72],
+      // Small: since P15.5 the Other Kalaghat's sky, fog and light carry its colour; a big lift
+      // raised every black to red and flattened the town.
+      lift: [0.012, 0.004, 0],
       static: 0.3,
     },
   },

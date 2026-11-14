@@ -1,4 +1,6 @@
+import { BROADCASTS } from '@content/narrative/broadcasts';
 import { CHAPTERS } from '@content/narrative/chapters';
+import type { FlagKey } from '@content/narrative/flags';
 import { SEQUENCES } from '@content/narrative/sequences';
 import { TRIGGERS } from '@content/narrative/triggers';
 import { STATIONS } from '@content/radio/stations';
@@ -10,8 +12,10 @@ import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { HIDING_TUNING } from '@content/tuning/hiding';
 import { INTERACTION_TUNING } from '@content/tuning/interaction';
 import { MAP_TUNING } from '@content/tuning/map';
+import { OTHER_TUNING } from '@content/tuning/other';
 import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
 import type { SaveSlotId } from '@content/tuning/save';
+import { STORY_TUNING } from '@content/tuning/story';
 import { WOUND_TUNING } from '@content/tuning/wound';
 import { parseHhmm } from '@engine/core/clock';
 import { createFrameLimiter } from '@engine/core/frame-limiter';
@@ -57,6 +61,7 @@ import { NishiSystem } from './ai/nishi/NishiSystem';
 import { Scares } from './ai/scares/Scares';
 import { AssetProvider } from './assets/AssetProvider';
 import { createLightning, registerLightning } from './atmosphere/lightning';
+import { createOtherWorld } from './atmosphere/other-world';
 import { createGameTime, registerGameTime } from './atmosphere/time';
 import { createWeather, parseWeatherId, registerWeather } from './atmosphere/weather';
 import { AudioScene } from './audio/AudioScene';
@@ -69,11 +74,14 @@ import { Interaction } from './interaction/Interaction';
 import { createInteractableRegistry } from './interaction/registry';
 import { Examine } from './items/Examine';
 import { ItemIcons } from './items/ItemIcons';
+import { countOf } from './items/inventory';
 import { exposeInventory } from './items/inventory-debug';
 import { createInventoryService } from './items/inventory-service';
 import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
+import { createBroadcaster } from './narrative/broadcast';
+import { registerBroadcast } from './narrative/broadcast.system';
 import { chapterNow } from './narrative/chapters';
 import type { ChapterManager } from './narrative/chapters.system';
 import { createChapterManager, registerChapters } from './narrative/chapters.system';
@@ -541,13 +549,25 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // The Horror Director haunts the open world (not the test levels, not the scripted slice, which
   // has its own director), unless `?nocreatures`.
   const directed = world !== null && !resolved.level.script && props.nocreatures !== true;
+  // Director locks the story holds (a sequence, the broadcast): once none holds one, the Director
+  // goes back to how the story found it (test builds start it locked).
+  const [storyLocks] = useState(() => ({ holders: new Set<string>(), before: false }));
+  const lockStory = useCallback(
+    (who: string, on: boolean) => {
+      const h = storyLocks.holders;
+      if (on) {
+        if (h.size === 0) storyLocks.before = director.view.locked;
+        h.add(who);
+        director.lock(true);
+      } else if (h.delete(who) && h.size === 0) director.lock(storyLocks.before);
+    },
+    [director, storyLocks],
+  );
   // The story's ports (P15.2–P15.3): what triggers and sequences reach.
   const sequenceRef = useRef<SequenceRunner | null>(null);
   const storyPorts = useMemo<SequencePorts>(() => {
     const pois = world?.layout.pois ?? [];
     const ground = (x: number, z: number): number => world?.terrain.height(x, z) ?? 0;
-    // A sequence's lock leaves the Director as it found it (test builds start it locked).
-    let lockedBefore = false;
     return {
       narrative,
       playVoice: (line, { radio, at }) => {
@@ -579,12 +599,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
           if (!creature || sim.kind === creature) runtime.despawn(sim.id, 'story');
         }
       },
-      lockDirector: (on) => {
-        if (on) {
-          lockedBefore = director.view.locked;
-          director.lock(true);
-        } else director.lock(lockedBefore);
-      },
+      lockDirector: (on) => lockStory('sequence', on),
       setFade: (v) => screenFxRef.current?.setFade(v),
       setSlow: (scale) => {
         playerFx.storySlow = scale;
@@ -614,6 +629,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
     creaturePort,
     playerFx,
     pose,
+    lockStory,
   ]);
   // Scripted sequences (P15.3): any level (the sample needs only the dhaba's point to look at).
   useEffect(() => {
@@ -657,6 +673,89 @@ export function GameRoot(props: GameRootProps): ReactElement {
       if (chapterRef.current === manager) chapterRef.current = null;
     };
   }, [storied, world, time, play, narrative, director, pose, events, scheduler]);
+  // The Midnight Broadcast (P15.5): every radio, the Listeners, the Other Kalaghat.
+  const [other] = useState(createOtherWorld);
+  const [blackoutPort] = useState<{ current: ((minutes: number, s: number) => void) | null }>(
+    () => ({ current: null }),
+  );
+  useEffect(() => {
+    if (!storied) return;
+    const broadcaster = createBroadcaster(BROADCASTS, {
+      playLine: (line) => {
+        radioPort.current?.voice.playVoice(line, { radio: true });
+      },
+      earsCovered: () => radioState.earsCovered,
+      setOther: (v) => {
+        other.target = v;
+      },
+      setListeners: (on) => listenersPort.current?.setActive(on),
+      setLamps: (lit) => {
+        if (lit) {
+          events.emit('director:lights-on', { fadeS: 3 });
+          return;
+        }
+        const area = chapterRef.current?.broadcastArea();
+        events.emit('director:lights-out', {
+          x: area?.x ?? pose.x,
+          z: area?.z ?? pose.z,
+          radiusM: OTHER_TUNING.lightsOutRadiusM,
+          intervalS: 0.12,
+        });
+      },
+      setWeather: (state) => {
+        const id = state ? parseWeatherId(state) : null;
+        if (id) weather.override(id, 8);
+        else weather.release(8);
+      },
+      lockDirector: (on) => lockStory('broadcast', on),
+      radioToSignal: (khz) => {
+        if (countOf(play.inventory.getState(), 'item:radio') === 0 || radioState.charge <= 0)
+          return;
+        radioState.freqKhz = khz;
+        radioState.on = true;
+      },
+      nameHeard: (night) => {
+        narrative.setFlag(`flag:n${night}.name-heard` as FlagKey);
+        events.emit('scare:triggered', {
+          scareId: 'story:own-name',
+          fear: STORY_TUNING.broadcast.nameFearBpm,
+          stinger: 'hit',
+        });
+        events.emit('broadcast:name-heard', { night });
+      },
+      loseTime: (minutes, s) => blackoutPort.current?.(minutes, s),
+      started: (night) => events.emit('broadcast:started', { night }),
+      ended: (night) => {
+        narrative.setFlag(`flag:n${night}.broadcast-done` as FlagKey);
+        events.emit('broadcast:ended', { night });
+      },
+    });
+    return registerBroadcast(scheduler, {
+      broadcaster,
+      other,
+      screen: () => screenFxRef.current,
+      events,
+      time,
+      chapters: () => chapterRef.current,
+      narrative,
+      blackoutPort,
+    });
+  }, [
+    storied,
+    radioPort,
+    radioState,
+    other,
+    listenersPort,
+    events,
+    pose,
+    weather,
+    lockStory,
+    play,
+    narrative,
+    blackoutPort,
+    scheduler,
+    time,
+  ]);
   // The story's triggers in the open world (P15.2).
   useEffect(() => {
     if (!world) return;
@@ -920,6 +1019,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             lightning={lightning}
             volumetrics={volumetrics}
             exposure={exposureScale}
+            other={other}
             surfaces={surfaces}
             pose={pose}
             ground={ground}

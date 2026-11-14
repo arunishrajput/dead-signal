@@ -12,6 +12,7 @@ import type { WorldUniforms } from '@game/world/world-uniforms';
 import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import { useEffect, useRef, useState } from 'react';
+import type { OtherWorld } from './other-world';
 import type { Weather } from './weather';
 
 type WeatherRainProps = {
@@ -22,6 +23,8 @@ type WeatherRainProps = {
   readonly quality: QualityStore;
   /** The open world's: the fog (far drops fade), the wind (drift) and the sky tint. */
   readonly uniforms: WorldUniforms | null;
+  /** The Other Kalaghat (P15.5): its rain rises. */
+  readonly other?: OtherWorld;
   /** A test level's ambient light (linear RGB × intensity) for the drops' tint. */
   readonly ambient: readonly [number, number, number];
 };
@@ -46,7 +49,7 @@ function lcg(seed: number): () => number {
  * `__DS__.state().rain`, `__DS__.rain.visible(on)`.
  */
 export function WeatherRain(props: WeatherRainProps): null {
-  const { weather, shelters, volumetrics, quality, uniforms, ambient } = props;
+  const { weather, shelters, volumetrics, quality, uniforms, ambient, other } = props;
   const scheduler = useScheduler();
   const scene = useThree((s) => s.scene);
   // Read each frame without rebuilding the rain on a resize.
@@ -92,6 +95,7 @@ export function WeatherRain(props: WeatherRainProps): null {
       groundAt,
       random,
       viewportHeightPx: viewportHeight.current,
+      fall: 1,
     };
     const removers = [
       quality.subscribe((state, previous) => {
@@ -116,6 +120,8 @@ export function WeatherRain(props: WeatherRainProps): null {
             rain.ambient.value.set(ambient[0], ambient[1], ambient[2]);
           }
           update.dtS = ctx.paused ? 0 : dt;
+          // The Other Kalaghat's rain rises (1 falling … −1 rising).
+          update.fall = 1 - 2 * (other?.value ?? 0);
           update.viewportHeightPx = viewportHeight.current;
           rain.update(update);
         },
@@ -153,6 +159,7 @@ export function WeatherRain(props: WeatherRainProps): null {
     quality,
     uniforms,
     ambient,
+    other,
     scheduler,
     scene,
     camera,

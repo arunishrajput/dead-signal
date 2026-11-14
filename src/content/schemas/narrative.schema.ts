@@ -398,3 +398,32 @@ export const ChaptersSchema = z.array(ChapterDefSchema).superRefine((list, ctx) 
     });
   }
 });
+
+// --- the Midnight Broadcast (P15.5) -----------------------------------------------------------
+
+/**
+ * A night's Midnight Broadcast (P15.5, GDD §4): its programme, lines through every radio at
+ * `at` seconds (the one marked `ownName` is "Vikram Negi": heard with ears open, it takes time
+ * and courage, GDD §2.4 rule 1), how long it runs, and the weather the Other Kalaghat holds.
+ */
+export const BroadcastDefSchema = z
+  .object({
+    night: z.number().int().min(1).max(5),
+    lengthS: z.number().positive(),
+    lines: z
+      .array(
+        z
+          .object({
+            at: z.number().nonnegative(),
+            line: z.string().regex(/^line:/),
+            ownName: z.boolean().default(false),
+          })
+          .strict(),
+      )
+      .min(1),
+    weather: z.enum([...WEATHER_IDS]).default('rain'),
+  })
+  .strict()
+  .refine((b) => b.lines.every((l) => l.at < b.lengthS), 'every line starts within the broadcast')
+  .refine((b) => b.lines.filter((l) => l.ownName).length <= 1, 'at most one own name');
+export type BroadcastDef = z.output<typeof BroadcastDefSchema>;

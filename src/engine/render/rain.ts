@@ -108,6 +108,11 @@ export type RainUpdate = {
   readonly random: () => number;
   /** The view's height in pixels (the least streak width is in pixels). */
   readonly viewportHeightPx: number;
+  /**
+   * Which way the drops go (P15.5): 1 falling (default), −1 rising, anything between slowing
+   * through a hang. Splashes come only from falling rain.
+   */
+  readonly fall?: number;
 };
 
 export type Rain = {
@@ -140,6 +145,8 @@ export function createRain(
   /** How far the rain has fallen (y) and drifted (x, z) since it started, m. */
   const travel = uniform(new Vector3());
   const speed = uniform(settings.speedMps[1]);
+  /** 1 falling … −1 rising (the streaks' direction follows it). */
+  const fallSign = uniform(1);
   const wind = uniform(new Vector2());
   const cameraVelocity = uniform(new Vector3());
   const pixelAngle = uniform(0.001);
@@ -190,7 +197,9 @@ export function createRain(
     // Rain intensity thins the drops; shelters take theirs.
     const alive = rand(4).lessThan(inputs.intensity).and(sheltered(p).lessThan(0.5));
     // The streak: the drop's velocity relative to the camera over the exposure.
-    const velocity = vec3(wind.x, speed.mul(fall).negate(), wind.y).sub(cameraVelocity);
+    const velocity = vec3(wind.x, speed.mul(fall).mul(fallSign).negate(), wind.y).sub(
+      cameraVelocity,
+    );
     const speedRel = length(velocity);
     const along = velocity.div(max(speedRel, 1e-3));
     const streak = min(speedRel.mul(settings.exposureS), settings.maxStreakM);
@@ -303,7 +312,9 @@ export function createRain(
       wind.value.set(u.windX, u.windZ);
       travel.value.x += u.windX * dtS;
       travel.value.z += u.windZ * dtS;
-      travel.value.y -= speed.value * dtS;
+      const sign = u.fall ?? 1;
+      fallSign.value = sign;
+      travel.value.y -= speed.value * sign * dtS;
       timeS += dtS;
       time.value = timeS;
       const fovRad = 'fov' in camera ? ((camera.fov as number) * Math.PI) / 180 : 1.3;
@@ -313,7 +324,7 @@ export function createRain(
       dropGeometry.instanceCount = intensity > 0 ? dropCount : 0;
       splashGeometry.instanceCount = timeS < splashesUntilS ? splashCount : 0;
       // Splashes: spawned at a rate by intensity, where a drop from the top of the box lands.
-      if (splashCount === 0 || intensity <= 0 || dtS <= 0) return;
+      if (splashCount === 0 || intensity <= 0 || dtS <= 0 || sign <= 0) return;
       owed += settings.splash.perSecond * intensity * dtS;
       const fromY = _cam.y + settings.boxM[1] / 2;
       let tries = Math.min(Math.floor(owed), splashCount);

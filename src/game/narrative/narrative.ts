@@ -43,6 +43,8 @@ export const STORY_EVENTS = [
   'game:saved',
   'sequence:ended',
   'chapter:started',
+  'broadcast:started',
+  'broadcast:name-heard',
 ] as const satisfies readonly (keyof GameEvents)[];
 export type StoryEventName = (typeof STORY_EVENTS)[number];
 

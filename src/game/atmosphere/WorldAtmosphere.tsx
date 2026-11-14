@@ -1,6 +1,7 @@
 import { ATMOSPHERE_TUNING } from '@content/tuning/atmosphere';
 import { FOG_TUNING } from '@content/tuning/fog';
 import { LIGHTNING_TUNING } from '@content/tuning/lightning';
+import { OTHER_TUNING } from '@content/tuning/other';
 import { CALENDAR } from '@content/world/calendar';
 import { useScheduler } from '@engine/core/scheduler-react';
 import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
@@ -28,6 +29,8 @@ import { createAtmosphere } from './atmosphere';
 import type { KeyLight } from './key-light';
 import { createKeyLight } from './key-light';
 import type { Lightning } from './lightning';
+import type { OtherWorld } from './other-world';
+import { blendOther } from './other-world';
 import type { GameTime } from './time';
 import type { Weather } from './weather';
 
@@ -45,6 +48,8 @@ type WorldAtmosphereProps = {
   readonly ambient: AmbientVolumes;
   /** The post pipeline's exposure multiplier: fixed per time band, never from the picture. */
   readonly exposure: { value: number };
+  /** The Other Kalaghat's blend (P15.5; absent: never). */
+  readonly other?: OtherWorld;
 };
 
 const _pole = new Vector3();
@@ -93,7 +98,7 @@ function applySky(s: AtmosphereState, sky: SkyUniforms, coeffs: Preetham, minute
  * `__DS__.ambient.{add(volume), count()}`, the Sky panel folder.
  */
 export function WorldAtmosphere(props: WorldAtmosphereProps): null {
-  const { time, weather, lightning, uniforms, quality, ambient, exposure } = props;
+  const { time, weather, lightning, uniforms, quality, ambient, exposure, other } = props;
   const scheduler = useScheduler();
   const scene = useThree((s) => s.scene);
   // Pinned at mount (ARCHITECTURE §18 default-camera rule): the cascades follow the player's eye.
@@ -159,6 +164,8 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
         update: (ctx, dt) => {
           const minutes = time.clock.minutes;
           atmosphere.update(minutes);
+          const otherK = other?.value ?? 0;
+          blendOther(state, otherK);
           applySky(state, sky, coeffs, minutes);
           sky.cloudCover.value = weather.values.cloudCover;
           // What gets through the clouds; a thick deck is dark underneath too, and hides the moon.
@@ -199,8 +206,8 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
           }
           // The fog: the weather's, its patches drifting downwind; less light in it under cloud.
           const w = weather.values;
-          fog.haze.value = w.fogDensity;
-          fog.layer.value = w.fogLayer;
+          fog.haze.value = w.fogDensity + OTHER_TUNING.fog.hazeAdd * otherK;
+          fog.layer.value = w.fogLayer + OTHER_TUNING.fog.layerAdd * otherK;
           fog.layerHeightM.value = w.fogLayerHeightM;
           const lit = FOG_TUNING.cloudDim + (1 - FOG_TUNING.cloudDim) * w.light;
           fog.color.value
@@ -315,6 +322,7 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
     uniforms,
     ambient,
     exposure,
+    other,
   ]);
   return null;
 }

@@ -100,6 +100,15 @@ export type GameEvents = {
     readonly radiusM?: number;
     readonly intervalS?: number;
   };
+  /** The lamps put out come back (P15.5: after the broadcast), over `fadeS`. */
+  'director:lights-on': { readonly fadeS?: number };
+  /**
+   * The Midnight Broadcast began (P15.5, GDD §4): radios on everywhere, the Listeners stir, the
+   * town turns to the Other Kalaghat.
+   */
+  'broadcast:started': { readonly night: number };
+  /** The player heard their own name read, ears open (GDD §2.4 rule 1): time and courage lost. */
+  'broadcast:name-heard': { readonly night: number };
   /** The Director's pacing changed (P14.2, GDD §9): Relax → Build → Peak → Fade. */
   'director:paced': {
     readonly from: 'relax' | 'build' | 'peak' | 'fade';

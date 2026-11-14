@@ -126,6 +126,8 @@ export function WorldStreetlights(props: WorldStreetlightsProps): null {
       events.on('director:lights-out', ({ x, z, radiusM, intervalS }) => {
         controller.dieToward(x, z, { radiusM, intervalS });
       }),
+      // P15.5: the broadcast over, the lamps that aren't dead come back.
+      events.on('director:lights-on', ({ fadeS }) => controller.revive(fadeS)),
       exposeDebugState('streetlights', () => ({
         lamps: lamps.length,
         lit: handles.filter((h) => h.level > 0.05).length,
