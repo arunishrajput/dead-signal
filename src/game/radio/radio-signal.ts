@@ -47,15 +47,20 @@ export function stationStrength(
   return reach * (t.antennaFloor + (1 - t.antennaFloor) * lobe);
 }
 
-/** The station nearest the dial within `lostKhz` and how far off it is, or null. */
+/**
+ * The station nearest the dial within `lostKhz` and how far off it is, or null. `onAir` leaves
+ * out stations off the air now (P15.6: a ghost broadcast outside its hours).
+ */
 export function tunedStation<S extends PlacedStation>(
   freqKhz: number,
   stations: readonly S[],
   lostKhz: number,
+  onAir?: (station: S) => boolean,
 ): { readonly station: S; readonly detuneKhz: number } | null {
   let best: S | null = null;
   let off = Number.POSITIVE_INFINITY;
   for (const s of stations) {
+    if (onAir && !onAir(s)) continue;
     const d = Math.abs(freqKhz - s.freqKhz);
     if (d < off) {
       off = d;

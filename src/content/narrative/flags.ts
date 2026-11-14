@@ -41,6 +41,7 @@ export const FLAG_DEFS = {
 
   // Test content (P15.3's sample sequence).
   'flag:test.sequence-done': { kind: 'boolean', note: 'the sample sequence ran to its end' },
+  'flag:test.beacon': { kind: 'boolean', note: 'the triangulation test beacon is on the air' },
 
   // Across the story.
   'flag:story.tales-burned': { kind: 'number', note: 'tales the Vetala burned for wrong answers' },

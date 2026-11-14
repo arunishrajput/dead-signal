@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ConditionSchema, TaleIdSchema } from './narrative.schema';
 
 const Positive = z.number().positive();
 const NonNegative = z.number().nonnegative();
@@ -10,7 +11,8 @@ export type StationId = `station:${string}`;
  * Something on the dial (P11.7, GDD §7.3): a frequency, where it's sent from (a POI's centre,
  * plus an offset in world metres (x, z); none: heard everywhere alike), how far it carries (clear within
  * `clearM`, gone by `rangeM`), whether only a raised antenna finds it, and its programme (voice
- * lines in turn, `gapS` apart; P15's ghost broadcasts are stations too).
+ * lines in turn, `gapS` apart). P15.6: ghost broadcasts are stations on the air only `when` their
+ * condition holds; one heard through gives its `tale`.
  */
 export const StationSchema = z
   .object({
@@ -25,6 +27,10 @@ export const StationSchema = z
       lines: z.array(z.string().regex(/^line:/)).min(1),
       gapS: NonNegative,
     }),
+    /** On the air only while this holds (P15.6: a ghost broadcast's hours, a night, a flag). */
+    when: ConditionSchema.optional(),
+    /** Heard through once, its programme gives this tale (P15.6, GDD §10). */
+    tale: TaleIdSchema.optional(),
   })
   .refine((s) => s.rangeM > s.clearM, { message: 'rangeM must exceed clearM' });
 export type Station = z.output<typeof StationSchema>;

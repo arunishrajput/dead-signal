@@ -85,6 +85,7 @@ import { registerBroadcast } from './narrative/broadcast.system';
 import { chapterNow } from './narrative/chapters';
 import type { ChapterManager } from './narrative/chapters.system';
 import { createChapterManager, registerChapters } from './narrative/chapters.system';
+import { evalCondition } from './narrative/conditions';
 import { createNarrative, registerNarrative } from './narrative/narrative';
 import type { SequencePorts, SequenceRunner } from './narrative/sequences';
 import { createSequenceRunner } from './narrative/sequences';
@@ -802,6 +803,13 @@ export function GameRoot(props: GameRootProps): ReactElement {
         state: radioState,
         muffle: audio ? (amount, tc) => audio.engine.setMuffle(amount, tc) : null,
         staticSources: () => creatureStatic(creaturePort.current),
+        // Ghost broadcasts on the air in their hours; heard through, a tale (P15.6).
+        onAir: (station) => !station.when || evalCondition(station.when, narrative.context()),
+        onHeard: (station) => {
+          if (!station.tale || play.inventory.getState().tales.includes(station.tale)) return;
+          inventory.addTale(station.tale);
+          events.emit('tale:collected', { taleId: station.tale, via: 'radio' });
+        },
       }),
     [
       scheduler,
@@ -815,6 +823,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
       audio,
       radioState,
       creaturePort,
+      narrative,
+      inventory,
     ],
   );
 

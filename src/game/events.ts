@@ -202,6 +202,11 @@ export type GameEvents = {
   'sequence:started': { readonly id: string };
   /** A scripted sequence ended: ran out, or was skipped (debug, or a load found it running). */
   'sequence:ended': { readonly id: string; readonly skipped: boolean };
+  /** A tale was collected (P15.6: a ghost broadcast heard through; tapes, letters later). */
+  'tale:collected': {
+    readonly taleId: string;
+    readonly via: 'radio' | 'tape' | 'letter' | 'world';
+  };
   /** Vikram jotted a note in his diary (P15.1). */
   'note:added': { readonly id: string };
   /** A hidden detail was found on an examined item (P11.5); its flag is set with it. */

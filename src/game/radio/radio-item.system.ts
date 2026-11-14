@@ -44,6 +44,10 @@ export type RadioItemDeps = {
   readonly tuning?: RadioItemTuning;
   /** The radio's state, when its owner keeps it (GameRoot: it's saved, P12.3). */
   readonly state?: RadioItemState;
+  /** Is a station on the air now (P15.6: its `when`; absent: all are)? */
+  readonly onAir?: (station: Station) => boolean;
+  /** A station's programme was heard through once, tuned in (P15.6: its tale). */
+  readonly onHeard?: (station: Station) => void;
 };
 
 /**
@@ -82,6 +86,12 @@ export function registerRadioItem(scheduler: Scheduler, deps: RadioItemDeps): ()
   let quietSinceS = Number.NEGATIVE_INFINITY;
   let current: string | null = null;
   let ownLineEndedS = Number.NEGATIVE_INFINITY;
+  // How many of the current station's lines have played through in a row (its whole programme
+  // once: heard).
+  let heardLines = 0;
+  const onAir = deps.onAir
+    ? (s: PlacedStation & { readonly station: Station }) => deps.onAir?.(s.station) ?? true
+    : undefined;
 
   const power = (on: boolean, cause: 'player' | 'dead'): void => {
     events.emit('radio:switched', { on, cause });
@@ -150,7 +160,7 @@ export function registerRadioItem(scheduler: Scheduler, deps: RadioItemDeps): ()
         if (change.power) power(change.power === 'on', change.power === 'dead' ? 'dead' : 'player');
 
         // The dial against the stations, where the player stands and faces.
-        const tuned = tunedStation(s.freqKhz, stations, lostKhz);
+        const tuned = tunedStation(s.freqKhz, stations, lostKhz, onAir);
         strength = tuned ? stationStrength(tuned.station, pose, s.antenna, t) : 0;
         detuneKhz = tuned ? tuned.detuneKhz : lostKhz;
         warning = proximityStatic(sources(), pose, t.staticRangeM, t.staticPower);
@@ -180,12 +190,15 @@ export function registerRadioItem(scheduler: Scheduler, deps: RadioItemDeps): ()
             stopLine();
             current = station?.id ?? null;
             nextLine = 0;
+            heardLines = 0;
             quietSinceS = Number.NEGATIVE_INFINITY;
           }
           if (line && !audio.voice.active.some((a) => a.radio && a.lineId === line?.lineId)) {
             line = null;
             quietSinceS = ctx.elapsedS;
             ownLineEndedS = ctx.elapsedS;
+            heardLines += 1;
+            if (station && heardLines === station.programme.lines.length) deps.onHeard?.(station);
           }
           if (station && !line && ctx.elapsedS - quietSinceS >= station.programme.gapS) {
             const lineId = station.programme.lines[nextLine % station.programme.lines.length];
@@ -253,7 +266,7 @@ export function registerRadioItem(scheduler: Scheduler, deps: RadioItemDeps): ()
       },
     }),
     exposeDebugState('radioItem', () => {
-      const tuned = tunedStation(s.freqKhz, stations, lostKhz);
+      const tuned = tunedStation(s.freqKhz, stations, lostKhz, onAir);
       return {
         on: s.on,
         raised: s.raised,

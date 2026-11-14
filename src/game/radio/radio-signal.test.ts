@@ -100,3 +100,13 @@ describe('static as a warning', () => {
     expect(nearer).toBeGreaterThan(near);
   });
 });
+
+describe('stations on the air (P15.6)', () => {
+  it('leaves out stations off the air', () => {
+    const a = { id: 'a', freqKhz: 1000, at: null, clearM: 1, rangeM: 2, antennaOnly: false };
+    const b = { id: 'b', freqKhz: 1009, at: null, clearM: 1, rangeM: 2, antennaOnly: false };
+    expect(tunedStation(1001, [a, b], 9)?.station.id).toBe('a');
+    expect(tunedStation(1001, [a, b], 9, (s) => s.id !== 'a')?.station.id).toBe('b');
+    expect(tunedStation(1001, [a], 9, () => false)).toBeNull();
+  });
+});
