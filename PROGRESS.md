@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 15 (Narrative systems)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** none
-- **Next action:** Start Phase 15 with P15.1 (flags and objectives). **CI is still blocked (M13.1: GitHub won't start jobs, billing), so Phases 13 and 14 were verified locally; re-run CI once the owner fixes it, before or at the start of Phase 15.**
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P15.1 (flags and objectives)
+- **Next action:** P15.1, then P15.2. The P15.8a voice-script worker runs in a worktree meanwhile (brief `P15-T8-voice-script`). **CI is still blocked (M13.1: checked 2026-11-14, the last 5 runs' jobs failed in 3–8 s with no steps), so Phase 15 is verified locally too.**
 - **Waiting on user:** **M13.1** (GitHub Actions won't start jobs: a failed payment or the spending limit; CI can't run). **M12.1** (save and continue in Safari) and **M12.2** (the credits' "made by" line). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
-- **Last updated:** 2026-11-14, Phase 14 complete
+- **Last updated:** 2026-11-14, Phase 15 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -29,7 +29,7 @@
 | 12 | Game flow, save/load & menus | complete | `phase-12-done` |
 | 13 | AI foundations (Chudail) | complete | `phase-13-done` |
 | 14 | Creature roster & Horror Director | complete | `phase-14-done` |
-| 15 | Narrative systems | not_started | — |
+| 15 | Narrative systems | in_progress | — |
 | 16 | Content: Prologue + Nights 1–2 | not_started | — |
 | 17 | Content: Nights 3–5 + endings | not_started | — |
 | 18 | Performance, polish & QA | not_started | — |
@@ -38,7 +38,22 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 14 complete (tag `phase-14-done`): P14.1–P14.9 and P14.2b done; details in the Session Log and the git history. Phase 15 not started.
+**Phase 15: Narrative systems** (GDD §2.4, §4, §5, §7.3, §10; ARCHITECTURE §8, §11; ADR-0009). Milestone M6: the story skeleton playable start to finish with placeholder content.
+Code lives in `src/game/narrative/` (pure logic + systems), `src/content/narrative/` (flags, objectives, triggers, sequences, chapters, riddles, endings as zod data) and `src/ui/journal/` (+ chapter cards, endings).
+Decisions at the start: the chapter follows the clock's night (0 = Prologue … 5, then the Epilogue as story state), so a new game still starts at Night 1's dusk at the dhaba until P16 authors the Prologue and moves the start there (specs keep their night); `__DS__.skipTo` jumps between chapters setting earlier chapters' flags. Placeholder voice audio is synthesized (beeps sized to the subtitle) until the ElevenLabs lines are cast (M15.1).
+Delegation: **P15.8a** (VOICE_SCRIPT.md, the script as data, the casting table, `generate-vo`/`process-vo`, one sample line end to end) to a task-worker in a worktree, in parallel with P15.1–P15.3 (disjoint files); everything else here.
+
+- [~] **P15.1 Flags and objectives.** Typed flag keys, an objectives graph (prerequisites, completion conditions via events), journal UI (objectives, tales, notes); SaveSlice. **AC:** unit tests for the graph evaluation.
+- [ ] **P15.2 Triggers.** Enter/exit/look-at/time-window/flag triggers with conditions and actions (data-driven). **AC:** unit tests; E2E sample.
+- [ ] **P15.3 Scripted sequences.** A timeline system (camera nudge, input slowdown, VO, set time and weather, spawn/despawn, fades, Director lock) with first person always kept. **AC:** a sample sequence runs, can be skipped in debug, and is save-safe.
+- [ ] **P15.4 Chapter manager.** Prologue, Nights 1–5, Epilogue: time windows, the 23:55 hold condition, POI availability, Director profiles, creature sets, chapter cards; SaveSlice; `__DS__.skipTo`. **AC:** E2E skips through every chapter.
+- [ ] **P15.5 Midnight Broadcast.** Radios switch on everywhere, Listeners activate, the Other Kalaghat transition (post, fog, sky, lighting, upward rain, world-variant props), name-reading VO, the ear-cover "hearing your name" rule, completion conditions. **AC:** E2E: trigger the broadcast; screenshots of the Other Kalaghat on both renderers.
+- [ ] **P15.6 Radio v2.** Ghost broadcasts (location- and time-gated), antenna direction-finding with the signal needle, tales collected via radio, the register loop with the name gap. **AC:** E2E: triangulate a test source.
+- [ ] **P15.7 Riddles.** Riddle definitions, answer words at frequencies, hold-to-answer, consequences (tale burn, Director Peak), the final-riddle silence and Third Call sequence. **AC:** unit tests for the answer logic; E2E for each outcome type.
+- [ ] **P15.8a Voice script and pipeline (worker).** `docs/VOICE_SCRIPT.md` (~250 lines), the script as data, the casting table `src/content/audio/voices.ts`, `scripts/audio/generate-vo.ts` (hash cache, `--dry-run` with cost + quota) and `process-vo.ts`; MANUAL_SETUP M15.1. **AC:** the pipeline generates and processes a sample line end to end; dry-run reports cost and quota.
+- [ ] **P15.8b Voice lines in the game.** The script's lines as voice lines with placeholder audio (synth beeps sized to the subtitle) until recordings exist; recorded lines replace them by id. **AC:** a scripted line plays with its subtitle on both renderers.
+- [ ] **P15.9 Endings framework.** The three ending sequences plus the secret ending (skeleton), the credits roll from credits.json, post-credits, the real-midnight check (browser clock), New Game+ flag. **AC:** E2E reaches each ending via debug skips.
+- [ ] **P15.10 Story skeleton E2E and close.** `story-skeleton.spec.ts`: prologue → nights → each ending with placeholder content, zero console errors. Close. **AC:** tag `phase-15-done`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
@@ -64,7 +79,7 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-- (none yet; Phase 14's are in ADR-0023 and ARCHITECTURE §15)
+- (none yet)
 
 ## Known Issues / Tech Debt
 - **P14 follow-ups:** **draw calls with a creature at the dhaba:** a Chudail in view in the dhaba hall on WebGL High in a storm is **308/300** (her skin and sari are 2 draws in each of 6 passes: main, 2 near cascades, the torch, 2 lamps); on Low she adds 4 to the junction's 115–117 (119–121/120); the route itself (no creature) is 296 / 116–118 (`docs/PERF_LOG.md` P14). P18: one material for her (a mask between skin and drape) or the hall's 10 pickups as one batch. **A 230–250 ms frame ~1 s after the Director spawns the Chudail out of sight, on WebGL only** (seen twice; its long-animation-frame entry has no script and no blocking; not on WebGPU; a debug spawn in view didn't do it): most likely a pipeline variant ANGLE builds at first draw (the P6.8/P8.5 issue below); P18's warm-up of every shadow variant. **Balance:** a walker who never hides dies about twice in 10 minutes at night (a lit torch is seen from 40 m): the Prologue and Night 1 want gentler settings through the story's `script` and per-night tuning (P16). The Listeners' positions aren't saved (a SaveSlice once P15.5's broadcast moves them for real); Kenney's impact-pack URL now returns an HTML page (new Kenney entries won't fetch; the Pishach's hit is a rubberduck CC0 thud for now); new scares want more recordings (a dog that stops, a bicycle bell, weeping, the temple bell's ring); apparitions, the Pishach's look and the hide spots want the owner's eye; nothing in P14 has been listened to by the owner yet.
