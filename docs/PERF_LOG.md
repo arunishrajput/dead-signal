@@ -9,6 +9,22 @@ What was measured, how, and what changed because of it (ARCHITECTURE §20). Newe
 - **Not GPU timer queries** (P8.1): on Apple GPUs WebGPU sums each pass's begin-to-end timestamps, and Metal samples a pass's start before the pass it reads has finished; a chain of small post passes read 50 ms of "GPU" at a steady 100 fps. WebGL times one query at a time and lumps nested passes. `__DS__.gpuMs()` (stats-gl) is fine for one big pass, not for comparing post effects.
 - **Hitches** in `?debug`: `__DS__.hitches()` and the `[debug] hitch …` warnings name the phase, the slowest systems and the shaders compiled that frame (P8.5).
 
+## 2026-11-14 · Phase 15 (narrative systems), Dev (M4 Pro), Chrome 1920×1080
+The perf route v4 in a **storm** at Low and High, both renderers (`PERF_TIERS=low,high PERF_WEATHER=storm pnpm test:perf`, 19160b4), then WebGL Low twice more. The route crosses no broadcast (the Other Kalaghat stays at 0, the chapter Night 1). What P15 adds to every frame: the chapter manager (4 Hz), the objectives (4 Hz, only on change), the triggers (10 Hz), the sequence runner, the broadcaster and the riddler (idle: a few comparisons); in the shaders, the rain's fall direction (one uniform multiply) and the atmosphere's Other blend on the CPU (skipped at 0). No new passes or draws.
+
+| Run | Paired p95 | Max frame | Hitches | Systems p95 | Draw peak (where) / budget | P14 |
+|---|---|---|---|---|---|---|
+| WebGL Low storm | 16.7 ms | 66.7 | **5** | 1.4 ms | 116 (dhaba junction 115) / 120 | 116–118 |
+| WebGL High storm | 16.7 ms | 16.8 | 0 | 1.0 ms | 295 (dhaba hall) / 300 | 296 |
+| WebGPU Low storm | 16.7 ms | 16.8 | 0 | 1.4 ms | 117 (dhaba junction 116) / 150 | 118 |
+| WebGPU High storm | 16.7 ms | 16.8 | 0 | 1.1 ms | 298 (dhaba hall 297) / 400 | 301 |
+| *rerun:* WebGL Low storm | 16.7 ms | 100.0 | **1** | 1.1 ms | 118 (dhaba junction 117) / 120 | |
+| *rerun:* WebGL Low storm | 16.7 ms | 16.8 | 0 | 1.1 ms | 116 / 120 | |
+
+- **Draws and frame times are unchanged from P14** (within ±3, the route's run-to-run spread).
+- **WebGL Low's stalls are the known GPU-side kind** (Known Issues: P6.8/P8.5, P14): the first run's 5 were three short bursts of ~50 ms frames at 145–158 s, each with ~7 ms of script and no blocking time; the second run had one 100 ms frame at 97 s (no script blocking), elsewhere on the route; the third was clean. P14's close saw the same (one 100 ms frame, then a clean rerun). Nothing P15 adds draws more or compiles anything new along the route; P18's warm-up of every variant and a cold-cache run on purpose stay the plan.
+- **The Other Kalaghat** (a broadcast) changes uniforms only: the atmosphere's colours, the fog's amounts, the rain's direction and the lens's tint; checked on screen on both renderers (P15.5's screenshots), not timed on the route (no broadcast there). P16's playtests should fly a broadcast for numbers.
+
 ## 2026-11-14 · Phase 14 (creature roster & Horror Director), Dev (M4 Pro), Chrome 1920×1080
 The perf route v4 in a **storm** at Low and High, both renderers (`PERF_TIERS=low,high PERF_WEATHER=storm pnpm test:perf`, c6e100d), then WebGL again after the water tank's fix (c74189e + the fix). The route spawns no creature (the Director starts locked in test builds). What P14 adds to every frame: fear (10 Hz), the Director (2 Hz, locked here), the scare player, the Nishi system, the Listeners (336 shades in two shader-instanced meshes, near and far, no shadows: **2 draws** wherever any is in view; their movement only during a broadcast), the Pishach's shared body set; at load, the creatures' and the scares' warm-ups. At the dhaba: P14.7's water tank and woodpile behind the back room.
 
