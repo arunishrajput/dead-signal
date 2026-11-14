@@ -17,7 +17,7 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     en: 'I washed clothes at the stepwell. That year the water changed colour.',
     direction: 'Ganga the washerwoman, plain-spoken, uneasy.',
     radio: true,
-    use: 'Tale: the washerwoman at the baoli (ghost broadcast, the stepwell)',
+    use: 'Tale 14: the washerwoman at the baoli (ghost broadcast, the stepwell)',
   },
   {
     id: 'line:n3-tale-washerwoman-2',
@@ -27,7 +27,7 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     en: 'She told the Thakurs; no one listened. Tell me: if you see and speak, and no one hears, did you speak at all?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the washerwoman, the question',
+    use: 'Tale 14: the question',
   },
   {
     id: 'line:n3-tale-cook-1',
@@ -37,7 +37,7 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     en: 'On every new moon the old Thakur had one extra plate laid. No one ever sat at it.',
     direction: 'Rukmini the cook on a kitchen tape, gossiping, then lowering her voice.',
     radio: false,
-    use: 'Tale: the haveli cook (cassette in the kitchen)',
+    use: 'Tale 11: the haveli cook (a cassette in the kitchen)',
   },
   {
     id: 'line:n3-tale-cook-2',
@@ -47,7 +47,7 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     en: 'Tell me: the one who cooks for a guest she doesn’t know, is she part of the feast?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the cook, the question',
+    use: 'Tale 11: the question',
   },
   {
     id: 'line:n3-tale-bride-1',
@@ -56,8 +56,8 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     hi: 'मेरी शादी सावन के बाद थी। मंडप आधा सजा था, गेंदे अभी आने बाक़ी थे।',
     en: 'My wedding was after Shravan. The mandap was half-decorated; the marigolds were still to come.',
     direction: 'A young bride, shy and happy, younger than the ghost voice usually sounds.',
-    radio: true,
-    use: 'Tale: the bride and the half-decorated mandap (ghost broadcast)',
+    radio: false,
+    use: 'Tale 15: the bride and the half-decorated mandap (a cassette of her wedding songs)',
   },
   {
     id: 'line:n3-tale-bride-2',
@@ -67,7 +67,7 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     en: 'She heard her name and smiled, thinking someone had sent their good wishes. Tell me: is a name heard in joy lighter, or heavier?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the bride, the question',
+    use: 'Tale 15: the question',
   },
 
   // Night 4, Kaal Ghat and the memory.
@@ -79,7 +79,7 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     en: 'For a week the pyres burned. The wood ran short; the prayers ran short.',
     direction: 'Ramdeen, who built the pyres: hoarse from smoke, dignified, grieving.',
     radio: true,
-    use: 'Tale: the pyre keeper at Kaal Ghat (ghost broadcast, the ghat)',
+    use: 'Tale 16: the pyre keeper at Kaal Ghat (ghost broadcast, the ghat)',
   },
   {
     id: 'line:n4-tale-pyre-keeper-2',
@@ -89,7 +89,7 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     en: 'He gave them fire even without the rites, so no one would be left lying there. Tell me: is half a farewell better than none… or worse?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the pyre keeper, the question (the Pishach’s origin)',
+    use: 'Tale 16: the question (the Pishach’s origin)',
   },
   {
     id: 'line:n4-tale-counting-girl-1',
@@ -99,7 +99,7 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     en: 'I was counting. A hundred… two hundred… Mummy said, go to sleep.',
     direction: 'Munni, seven, proud of counting so high, drowsy at the end.',
     radio: true,
-    use: 'Tale: the girl who counted the names (ghost broadcast, in the memory)',
+    use: 'Tale 19: the girl who counted the names (ghost broadcast, in the memory)',
   },
   {
     id: 'line:n4-tale-counting-girl-2',
@@ -109,7 +109,7 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     en: 'Tell me: if you fall asleep before the count is done, who finishes counting?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the counting girl, the question',
+    use: 'Tale 19: the question',
   },
   {
     id: 'line:n4-tale-bell-ringer-1',
@@ -119,7 +119,7 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     en: 'I kept ringing the bell, harder and harder, so no one would hear the radio.',
     direction: 'Dayaram the bell-ringer, breathless with effort, devout and simple.',
     radio: true,
-    use: 'Tale: the temple bell-ringer (ghost broadcast, Bhairav Mandir)',
+    use: 'Tale 17: the temple bell-ringer (ghost broadcast, Bhairav Mandir)',
   },
   {
     id: 'line:n4-tale-bell-ringer-2',
@@ -129,7 +129,7 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     en: 'When his arm tired, the bell stopped. Tell me: if you can’t ring to the very end, was every ring before it wasted?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the bell-ringer, the question',
+    use: 'Tale 17: the question',
   },
 
   // Night 5, the relay station.
@@ -140,8 +140,8 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     hi: 'मैं ट्रांसमीटर रूम में था। उसे बंद कर सकता था। एक स्विच।',
     en: 'I was in the transmitter room. I could have switched it off. One switch.',
     direction: 'Hariprasad, the night engineer, very quiet, a confession.',
-    radio: true,
-    use: 'Tale: the night engineer (ghost broadcast, transmitter hall)',
+    radio: false,
+    use: 'Tale 21: the night engineer (his logging cassette, the transmitter hall)',
   },
   {
     id: 'line:n5-tale-engineer-2',
@@ -151,7 +151,7 @@ export const TALES_LATE: readonly ScriptLineInput[] = [
     en: 'He didn’t touch the switch, because Sharda was weeping and reading. Tell me: one who honours another’s grief and lets everyone go, is he kind?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the night engineer, the question',
+    use: 'Tale 21: the question',
   },
   {
     id: 'line:n5-tale-king-1',

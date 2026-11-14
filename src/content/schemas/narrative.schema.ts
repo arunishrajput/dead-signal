@@ -136,19 +136,29 @@ export const ObjectivesSchema = z.array(ObjectiveDefSchema).superRefine((list, c
   for (const o of list) visit(o.id, []);
 });
 
+/** Where the tales come from (GDD §10): voiced on a ghost broadcast or a tape, read in a letter
+ * or in the world. */
+export const TALE_SOURCES = ['broadcast', 'tape', 'letter', 'world'] as const;
+
 /**
  * One of the 25 tales (GDD §10, *Kahaniyan*): a townsperson's story from before the Night, found
  * on the radio, a tape, a letter or in the world. Its texts are the journal's
- * (`en.journal.tales[id]`).
+ * (`en.journal.tales[id]`); a voiced one's fragment and question are its `lines` (the voice
+ * script's, in order); `poi` is where it's found, `chapter` the night it can first be.
  */
 export const TaleDefSchema = z
   .object({
     id: TaleIdSchema,
     number: z.number().int().min(1).max(25),
-    source: z.enum(['broadcast', 'tape', 'letter', 'world']),
+    source: z.enum(TALE_SOURCES),
     chapter: z.enum(CHAPTER_IDS),
+    poi: z.string().regex(/^poi:[a-z0-9-]+$/),
+    lines: z.array(z.string().regex(/^line:[a-z0-9-]+$/)).default([]),
   })
-  .strict();
+  .strict()
+  .refine((t) => (t.source === 'broadcast' || t.source === 'tape') === t.lines.length > 0, {
+    message: 'a broadcast or a tape is voiced (lines); a letter or a reading is not',
+  });
 export type TaleDef = z.output<typeof TaleDefSchema>;
 
 export const TalesSchema = z.array(TaleDefSchema).superRefine((list, ctx) => {

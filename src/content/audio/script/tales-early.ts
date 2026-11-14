@@ -18,7 +18,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'Every month, the Kalaghat run. Bhola’s tea at the dhaba, and Sharda-ji on the radio.',
     direction: 'Gurnam recording a tape for his daughter: easy, cheerful, a trucker’s Hindi.',
     radio: false,
-    use: 'Tale: Gurnam the trucker (cassette in the truck cab)',
+    use: 'Tale 1: Gurnam the trucker (a cassette in his truck’s cab, the junction)',
   },
   {
     id: 'line:prologue-tale-gurnam-2',
@@ -28,7 +28,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'That night a tape was playing in his truck, not the radio. Tell me: was the one who lived saved… or kept for later?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: Gurnam, the question',
+    use: 'Tale 1: the question',
   },
 
   // Night 1, the bazaar.
@@ -40,7 +40,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'I used to carry tea up to the station. Sharda Didi gave me a toffee every time.',
     direction: 'The tea stall boy, proud of his job, gabbling.',
     radio: true,
-    use: 'Tale: the tea stall boy (ghost broadcast, the tea stall)',
+    use: 'Tale 4: the tea stall boy (ghost broadcast, the tea stall)',
   },
   {
     id: 'line:n1-tale-tea-boy-2',
@@ -50,7 +50,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'That night he left the glass behind and ran home to listen. Tell me: who called him home, his mother or the voice?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the tea stall boy, the question',
+    use: 'Tale 4: the question',
   },
   {
     id: 'line:n1-tale-tailor-1',
@@ -60,7 +60,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'I started sewing shrouds before Shravan. One a year… this year, hundreds.',
     direction: 'The tailor, flat with exhaustion, a sewing machine’s rhythm under it.',
     radio: true,
-    use: 'Tale: the tailor who sewed shrouds in advance (ghost broadcast)',
+    use: 'Tale 2: the tailor who sewed shrouds in advance (ghost broadcast, the bazaar street)',
   },
   {
     id: 'line:n1-tale-tailor-2',
@@ -70,7 +70,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'Tell me: the man who sews the shroud before the death, is he a tailor… or a witness?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the tailor, the question',
+    use: 'Tale 2: the question',
   },
   {
     id: 'line:n1-tale-repairman-1',
@@ -80,7 +80,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'Bisht Radio, bazaar. I fix every set. There’s just one frequency I won’t tune… one thousand and eight.',
     direction: 'The radio repairman on a shop tape, a salesman’s patter going uneasy at the end.',
     radio: false,
-    use: 'Tale: Bisht the radio repairman (cassette in the radio shop)',
+    use: 'Tale 10: Bisht the radio repairman (a cassette in his radio shop)',
   },
   {
     id: 'line:n1-tale-repairman-2',
@@ -90,7 +90,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'That night he’d mended everyone’s radio and handed them back. Tell me: whose fault, the tool’s or the hand’s?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the repairman, the question',
+    use: 'Tale 10: the question',
   },
   {
     id: 'line:n1-tale-projectionist-1',
@@ -100,7 +100,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'I didn’t let the film stop. I turned the sound right up, so no one could hear the radio outside.',
     direction: 'The projectionist over a clattering projector, defiant.',
     radio: true,
-    use: 'Tale: the projectionist who looped a film (ghost broadcast, Rajmahal Talkies)',
+    use: 'Tale 3: the projectionist who looped a film (ghost broadcast, Rajmahal Talkies)',
   },
   {
     id: 'line:n1-tale-projectionist-2',
@@ -110,7 +110,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'Still, in the back row, a transistor came on. Tell me: one who would save everyone but can’t stop one man, did he win or lose?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the projectionist, the question',
+    use: 'Tale 3: the question',
   },
 
   // Night 2, the post office, the PHC, the school.
@@ -122,7 +122,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'All these letters were for Midnight. I never sent them on. Not one.',
     direction: 'The postmaster, quiet, stubborn, ashamed of nothing.',
     radio: true,
-    use: 'Tale: the postmaster who kept the letters (ghost broadcast, post office)',
+    use: 'Tale 5: the postmaster who kept the letters (ghost broadcast, the post office)',
   },
   {
     id: 'line:n2-tale-postmaster-2',
@@ -132,7 +132,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'He knew: a letter read meant a name read. Tell me: the man who holds back a letter, is he a thief or a guardian?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the postmaster, the question',
+    use: 'Tale 5: the question',
   },
   {
     id: 'line:n2-tale-nurse-1',
@@ -142,7 +142,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'It was the last bottle of saline. Two children, one bottle.',
     direction: 'The nurse, steady, the steadiness of someone who had to choose.',
     radio: true,
-    use: 'Tale: the nurse with no saline (ghost broadcast, PHC ward)',
+    use: 'Tale 8: the nurse with no saline (ghost broadcast, the PHC ward)',
   },
   {
     id: 'line:n2-tale-nurse-2',
@@ -152,7 +152,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'She didn’t give it to the Negi boy. Tell me: is the sin on the one who chose… or on those who never sent the saline?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the nurse, the question',
+    use: 'Tale 8: the question',
   },
   {
     id: 'line:n2-tale-teacher-1',
@@ -162,7 +162,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'I hid the children in the bell tower. I thought the radio wouldn’t reach that high.',
     direction: 'The schoolteacher, brisk, a classroom voice, hoping.',
     radio: true,
-    use: 'Tale: the schoolteacher who hid children in the bell tower (ghost broadcast, school)',
+    use: 'Tale 7: the schoolteacher who hid children in the bell tower (ghost broadcast, the hostel)',
   },
   {
     id: 'line:n2-tale-teacher-2',
@@ -172,7 +172,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'But the wind carried the names in at every window. Tell me: did she who hid them save them, or trap them?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the schoolteacher, the question',
+    use: 'Tale 7: the question',
   },
   {
     id: 'line:n2-tale-conductor-1',
@@ -182,7 +182,7 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'The last bus was at half past eight. That night the road slid away, and the bus just stood there.',
     direction: 'The bus conductor, a man used to shouting stops, tired.',
     radio: true,
-    use: 'Tale: the bus conductor (ghost broadcast, bus stand)',
+    use: 'Tale 9: the bus conductor (ghost broadcast, the bus stand)',
   },
   {
     id: 'line:n2-tale-conductor-2',
@@ -192,6 +192,6 @@ export const TALES_EARLY: readonly ScriptLineInput[] = [
     en: 'The passengers stayed in their seats, and the driver switched on the radio. Tell me: whose fault, the hill that closed the road, or the radio that showed the way?',
     direction: QUESTION,
     radio: true,
-    use: 'Tale: the bus conductor, the question',
+    use: 'Tale 9: the question',
   },
 ];

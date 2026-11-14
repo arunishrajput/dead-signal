@@ -41,18 +41,6 @@ export const STATIONS: readonly Station[] = StationsSchema.parse([
     },
     when: { night: { min: 1 } },
   },
-  // Gurnam the trucker, from the truck by the junction (tale 1).
-  {
-    id: 'station:ghost-gurnam',
-    freqKhz: 945,
-    poi: 'poi:dhaba',
-    offsetM: [24, -14],
-    clearM: 15,
-    rangeM: 90,
-    programme: { lines: ['line:prologue-tale-gurnam-1', 'line:prologue-tale-gurnam-2'], gapS: 1 },
-    when: { time: { from: '19:00', until: '04:00' } },
-    tale: 'tale:01',
-  },
   // The tailor, from the bazaar's row of shut shops (tale 2).
   {
     id: 'station:ghost-tailor',
