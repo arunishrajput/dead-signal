@@ -1,6 +1,7 @@
 import { ITEMS } from '@content/items/items';
 import type { ItemId } from '@content/schemas/item.schema';
 import { ItemIdSchema } from '@content/schemas/item.schema';
+import { CHAPTER_IDS } from '@content/schemas/narrative.schema';
 import { PACINGS } from '@content/tuning/director';
 import { INVENTORY_TUNING } from '@content/tuning/inventory';
 import type { SaveSlice } from '@engine/save/types';
@@ -215,20 +216,23 @@ const StorySaveSchema = z.object({
   fired: z.array(z.string()),
   /** The sequence running when saved (P15.3): skipped to its end on load. */
   running: z.string().nullable().default(null),
+  /** The chapter last started (P15.4): its card and autosave aren't repeated on load. */
+  chapter: z.enum(CHAPTER_IDS).nullable().default(null),
 });
 export type StorySave = z.output<typeof StorySaveSchema>;
 
-/** The story's progress (P15.2): the once-only triggers fired; P15.4 adds the chapter's state. */
+/** The story's progress: the once-only triggers fired (P15.2), the sequence running (P15.3), the chapter last started (P15.4). */
 export function createStorySlice(story: StoryStore): SaveSlice<StorySave> {
   return {
     key: 'story',
     version: 1,
     schema: StorySaveSchema,
     serialize: () => {
-      const { fired, running } = story.getState();
-      return { fired: [...fired], running };
+      const { fired, running, chapter } = story.getState();
+      return { fired: [...fired], running, chapter };
     },
-    deserialize: (data) => story.setState({ fired: data.fired, running: data.running }),
+    deserialize: (data) =>
+      story.setState({ fired: data.fired, running: data.running, chapter: data.chapter }),
   };
 }
 

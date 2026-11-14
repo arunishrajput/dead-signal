@@ -365,3 +365,36 @@ export const SequencesSchema = z.array(SequenceDefSchema).superRefine((list, ctx
     ids.add(s.id);
   }
 });
+
+// --- chapters (P15.4) -------------------------------------------------------------------------
+
+/**
+ * A chapter (P15.4, GDD §4): its night (the clock's; the Epilogue is the morning after Night 5),
+ * where a skip or its dawn lands (`start`), where the 23:55 hold lets go (`broadcast`; null: no
+ * broadcast, the hold doesn't hold), the Director's profile and the creatures it may bring, the
+ * POIs closed this chapter, when it's over (`ends`: its dawn comes) and the flags a skip past it
+ * sets. Its card's texts: `en.story.chapters[id]`.
+ */
+export const ChapterDefSchema = z
+  .object({
+    id: z.enum(CHAPTER_IDS),
+    night: z.number().int().min(0).max(5),
+    start: HhmmSchema,
+    broadcast: AreaSchema.nullable(),
+    director: z.enum(['quiet', 'gentle', 'normal', 'hostile']),
+    creatures: z.array(z.enum(['chudail', 'pishach', 'nishi'])),
+    closed: z.array(z.string().regex(/^poi:/)).default([]),
+    ends: ConditionSchema.nullable(),
+    skips: z.array(FlagSetSchema).default([]),
+  })
+  .strict();
+export type ChapterDef = z.output<typeof ChapterDefSchema>;
+
+export const ChaptersSchema = z.array(ChapterDefSchema).superRefine((list, ctx) => {
+  if (list.map((c) => c.id).join() !== CHAPTER_IDS.join()) {
+    ctx.addIssue({
+      code: 'custom',
+      message: `chapters must be ${CHAPTER_IDS.join(', ')} in order`,
+    });
+  }
+});

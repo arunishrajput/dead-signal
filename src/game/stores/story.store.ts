@@ -1,3 +1,4 @@
+import type { ChapterId } from '@content/schemas/narrative.schema';
 import type { StoreApi } from 'zustand/vanilla';
 import { createStore } from 'zustand/vanilla';
 
@@ -11,11 +12,19 @@ export type StoryState = {
   readonly fired: readonly string[];
   /** The sequence running (P15.3), or null: a save taken mid-way skips it to its end on load. */
   readonly running: string | null;
+  /** The chapter last started (P15.4; saved): null before a new game's first. */
+  readonly chapter: ChapterId | null;
+  /** The chapter card showing (not saved): `closing` while the world fades to it at a dawn. */
+  readonly card: {
+    readonly chapter: ChapterId;
+    readonly seq: number;
+    readonly closing: boolean;
+  } | null;
 };
 
 export type StoryStore = StoreApi<StoryState>;
 
-export const INITIAL_STORY: StoryState = { fired: [], running: null };
+export const INITIAL_STORY: StoryState = { fired: [], running: null, chapter: null, card: null };
 
 export function createStoryStore(): StoryStore {
   return createStore<StoryState>()(() => INITIAL_STORY);

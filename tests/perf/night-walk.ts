@@ -1,6 +1,9 @@
 /**
  * A scripted night walk (P14.9's playtest, GDD §9): `pnpm playtest:night [--minutes 10]
- * [--renderer webgl] [--url http://localhost:5173] [--time 21:00] [--seed 1]`.
+ * [--renderer webgl] [--url http://localhost:5173] [--time 21:00] [--night 1] [--seed 1]`.
+ *
+ * The night picks the chapter (P15.4): its Director profile and creature set (Night 1 brings only
+ * the Chudail; the Nishi and the Pishach come from Night 2, GDD §4).
  *
  * Opens the open world at the dhaba with the Horror Director live, walks the highway toward the
  * bazaar (steering toward waypoints each second, the torch on), keeps walking through Nishi calls
@@ -20,6 +23,7 @@ const { values } = parseArgs({
     renderer: { type: 'string', default: 'webgl' },
     url: { type: 'string', default: 'http://localhost:5173' },
     time: { type: 'string', default: '21:00' },
+    night: { type: 'string', default: '1' },
     seed: { type: 'string', default: '1' },
   },
 });
@@ -64,14 +68,23 @@ const startGame = async (first: boolean): Promise<void> => {
   await page.waitForFunction(() => window.__DS__?.state().flow === 'playing', null, {
     timeout: 60_000,
   });
-  await page.evaluate(() => {
-    const ds = window.__DS__ as unknown as {
-      director: { lock(on: boolean): void };
-      input: { press(a: string): void };
-    };
-    ds.director.lock(false);
-    ds.input.press('flashlight');
-  });
+  await page.evaluate(
+    ({ night, time }) => {
+      const ds = window.__DS__ as unknown as {
+        director: { lock(on: boolean): void };
+        input: { press(a: string): void };
+        skipTo(id: string): void;
+        setTime(hhmm: string): void;
+      };
+      if (night !== 1) {
+        ds.skipTo(`n${night}`);
+        ds.setTime(time);
+      }
+      ds.director.lock(false);
+      ds.input.press('flashlight');
+    },
+    { night: Number(values.night), time: values.time },
+  );
 };
 
 const samples: Sample[] = [];

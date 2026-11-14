@@ -182,6 +182,13 @@ export type GameEvents = {
   'objective:started': { readonly id: string };
   /** An objective was done (P15.1); its flags are set right after. */
   'objective:done': { readonly id: string };
+  /**
+   * A chapter began (P15.4): a new game's first (`first`: no autosave), a dawn's next, a skip's.
+   * Its card shows; the Director takes its profile.
+   */
+  'chapter:started': { readonly id: string; readonly night: number; readonly first: boolean };
+  /** A chapter's end came (P15.4): its dawn begins, the world fading to the next one's card. */
+  'chapter:ended': { readonly id: string; readonly next: string };
   /** A scripted sequence began (P15.3). */
   'sequence:started': { readonly id: string };
   /** A scripted sequence ended: ran out, or was skipped (debug, or a load found it running). */

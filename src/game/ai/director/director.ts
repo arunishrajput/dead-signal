@@ -25,6 +25,27 @@ export type ScareOption = {
   readonly storyOnly: boolean;
 };
 
+/**
+ * What the story allows the Director (P15.4, a chapter's profile and creature set): scares of its
+ * own, the story's intensity in its tension, which creatures it may bring.
+ */
+export type DirectorProfile = {
+  readonly scares: boolean;
+  readonly story: number;
+  readonly chudail: boolean;
+  readonly pishach: boolean;
+  readonly nishi: boolean;
+};
+
+/** Everything allowed, no story intensity: the Director as it was before chapters. */
+export const OPEN_PROFILE: DirectorProfile = {
+  scares: true,
+  story: 0,
+  chudail: true,
+  pishach: true,
+  nishi: true,
+};
+
 /** What the Director reads each tick. */
 export type DirectorInputs = {
   /** Fear 0–1 (the heart, rest → max). */
@@ -132,6 +153,9 @@ export type Director = {
   lock(on: boolean): void;
   /** The story holds a pacing state (null: back to the Director's own). */
   script(pacing: Pacing | null): void;
+  /** The chapter's profile and creature set (P15.4). */
+  setProfile(profile: DirectorProfile): void;
+  readonly profile: DirectorProfile;
   /** Scares kept for the story: never chosen by the Director while reserved. */
   reserve(ids: readonly string[]): void;
   release(ids: readonly string[]): void;
@@ -199,6 +223,7 @@ export function createDirector(deps: {
   let packWasAbroad = false;
   let wasAbroad = false;
   let mercyNow = false;
+  let profile = OPEN_PROFILE;
   const candidates: ScareOption[] = [];
 
   const scheduleScare = (): void => {
@@ -297,7 +322,7 @@ export function createDirector(deps: {
         w.fear * i.fear01 +
         near +
         (i.dark ? w.dark : 0) +
-        w.story * i.story +
+        w.story * Math.max(i.story, profile.story) +
         w.quiet * smooth(w.quietFromS, w.quietFullS, view.clockS - view.lastScareAtS) -
         w.deaths * Math.min(1, i.deaths / 2);
       view.tension += (clamp01(raw) - view.tension) * (1 - Math.exp(-dt / w.smoothingS));
@@ -310,9 +335,11 @@ export function createDirector(deps: {
 
       if (view.locked) return;
 
-      const canScare = !i.blocked && view.sinceLoadS >= s.afterLoadS;
-      // The story's scares first, whatever the budgets.
-      if (canScare) {
+      const canStory = !i.blocked && view.sinceLoadS >= s.afterLoadS;
+      // The Director's own scares, if the chapter's profile allows them.
+      const canScare = canStory && profile.scares;
+      // The story's scares first, whatever the budgets and the profile.
+      if (canStory) {
         for (const id of storyQueue) {
           const o = scares.find((x) => x.id === id);
           record(id, o?.class ?? null, o?.major ?? false);
@@ -378,6 +405,7 @@ export function createDirector(deps: {
       // The navmesh is wanted while she or a pack is needed (a little before they can come); a
       // spawn itself waits out its respawn time and a failed try's retry.
       const needed =
+        profile.chudail &&
         c.spawnStates.includes(view.pacing) &&
         i.night &&
         i.chudailZone &&
@@ -386,6 +414,7 @@ export function createDirector(deps: {
         view.sinceLoadS >= s.afterLoadS;
       const pk = t.pishach;
       const packNeeded =
+        profile.pishach &&
         pk.spawnStates.includes(view.pacing) &&
         i.pishachZone &&
         !i.safe &&
@@ -417,6 +446,7 @@ export function createDirector(deps: {
       const n = t.nishi;
       if (
         canScare &&
+        profile.nishi &&
         n.states.includes(view.pacing) &&
         i.night &&
         i.dark &&
@@ -437,6 +467,12 @@ export function createDirector(deps: {
     },
     script(pacing) {
       view.scripted = pacing;
+    },
+    setProfile(p) {
+      profile = p;
+    },
+    get profile() {
+      return profile;
     },
     reserve(ids) {
       for (const id of ids) reserved.add(id);

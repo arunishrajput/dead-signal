@@ -1,0 +1,70 @@
+/* A chapter's card (P15.4): plain black, the type quiet and warm, like a station ident on a dead
+   channel. It fades in (at a dawn), holds, and fades back to the world; no input taken. */
+
+.card {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 0 16px;
+  background: #050403;
+  color: #e9dfc8;
+  text-align: center;
+  pointer-events: none;
+  opacity: 1;
+  animation:
+    card-in var(--in) linear both,
+    card-out var(--out) ease-in var(--hold) forwards;
+}
+
+.kicker {
+  margin: 0;
+  font:
+    400 clamp(0.85rem, 1.4vw, 1.05rem) / 1.4 "DS Menu Type",
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgb(233 223 200 / 0.72);
+}
+
+.title {
+  margin: 0;
+  font:
+    700 clamp(3rem, 9vw, 6.5rem) / 1.15 "DS Menu Print",
+    "Kohinoor Devanagari",
+    "Noto Sans Devanagari",
+    sans-serif;
+  color: #f1e6cc;
+}
+
+.meaning {
+  margin: 0;
+  font:
+    400 clamp(1rem, 1.8vw, 1.35rem) / 1.4 "DS Menu Read",
+    Georgia,
+    serif;
+  font-style: italic;
+  color: rgb(233 223 200 / 0.8);
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes card-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

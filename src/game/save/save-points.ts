@@ -17,7 +17,7 @@ import type { WorldDeltasStore } from '@game/stores/world-deltas.store';
 
 /**
  * Saving in play (P12.4, GDD §7.11): the Deep Sthaan shrines (light the diya, choose a slot) and
- * the autosave (a chapter's start, dusk until P15 has chapters; after a broadcast).
+ * the autosave (a chapter's start, P15.4; after a broadcast).
  */
 
 /** What the UI (the shrine's slot list) may call while a game is mounted (`play.ports.saves`). */
@@ -100,7 +100,7 @@ export type SavePointsDeps = {
 /**
  * Listens for a shrine's diya (`interactable:used` with the `deep-sthaan` tag): the first time,
  * it's lit (`shrine:lit`); every time, the shrine's slot list opens over a paused world. Autosaves
- * at dusk and after a broadcast while playing. Returns the remover.
+ * at a chapter's start (not a new game's first) and after a broadcast while playing. Returns the remover.
  */
 export function registerSavePoints(deps: SavePointsDeps): () => void {
   const { events, overlay, deltas, flow } = deps;
@@ -117,7 +117,10 @@ export function registerSavePoints(deps: SavePointsDeps): () => void {
       if (!deltas.getState().lit.includes(poi)) events.emit('shrine:lit', { poi, pos: e.pos });
       openOverlay(overlay, 'shrine', poi);
     }),
-    events.on('time:dusk', () => autosave('dusk')),
+    // A chapter's start (P15.4; not a new game's first): its dawn, or a skip.
+    events.on('chapter:started', (e) => {
+      if (!e.first) autosave(`chapter ${e.id}`);
+    }),
     events.on('broadcast:ended', () => autosave('broadcast')),
   ];
   return () => {

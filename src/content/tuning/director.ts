@@ -113,6 +113,19 @@ export type DirectorTuning = {
   };
 };
 
+/**
+ * The Director's profiles (P15.4): a chapter picks one. `scares`: the Director chooses scares of
+ * its own (the story's always play); `story`: the story's intensity tag in its tension, 0–1.
+ * Which creatures it may bring is the chapter's creature set.
+ */
+export const DIRECTOR_PROFILES = {
+  quiet: { scares: false, story: 0 },
+  gentle: { scares: true, story: 0 },
+  normal: { scares: true, story: 0.3 },
+  hostile: { scares: true, story: 0.7 },
+} as const satisfies Record<string, { readonly scares: boolean; readonly story: number }>;
+export type DirectorProfileId = keyof typeof DIRECTOR_PROFILES;
+
 export const DIRECTOR_TUNING: DirectorTuning = {
   tickHz: 2,
   tension: {

@@ -197,6 +197,7 @@ describe('world, narrative, radio and AI slices', () => {
     play.story.setState({
       fired: ['trigger:n1.relay-gate', 'trigger:n1.ears-rule'],
       running: 'sequence:test.sample',
+      chapter: 'n2',
     });
     const slice = createStorySlice(play.story);
     const data = slice.serialize();
@@ -206,6 +207,8 @@ describe('world, narrative, radio and AI slices', () => {
     expect(play.story.getState()).toEqual({
       fired: ['trigger:n1.relay-gate', 'trigger:n1.ears-rule'],
       running: 'sequence:test.sample',
+      chapter: 'n2',
+      card: null,
     });
   });
 

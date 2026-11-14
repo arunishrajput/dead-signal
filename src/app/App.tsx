@@ -15,6 +15,7 @@ import type { PlayStores } from '@game/stores/play-stores';
 import type { PlayerStatsStore } from '@game/stores/player-stats.store';
 import type { SettingsPatch, SettingsStore } from '@game/stores/settings.store';
 import type { SubtitlesStore } from '@game/stores/subtitles.store';
+import { ChapterCard } from '@ui/chapter/ChapterCard';
 import { DebugHud } from '@ui/debug/DebugHud';
 import { DocumentReader } from '@ui/documents/DocumentReader';
 import { ExaminePanel } from '@ui/examine/ExaminePanel';
@@ -288,6 +289,7 @@ export function App(props: AppProps): ReactElement {
       {state === 'playing' && <DocumentReader play={play} settings={settings} />}
       {state === 'playing' && <ExaminePanel play={play} />}
       {state === 'playing' && <ShrineSave play={play} settings={settings} />}
+      {(state === 'playing' || state === 'paused') && <ChapterCard play={play} />}
       {state === 'playing' && <Subtitles subtitles={subtitles} settings={settings} />}
       {state === 'paused' && (
         <PauseScreen

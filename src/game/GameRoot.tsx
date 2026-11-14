@@ -1,3 +1,4 @@
+import { CHAPTERS } from '@content/narrative/chapters';
 import { SEQUENCES } from '@content/narrative/sequences';
 import { TRIGGERS } from '@content/narrative/triggers';
 import { STATIONS } from '@content/radio/stations';
@@ -73,7 +74,9 @@ import { createInventoryService } from './items/inventory-service';
 import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
-import { chapterOfNight } from './narrative/chapter';
+import { chapterNow } from './narrative/chapters';
+import type { ChapterManager } from './narrative/chapters.system';
+import { createChapterManager, registerChapters } from './narrative/chapters.system';
 import { createNarrative, registerNarrative } from './narrative/narrative';
 import type { SequencePorts, SequenceRunner } from './narrative/sequences';
 import { createSequenceRunner } from './narrative/sequences';
@@ -456,7 +459,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
           return time.clock.minuteOfDay;
         },
       },
-      chapter: () => chapterOfNight(time.night),
+      chapter: () => chapterNow(time.night, (k) => play.flags.getState()[k]),
     }),
   );
   useEffect(
@@ -464,7 +467,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
       registerNarrative(scheduler, narrative, {
         flags: play.flags,
         journal: play.journal,
-        chapter: () => chapterOfNight(time.night),
+        chapter: () => chapterNow(time.night, (k) => play.flags.getState()[k]),
       }),
     [scheduler, narrative, play, time],
   );
@@ -631,6 +634,29 @@ export function GameRoot(props: GameRootProps): ReactElement {
       if (sequenceRef.current === runner) sequenceRef.current = null;
     };
   }, [scheduler, storyPorts, play, events]);
+  // The chapters (P15.4): the open world's story (not the test levels or the scripted slice).
+  const chapterRef = useRef<ChapterManager | null>(null);
+  const storied = world !== null && !resolved.level.script;
+  useEffect(() => {
+    if (!storied || !world) return;
+    const manager = createChapterManager({
+      chapters: CHAPTERS,
+      time,
+      story: play.story,
+      narrative,
+      director,
+      pose,
+      events,
+      pois: world.layout.pois,
+      firstCard: import.meta.env.MODE !== 'test',
+    });
+    chapterRef.current = manager;
+    const remove = registerChapters(scheduler, manager, { story: play.story, time, pose });
+    return () => {
+      remove();
+      if (chapterRef.current === manager) chapterRef.current = null;
+    };
+  }, [storied, world, time, play, narrative, director, pose, events, scheduler]);
   // The story's triggers in the open world (P15.2).
   useEffect(() => {
     if (!world) return;

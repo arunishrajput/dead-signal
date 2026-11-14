@@ -57,13 +57,15 @@ describe('save points', () => {
     expect(overlay.getState().open).toBeNull();
   });
 
-  it('autosaves at dusk and after a broadcast, only while playing', () => {
+  it('autosaves at a chapter’s start (not the first) and after a broadcast, only while playing', () => {
     const playing = setup('playing');
-    playing.events.emit('time:dusk', { night: 1 });
+    playing.events.emit('chapter:started', { id: 'n1', night: 1, first: true });
+    expect(playing.autosaves).toHaveLength(0);
+    playing.events.emit('chapter:started', { id: 'n2', night: 2, first: false });
     playing.events.emit('broadcast:ended', { night: 1 });
     expect(playing.autosaves).toHaveLength(2);
     const paused = setup('paused');
-    paused.events.emit('time:dusk', { night: 1 });
+    paused.events.emit('chapter:started', { id: 'n2', night: 2, first: false });
     expect(paused.autosaves).toHaveLength(0);
   });
 
@@ -71,7 +73,7 @@ describe('save points', () => {
     const { events, overlay, autosaves, off } = setup();
     off();
     useShrine(events, 'poi:sthaan-ridge/spot:diya');
-    events.emit('time:dusk', { night: 2 });
+    events.emit('chapter:started', { id: 'n2', night: 2, first: false });
     expect(overlay.getState().open).toBeNull();
     expect(autosaves).toHaveLength(0);
   });

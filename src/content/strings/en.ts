@@ -3,6 +3,7 @@ import { enJhola } from './en-jhola';
 import { enJournal } from './en-journal';
 import { enMap } from './en-map';
 import { enSettings } from './en-settings';
+import { enStory } from './en-story';
 import { enTitle } from './en-title';
 
 /**
@@ -198,6 +199,8 @@ export const en = {
   map: enMap,
   /** Vikram's diary: objectives, tales, notes (P15.1, `en-journal.ts`). */
   journal: enJournal,
+  /** The story's cards (P15.4, `en-story.ts`). */
+  story: enStory,
   title: enTitle,
   settings: enSettings,
   /** The interaction prompt (GDD §11): a glyph for the binding and a verb near the reticle. */
