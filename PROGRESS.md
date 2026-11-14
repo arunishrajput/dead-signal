@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 16 (Content: Prologue + Nights 1–2)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** none
-- **Next action:** Start Phase 16 with P16.1 (the Prologue). First: if the owner has paid the ElevenLabs invoice (M15.1 step A), run P15.8a's s6 (the sample line, brief `P15-T8-voice-script`) and the auditions for step B. **CI is still blocked (M13.1: GitHub won't start jobs, billing; checked 2026-11-14), so Phases 13–15 were verified locally; re-run CI once it's fixed.**
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P16.0 (the tales reconciled)
+- **Next action:** P16.0, then P16.1 (the Prologue) in the main tree while three POI workers build the Talkies + bus stand, the Post Office & Exchange and the PHC & hostel in worktrees (briefs `P16-T2-talkies-bus`, `P16-T4-post-exchange`, `P16-T5-phc-hostel`). **CI is still blocked (M13.1, checked 2026-11-15: jobs start with 0 steps), and ElevenLabs is still past due (M15.1 step A, checked 2026-11-15): verify locally; voice lines stay placeholder blips.**
 - **Waiting on user:** **M15.1 step A** (pay the open ElevenLabs invoice: the subscription is past due, so no voice line can be generated; then step B, approving the casting). **M13.1** (GitHub Actions won't start jobs: a failed payment or the spending limit; CI can't run). **M12.1** (save and continue in Safari) and **M12.2** (the credits' "made by" line). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
-- **Last updated:** 2026-11-14, Phase 15 complete
+- **Last updated:** 2026-11-15, Phase 16 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -30,7 +30,7 @@
 | 13 | AI foundations (Chudail) | complete | `phase-13-done` |
 | 14 | Creature roster & Horror Director | complete | `phase-14-done` |
 | 15 | Narrative systems | complete | `phase-15-done` |
-| 16 | Content: Prologue + Nights 1–2 | not_started | — |
+| 16 | Content: Prologue + Nights 1–2 | in_progress | — |
 | 17 | Content: Nights 3–5 + endings | not_started | — |
 | 18 | Performance, polish & QA | not_started | — |
 | 19 | Release | not_started | — |
@@ -38,7 +38,18 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 15 complete (tag `phase-15-done`): P15.1–P15.7, P15.8b, P15.9, P15.10 done; P15.8a done except its real generation (the sample line), which waits on M15.1 step A (brief `P15-T8-voice-script`, s6); details in the Session Log and the git history. Phase 16 not started.
+Phase 16: Content, Prologue + Nights 1–2 (GDD §4, §6.2, §10). Phase 15's skeleton gets its first half authored: the Prologue, Night 1 and Night 2, their POIs, puzzles, tales 1–10, documents and ghost broadcasts.
+**Delegation:** the three new POIs are built by parallel workers in worktrees (disjoint files: each owns its `content/pois/<id>.ts` stub, its own Blender script, its manifest entries after its own anchor, its Listeners file and its spec); the orchestrator owns every quest line, the story data, the strings, the stations and the documents, and wires the workers' markers and spots into the nights after merging. Owner-facing follow-ups from P15 folded in: the tales reconciled (P16.0), gentler Prologue/Night 1 (P16.1, P16.3), the riddle's hold cue (P16.3).
+
+- [ ] **P16.0 The tales reconciled.** One list of the 25 (teller, title, source, chapter, where found) shared by `content/tales`, `en.journal.tales` and the voice script's tale fragments; tales 1–10's places fixed for P16. **AC:** a content test ties every voiced tale fragment to a tale; VOICE_SCRIPT.md regenerated.
+- [ ] **P16.1 Prologue.** The end of the jeep drive (scripted breakdown at the landslide barricade on the old highway east of the junction), the abandoned truck vignette (engine running, the cab radio), Bhola Dhaba (the PCO phone: Jaiswal; Bhola's voice from the back room, the Shravan curse, the Negi transistor, the two rules), tutorial beats (movement, torch, radio, jhola, a Deep Sthaan at the junction), the first scripted Nishi call; a new game starts here (night 0) and the Prologue's dawn is Night 1's card. **AC:** a first-time player learns every core verb with no text walls; E2E through the Prologue.
+- [ ] **P16.2 Bazaar complete.** Rajmahal Talkies (interior + projection room) and the bus stand (worker: `P16-T2-talkies-bus`), the radio repair shop and the tea stall Listeners (exist since P10/P14), vignettes, the bazaar's ghost broadcasts. **AC:** screenshots; perf (draws at the chowk on every tier).
+- [ ] **P16.3 Night 1 line.** The relay gate (locked) and the mast with its red lights seen across the valley, the transformer fuse puzzle, the forest shortcut and the Chudail scripted encounter (teaches hiding), Bhola on the CB, Midnight Broadcast #1 at the chowk ("Bhola Prasad Joshi"), Riddle 1 with a cue for the hold. **AC:** a playthrough E2E plus a manual-style run report.
+- [ ] **P16.4 Post Office and Telephone Exchange.** Interiors, letter sacks (worker: `P16-T4-post-exchange`), the switchboard patch-cord puzzle connecting to 1986 (orchestrator). **AC:** puzzle E2E.
+- [ ] **P16.5 PHC and school hostel.** The cholera ward, records (Vikram's file), the morgue (worker: `P16-T5-phc-hostel`); the morgue Pishach encounter (orchestrator). **AC:** screenshots; E2E.
+- [ ] **P16.6 Night 2 line.** The letters revelation, the phones-ringing set piece, Bhola vanishing mid-call, Riddle 2. **AC:** E2E.
+- [ ] **P16.7 Collectibles.** Tales 1–10, ~20 documents, ~10 ghost broadcasts, shrines placed, map annotations. **AC:** the completion tracker counts them.
+- [ ] **P16.8 Playtest pass and close.** Prologue → end of Night 2 with no debug skips (E2E with `__DS__` assists only for input), a perf pass per POI, a polish list. Close. **AC:** tag `phase-16-done`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
@@ -65,7 +76,7 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-- (none yet; Phase 15's are in ADR-0024 and ARCHITECTURE §11)
+- (none yet)
 
 ## Known Issues / Tech Debt
 - **P15 follow-ups:** **voice lines are placeholder blips** until M15.1 (the invoice, then the casting); the broadcasts' and endings' timings follow the placeholders' lengths: retime them to the recordings. **No on-screen cue for a riddle's 3 s hold** (the word, the ring): P16's UI/tutorial pass. **The worker's tale fragments and `content/tales` differ in places** (e.g. a washerwoman, a bride, a bell-ringer vs my washerman, priest's wife, wedding drummer): P16 reconciles the 25 (titles, sources, stations). **Skeleton content only:** the Prologue's scenes (P16 also moves a new game's start to night 0), the nights' own objectives and triggers, most ghost broadcasts and tales, per-POI Other Kalaghat props, the endings' full sequences (A's sabotage, B's new names, C's memorial: P17). **A new game's first card is skipped in test builds** (specs start on a clear screen); a skip always shows its card. **The Listeners' positions still aren't saved** (they move only during a broadcast; a SaveSlice if a save mid-broadcast matters). **Riddle state isn't saved** (a load after the broadcast asks again, by design). **The broadcast releases a pinned `?weather=`** at its end (it holds and releases the weather). **`__DS__.listeners.ward` is a diya's safe circle** (fear fades fast there: don't measure fear inside one). **E2E margins:** the full run (2 local workers) had bazaar and slice time out loading at 60 s and the Listeners' 500-in-view stress at p95 18.3 ms against 18; all three passed alone; `riddles.spec` and `story-skeleton.spec` are long (1.7 and 7–9 min locally) and `story-skeleton` runs only to ending A on CI. **WebGL Low's GPU-side stalls** recurred on the perf route (5, then 1, then 0: `docs/PERF_LOG.md` P15).
