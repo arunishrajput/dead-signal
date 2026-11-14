@@ -89,7 +89,7 @@ Pipeline rules (ADR-0009, CLAUDE.md, hard):
 
 ## Steps
 - [x] s1. Schema + casting table + an empty-ish script index with tests (unique ids, required ids present, every speaker cast, no empty texts). Pick Voice Library voices that fit (warm 40-ish Hindi female for Sharda; the Vetala = Sharda's voice with different settings, or a designed "many voices" voice; elderly male Hindi for Bhola; middle-aged official for Jaiswal; young male for Vikram; child for child Vikram…). Use `GET /v1/voices` / the shared-voices endpoint read-only to find real ids; record why in `note`.
-- [ ] s2. Write the script (all chapters, ~250 lines, the contract ids above included), Devanagari for `hi`, natural Hinglish where people would use English words (1997 radio/telephone vocabulary), short lines (most under 12 words), with directions. Respect GDD §14 (cultural care): folk belief treated with respect, no mockery, no real religious figures voiced.
+- [x] s2. Write the script (all chapters, ~250 lines, the contract ids above included), Devanagari for `hi`, natural Hinglish where people would use English words (1997 radio/telephone vocabulary), short lines (most under 12 words), with directions. Respect GDD §14 (cultural care): folk belief treated with respect, no mockery, no real religious figures voiced.
 - [ ] s3. `docs/VOICE_SCRIPT.md`: rendered from the data by a small script (`scripts/audio/vo-doc.ts`, run via `node`) so the doc never drifts; a test checks the committed doc matches the data. Tables per chapter: ID, speaker, Hindi, English subtitle, direction, radio.
 - [ ] s4. `generate-vo.ts` with the cache, `--dry-run` (cost + quota), `--env-file`, owner-file override; unit tests for the pure parts (hashing, cost, selection, quota check) with no network.
 - [ ] s5. `process-vo.ts` + the asset-build integration; unit tests for the pure parts.
@@ -122,3 +122,4 @@ _(none)_
 ## Resume Log
 - 2026-11-14T11:30 created by orchestrator
 - 2026-11-14T11:20 s1 done: schema (+3 speakers: ghost-man, ghost-child, bhairav; optional `tags` for v4 audio tags; `voiceName` in the cast), casting from the Voice Library (13 voices, notes say why), contract ids, vo-api client + vo-voices browser; test lives in `scripts/audio/vo-script.test.ts` (check:layers forbids vitest in src/content); verified: pnpm typecheck → exit 0, check:layers → 0, vitest scripts/audio → 11 passed, biome → clean
+- 2026-11-14T11:27 s2 done: 237 lines (prologue 25, n1 33, n2 34, n3 35, n4 33, n5 32, epilogue 12, any 33), 11,473 characters of Hindi; all 91 contract ids; 17 voiced tales (fragment + the Vetala's question); 65% of lines under 12 Hindi words (riddles and tale questions run long); verified: vitest scripts/audio → 20 passed, pnpm typecheck → 0, check:layers → 0, biome → clean
