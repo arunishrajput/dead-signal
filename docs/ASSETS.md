@@ -72,7 +72,7 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 ```
 | Field | Rule |
 |---|---|
-| `id` | `<prefix>/<kebab-name>-NN` (§6); the prefix must match `type`: `tex`, `mdl`, `hdri`, audio `sfx`/`amb`/`vo`/`music`, `font` |
+| `id` | `<prefix>/<kebab-name>-NN` (§6); the prefix must match `type`: `tex`, `mdl`, `hdri`, audio `sfx`/`amb`/`vo`/`music`, `font`. Voice lines from the VO pipeline are `vo/<line-slug>`, unnumbered (§4.2) |
 | `type` | `texture` · `model` · `hdri` · `audio` · `font` (P5.7) |
 | `source` | `polyhaven` · `ambientcg` · `kenney` · `quaternius` · `url` · `manual` · `procedural` · `blender` · `elevenlabs` · `fontsource`; each source allows only some types and licenses (§2) |
 | `sourceId` | Provider ID; required for `polyhaven`, `ambientcg`, `elevenlabs` (the VO line key), `fontsource` (the package, e.g. `mukta`) |
@@ -80,7 +80,7 @@ assets/manifest.json  ──pnpm assets:fetch──▶  assets-src/  (raw, gitig
 | `sourceUrl` | https page credited in-game; derived for `polyhaven`/`ambientcg`, required for other third-party sources |
 | `manual` | `{ section: "M3.1", files: [...] }`: required for `manual`; the section must exist in MANUAL_SETUP |
 | `script` | `scripts/blender/<name>.py`; required for `blender` |
-| `license` | `CC0` · `CC-BY-4.0` · `OFL-1.1` · `Apache-2.0` · `Sonniss-RF` · `Mixamo` · `ElevenLabs` · `Own` (procedural and blender only) |
+| `license` | `CC0` · `CC-BY-4.0` · `OFL-1.1` · `Apache-2.0` · `Sonniss-RF` · `Mixamo` · `ElevenLabs` · `Own` (procedural, blender, and a voice line the owner recorded, §4.2) |
 | `title`, `author`, `attribution` | Credits ledger text (§7) |
 | `preset` | A key of the type's table in `scripts/assets/presets.ts` (§4) |
 | `group` | `boot` · `title` · `world-core` · `dev` (viewer only) · `poi-<name>` (ARCHITECTURE §18) |
@@ -113,6 +113,14 @@ Self-made: `mdl/electric-pole-01` (`scripts/blender/electric-pole.py`: tapered P
 Measured on the P3.3 samples (1K): ETC1S albedo 200 KB, ETC1S ORM 147 KB, UASTC normal 1.3 MB (a leafy, noise-like normal map barely compresses; RDO only gained ~1 %); the oil drum glb 1.2 MB with three 1K textures. A `prop-lod` chain on it gave 1473/736/716 tris for +22 KB. Audio: a test tone landed at −18.1 LUFS (target −18) in both formats.
 
 Outputs besides the assets: `src/generated/assets.ts` (`ASSETS`: per id `type`, `group`, `bytes`, `gpuBytes`, and `maps` + `sizeM` for textures, `url` + `lodTris` for models, `url` for HDRIs, `url` + `loop` for audio; `AssetId`) and `public/credits.json`.
+
+### 4.2 Voice lines (P15.8, ADR-0009)
+The script is data: `src/content/audio/script/` (each line's id, speaker, Hindi as spoken, English subtitle, direction, Eleven v4 audio tags, radio flag) and the casting table `src/content/audio/voices.ts` (speaker → Voice Library voice, `eleven_v4`, settings). `docs/VOICE_SCRIPT.md` is rendered from both (`node scripts/audio/vo-doc.ts`; a unit test fails when they differ). The line `line:<slug>` ships as the asset `vo/<slug>` (unnumbered: the schema allows it for `source: elevenlabs` only, with `sourceId` the line id).
+- **`pnpm vo:generate [--only line:a,…] [--dry-run] [--force] [--env-file <path>] [--audition]`** calls ElevenLabs text-to-speech (`language_code: hi`, a seed per line, `mp3_44100_192`) into `assets-src/vo/<slug>.mp3` (gitignored). `assets/vo-cache.json` (committed; no audio) keys each take by a sha256 of its text and tags, voice id, settings, model and language, so an unchanged line costs nothing; a line generated in another checkout is reported `shipped` and its committed recording stands. `--dry-run` prints each line's character cost, the total and the quota left (`GET /v1/user/subscription`); a real run refuses when the quota doesn't cover it or the plan isn't paid up (status not `active`, or an open invoice). The key is read from the env file only when a request is needed, travels only in the `xi-api-key` header and is never printed. `--audition` writes one clip per speaker to `assets-src/vo/auditions/` for the casting approval (MANUAL_SETUP M15.1); auditions never ship.
+- **Owner recordings:** a file at `assets-src/vo/<slug>.(wav|mp3|ogg|flac)` that isn't the cached take replaces the line's generation and is never overwritten; its manifest entry is credited `license: Own`, "Recorded by the owner".
+- **`pnpm vo:process [--only …] [--force] [--no-build]`** trims leading and trailing silence (ffmpeg `silenceremove` at −50 dB, keeping 80 ms before and 250 ms after) to a bit-exact mono 48 kHz WAV in `assets-src/vo/<slug>/`, writes the line's manifest entry (`source: elevenlabs`, `preset: vo`, group `world-core`, `dev` for the `line:sample-*` lines; edited in place, every other byte of the manifest untouched), then runs `pnpm assets:build --only vo/…`. Loudness is the build's `vo` preset: two-pass loudnorm to **−16 LUFS**, −1.5 dBTP, mono Opus 80 kbps in WebM, as ASSETS §4 sets. **No baked radio variant:** the game's AM chain is live DSP, so one clean recording serves both. A run with nothing new changes no file.
+- **Fresh checkouts:** raw takes aren't in git and regenerating costs quota, so `pnpm assets:build` keeps a voice line's committed recording when its source isn't on disk (and asks for `vo:generate`/`vo:process` only when neither exists).
+- **Quota (2026-11-14):** the 237 lines are 11,611 characters; the 13 auditions 690. Creator plan: 131k a month.
 
 ## 5. Budgets
 | Asset | Budget |
