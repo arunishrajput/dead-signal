@@ -8,7 +8,7 @@
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
 - **Current task:** P15.5 (Midnight Broadcast)
 - **Next action:** P15.5, then P15.6. The P15.8a voice-script worker runs in a worktree meanwhile (brief `P15-T8-voice-script`). **CI is still blocked (M13.1: checked 2026-11-14, the last 5 runs' jobs failed in 3–8 s with no steps), so Phase 15 is verified locally too.**
-- **Waiting on user:** **M13.1** (GitHub Actions won't start jobs: a failed payment or the spending limit; CI can't run). **M12.1** (save and continue in Safari) and **M12.2** (the credits' "made by" line). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
+- **Waiting on user:** **M15.1 step A** (pay the open ElevenLabs invoice: the subscription is past due, so no voice line can be generated; P15.8a's sample waits on it). **M13.1** (GitHub Actions won't start jobs: a failed payment or the spending limit; CI can't run). **M12.1** (save and continue in Safari) and **M12.2** (the credits' "made by" line). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-14, Phase 15 started
 
 ## Phase Overview
@@ -50,7 +50,7 @@ Delegation: **P15.8a** (VOICE_SCRIPT.md, the script as data, the casting table, 
 - [~] **P15.5 Midnight Broadcast.** Radios switch on everywhere, Listeners activate, the Other Kalaghat transition (post, fog, sky, lighting, upward rain, world-variant props), name-reading VO, the ear-cover "hearing your name" rule, completion conditions. **AC:** E2E: trigger the broadcast; screenshots of the Other Kalaghat on both renderers.
 - [ ] **P15.6 Radio v2.** Ghost broadcasts (location- and time-gated), antenna direction-finding with the signal needle, tales collected via radio, the register loop with the name gap. **AC:** E2E: triangulate a test source.
 - [ ] **P15.7 Riddles.** Riddle definitions, answer words at frequencies, hold-to-answer, consequences (tale burn, Director Peak), the final-riddle silence and Third Call sequence. **AC:** unit tests for the answer logic; E2E for each outcome type.
-- [ ] **P15.8a Voice script and pipeline (worker).** `docs/VOICE_SCRIPT.md` (~250 lines), the script as data, the casting table `src/content/audio/voices.ts`, `scripts/audio/generate-vo.ts` (hash cache, `--dry-run` with cost + quota) and `process-vo.ts`; MANUAL_SETUP M15.1. **AC:** the pipeline generates and processes a sample line end to end; dry-run reports cost and quota.
+- [!] **P15.8a Voice script and pipeline (worker).** `docs/VOICE_SCRIPT.md` (~250 lines), the script as data, the casting table `src/content/audio/voices.ts`, `scripts/audio/generate-vo.ts` (hash cache, `--dry-run` with cost + quota) and `process-vo.ts`; MANUAL_SETUP M15.1. **AC:** the pipeline generates and processes a sample line end to end; dry-run reports cost and quota. → Done but the real generation: 237 lines (11,611 chars; every id the systems use, `script/contract.ts`), `VOICE_SCRIPT.md` rendered from the data (a test keeps them in step), 13 Voice Library voices (the Vetala on Sharda's), `pnpm vo:generate` (take cache, `--dry-run` with cost + quota, owner recordings win, `--env-file`) and `pnpm vo:process` (trim, loudness, into the asset build as `vo/<slug>`; proven on a stand-in tone, reverted). **Blocked:** ElevenLabs answers `401 payment_issue` (subscription `past_due` since the 2026-11-04 renewal), so `line:sample-sharda` isn't generated: M15.1 step A. Then s6 (brief) and `--audition` for step B.
 - [ ] **P15.8b Voice lines in the game.** The script's lines as voice lines with placeholder audio (synth beeps sized to the subtitle) until recordings exist; recorded lines replace them by id. **AC:** a scripted line plays with its subtitle on both renderers.
 - [ ] **P15.9 Endings framework.** The three ending sequences plus the secret ending (skeleton), the credits roll from credits.json, post-credits, the real-midnight check (browser clock), New Game+ flag. **AC:** E2E reaches each ending via debug skips.
 - [ ] **P15.10 Story skeleton E2E and close.** `story-skeleton.spec.ts`: prologue → nights → each ending with placeholder content, zero console errors. Close. **AC:** tag `phase-15-done`.
@@ -58,7 +58,7 @@ Delegation: **P15.8a** (VOICE_SCRIPT.md, the script as data, the casting table, 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
 |---|---|---|---|---|
-| `P15-T8-voice-script` | P15.8a | parallel (worktree) | `worktree-agent-a042786f36f9c402c` | in_progress: s1–s4 committed (237 lines, VOICE_SCRIPT.md, generate-vo); stopped by a usage limit in s5, resumed 16:00 |
+| `P15-T8-voice-script` | P15.8a | parallel (worktree) | merged at 407075d, worktree removed | blocked at s6 (ElevenLabs billing, M15.1 step A); s1–s5, s7 done |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
