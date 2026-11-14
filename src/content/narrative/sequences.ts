@@ -6,7 +6,24 @@ import { SequencesSchema } from '../schemas/narrative.schema';
  * The skeleton's sample walks every kind of step but the creatures; P15.5 adds the broadcast's,
  * P16–P17 the nights'.
  */
+/** An ending's skeleton (P15.9): its lines through the radio at dawn, then the screen to black. */
+const ending = (id: string, lines: readonly string[], gapS: number) => ({
+  id: `sequence:ending.${id}`,
+  lengthS: 2 + lines.length * gapS + 3,
+  steps: [
+    { at: 0, do: 'director', lock: true },
+    { at: 0, do: 'slow', scale: 0.35 },
+    ...lines.map((line, i) => ({ at: 1 + i * gapS, do: 'voice', line, radio: true })),
+    { at: 1 + lines.length * gapS, do: 'fade', to: 1, s: 2.5 },
+  ],
+});
+
 export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
+  // The endings (P15.9, GDD §5): P17 gives each its full sequence.
+  ending('a', ['line:ending-a-1', 'line:ending-a-2', 'line:ending-a-3'], 6),
+  ending('b', ['line:ending-b-1', 'line:ending-b-2', 'line:ending-b-3'], 6),
+  ending('c', ['line:ending-c-1', 'line:ending-c-2', 'line:ending-c-3', 'line:ending-c-4'], 6),
+  ending('secret', ['line:ending-secret-1', 'line:ending-secret-2'], 4),
   {
     id: 'sequence:test.sample',
     lengthS: 5,

@@ -1,0 +1,85 @@
+/* An ending's card (P15.9): the black the ending faded to, a name, a few lines, a way on. Quiet
+   type, warm on black, like the chapter cards; nothing moves but the slow fade in. */
+
+.card {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 0 16px;
+  background: #050403;
+  color: #e9dfc8;
+  text-align: center;
+  animation: card-in 2.4s ease-out both;
+}
+
+.title {
+  margin: 0;
+  font:
+    700 clamp(2.8rem, 8vw, 6rem) / 1.15 "DS Menu Print",
+    "Kohinoor Devanagari",
+    "Noto Sans Devanagari",
+    sans-serif;
+  color: #f1e6cc;
+}
+
+.meaning {
+  margin: 0;
+  font:
+    400 clamp(1rem, 1.8vw, 1.35rem) / 1.4 "DS Menu Read",
+    Georgia,
+    serif;
+  font-style: italic;
+  color: rgb(233 223 200 / 0.8);
+}
+
+.epilogue {
+  max-width: 36rem;
+  margin: 1.2rem 0 1.6rem;
+  font:
+    400 clamp(1rem, 1.6vw, 1.15rem) / 1.65 "DS Menu Read",
+    Georgia,
+    serif;
+  color: rgb(233 223 200 / 0.86);
+}
+
+.continue {
+  padding: 0.5rem 1.4rem;
+  border: 1px solid rgb(233 223 200 / 0.45);
+  border-radius: 2px;
+  background: transparent;
+  color: #e9dfc8;
+  font:
+    400 0.95rem / 1.4 "DS Menu Type",
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.continue:hover,
+.continue:focus-visible {
+  border-color: #e0b56a;
+  color: #f1e6cc;
+  outline: none;
+}
+
+.card[data-motion="reduced"] {
+  animation: none;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}

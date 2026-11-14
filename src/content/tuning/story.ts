@@ -15,6 +15,11 @@ export const STORY_TUNING = {
     blackoutS: 2.4,
     /** The player's set tunes here when the broadcast takes every radio (the Signal). */
     signalKhz: 1008,
+    /**
+     * Played at real midnight (GDD §5's easter egg: the browser clock between these), an extra
+     * line this far in: the Vetala remarks on the late hour where you are.
+     */
+    realMidnight: { from: '00:00', until: '00:30', line: 'line:real-midnight-1', at: 4 },
   },
   /** The riddles (P15.7, GDD §4.1). */
   riddle: {

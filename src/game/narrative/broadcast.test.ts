@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { BroadcastPorts } from './broadcast';
 import { createBroadcaster } from './broadcast';
 
-function harness(earsCovered = false) {
+function harness(earsCovered = false, realMidnight = false) {
   const log: string[] = [];
   const state = {
     other: 0,
@@ -36,6 +36,7 @@ function harness(earsCovered = false) {
       state.locked = on;
     },
     radioToSignal: (khz) => log.push(`radio ${khz}`),
+    realMidnight: () => realMidnight,
     nameHeard: (n) => log.push(`heard ${n}`),
     loseTime: (m) => log.push(`lost ${m}`),
     started: (n) => log.push(`started ${n}`),
@@ -95,6 +96,13 @@ describe('the Midnight Broadcast', () => {
     expect(h.b.running?.heard).toBe(true);
     run(h.b, 6.5);
     expect(h.log.slice(-2)).toEqual(['lost 20', 'ended 1']);
+  });
+
+  it('at real midnight the Vetala remarks on the hour (GDD §5)', () => {
+    const h = harness(true, true);
+    h.b.start(1);
+    run(h.b, 5);
+    expect(h.log).toContain('line line:real-midnight-1');
   });
 
   it('a skip stops it with nothing finished; a night without one does nothing', () => {

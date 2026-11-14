@@ -48,4 +48,40 @@ export const enStory = {
       meaning: 'Dawn',
     },
   },
+  /** The endings' cards (P15.9, GDD §5): shown after each ending's dawn, before the credits. */
+  endings: {
+    a: {
+      title: 'Bujh Gaya',
+      titleHi: 'बुझ गया',
+      meaning: 'Extinguished',
+      epilogue:
+        'The tower is unmade, and everyone it held goes free. At dawn Vikram sits down on the highway milestone, the radio in his lap hissing static, and does not get up.',
+    },
+    b: {
+      title: 'Nayi Awaaz',
+      titleHi: 'नई आवाज़',
+      meaning: 'New Voice',
+      epilogue:
+        'The debt is refinanced. Somewhere else, a small-town relay station keeps a night shift. He leans into the microphone, warm and wry, like his mother.',
+    },
+    c: {
+      title: 'Teesri Pukaar',
+      titleHi: 'तीसरी पुकार',
+      meaning: 'The Third Call',
+      epilogue:
+        'Sharda gives herself in her son’s place, and the tree lets go of everything it held. She reads all 1,914 names as a memorial, his last, like a blessing. The monsoon breaks.',
+    },
+    secret: {
+      title: 'Haan',
+      titleHi: 'हाँ',
+      meaning: 'Yes',
+      epilogue: 'He answered. Something old walks out of the bargad wearing his name.',
+    },
+  },
+  /** After the credits of the true ending (GDD §5). */
+  postCredits:
+    'Far away, at midnight, a transistor radio on a tea stall clicks on, in a voice that is many voices slightly out of sync.',
+  endingContinue: 'Continue',
+  /** The ending card's label for screen readers. */
+  endingLabel: 'The ending: {title}',
 } as const;

@@ -1,6 +1,9 @@
 /** Saving (GDD §7.11, ARCHITECTURE §17): slots, storage keys and the thumbnail. */
 
 /** Three manual slots (a Deep Sthaan shrine's diya) and the autosave (chapters, broadcasts). */
+/** Endings reached and New Game+ (P15.9), apart from saves and settings. */
+export const PROGRESS_KEY = 'ds:progress';
+
 export const SAVE_SLOTS = ['slot-1', 'slot-2', 'slot-3', 'auto'] as const;
 export type SaveSlotId = (typeof SAVE_SLOTS)[number];
 export const MANUAL_SLOTS = ['slot-1', 'slot-2', 'slot-3'] as const satisfies readonly SaveSlotId[];

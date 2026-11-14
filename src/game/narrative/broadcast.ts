@@ -15,6 +15,8 @@ export type BroadcastPorts = {
   /** Holds the broadcast's weather (null: back to the schedule). */
   setWeather(state: string | null): void;
   lockDirector(on: boolean): void;
+  /** Is it real midnight where the player is (the browser clock; GDD §5)? Marks it if so. */
+  realMidnight(): boolean;
   /** The player's set on, tuned to the Signal (when carried and charged). */
   radioToSignal(khz: number): void;
   /** The name was heard: the heart's spike, the flag, the event. */
@@ -58,8 +60,15 @@ export function createBroadcaster(
   t = STORY_TUNING.broadcast,
 ): Broadcaster {
   const byNight = new Map(defs.map((d) => [d.night, d]));
-  let run: { def: BroadcastDef; t: number; next: number; heard: boolean; checked: boolean } | null =
-    null;
+  type Line = BroadcastDef['lines'][number];
+  let run: {
+    def: BroadcastDef;
+    lines: readonly Line[];
+    t: number;
+    next: number;
+    heard: boolean;
+    checked: boolean;
+  } | null = null;
 
   const restore = (): void => {
     ports.setOther(0);
@@ -81,7 +90,12 @@ export function createBroadcaster(
     start(night) {
       const def = byNight.get(night);
       if (!def || run) return false;
-      run = { def, t: 0, next: 0, heard: false, checked: false };
+      // At real midnight the Vetala has a word for the hour where you are (GDD §5).
+      const late = ports.realMidnight()
+        ? [{ at: t.realMidnight.at, line: t.realMidnight.line, ownName: false }]
+        : [];
+      const lines = [...def.lines, ...late].sort((a, b) => a.at - b.at);
+      run = { def, lines, t: 0, next: 0, heard: false, checked: false };
       ports.lockDirector(true);
       ports.radioToSignal(t.signalKhz);
       ports.setLamps(false);
@@ -95,7 +109,7 @@ export function createBroadcaster(
     update(dtS) {
       if (!run) return;
       run.t += dtS;
-      const { lines } = run.def;
+      const { lines } = run;
       while (run.next < lines.length) {
         const line = lines[run.next];
         if (!line || line.at > run.t) break;

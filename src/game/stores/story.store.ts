@@ -1,3 +1,4 @@
+import type { EndingId } from '@content/narrative/endings';
 import type { ChapterId } from '@content/schemas/narrative.schema';
 import type { StoreApi } from 'zustand/vanilla';
 import { createStore } from 'zustand/vanilla';
@@ -20,11 +21,19 @@ export type StoryState = {
     readonly seq: number;
     readonly closing: boolean;
   } | null;
+  /** The ending reached this session (P15.9; not saved: its flag is): the ending card, the credits. */
+  readonly ending: EndingId | null;
 };
 
 export type StoryStore = StoreApi<StoryState>;
 
-export const INITIAL_STORY: StoryState = { fired: [], running: null, chapter: null, card: null };
+export const INITIAL_STORY: StoryState = {
+  fired: [],
+  running: null,
+  chapter: null,
+  card: null,
+  ending: null,
+};
 
 export function createStoryStore(): StoryStore {
   return createStore<StoryState>()(() => INITIAL_STORY);

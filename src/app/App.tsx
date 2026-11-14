@@ -1,3 +1,4 @@
+import { ENDINGS } from '@content/narrative/endings';
 import { en } from '@content/strings/en';
 import type { SaveSlotId } from '@content/tuning/save';
 import type { Flags } from '@engine/core/flags';
@@ -37,6 +38,7 @@ import { BootScreen } from './screens/BootScreen';
 import { CreditsScreen } from './screens/CreditsScreen';
 import { DeadScreen } from './screens/DeadScreen';
 import { DeviceLostScreen } from './screens/DeviceLostScreen';
+import { EndingScreen } from './screens/EndingScreen';
 import { LoadingScreen } from './screens/LoadingScreen';
 import { PauseScreen } from './screens/PauseScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
@@ -204,7 +206,15 @@ export function App(props: AppProps): ReactElement {
   // The setting or the system's preference.
   const reduceMotion = useReduceMotion(settings);
   const closeSettings = useCallback(() => flow.getState().send('closeSettings'), [flow]);
-  const creditsDone = useCallback(() => flow.getState().send('creditsComplete'), [flow]);
+  const creditsDone = useCallback(() => {
+    flow.getState().send('creditsComplete');
+    // The ending's credits are over: the title's own credits don't carry its sting.
+    play.story.setState({ ending: null });
+  }, [flow, play]);
+  const endingDone = useCallback(() => flow.getState().send('endingComplete'), [flow]);
+  const postCredits = useStore(play.story, (s) =>
+    s.ending && ENDINGS[s.ending].postCredits ? en.story.postCredits : null,
+  );
   const dismissNotice = useCallback(() => setNotice(null), []);
   // Clicks are user gestures, which pointer lock requires.
   const begin = useCallback(() => {
@@ -276,7 +286,12 @@ export function App(props: AppProps): ReactElement {
           onClose={closeSettings}
         />
       )}
-      {state === 'credits' && <CreditsScreen onDone={creditsDone} reduceMotion={reduceMotion} />}
+      {state === 'ending' && (
+        <EndingScreen play={play} onDone={endingDone} reduceMotion={reduceMotion} />
+      )}
+      {state === 'credits' && (
+        <CreditsScreen onDone={creditsDone} reduceMotion={reduceMotion} postCredits={postCredits} />
+      )}
       {state === 'loading' && <LoadingScreen done={loaded} onBegin={begin} />}
       {state === 'playing' && !overlayOpen && (
         <InteractionPrompt interaction={play.interaction} settings={settings} />

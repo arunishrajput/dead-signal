@@ -11,6 +11,8 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 export type CreditsScreenProps = {
   /** Back to the title (also when the credits finish rolling). */
   readonly onDone: () => void;
+  /** After the roll, this line alone on black for a while (P15.9: the true ending's sting). */
+  readonly postCredits?: string | null;
   /**
    * The Reduce Motion setting (a still, scrollable list instead of the roll). The system's
    * `prefers-reduced-motion` is followed either way.
@@ -18,6 +20,8 @@ export type CreditsScreenProps = {
   readonly reduceMotion?: boolean;
 };
 
+/** How long the post-credits line holds, s. */
+const POST_CREDITS_S = 8;
 /** The roll's speed (CSS px per second): slow enough to read a name as it passes. */
 const ROLL_PX_PER_S = 42;
 /** In the order the roll shows them. */
@@ -33,7 +37,22 @@ type Load =
  * `credits.json` grouped by license, rolling slowly up over the rainy window, then back to the
  * title. With Reduce Motion it is a still list to scroll. Esc, Back or pad B returns at any time.
  */
-export function CreditsScreen({ onDone, reduceMotion = false }: CreditsScreenProps): ReactElement {
+export function CreditsScreen({
+  onDone: done,
+  reduceMotion = false,
+  postCredits = null,
+}: CreditsScreenProps): ReactElement {
+  // With a post-credits line, the roll's end (or Back) shows it first, then leaves.
+  const [sting, setSting] = useState(false);
+  const onDone = useCallback(() => {
+    if (postCredits && !sting) setSting(true);
+    else done();
+  }, [postCredits, sting, done]);
+  useEffect(() => {
+    if (!sting) return;
+    const timer = window.setTimeout(done, POST_CREDITS_S * 1000);
+    return () => window.clearTimeout(timer);
+  }, [sting, done]);
   const s = en.title.credits;
   const still = useSystemReducedMotion() || reduceMotion;
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -102,6 +121,11 @@ export function CreditsScreen({ onDone, reduceMotion = false }: CreditsScreenPro
 
   return (
     <main className={styles.credits} data-testid="credits-screen">
+      {sting && postCredits && (
+        <p className={styles.sting} role="status" data-testid="post-credits">
+          {postCredits}
+        </p>
+      )}
       <TitleScene still={still} wordmark={null}>
         <div className={styles.shade} aria-hidden="true" />
         <div className={still ? styles.stillFrame : styles.rollFrame} ref={roll}>

@@ -207,3 +207,35 @@
     animation: none;
   }
 }
+
+/* The true ending's post-credits line (P15.9): alone on black over everything. */
+.sting {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 0 16px;
+  background: #050403;
+  color: rgb(233 223 200 / 0.9);
+  font:
+    400 clamp(1.05rem, 1.8vw, 1.3rem) / 1.6 "DS Menu Read",
+    Georgia,
+    serif;
+  font-style: italic;
+  text-align: center;
+  animation: sting-in 3s ease-out both;
+}
+
+@keyframes sting-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sting {
+    animation: none;
+  }
+}

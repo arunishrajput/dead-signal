@@ -69,6 +69,10 @@ export const FLAG_DEFS = {
   // Across the story.
   'flag:story.tales-burned': { kind: 'number', note: 'tales the Vetala burned for wrong answers' },
   'flag:ending.reached': { kind: 'string', note: "the ending: 'a', 'b', 'c' or 'secret'" },
+  'flag:story.real-midnight': {
+    kind: 'boolean',
+    note: 'a broadcast heard at real midnight (00:00–00:30 on the browser clock, GDD §5)',
+  },
 } as const satisfies Record<string, FlagDef>;
 
 export type FlagKey = keyof typeof FLAG_DEFS;

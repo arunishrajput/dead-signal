@@ -86,7 +86,8 @@ import { registerBroadcast } from './narrative/broadcast.system';
 import { chapterNow } from './narrative/chapters';
 import type { ChapterManager } from './narrative/chapters.system';
 import { createChapterManager, registerChapters } from './narrative/chapters.system';
-import { evalCondition } from './narrative/conditions';
+import { evalCondition, hhmmToMinutes, inTimeWindow } from './narrative/conditions';
+import { registerEndings } from './narrative/endings.system';
 import { createNarrative, registerNarrative } from './narrative/narrative';
 import { createRiddler } from './narrative/riddler';
 import { registerRiddles } from './narrative/riddles.system';
@@ -679,6 +680,15 @@ export function GameRoot(props: GameRootProps): ReactElement {
   }, [storied, world, time, play, narrative, director, pose, events, scheduler]);
   // The Midnight Broadcast (P15.5): every radio, the Listeners, the Other Kalaghat.
   const [other] = useState(createOtherWorld);
+  // The browser's clock for the real-midnight egg (P15.9); `__DS__.realClock('00:10')` pins it.
+  const [realClock] = useState<{ override: number | null }>(() => ({ override: null }));
+  useEffect(
+    () =>
+      exposeDebug('realClock', (hhmm: string | null) => {
+        realClock.override = hhmm === null ? null : hhmmToMinutes(hhmm);
+      }),
+    [realClock],
+  );
   const [blackoutPort] = useState<{ current: ((minutes: number, s: number) => void) | null }>(
     () => ({ current: null }),
   );
@@ -712,6 +722,13 @@ export function GameRoot(props: GameRootProps): ReactElement {
         else weather.release(8);
       },
       lockDirector: (on) => lockStory('broadcast', on),
+      realMidnight: () => {
+        const now = realClock.override ?? new Date().getHours() * 60 + new Date().getMinutes();
+        const { from, until } = STORY_TUNING.broadcast.realMidnight;
+        if (!inTimeWindow(now, hhmmToMinutes(from), hhmmToMinutes(until))) return false;
+        narrative.setFlag('flag:story.real-midnight');
+        return true;
+      },
       radioToSignal: (khz) => {
         if (countOf(play.inventory.getState(), 'item:radio') === 0 || radioState.charge <= 0)
           return;
@@ -759,6 +776,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
     blackoutPort,
     scheduler,
     time,
+    realClock,
   ]);
   // The riddles (P15.7): after each broadcast, on the dial.
   useEffect(() => {
@@ -816,6 +834,18 @@ export function GameRoot(props: GameRootProps): ReactElement {
     scheduler,
     time,
   ]);
+  // The endings (P15.9): the final riddle's outcome, the Epilogue's sequence, the flow's ending.
+  useEffect(() => {
+    if (!storied) return;
+    return registerEndings({
+      events,
+      narrative,
+      story: play.story,
+      flow,
+      sequences: () => sequenceRef.current,
+      storage: saveStorage,
+    });
+  }, [storied, events, narrative, play, flow, saveStorage]);
   // The story's triggers in the open world (P15.2).
   useEffect(() => {
     if (!world) return;

@@ -209,6 +209,7 @@ describe('world, narrative, radio and AI slices', () => {
       running: 'sequence:test.sample',
       chapter: 'n2',
       card: null,
+      ending: null,
     });
   });
 
