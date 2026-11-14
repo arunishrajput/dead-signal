@@ -232,7 +232,7 @@ describe('story actions', () => {
     const actions: StoryAction[] = [
       { do: 'setFlag', flag: 'flag:n1.riddle-done', value: true },
       { do: 'note', note: 'note:n1.gate-chained' },
-      { do: 'voice', line: 'line:test-backup', radio: true, at: { poi: 'poi:a', at: [0, 1, 0] } },
+      { do: 'voice', line: 'line:test-backup', radio: true, from: { poi: 'poi:a', at: [0, 1, 0] } },
       { do: 'scare', scare: 'scare:door-slam' },
       { do: 'nishi', voice: 'sharda', third: true },
       { do: 'sequence', sequence: 'sequence:test' },

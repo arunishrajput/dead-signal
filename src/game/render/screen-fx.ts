@@ -56,6 +56,8 @@ export type ScreenFx = {
   setOther(target: number): void;
   /** The dark of a hiding place (0–1, P14.7): the vignette closes by this. */
   setShade(target: number): void;
+  /** The story's fade to black (P15.3): 0 clear … 1 black, applied at once (the caller ramps). */
+  setFade(value: number): void;
   readonly values: {
     readonly fear: number;
     readonly bpm: number;
@@ -65,6 +67,7 @@ export type ScreenFx = {
     readonly static: number;
     readonly other: number;
     readonly shade: number;
+    readonly fade: number;
   };
 };
 
@@ -94,6 +97,7 @@ export function registerScreenFx(
     static: 0,
     other: 0,
     shade: 0,
+    fade: 0,
   };
 
   const fx: ScreenFx = {
@@ -108,6 +112,9 @@ export function registerScreenFx(
     },
     setShade: (x) => {
       target.shade = clamp01(x);
+    },
+    setFade: (x) => {
+      values.fade = clamp01(x);
     },
     values,
   };
@@ -145,12 +152,18 @@ export function registerScreenFx(
         lens.params.static.value = values.static;
         lens.params.snow.value = POST_TUNING.lens.vhs.snow * (options.gentle() ? t.gentleSnow : 1);
         const o = values.other;
+        // The story's fade takes the whole image (tint and lift) toward black.
+        const keep = 1 - values.fade;
         lens.params.tint.value.set(
-          1 + (t.other.tint[0] - 1) * o,
-          1 + (t.other.tint[1] - 1) * o,
-          1 + (t.other.tint[2] - 1) * o,
+          (1 + (t.other.tint[0] - 1) * o) * keep,
+          (1 + (t.other.tint[1] - 1) * o) * keep,
+          (1 + (t.other.tint[2] - 1) * o) * keep,
         );
-        lens.params.lift.value.set(t.other.lift[0] * o, t.other.lift[1] * o, t.other.lift[2] * o);
+        lens.params.lift.value.set(
+          t.other.lift[0] * o * keep,
+          t.other.lift[1] * o * keep,
+          t.other.lift[2] * o * keep,
+        );
       },
     }),
     exposeDebug('screenFx', {

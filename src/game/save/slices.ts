@@ -213,6 +213,8 @@ export function createNarrativeSlice(
 const StorySaveSchema = z.object({
   /** Once-only triggers that have fired (P15.2). */
   fired: z.array(z.string()),
+  /** The sequence running when saved (P15.3): skipped to its end on load. */
+  running: z.string().nullable().default(null),
 });
 export type StorySave = z.output<typeof StorySaveSchema>;
 
@@ -222,8 +224,11 @@ export function createStorySlice(story: StoryStore): SaveSlice<StorySave> {
     key: 'story',
     version: 1,
     schema: StorySaveSchema,
-    serialize: () => ({ fired: [...story.getState().fired] }),
-    deserialize: (data) => story.setState({ fired: data.fired }),
+    serialize: () => {
+      const { fired, running } = story.getState();
+      return { fired: [...fired], running };
+    },
+    deserialize: (data) => story.setState({ fired: data.fired, running: data.running }),
   };
 }
 

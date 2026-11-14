@@ -6,7 +6,7 @@ import type { EventBus } from '@engine/core/events';
 import { createEventBus } from '@engine/core/events';
 
 /** Why a creature left the world (`creature:despawned`). */
-export type DespawnReason = 'dawn' | 'dormant' | 'repelled' | 'withdrawn' | 'debug';
+export type DespawnReason = 'dawn' | 'dormant' | 'repelled' | 'withdrawn' | 'story' | 'debug';
 
 /** A world position in an event payload (a fresh plain object per event; events are rare). */
 export type Vec3 = { readonly x: number; readonly y: number; readonly z: number };
@@ -182,6 +182,10 @@ export type GameEvents = {
   'objective:started': { readonly id: string };
   /** An objective was done (P15.1); its flags are set right after. */
   'objective:done': { readonly id: string };
+  /** A scripted sequence began (P15.3). */
+  'sequence:started': { readonly id: string };
+  /** A scripted sequence ended: ran out, or was skipped (debug, or a load found it running). */
+  'sequence:ended': { readonly id: string; readonly skipped: boolean };
   /** Vikram jotted a note in his diary (P15.1). */
   'note:added': { readonly id: string };
   /** A hidden detail was found on an examined item (P11.5); its flag is set with it. */

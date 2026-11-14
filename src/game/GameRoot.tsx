@@ -1,3 +1,4 @@
+import { SEQUENCES } from '@content/narrative/sequences';
 import { TRIGGERS } from '@content/narrative/triggers';
 import { STATIONS } from '@content/radio/stations';
 import { SCARES } from '@content/scares/library';
@@ -11,6 +12,7 @@ import { MAP_TUNING } from '@content/tuning/map';
 import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
 import type { SaveSlotId } from '@content/tuning/save';
 import { WOUND_TUNING } from '@content/tuning/wound';
+import { parseHhmm } from '@engine/core/clock';
 import { createFrameLimiter } from '@engine/core/frame-limiter';
 import { log } from '@engine/core/log';
 import { createScheduler } from '@engine/core/scheduler';
@@ -36,6 +38,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import * as THREE from 'three/webgpu';
 import { useStore } from 'zustand';
 import { Creatures } from './ai/Creatures';
+import type { CreatureKind } from './ai/creature';
 import { createCreatureRoster } from './ai/creature-roster';
 import type { CreatureRuntime } from './ai/creature-runtime';
 import type { ScareService } from './ai/director/DirectorSystem';
@@ -70,9 +73,11 @@ import { createInventoryService } from './items/inventory-service';
 import { LevelScene } from './level/LevelScene';
 import { resolveLevel } from './level/levels';
 import type { LoadStep } from './loading';
-import type { StoryPorts } from './narrative/actions';
 import { chapterOfNight } from './narrative/chapter';
 import { createNarrative, registerNarrative } from './narrative/narrative';
+import type { SequencePorts, SequenceRunner } from './narrative/sequences';
+import { createSequenceRunner } from './narrative/sequences';
+import { registerSequences } from './narrative/sequences.system';
 import { placeTriggers } from './narrative/triggers';
 import { registerTriggers } from './narrative/triggers.system';
 import { registerDeathSequences } from './player/death.system';
@@ -533,10 +538,13 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // The Horror Director haunts the open world (not the test levels, not the scripted slice, which
   // has its own director), unless `?nocreatures`.
   const directed = world !== null && !resolved.level.script && props.nocreatures !== true;
-  // The story's ports (P15.2): what triggers and sequences reach.
-  const storyPorts = useMemo<StoryPorts>(() => {
+  // The story's ports (P15.2–P15.3): what triggers and sequences reach.
+  const sequenceRef = useRef<SequenceRunner | null>(null);
+  const storyPorts = useMemo<SequencePorts>(() => {
     const pois = world?.layout.pois ?? [];
     const ground = (x: number, z: number): number => world?.terrain.height(x, z) ?? 0;
+    // A sequence's lock leaves the Director as it found it (test builds start it locked).
+    let lockedBefore = false;
     return {
       narrative,
       playVoice: (line, { radio, at }) => {
@@ -549,7 +557,40 @@ export function GameRoot(props: GameRootProps): ReactElement {
           third,
         });
       },
-      runSequence: (id) => storyLog.warn(`sequence ${id}: sequences arrive in P15.3`),
+      runSequence: (id) => {
+        if (!sequenceRef.current?.start(id)) storyLog.warn(`sequence ${id} didn't start`);
+      },
+      setTime: (hhmm) => time.setTimeOfDay(parseHhmm(hhmm)),
+      setWeather: (state, blendS) => {
+        const id = parseWeatherId(state);
+        if (id) weather.override(id, blendS);
+        else weather.release(blendS);
+      },
+      spawn: (creature, at) => {
+        creaturePort.current?.spawn(creature as CreatureKind, at);
+      },
+      despawn: (creature) => {
+        const runtime = creaturePort.current;
+        if (!runtime) return;
+        for (const sim of [...runtime.list()]) {
+          if (!creature || sim.kind === creature) runtime.despawn(sim.id, 'story');
+        }
+      },
+      lockDirector: (on) => {
+        if (on) {
+          lockedBefore = director.view.locked;
+          director.lock(true);
+        } else director.lock(lockedBefore);
+      },
+      setFade: (v) => screenFxRef.current?.setFade(v),
+      setSlow: (scale) => {
+        playerFx.storySlow = scale;
+      },
+      nudge: (yawRad, pitchRad) => {
+        playerFx.jerkYawRad += yawRad;
+        playerFx.nudgePitchRad += pitchRad;
+      },
+      view: () => pose,
       point: (target) => {
         const o: readonly [number, number] | undefined = target.poi
           ? pois.find((p) => p.id === target.poi)?.position
@@ -559,7 +600,37 @@ export function GameRoot(props: GameRootProps): ReactElement {
         return { x: o[0] + target.at[0], y, z: o[1] + target.at[2] };
       },
     };
-  }, [world, narrative, radioPort, director, nishiPort]);
+  }, [
+    world,
+    narrative,
+    radioPort,
+    director,
+    nishiPort,
+    time,
+    weather,
+    creaturePort,
+    playerFx,
+    pose,
+  ]);
+  // Scripted sequences (P15.3): any level (the sample needs only the dhaba's point to look at).
+  useEffect(() => {
+    const runner = createSequenceRunner(SEQUENCES, storyPorts, {
+      onStart: (id) => {
+        play.story.setState({ running: id });
+        events.emit('sequence:started', { id });
+      },
+      onEnd: (id, skipped) => {
+        play.story.setState({ running: null });
+        events.emit('sequence:ended', { id, skipped });
+      },
+    });
+    sequenceRef.current = runner;
+    const remove = registerSequences(scheduler, { runner, story: play.story });
+    return () => {
+      remove();
+      if (sequenceRef.current === runner) sequenceRef.current = null;
+    };
+  }, [scheduler, storyPorts, play, events]);
   // The story's triggers in the open world (P15.2).
   useEffect(() => {
     if (!world) return;

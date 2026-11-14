@@ -17,6 +17,10 @@ export type PlayerFx = {
   jerkYawRad: number;
   /** The jerk turns `jerkYawRad` over about this long, s. */
   jerkS: number;
+  /** Pitch still to turn (a story sequence's look, P15.3), radians; drained like the jerk. */
+  nudgePitchRad: number;
+  /** A story sequence's slowdown (P15.3): movement speed and look input × this. */
+  storySlow: number;
   /** A wound's limp (P14.2b, GDD §7.7): top speeds × this. */
   speedScale: number;
   /** A wound's slower stamina regeneration: × this. */
@@ -39,6 +43,8 @@ export function createPlayerFx(): PlayerFx {
     lookScale: 1,
     jerkYawRad: 0,
     jerkS: 0.2,
+    nudgePitchRad: 0,
+    storySlow: 1,
     speedScale: 1,
     regenScale: 1,
     wound01: 0,

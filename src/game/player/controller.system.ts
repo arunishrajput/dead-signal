@@ -103,7 +103,8 @@ export function createControllerSystem(deps: ControllerDeps): System {
         canSprintWith(sim.stamina);
       tickStamina(sim.stamina, sim.sprinting, dtS, tuning.stamina, fx?.regenScale ?? 1);
       worldMove(sim.move, sim.yawRad, wish);
-      const speed = topSpeed(sim.stance, sim.sprinting, move) * (fx?.speedScale ?? 1);
+      const speed =
+        topSpeed(sim.stance, sim.sprinting, move) * (fx ? fx.speedScale * fx.storySlow : 1);
       wish.x *= speed;
       wish.y *= speed;
       const hasInput = sim.move.x !== 0 || sim.move.y !== 0;

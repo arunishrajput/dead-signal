@@ -1,0 +1,223 @@
+import type { SequenceDef, SequenceStep } from '@content/schemas/narrative.schema';
+import type { Point, StoryPorts } from './actions';
+import { runStoryAction } from './actions';
+import type { TriggerView } from './triggers';
+
+/** What a sequence reaches beyond the story's actions (P15.3). */
+export type SequencePorts = StoryPorts & {
+  setTime(hhmm: string): void;
+  /** Holds a weather state, or `release`s back to the schedule. */
+  setWeather(state: string, blendS: number): void;
+  spawn(creature: 'chudail' | 'pishach', at: Point): void;
+  /** Sends a creature of that kind (any, without one) away. */
+  despawn(creature: 'chudail' | 'pishach' | undefined): void;
+  lockDirector(on: boolean): void;
+  /** The story's screen fade, 0 clear … 1 black. */
+  setFade(value: number): void;
+  /** Movement and look input × this (1: none). */
+  setSlow(scale: number): void;
+  /** Turns the view by these (rad; yaw + left, pitch + up), drained smoothly by the player. */
+  nudge(yawRad: number, pitchRad: number): void;
+  /** Where the eye is and looks. */
+  view(): TriggerView;
+};
+
+/** Seconds a fade left over after a sequence takes to clear. */
+export const FADE_RELEASE_S = 0.8;
+
+/** Steps that last when a sequence is skipped (the rest are moments: voices, looks, fades…). */
+const LASTING = new Set<SequenceStep['do']>([
+  'setFlag',
+  'note',
+  'time',
+  'weather',
+  'spawn',
+  'despawn',
+]);
+
+const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** The yaw and pitch from the view to a point (yaw 0 faces −z, + left; pitch + up). */
+export function anglesTo(view: TriggerView, p: Point): { yawRad: number; pitchRad: number } {
+  const dx = p.x - view.x;
+  const dy = p.y - (view.y + view.eyeM);
+  const dz = p.z - view.z;
+  return { yawRad: Math.atan2(-dx, -dz), pitchRad: Math.atan2(dy, Math.hypot(dx, dz)) };
+}
+
+export type SequenceRunner = {
+  /** Starts a sequence (false: unknown, or one is running). */
+  start(id: string): boolean;
+  /** Skips the running one (or `id`, not running: a load found it mid-way) to its end. */
+  skip(id?: string): void;
+  /** Advances by `dtS` seconds. */
+  update(dtS: number): void;
+  /** Stops at once and puts everything it changed back (a scene's unmount). */
+  abort(): void;
+  readonly running: { readonly id: string; readonly t: number } | null;
+};
+
+/**
+ * The sequence runner (P15.3): steps fire when the timeline reaches them, in order; a `look`
+ * eases the view toward its point over its seconds (the player can still turn: first person
+ * always), a `fade` ramps linearly, `slow` holds until changed, `director` locks. At the end (or
+ * a skip, or an abort) what it changed for the moment goes back: the slowdown, the Director's
+ * lock and the look end, a fade clears over `FADE_RELEASE_S`. A skip applies the lasting steps
+ * left (flags, notes, time, weather, creatures) and drops the moments.
+ */
+export function createSequenceRunner(
+  defs: readonly SequenceDef[],
+  ports: SequencePorts,
+  callbacks: {
+    readonly onStart?: (id: string) => void;
+    readonly onEnd?: (id: string, skipped: boolean) => void;
+  } = {},
+): SequenceRunner {
+  const byId = new Map(defs.map((d) => [d.id, d]));
+  let run: {
+    def: SequenceDef;
+    steps: readonly SequenceStep[];
+    t: number;
+    next: number;
+    look: { point: Point; untilT: number; strength: number; s: number } | null;
+    locked: boolean;
+    slowed: boolean;
+  } | null = null;
+  let fade = 0;
+  let fadeRamp: { from: number; to: number; t: number; s: number } | null = null;
+
+  const setFade = (v: number): void => {
+    fade = v;
+    ports.setFade(v);
+  };
+  /** Runs a step; the moments (look, slow, director) only inside a run. */
+  const exec = (step: SequenceStep): void => {
+    switch (step.do) {
+      case 'look': {
+        const point = ports.point(step.target);
+        if (run && point) {
+          run.look = { point, untilT: run.t + step.s, strength: step.strength, s: step.s };
+        }
+        return;
+      }
+      case 'slow':
+        if (!run) return;
+        run.slowed = step.scale < 1;
+        ports.setSlow(step.scale);
+        return;
+      case 'fade':
+        fadeRamp = { from: fade, to: step.to, t: 0, s: step.s };
+        if (step.s === 0) {
+          setFade(step.to);
+          fadeRamp = null;
+        }
+        return;
+      case 'time':
+        ports.setTime(step.hhmm);
+        return;
+      case 'weather':
+        ports.setWeather(step.state, step.blendS);
+        return;
+      case 'spawn': {
+        const at = ports.point(step.target);
+        if (at) ports.spawn(step.creature, at);
+        return;
+      }
+      case 'despawn':
+        ports.despawn(step.creature);
+        return;
+      case 'director':
+        if (!run) return;
+        run.locked = step.lock;
+        ports.lockDirector(step.lock);
+        return;
+      default:
+        runStoryAction(step, ports);
+    }
+  };
+  const finish = (skipped: boolean): void => {
+    if (!run) return;
+    const { def, locked, slowed } = run;
+    run = null;
+    if (slowed) ports.setSlow(1);
+    if (locked) ports.lockDirector(false);
+    if (skipped) {
+      fadeRamp = null;
+      if (fade !== 0) setFade(0);
+    } else if (fade !== 0) {
+      fadeRamp = { from: fade, to: 0, t: 0, s: FADE_RELEASE_S };
+    }
+    callbacks.onEnd?.(def.id, skipped);
+  };
+
+  return {
+    start(id) {
+      const def = byId.get(id);
+      if (!def || run) return false;
+      // Steps in time order; ties keep content order.
+      const steps = def.steps
+        .map((s, i) => ({ s, i }))
+        .sort((a, b) => a.s.at - b.s.at || a.i - b.i)
+        .map((x) => x.s);
+      run = { def, steps, t: 0, next: 0, look: null, locked: false, slowed: false };
+      callbacks.onStart?.(id);
+      this.update(0);
+      return true;
+    },
+    skip(id) {
+      if (!run && id) {
+        const def = byId.get(id);
+        if (!def) return;
+        for (const step of def.steps) if (LASTING.has(step.do)) exec(step);
+        callbacks.onEnd?.(id, true);
+        return;
+      }
+      if (!run) return;
+      for (let i = run.next; i < run.steps.length; i++) {
+        const step = run.steps[i];
+        if (step && LASTING.has(step.do)) exec(step);
+      }
+      run.next = run.steps.length;
+      finish(true);
+    },
+    update(dtS) {
+      if (fadeRamp) {
+        fadeRamp.t += dtS;
+        const k = fadeRamp.s > 0 ? Math.min(1, fadeRamp.t / fadeRamp.s) : 1;
+        setFade(fadeRamp.from + (fadeRamp.to - fadeRamp.from) * k);
+        if (k >= 1) fadeRamp = null;
+      }
+      if (!run) return;
+      run.t += dtS;
+      while (run && run.next < run.steps.length) {
+        const step = run.steps[run.next];
+        if (!step || step.at > run.t) break;
+        run.next += 1;
+        exec(step);
+      }
+      if (!run) return;
+      const look = run.look;
+      if (look) {
+        if (run.t >= look.untilT) run.look = null;
+        else {
+          const view = ports.view();
+          const want = anglesTo(view, look.point);
+          const share = look.strength * Math.min(1, dtS / Math.max(0.05, look.s / 3));
+          ports.nudge(
+            wrapAngle(want.yawRad - view.yawRad) * share,
+            (want.pitchRad - view.pitchRad) * share,
+          );
+        }
+      }
+      if (run.t >= run.def.lengthS && run.next >= run.steps.length) finish(false);
+    },
+    abort() {
+      if (run) finish(true);
+      fadeRamp = null;
+      if (fade !== 0) setFade(0);
+    },
+    get running() {
+      return run ? { id: run.def.id, t: run.t } : null;
+    },
+  };
+}

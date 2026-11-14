@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { WEATHER_IDS } from './weather.schema';
 
 /**
  * The story's data (P15, GDD §4–§5, §10): chapters, flags, the conditions that read them, the
@@ -213,31 +214,40 @@ export type TriggerWhen = z.output<typeof TriggerWhenSchema>;
 
 /**
  * What the story does (P15.2; the sequences' steps reuse them, P15.3): set a flag, jot a note,
- * play a voice line (clean, through the radio, or from a point), queue a Director scare, send a
+ * play a voice line (clean, through the radio, or `from` a point), queue a Director scare, send a
  * Nishi call, run a sequence.
  */
+const SetFlagAction = z.object({
+  do: z.literal('setFlag'),
+  flag: FlagKeySchema,
+  value: FlagValueSchema.default(true),
+});
+const NoteAction = z.object({ do: z.literal('note'), note: NoteIdSchema });
+const VoiceAction = z.object({
+  do: z.literal('voice'),
+  line: z.string().regex(/^line:/),
+  radio: z.boolean().default(false),
+  /** Spoken from a point (POI-relative), else close and non-spatial. */
+  from: LookTargetSchema.optional(),
+});
+const ScareAction = z.object({ do: z.literal('scare'), scare: z.string().regex(/^scare:/) });
+const NishiAction = z.object({
+  do: z.literal('nishi'),
+  voice: z.enum(['sharda', 'bhola', 'jaiswal']).optional(),
+  third: z.boolean().default(false),
+});
+const SequenceAction = z.object({
+  do: z.literal('sequence'),
+  sequence: z.string().regex(/^sequence:/),
+});
+
 export const StoryActionSchema = z.discriminatedUnion('do', [
-  z
-    .object({ do: z.literal('setFlag'), flag: FlagKeySchema, value: FlagValueSchema.default(true) })
-    .strict(),
-  z.object({ do: z.literal('note'), note: NoteIdSchema }).strict(),
-  z
-    .object({
-      do: z.literal('voice'),
-      line: z.string().regex(/^line:/),
-      radio: z.boolean().default(false),
-      at: LookTargetSchema.optional(),
-    })
-    .strict(),
-  z.object({ do: z.literal('scare'), scare: z.string().regex(/^scare:/) }).strict(),
-  z
-    .object({
-      do: z.literal('nishi'),
-      voice: z.enum(['sharda', 'bhola', 'jaiswal']).optional(),
-      third: z.boolean().default(false),
-    })
-    .strict(),
-  z.object({ do: z.literal('sequence'), sequence: z.string().regex(/^sequence:/) }).strict(),
+  SetFlagAction.strict(),
+  NoteAction.strict(),
+  VoiceAction.strict(),
+  ScareAction.strict(),
+  NishiAction.strict(),
+  SequenceAction.strict(),
 ]);
 export type StoryAction = z.output<typeof StoryActionSchema>;
 
@@ -262,5 +272,96 @@ export const TriggersSchema = z.array(TriggerDefSchema).superRefine((list, ctx) 
   for (const t of list) {
     if (ids.has(t.id)) ctx.addIssue({ code: 'custom', message: `duplicate trigger ${t.id}` });
     ids.add(t.id);
+  }
+});
+
+// --- sequences (P15.3) ------------------------------------------------------------------------
+
+/**
+ * One step of a scripted sequence (P15.3), at `at` seconds from its start: any story action, or
+ * the sequence's own, which never take the eyes away from the player: `look` nudges the view
+ * toward a point over `s` (`strength` of the way), `slow` scales movement and look input (until
+ * another `slow` or the end), `fade` takes the screen toward black (1) or back (0) over `s`,
+ * `time` sets the clock, `weather` holds a state (`release`: back to the schedule), `spawn` /
+ * `despawn` a creature, `director` locks or unlocks the Horror Director.
+ */
+const at = { at: z.number().nonnegative() };
+
+export const SequenceStepSchema = z.discriminatedUnion('do', [
+  SetFlagAction.extend(at).strict(),
+  NoteAction.extend(at).strict(),
+  VoiceAction.extend(at).strict(),
+  ScareAction.extend(at).strict(),
+  NishiAction.extend(at).strict(),
+  SequenceAction.extend(at).strict(),
+  z
+    .object({
+      ...at,
+      do: z.literal('look'),
+      target: LookTargetSchema,
+      s: z.number().positive(),
+      strength: z.number().min(0).max(1).default(0.8),
+    })
+    .strict(),
+  z.object({ ...at, do: z.literal('slow'), scale: z.number().min(0.1).max(1) }).strict(),
+  z
+    .object({
+      ...at,
+      do: z.literal('fade'),
+      to: z.number().min(0).max(1),
+      s: z.number().nonnegative(),
+    })
+    .strict(),
+  z.object({ ...at, do: z.literal('time'), hhmm: HhmmSchema }).strict(),
+  z
+    .object({
+      ...at,
+      do: z.literal('weather'),
+      state: z.enum([...WEATHER_IDS, 'release']),
+      blendS: z.number().nonnegative().default(10),
+    })
+    .strict(),
+  z
+    .object({
+      ...at,
+      do: z.literal('spawn'),
+      creature: z.enum(['chudail', 'pishach']),
+      target: LookTargetSchema,
+    })
+    .strict(),
+  z
+    .object({
+      ...at,
+      do: z.literal('despawn'),
+      creature: z.enum(['chudail', 'pishach']).optional(),
+    })
+    .strict(),
+  z.object({ ...at, do: z.literal('director'), lock: z.boolean() }).strict(),
+]);
+export type SequenceStep = z.output<typeof SequenceStepSchema>;
+
+/**
+ * A scripted sequence (P15.3): steps on a timeline `lengthS` long. First person always: nothing
+ * takes the camera from the player's eyes. A debug skip (and a load that finds it running) applies
+ * what lasts (flags, notes, time, weather, creatures) and drops what doesn't (voices, scares,
+ * looks, fades, slowdowns).
+ */
+export const SequenceDefSchema = z
+  .object({
+    id: z.string().regex(/^sequence:[a-z0-9-]+\.[a-z0-9-]+$/),
+    lengthS: z.number().positive(),
+    steps: z.array(SequenceStepSchema).min(1),
+  })
+  .strict()
+  .refine((d) => d.steps.every((s) => s.at <= d.lengthS), {
+    message: 'every step must start within the sequence',
+  });
+export type SequenceDef = z.output<typeof SequenceDefSchema>;
+
+export const SequencesSchema = z.array(SequenceDefSchema).superRefine((list, ctx) => {
+  const ids = new Set<string>();
+  for (const s of list) {
+    if (ids.has(s.id)) ctx.addIssue({ code: 'custom', message: `duplicate sequence ${s.id}` });
+    ids.add(s.id);
   }
 });

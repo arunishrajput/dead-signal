@@ -194,13 +194,19 @@ describe('world, narrative, radio and AI slices', () => {
 
   it('round-trips the once-only triggers fired (story, P15.2)', () => {
     const play = createPlayStores();
-    play.story.setState({ fired: ['trigger:n1.relay-gate', 'trigger:n1.ears-rule'] });
+    play.story.setState({
+      fired: ['trigger:n1.relay-gate', 'trigger:n1.ears-rule'],
+      running: 'sequence:test.sample',
+    });
     const slice = createStorySlice(play.story);
     const data = slice.serialize();
     resetPlayStores(play);
     expect(play.story.getState().fired).toEqual([]);
     slice.deserialize(slice.schema.parse(data));
-    expect(play.story.getState().fired).toEqual(['trigger:n1.relay-gate', 'trigger:n1.ears-rule']);
+    expect(play.story.getState()).toEqual({
+      fired: ['trigger:n1.relay-gate', 'trigger:n1.ears-rule'],
+      running: 'sequence:test.sample',
+    });
   });
 
   it('round-trips the radio’s dial and cell; it loads off and lowered', () => {

@@ -48,16 +48,25 @@ export function createIntentSystem({
 
       // Panic (GDD §7.8): the hand on the mouse loses its fine control, and the head snaps
       // toward the last sound.
-      const look = fx && fx.panicS > 0 ? fx.lookScale : 1;
+      const look = (fx && fx.panicS > 0 ? fx.lookScale : 1) * (fx?.storySlow ?? 1);
       let jerk = 0;
       if (fx && fx.jerkYawRad !== 0) {
         const share = Math.min(1, dt / Math.max(1e-3, fx.jerkS));
         jerk = Math.abs(fx.jerkYawRad) < 1e-3 ? fx.jerkYawRad : fx.jerkYawRad * share;
         fx.jerkYawRad -= jerk;
       }
+      let nudge = 0;
+      if (fx && fx.nudgePitchRad !== 0) {
+        const share = Math.min(1, dt / Math.max(1e-3, fx.jerkS));
+        nudge = Math.abs(fx.nudgePitchRad) < 1e-3 ? fx.nudgePitchRad : fx.nudgePitchRad * share;
+        fx.nudgePitchRad -= nudge;
+      }
       sim.yawRad = wrap(sim.yawRad - input.look.x * look + jerk);
       const maxPitch = tuning.look.maxPitchDeg * DEG;
-      sim.pitchRad = Math.min(maxPitch, Math.max(-maxPitch, sim.pitchRad + input.look.y * look));
+      sim.pitchRad = Math.min(
+        maxPitch,
+        Math.max(-maxPitch, sim.pitchRad + input.look.y * look + nudge),
+      );
 
       moveVector(
         key(input.held('moveRight')),

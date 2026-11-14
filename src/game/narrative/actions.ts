@@ -35,8 +35,8 @@ export function runStoryAction(action: StoryAction, ports: StoryPorts): void {
       ports.narrative.addNote(action.note);
       return;
     case 'voice': {
-      const at = action.at ? ports.point(action.at) : null;
-      if (action.at && !at) storyLog.warn(`${action.line}: its point isn't in this level`);
+      const at = action.from ? ports.point(action.from) : null;
+      if (action.from && !at) storyLog.warn(`${action.line}: its point isn't in this level`);
       ports.playVoice(action.line, { radio: action.radio, at });
       return;
     }

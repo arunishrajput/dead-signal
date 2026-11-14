@@ -39,6 +39,9 @@ export const FLAG_DEFS = {
   'flag:n5.riddle-done': { kind: 'boolean', note: 'the final riddle met (answered or silent)' },
   'flag:n5.final-answer': { kind: 'string', note: "the final riddle: 'meri', 'uski' or 'silence'" },
 
+  // Test content (P15.3's sample sequence).
+  'flag:test.sequence-done': { kind: 'boolean', note: 'the sample sequence ran to its end' },
+
   // Across the story.
   'flag:story.tales-burned': { kind: 'number', note: 'tales the Vetala burned for wrong answers' },
   'flag:ending.reached': { kind: 'string', note: "the ending: 'a', 'b', 'c' or 'secret'" },
