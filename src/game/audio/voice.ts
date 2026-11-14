@@ -8,6 +8,7 @@ import type { Emitter, SpatialAudio, Vec3Like } from '@engine/audio/spatial';
 import { log } from '@engine/core/log';
 import type { SubtitleCue, SubtitlesStore } from '@game/stores/subtitles.store';
 import type { GameAudioEngine } from './game-audio';
+import { placeholderSamples } from './placeholder-voice';
 import type { GameRadio } from './radio';
 import type { SoundBank } from './sound-bank';
 
@@ -26,6 +27,8 @@ type Playing = {
   readonly radio: boolean;
   /** Context time the line starts at (set when its sound starts). */
   startedS: number;
+  /** When its subtitles are gone, s from its start (cues, or the sound's length + linger). */
+  endS: number;
   voice: Voice | null;
   emitter: Emitter<AudioBusId> | null;
   release: (() => void) | null;
@@ -40,11 +43,19 @@ export function cuesAt(def: VoiceLineDef, t: number): VoiceLineDef['cues'] {
   return def.cues.filter((c) => t >= c.fromS && t < c.untilS);
 }
 
-/** When the line's last cue is gone, s from its start. */
+/** When the line's last cue is gone, s from its start (0: a whole-line subtitle, timed by its sound). */
 export function lineEndS(def: VoiceLineDef): number {
   let end = 0;
   for (const c of def.cues) end = Math.max(end, c.untilS);
   return end;
+}
+
+/** The subtitle texts showing `t` s into a line playing `endS` long (pure, P15.8b). */
+export function subtitlesAt(def: VoiceLineDef, t: number, endS: number): string[] {
+  if (def.cues.length > 0) {
+    return cuesAt(def, t).map((c) => en.subtitles.lines[c.text as keyof typeof en.subtitles.lines]);
+  }
+  return def.subtitle && t >= 0 && t < endS ? [def.subtitle] : [];
 }
 
 export type VoiceSystem = {
@@ -81,7 +92,23 @@ export function createVoiceSystem(deps: {
   const { engine, bank, spatial, subtitles } = deps;
   const { context } = engine;
   const lines = new Map(VOICE_LINES.map((l) => [l.id, l]));
-  void bank.load(VOICE_LINES.map((l) => l.asset));
+  // Recordings that exist are preloaded; the rest play placeholder audio (P15.8b).
+  void bank.load(VOICE_LINES.filter((l) => bank.has(l.asset)).map((l) => l.asset));
+  const placeholders = new Map<string, AudioBuffer>();
+  const placeholder = (def: VoiceLineDef): AudioBuffer => {
+    const cached = placeholders.get(def.id);
+    if (cached) return cached;
+    const samples = placeholderSamples(
+      def.id,
+      def.subtitle ?? def.id,
+      def.speaker,
+      context.sampleRate,
+    );
+    const buffer = context.createBuffer(1, samples.length, context.sampleRate);
+    buffer.copyToChannel(samples, 0);
+    placeholders.set(def.id, buffer);
+    return buffer;
+  };
   const playing: Playing[] = [];
   let nextHandle = 1;
   let published = '';
@@ -124,6 +151,7 @@ export function createVoiceSystem(deps: {
       output = radio.chain.input;
     }
     p.startedS = context.currentTime;
+    p.endS = p.def.cues.length > 0 ? lineEndS(p.def) : buffer.duration + AUDIO_TUNING.voice.lingerS;
     p.voice = engine.play(buffer, {
       bus: 'voice',
       priority: AUDIO_TUNING.priority.voice,
@@ -151,6 +179,7 @@ export function createVoiceSystem(deps: {
         def,
         radio: options.radio ?? false,
         startedS: Number.POSITIVE_INFINITY,
+        endS: lineEndS(def),
         voice: null,
         emitter: null,
         release: null,
@@ -158,6 +187,10 @@ export function createVoiceSystem(deps: {
         speaking: false,
       };
       playing.push(p);
+      if (!bank.has(def.asset)) {
+        start(p, placeholder(def), options);
+        return p.handle;
+      }
       const buffer = bank.get(def.asset);
       if (buffer) {
         start(p, buffer, options);
@@ -188,15 +221,16 @@ export function createVoiceSystem(deps: {
         const p = playing[i];
         if (!p) continue;
         const t = now - p.startedS;
-        if (p.ended && t >= lineEndS(p.def)) {
+        if (p.ended && t >= p.endS) {
           playing.splice(i, 1);
           continue;
         }
-        for (const cue of cuesAt(p.def, t)) {
+        const texts = subtitlesAt(p.def, t, p.endS);
+        for (let k = texts.length - 1; k >= 0; k--) {
           cues.unshift({
-            key: `${p.handle}:${cue.fromS}`,
+            key: `${p.handle}:${k}`,
             speaker: en.subtitles.speakers[p.def.speaker as keyof typeof en.subtitles.speakers],
-            text: en.subtitles.lines[cue.text as keyof typeof en.subtitles.lines],
+            text: texts[k] ?? '',
             radio: p.radio,
           });
         }

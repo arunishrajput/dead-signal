@@ -89,3 +89,36 @@ test('subtitles follow the settings: off hides them, size and backing apply', as
   await page.evaluate(() => window.__DS__?.settings.update({ subtitles: { enabled: false } }));
   await expect(subtitles).toHaveCount(0);
 });
+
+test('a voice-script line plays with its subtitle; with no recording yet, placeholder audio (P15.8b)', async ({
+  page,
+  renderer,
+  consoleErrors,
+}) => {
+  await openGame(page, renderer, 'level=greybox');
+  await startGame(page);
+  await simulateOnlyOnCI(page);
+  // Through the radio: the subtitle names her voice, tagged [radio], and goes when it ends.
+  await page.evaluate(() => window.__DS__?.voice.play('line:n1-broadcast-intro', { radio: true }));
+  const subtitles = page.getByTestId('subtitles');
+  await expect(subtitles).toContainText('Sharda’s voice', POLL);
+  await expect(subtitles).toContainText('Midnight Letters');
+  await expect(subtitles).toContainText('radio');
+  await expect(subtitles).not.toContainText('Midnight Letters', POLL);
+  // Clean: the placeholder's blips sit at her register (~300 Hz); the debug spectrum averages dB
+  // over bins, so it's read in a narrow band round the pitch.
+  const loudest = await page.evaluate(async () => {
+    const ds = window.__DS__;
+    if (!ds) return Number.NEGATIVE_INFINITY;
+    ds.audio.spectrum('voice', 250, 360); // prime the tap
+    ds.voice.play('line:n3-broadcast-intro');
+    let max = Number.NEGATIVE_INFINITY;
+    for (let i = 0; i < 80; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      max = Math.max(max, ds.audio.spectrum('voice', 250, 360));
+    }
+    return max;
+  });
+  expect(loudest).toBeGreaterThan(-90);
+  expect(consoleErrors).toEqual([]);
+});

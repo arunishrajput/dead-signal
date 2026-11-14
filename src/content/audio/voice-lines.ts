@@ -1,10 +1,12 @@
 import { VoiceLinesSchema } from '../schemas/voice.schema';
+import { VOICE_SCRIPT } from './script';
 
 /**
- * Voice lines (P9.7). For now two test lines for the voice, radio and subtitle pipeline, from
- * Kenney's CC0 Voiceover Pack; the story's ~250 lines arrive with P15's ElevenLabs pass (ADR-0009).
- * The Nishi's calls (P14.5) borrow those recordings under their own subtitles until then.
- * Cues linger a little past the speech, for reading.
+ * Voice lines (P9.7; the story's since P15.8b). Two test lines for the voice, radio and subtitle
+ * pipeline (Kenney's CC0 Voiceover Pack), then every line of the voice script (ADR-0009): its
+ * recording is `vo/<slug>` once generated and built (`pnpm vo:generate`, `pnpm vo:process`), its
+ * subtitle the script's English; until the recording exists the voice system plays placeholder
+ * audio of the right length, so the story runs with subtitles from day one.
  */
 export const VOICE_LINES = VoiceLinesSchema.parse([
   {
@@ -19,14 +21,10 @@ export const VOICE_LINES = VoiceLinesSchema.parse([
     speaker: 'voice',
     cues: [{ fromS: 0, untilS: 1.8, text: 'test-backup' }],
   },
-  // The Nishi's calls (P14.5): placeholder audio (the test recordings) with the call's subtitle
-  // until P15's voices (ADR-0009); the speaker is whose voice it borrows.
-  ...(['sharda', 'bhola', 'jaiswal'] as const).flatMap((speaker) =>
-    ([1, 2] as const).map((n) => ({
-      id: `line:nishi-${speaker}-${n}`,
-      asset: n === 1 ? 'vo/test-backup-01' : 'vo/test-hurry-up-01',
-      speaker,
-      cues: [{ fromS: 0, untilS: 2.2, text: `nishi-${speaker}-${n}` }],
-    })),
-  ),
+  ...VOICE_SCRIPT.map((l) => ({
+    id: l.id,
+    asset: `vo/${l.id.slice('line:'.length)}`,
+    speaker: l.speaker,
+    subtitle: l.en,
+  })),
 ]);

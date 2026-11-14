@@ -7,6 +7,8 @@ const audioLog = log.logger('audio');
 export type SoundBank = {
   /** The decoded buffer, or null until it has loaded (or when it failed). */
   get(id: string): AudioBuffer | null;
+  /** Is it a built asset at all (P15.8b: a voice line's recording may not exist yet)? */
+  has(id: string): boolean;
   /** Fetches and decodes `ids` (once each); resolves when all have settled. */
   load(ids: readonly string[]): Promise<void>;
   readonly loaded: number;
@@ -48,6 +50,7 @@ export function createSoundBank(context: BaseAudioContext): SoundBank {
 
   return {
     get: (id) => buffers.get(id) ?? null,
+    has: (id) => registry.has(id),
     load: async (ids) => {
       await Promise.all(ids.map(loadOne));
     },

@@ -127,6 +127,22 @@ export const AUDIO_TUNING = {
     subtitleHz: 20,
     /** While a line speaks, music and ambience duck (× level), quickly in and slowly back. */
     duck: { music: 0.35, ambience: 0.6, attackS: 0.08, releaseS: 0.5 },
+    /** A whole-line subtitle stays this long past the speech, s (P15.8b). */
+    lingerS: 0.6,
+    /**
+     * Placeholder audio for a line with no recording yet (P15.8b): soft blips at a speaking
+     * rhythm, as long as the subtitle takes to say. Per speaker, the blip's pitch, Hz.
+     */
+    placeholder: {
+      baseS: 0.7,
+      perCharS: 0.055,
+      minS: 1.2,
+      maxS: 9,
+      syllableS: 0.16,
+      blipS: 0.07,
+      peak: 0.12,
+      pitchHz: { low: 150, mid: 210, high: 300, child: 380 },
+    },
   },
   /** Debug test tone (`__DS__.audio.tone`, the Audio panel). */
   debugTone: { hz: 440, gain: 0.25 },

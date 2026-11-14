@@ -108,20 +108,27 @@ export const en = {
     speakers: {
       voice: 'A voice',
       sharda: 'Sharda',
+      // The Vetala wears her voice (GDD §3): the subtitle never says which it is.
+      vetala: 'Sharda’s voice',
       bhola: 'Bhola Kaka',
       jaiswal: 'Jaiswal-ji',
+      vikram: 'Vikram',
+      'child-vikram': 'Vikram (9)',
+      dinesh: 'Dinesh Rawat',
+      announcer: 'Announcer',
+      ghost: 'A voice',
+      'ghost-man': 'A man’s voice',
+      'ghost-child': 'A child’s voice',
+      kamini: 'Kamini',
+      bhairav: 'Thakur Bhairav Singh',
     },
-    /** Subtitle texts by cue key. P9.7's test lines; the story's arrive in P15. */
+    /**
+     * Subtitle texts by cue key: P9.7's test lines. The story's lines carry their own subtitle
+     * (the voice script's English, `content/audio/script/`).
+     */
     lines: {
       'test-hurry-up': 'Hurry up.',
       'test-backup': 'Call for backup.',
-      // The Nishi's calls (P14.5, GDD §7.9): a loved voice saying your name.
-      'nishi-sharda-1': 'Vikram…',
-      'nishi-sharda-2': 'Vikram, beta… idhar aao.',
-      'nishi-bhola-1': 'Vikram! Beta…',
-      'nishi-bhola-2': 'Vikram, yahan. Peeche dekho.',
-      'nishi-jaiswal-1': 'Negi!',
-      'nishi-jaiswal-2': 'Negi, sun rahe ho? Idhar.',
     },
   },
   /** Items by slug (`content/items/items.ts`; the Devanagari name is the item's own `nameHi`). */
