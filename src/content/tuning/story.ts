@@ -16,4 +16,23 @@ export const STORY_TUNING = {
     /** The player's set tunes here when the broadcast takes every radio (the Signal). */
     signalKhz: 1008,
   },
+  /** The riddles (P15.7, GDD §4.1). */
+  riddle: {
+    /** After the broadcast, the Vetala asks this long later; the words come on when it's asked. */
+    startAfterS: 2,
+    askS: 10,
+    /** Holding `interact` on a word this long speaks it; the dial within this of a word's channel. */
+    holdS: 3,
+    toleranceKhz: 4.5,
+    /** A right answer's truth plays this long before dawn. */
+    truthS: 8,
+    /** A wrong answer's hunt (the Director at Peak) before dawn, s. */
+    huntS: 180,
+    /** The Third Call: three calls this far apart from behind, this far back; turned toward. */
+    thirdGapS: 3,
+    thirdBehindM: 8,
+    thirdFaceDeg: 50,
+    /** Silence without the tales: the emptiness, then the Vetala takes him this long after. */
+    emptyDieS: 9,
+  },
 } as const;

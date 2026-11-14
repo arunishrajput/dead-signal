@@ -427,3 +427,56 @@ export const BroadcastDefSchema = z
   .refine((b) => b.lines.every((l) => l.at < b.lengthS), 'every line starts within the broadcast')
   .refine((b) => b.lines.filter((l) => l.ownName).length <= 1, 'at most one own name');
 export type BroadcastDef = z.output<typeof BroadcastDefSchema>;
+
+// --- riddles (P15.7) --------------------------------------------------------------------------
+
+/**
+ * A night's riddle (P15.7, GDD §4.1): the Vetala asks after the broadcast; ghost voices say words
+ * on the dial (each on its frequency, heard everywhere while the riddle is open); tuned to one and
+ * holding `interact`, the player speaks it. Nights 1–4: one word is the answer (`right`'s truth, or
+ * `wrong`'s price). Night 5: `meri` or `uski`, or the silence (`silence`: goads, two Nishi calls
+ * in Sharda's voice, then the Third Call for one who carries every tale; for one who doesn't,
+ * emptiness).
+ */
+export const RiddleDefSchema = z
+  .object({
+    night: z.number().int().min(1).max(5),
+    question: z.string().regex(/^line:/),
+    right: z.string().regex(/^line:/),
+    wrong: z
+      .string()
+      .regex(/^line:/)
+      .optional(),
+    words: z
+      .array(
+        z
+          .object({
+            word: z.string().regex(/^[a-z]+$/),
+            khz: z.number().min(530).max(1600),
+            line: z.string().regex(/^line:word-/),
+            answer: z.enum(['right', 'wrong', 'meri', 'uski']),
+          })
+          .strict(),
+      )
+      .min(2),
+    silence: z
+      .object({
+        afterS: z.number().positive(),
+        goads: z.array(z.object({ at: z.number().nonnegative(), line: z.string() }).strict()),
+        nishiAt: z.array(z.number().nonnegative()),
+        empty: z.string().regex(/^line:/),
+        hint: z.string().regex(/^line:/),
+        thirdCall: z.array(z.string().regex(/^line:/)).length(3),
+        mainHoon: z.string().regex(/^line:/),
+        tales: z.number().int().min(1).max(25),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict()
+  .refine(
+    (r) => r.night === 5 || r.words.filter((w) => w.answer === 'right').length === 1,
+    'nights 1–4 have exactly one right word',
+  )
+  .refine((r) => r.night !== 5 || r.silence !== undefined, 'the last riddle has its silence');
+export type RiddleDef = z.output<typeof RiddleDefSchema>;

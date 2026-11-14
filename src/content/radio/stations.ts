@@ -1,3 +1,4 @@
+import { RIDDLES } from '../narrative/riddles';
 import type { Station } from '../schemas/radio.schema';
 import { StationsSchema } from '../schemas/radio.schema';
 
@@ -88,4 +89,16 @@ export const STATIONS: readonly Station[] = StationsSchema.parse([
     programme: { lines: ['line:test-backup'], gapS: 3 },
     when: { flag: 'flag:test.beacon' },
   },
+  // The riddles' words (P15.7, GDD §4.1): ghost voices on their channels, everywhere alike, only
+  // while the night's riddle is open.
+  ...RIDDLES.flatMap((r) =>
+    r.words.map((w) => ({
+      id: `station:word-n${r.night}-${w.word}`,
+      freqKhz: w.khz,
+      clearM: 0,
+      rangeM: 1,
+      programme: { lines: [w.line], gapS: 1.5 },
+      when: { flag: `flag:n${r.night}.riddle-open` },
+    })),
+  ),
 ]);

@@ -202,6 +202,17 @@ export type GameEvents = {
   'sequence:started': { readonly id: string };
   /** A scripted sequence ended: ran out, or was skipped (debug, or a load found it running). */
   'sequence:ended': { readonly id: string; readonly skipped: boolean };
+  /** The Vetala asked the night's riddle (P15.7): its words are on the dial. */
+  'riddle:asked': { readonly night: number };
+  /**
+   * The riddle was met (P15.7): `right` / `wrong` (nights 1–4); Night 5's `meri`, `uski`, `third`
+   * (silence, then the Third Call answered), `empty` (silence without the tales), `haan` (the
+   * Nishi answered: the secret ending).
+   */
+  'riddle:answered': {
+    readonly night: number;
+    readonly outcome: 'right' | 'wrong' | 'meri' | 'uski' | 'third' | 'empty' | 'haan';
+  };
   /** A tale was collected (P15.6: a ghost broadcast heard through; tapes, letters later). */
   'tale:collected': {
     readonly taleId: string;

@@ -19,7 +19,12 @@ export type NishiApi = {
    * Calls now (a voice at random, or `voice`); `third` makes it a story moment's sequence of
    * three. False if a call is already under way.
    */
-  call(options?: { readonly voice?: NishiVoice; readonly third?: boolean }): boolean;
+  call(options?: {
+    readonly voice?: NishiVoice;
+    readonly third?: boolean;
+    /** A take doesn't kill (P15.7: the final riddle's story answers `nishi:ended { taken }`). */
+    readonly spare?: boolean;
+  }): boolean;
   readonly active: boolean;
 };
 
@@ -80,12 +85,15 @@ export function NishiSystem(props: NishiSystemProps): null {
       events.emit('nishi:called', { voice: s.voice, n, pos });
     };
 
+    // The story's spared call (P15.7): a take ends the call without a death.
+    let spare = false;
     const api: NishiApi = {
       call(options = {}) {
         const voice = options.voice ?? NISHI_VOICES[Math.floor(rand() * NISHI_VOICES.length)];
         if (!voice || !startNishi(s, pose, voice, t, rand, nowS, options.third ?? false)) {
           return false;
         }
+        spare = options.spare ?? false;
         const first = s.calls[0];
         if (first) speak(first, 1);
         return true;
@@ -138,7 +146,7 @@ export function NishiSystem(props: NishiSystemProps): null {
               stinger: 'hit',
             });
             events.emit('nishi:ended', { how: 'taken' });
-            diesAtS = nowS + t.diesAfterS;
+            if (!spare) diesAtS = nowS + t.diesAfterS;
           } else if (e === 'survived' || e === 'broken') {
             events.emit('nishi:ended', { how: e });
           }
@@ -157,6 +165,10 @@ export function NishiSystem(props: NishiSystemProps): null {
         voice: s.voice,
         calls: s.calls.length,
         ended: s.ended,
+        lastCall: (() => {
+          const c = s.calls[s.calls.length - 1];
+          return c ? { x: c.x, z: c.z } : null;
+        })(),
       })),
     ];
     return () => {

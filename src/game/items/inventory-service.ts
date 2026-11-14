@@ -5,7 +5,16 @@ import type { ItemId, ItemUse } from '@content/schemas/item.schema';
 import type { GameEventBus, Vec3 } from '@game/events';
 import type { InventoryStore } from '@game/stores/inventory.store';
 import type { CombineResult, ItemDefs } from './inventory';
-import { addItem, addLetter, addTale, combine, countOf, removeItem, spendOne } from './inventory';
+import {
+  addItem,
+  addLetter,
+  addTale,
+  combine,
+  countOf,
+  removeItem,
+  removeTale,
+  spendOne,
+} from './inventory';
 
 /** What using an item came to. */
 export type UseOutcome =
@@ -38,6 +47,7 @@ export type InventoryService = {
   count(id: ItemId): number;
   addLetter(documentId: string): void;
   addTale(taleId: string): void;
+  removeTale(taleId: string): void;
 };
 
 export function createInventoryService(deps: {
@@ -121,6 +131,9 @@ export function createInventoryService(deps: {
     },
     addTale(taleId) {
       set(addTale(get(), taleId));
+    },
+    removeTale(taleId) {
+      set(removeTale(get(), taleId));
     },
   };
   return service;

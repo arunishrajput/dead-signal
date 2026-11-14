@@ -1,6 +1,7 @@
 import { BROADCASTS } from '@content/narrative/broadcasts';
 import { CHAPTERS } from '@content/narrative/chapters';
 import type { FlagKey } from '@content/narrative/flags';
+import { RIDDLES } from '@content/narrative/riddles';
 import { SEQUENCES } from '@content/narrative/sequences';
 import { TRIGGERS } from '@content/narrative/triggers';
 import { STATIONS } from '@content/radio/stations';
@@ -87,6 +88,8 @@ import type { ChapterManager } from './narrative/chapters.system';
 import { createChapterManager, registerChapters } from './narrative/chapters.system';
 import { evalCondition } from './narrative/conditions';
 import { createNarrative, registerNarrative } from './narrative/narrative';
+import { createRiddler } from './narrative/riddler';
+import { registerRiddles } from './narrative/riddles.system';
 import type { SequencePorts, SequenceRunner } from './narrative/sequences';
 import { createSequenceRunner } from './narrative/sequences';
 import { registerSequences } from './narrative/sequences.system';
@@ -754,6 +757,62 @@ export function GameRoot(props: GameRootProps): ReactElement {
     play,
     narrative,
     blackoutPort,
+    scheduler,
+    time,
+  ]);
+  // The riddles (P15.7): after each broadcast, on the dial.
+  useEffect(() => {
+    if (!storied) return;
+    const riddler = createRiddler(RIDDLES, {
+      playLine: (line, from) => {
+        radioPort.current?.voice.playVoice(line, from ? { position: from } : { radio: true });
+      },
+      setFlag: (key, value) => narrative.setFlag(key as FlagKey, value),
+      radio: () => ({
+        carried: countOf(play.inventory.getState(), 'item:radio') > 0,
+        on: radioState.on,
+        freqKhz: radioState.freqKhz,
+      }),
+      interactHeld: () => input.held('interact'),
+      tales: () => play.inventory.getState().tales.length,
+      burnTale: () => {
+        const tales = play.inventory.getState().tales;
+        const last = tales[tales.length - 1];
+        if (!last) return null;
+        inventory.removeTale(last);
+        const burned = Number(narrative.flag('flag:story.tales-burned') ?? 0);
+        narrative.setFlag('flag:story.tales-burned', burned + 1);
+        return last;
+      },
+      hunt: (on) => director.script(on ? 'peak' : null),
+      callNishi: () => {
+        nishiPort.current?.call({ voice: 'sharda', spare: true });
+      },
+      view: () => pose,
+      die: () =>
+        events.emit('player:died', { cause: 'vetala', pos: { x: pose.x, y: pose.y, z: pose.z } }),
+      asked: (night) => events.emit('riddle:asked', { night }),
+      answered: (night, outcome) => events.emit('riddle:answered', { night, outcome }),
+    });
+    return registerRiddles(scheduler, {
+      riddler,
+      events,
+      time,
+      chapters: () => chapterRef.current,
+      narrative,
+    });
+  }, [
+    storied,
+    radioPort,
+    narrative,
+    play,
+    radioState,
+    input,
+    inventory,
+    director,
+    nishiPort,
+    pose,
+    events,
     scheduler,
     time,
   ]);

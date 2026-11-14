@@ -203,3 +203,10 @@ export function addLetter(inv: Inventory, documentId: string): Inventory {
 export function addTale(inv: Inventory, taleId: string): Inventory {
   return inv.tales.includes(taleId) ? inv : { ...inv, tales: [...inv.tales, taleId] };
 }
+
+/** Takes a tale out of the register (P15.7: the Vetala burns one for a wrong answer). */
+export function removeTale(inv: Inventory, taleId: string): Inventory {
+  return inv.tales.includes(taleId)
+    ? { ...inv, tales: inv.tales.filter((t) => t !== taleId) }
+    : inv;
+}

@@ -89,8 +89,8 @@ export function createChapterManager(deps: ChapterDeps): ChapterManager {
     cardS = 0;
     story.setState({ card: { chapter: id, seq, closing } });
   };
-  const start = (id: ChapterId): void => {
-    const first = story.getState().chapter === null;
+  const start = (id: ChapterId, skipped: boolean): void => {
+    const first = story.getState().chapter === null && !skipped;
     story.setState({ chapter: id });
     director.setProfile(profileFor(def(id)));
     if (story.getState().card?.chapter !== id && (!first || deps.firstCard !== false)) {
@@ -154,8 +154,9 @@ export function createChapterManager(deps: ChapterDeps): ChapterManager {
         }
       }
       if (id !== story.getState().chapter || force) {
+        const skipped = force;
         force = false;
-        start(id);
+        start(id, skipped);
       }
       // The 23:55 hold lets go where the night's broadcast is (or at once without one).
       if (time.clock.holding === BROADCAST_HOLD) {

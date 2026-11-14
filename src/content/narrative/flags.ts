@@ -20,24 +20,47 @@ export const FLAG_DEFS = {
   // player's own name heard with ears open (GDD §2.4 rule 1).
   'flag:n1.broadcast-done': { kind: 'boolean', note: "Night 1's broadcast is over" },
   'flag:n1.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 1' },
+  'flag:n1.riddle-open': {
+    kind: 'boolean',
+    note: 'Riddle 1 is asked and its words are on the dial',
+  },
   'flag:n1.riddle-done': { kind: 'boolean', note: 'Riddle 1 answered' },
   'flag:n1.riddle-right': { kind: 'boolean', note: 'Riddle 1 answered right (Naam)' },
   'flag:n2.broadcast-done': { kind: 'boolean', note: "Night 2's broadcast is over" },
   'flag:n2.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 2' },
+  'flag:n2.riddle-open': {
+    kind: 'boolean',
+    note: 'Riddle 2 is asked and its words are on the dial',
+  },
   'flag:n2.riddle-done': { kind: 'boolean', note: 'Riddle 2 answered' },
   'flag:n2.riddle-right': { kind: 'boolean', note: 'Riddle 2 answered right (Awaaz)' },
   'flag:n3.broadcast-done': { kind: 'boolean', note: "Night 3's broadcast is over" },
   'flag:n3.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 3' },
+  'flag:n3.riddle-open': {
+    kind: 'boolean',
+    note: 'Riddle 3 is asked and its words are on the dial',
+  },
   'flag:n3.riddle-done': { kind: 'boolean', note: 'Riddle 3 answered' },
   'flag:n3.riddle-right': { kind: 'boolean', note: 'Riddle 3 answered right (Saans)' },
   'flag:n4.broadcast-done': { kind: 'boolean', note: "Night 4's broadcast is over" },
   'flag:n4.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 4' },
+  'flag:n4.riddle-open': {
+    kind: 'boolean',
+    note: 'Riddle 4 is asked and its words are on the dial',
+  },
   'flag:n4.riddle-done': { kind: 'boolean', note: 'Riddle 4 answered' },
   'flag:n4.riddle-right': { kind: 'boolean', note: 'Riddle 4 answered right (Raaz)' },
   'flag:n5.broadcast-done': { kind: 'boolean', note: "Night 5's broadcast is over" },
   'flag:n5.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 5' },
+  'flag:n5.riddle-open': {
+    kind: 'boolean',
+    note: 'Riddle 5 is asked and its words are on the dial',
+  },
   'flag:n5.riddle-done': { kind: 'boolean', note: 'the final riddle met (answered or silent)' },
-  'flag:n5.final-answer': { kind: 'string', note: "the final riddle: 'meri', 'uski' or 'silence'" },
+  'flag:n5.final-answer': {
+    kind: 'string',
+    note: "the final riddle: 'meri', 'uski', 'silence' or 'haan' (the Nishi answered)",
+  },
 
   // Test content (P15.3's sample sequence).
   'flag:test.sequence-done': { kind: 'boolean', note: 'the sample sequence ran to its end' },
