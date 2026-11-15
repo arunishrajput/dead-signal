@@ -271,6 +271,16 @@ export const ASSETS = {
       726
     ]
   },
+  "mdl/letter-sacks-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 27556,
+    "gpuBytes": 0,
+    "url": "assets/models/props/letter-sacks-01.glb",
+    "lodTris": [
+      2468
+    ]
+  },
   "mdl/log-01": {
     "type": "model",
     "group": "world-core",
@@ -282,6 +292,16 @@ export const ASSETS = {
       700
     ]
   },
+  "mdl/mail-bag-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 6788,
+    "gpuBytes": 0,
+    "url": "assets/models/props/mail-bag-01.glb",
+    "lodTris": [
+      156
+    ]
+  },
   "mdl/oil-drum-01": {
     "type": "model",
     "group": "dev",
@@ -290,6 +310,16 @@ export const ASSETS = {
     "url": "assets/models/props/oil-drum-01.glb",
     "lodTris": [
       1473
+    ]
+  },
+  "mdl/parcel-scale-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 5404,
+    "gpuBytes": 0,
+    "url": "assets/models/props/parcel-scale-01.glb",
+    "lodTris": [
+      140
     ]
   },
   "mdl/peepal-01": {
@@ -310,6 +340,26 @@ export const ASSETS = {
     "url": "assets/models/props/phone-rotary-01.glb",
     "lodTris": [
       624
+    ]
+  },
+  "mdl/pigeonholes-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 17304,
+    "gpuBytes": 0,
+    "url": "assets/models/props/pigeonholes-01.glb",
+    "lodTris": [
+      744
+    ]
+  },
+  "mdl/post-box-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 8800,
+    "gpuBytes": 0,
+    "url": "assets/models/props/post-box-01.glb",
+    "lodTris": [
+      432
     ]
   },
   "mdl/radio-parts-01": {
@@ -340,6 +390,16 @@ export const ASSETS = {
     "url": "assets/models/props/radio-valve-01.glb",
     "lodTris": [
       252
+    ]
+  },
+  "mdl/relay-rack-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 22952,
+    "gpuBytes": 0,
+    "url": "assets/models/props/relay-rack-01.glb",
+    "lodTris": [
+      1192
     ]
   },
   "mdl/rock-01": {
@@ -433,6 +493,16 @@ export const ASSETS = {
     "lodTris": [
       1500,
       525
+    ]
+  },
+  "mdl/switchboard-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 38188,
+    "gpuBytes": 0,
+    "url": "assets/models/props/switchboard-01.glb",
+    "lodTris": [
+      2636
     ]
   },
   "mdl/table-wood-01": {
