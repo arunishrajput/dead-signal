@@ -161,6 +161,16 @@ export const ASSETS = {
       1524
     ]
   },
+  "mdl/bus-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 43264,
+    "gpuBytes": 0,
+    "url": "assets/models/props/bus-01.glb",
+    "lodTris": [
+      2932
+    ]
+  },
   "mdl/charpai-01": {
     "type": "model",
     "group": "world-core",
@@ -179,6 +189,16 @@ export const ASSETS = {
     "url": "assets/models/creatures/chudail-01.glb",
     "lodTris": [
       18558
+    ]
+  },
+  "mdl/cinema-seats-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 8292,
+    "gpuBytes": 0,
+    "url": "assets/models/props/cinema-seats-01.glb",
+    "lodTris": [
+      336
     ]
   },
   "mdl/diya-01": {
@@ -209,6 +229,16 @@ export const ASSETS = {
     "url": "assets/models/props/electric-pole-01.glb",
     "lodTris": [
       592
+    ]
+  },
+  "mdl/film-cans-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 13528,
+    "gpuBytes": 0,
+    "url": "assets/models/props/film-cans-01.glb",
+    "lodTris": [
+      1140
     ]
   },
   "mdl/garland-01": {
@@ -312,6 +342,16 @@ export const ASSETS = {
       624
     ]
   },
+  "mdl/projector-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 13544,
+    "gpuBytes": 0,
+    "url": "assets/models/props/projector-01.glb",
+    "lodTris": [
+      936
+    ]
+  },
   "mdl/radio-parts-01": {
     "type": "model",
     "group": "world-core",
@@ -340,6 +380,16 @@ export const ASSETS = {
     "url": "assets/models/props/radio-valve-01.glb",
     "lodTris": [
       252
+    ]
+  },
+  "mdl/rewind-bench-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 12020,
+    "gpuBytes": 0,
+    "url": "assets/models/props/rewind-bench-01.glb",
+    "lodTris": [
+      612
     ]
   },
   "mdl/rock-01": {
@@ -372,6 +422,16 @@ export const ASSETS = {
     "url": "assets/models/props/sacks-01.glb",
     "lodTris": [
       1296
+    ]
+  },
+  "mdl/screen-curtain-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 14852,
+    "gpuBytes": 0,
+    "url": "assets/models/props/screen-curtain-01.glb",
+    "lodTris": [
+      776
     ]
   },
   "mdl/sedan-01": {
