@@ -17,6 +17,8 @@ export type LevelFlags = {
   readonly spawn?: string | undefined;
   /** `?seed=`: the open world's seed, replacing the layout's. */
   readonly seed?: number | undefined;
+  /** An open world's start when `spawn` isn't given: the story's new game (P16.1). */
+  readonly storySpawn?: string | undefined;
 };
 
 const DEG = 180 / Math.PI;
@@ -43,8 +45,9 @@ export function resolveLevel(flag: string | undefined, flags: LevelFlags = {}): 
     level = placeOnTerrain(level, world);
   }
 
-  if (flags.spawn !== undefined) {
-    const name = markerName(flags.spawn);
+  const spawnFlag = flags.spawn ?? (world !== null ? flags.storySpawn : undefined);
+  if (spawnFlag !== undefined) {
+    const name = markerName(spawnFlag);
     const at = level.markers[name];
     if (at) {
       // Yaw 0 faces −z and positive turns left, so facing the origin from (x, z) is atan2(x, z).
@@ -56,7 +59,7 @@ export function resolveLevel(flag: string | undefined, flags: LevelFlags = {}): 
         markers: { ...level.markers, spawn: at },
       };
     } else {
-      warnings.push(`?spawn=${flags.spawn} is not a marker of ${level.id}; using its spawn`);
+      warnings.push(`?spawn=${spawnFlag} is not a marker of ${level.id}; using its spawn`);
     }
   }
 

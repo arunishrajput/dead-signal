@@ -225,7 +225,9 @@ export type TriggerWhen = z.output<typeof TriggerWhenSchema>;
 /**
  * What the story does (P15.2; the sequences' steps reuse them, P15.3): set a flag, jot a note,
  * play a voice line (clean, through the radio, or `from` a point), queue a Director scare, send a
- * Nishi call, run a sequence.
+ * Nishi call (`spare`: a story call that can't kill, the Prologue's first), run a sequence; P16.1:
+ * collect a tale (a tape heard through, a letter read), show a key hint for actions (the
+ * tutorial: the binding's glyph and a word, no text walls).
  */
 const SetFlagAction = z.object({
   do: z.literal('setFlag'),
@@ -245,10 +247,37 @@ const NishiAction = z.object({
   do: z.literal('nishi'),
   voice: z.enum(['sharda', 'bhola', 'jaiswal']).optional(),
   third: z.boolean().default(false),
+  spare: z.boolean().default(false),
 });
 const SequenceAction = z.object({
   do: z.literal('sequence'),
   sequence: z.string().regex(/^sequence:/),
+});
+const TaleAction = z.object({
+  do: z.literal('tale'),
+  tale: TaleIdSchema,
+  via: z.enum(['tape', 'letter', 'world']),
+});
+/** The actions a key hint can show (the tutorial's verbs). */
+export const HINT_ACTIONS = [
+  'moveForward',
+  'sprint',
+  'crouch',
+  'flashlight',
+  'radio',
+  'tuneUp',
+  'antenna',
+  'coverEars',
+  'inventory',
+  'journal',
+  'map',
+  'watch',
+  'interact',
+] as const;
+export type HintAction = (typeof HINT_ACTIONS)[number];
+const HintAction = z.object({
+  do: z.literal('hint'),
+  actions: z.array(z.enum(HINT_ACTIONS)).min(1).max(3),
 });
 
 export const StoryActionSchema = z.discriminatedUnion('do', [
@@ -258,6 +287,8 @@ export const StoryActionSchema = z.discriminatedUnion('do', [
   ScareAction.strict(),
   NishiAction.strict(),
   SequenceAction.strict(),
+  TaleAction.strict(),
+  HintAction.strict(),
 ]);
 export type StoryAction = z.output<typeof StoryActionSchema>;
 
@@ -285,6 +316,16 @@ export const TriggersSchema = z.array(TriggerDefSchema).superRefine((list, ctx) 
   }
 });
 
+/** A door the story bars from the other side while `while` holds (P16.1): no key opens it. */
+export const DoorBarSchema = z
+  .object({
+    door: z.string().regex(/^poi:[a-z0-9-]+\/door:[a-z0-9-]+$/),
+    while: ConditionSchema,
+  })
+  .strict();
+export type DoorBar = z.output<typeof DoorBarSchema>;
+export const DoorBarsSchema = z.array(DoorBarSchema);
+
 // --- sequences (P15.3) ------------------------------------------------------------------------
 
 /**
@@ -304,6 +345,8 @@ export const SequenceStepSchema = z.discriminatedUnion('do', [
   ScareAction.extend(at).strict(),
   NishiAction.extend(at).strict(),
   SequenceAction.extend(at).strict(),
+  TaleAction.extend(at).strict(),
+  HintAction.extend(at).strict(),
   z
     .object({
       ...at,

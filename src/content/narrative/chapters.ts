@@ -12,7 +12,7 @@ export const CHAPTERS: readonly ChapterDef[] = ChaptersSchema.parse([
   {
     id: 'prologue',
     night: 0,
-    start: '18:00',
+    start: '18:30',
     broadcast: null,
     director: 'quiet',
     creatures: [],

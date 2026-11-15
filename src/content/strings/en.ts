@@ -230,6 +230,11 @@ export const en = {
       unlock: 'Unlock',
       locked: 'Locked',
       leave: 'Leave',
+      play: 'Play',
+      rest: 'Rest',
+      plug: 'Plug in',
+      putOn: 'Put on',
+      search: 'Search',
     },
     /** The glyph's label per binding (screen readers; the glyph itself is drawn). */
     glyphs: {

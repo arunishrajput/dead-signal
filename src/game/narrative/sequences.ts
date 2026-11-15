@@ -29,6 +29,7 @@ export const FADE_RELEASE_S = 0.8;
 const LASTING = new Set<SequenceStep['do']>([
   'setFlag',
   'note',
+  'tale',
   'time',
   'weather',
   'spawn',

@@ -27,6 +27,7 @@ export const FLAG_DEFS = {
   'flag:n1.riddle-done': { kind: 'boolean', note: 'Riddle 1 answered' },
   'flag:n1.riddle-right': { kind: 'boolean', note: 'Riddle 1 answered right (Naam)' },
   'flag:n2.broadcast-done': { kind: 'boolean', note: "Night 2's broadcast is over" },
+  'flag:n2.bhola-gone': { kind: 'boolean', note: 'Bhola vanished mid-call at midnight' },
   'flag:n2.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 2' },
   'flag:n2.riddle-open': {
     kind: 'boolean',
@@ -67,6 +68,10 @@ export const FLAG_DEFS = {
   'flag:test.beacon': { kind: 'boolean', note: 'the triangulation test beacon is on the air' },
 
   // Across the story.
+  'flag:story.begun': {
+    kind: 'boolean',
+    note: 'a story game (a new game without a debug start): the story bars and gates apply',
+  },
   'flag:story.tales-burned': { kind: 'number', note: 'tales the Vetala burned for wrong answers' },
   'flag:ending.reached': { kind: 'string', note: "the ending: 'a', 'b', 'c' or 'secret'" },
   'flag:story.real-midnight': {

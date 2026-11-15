@@ -62,10 +62,12 @@ export type GameTimeOptions = {
 
 export function createGameTime({ events, startHhmm }: GameTimeOptions): GameTime {
   const { start } = TIME_TUNING;
+  // A new game starts the story (day 0, the Prologue); `?time=` is a debug start on Night 1.
+  const day = startHhmm === undefined ? start.day : TIME_TUNING.debugStartDay;
   const startOfDay = startHhmm === undefined ? start.minuteOfDay : parseHhmm(startHhmm);
   const clock = createClock({
     timeScale: TIME_TUNING.timeScale,
-    minutes: start.day * MINUTES_PER_DAY + startOfDay,
+    minutes: day * MINUTES_PER_DAY + startOfDay,
   });
   clock.hold(BROADCAST_HOLD, TIME_TUNING.broadcastHoldMin, { daily: true });
 

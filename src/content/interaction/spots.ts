@@ -14,4 +14,14 @@ export const SPOT_INTERACTIONS: Readonly<Record<string, SpotInteraction>> =
     'fuse-box': { kind: 'use', verb: 'use' },
     // A Deep Sthaan's diya (P12.4, GDD §7.11): hold to light it, then save.
     'deep-sthaan': { kind: 'use', verb: 'light', holdS: 1.2 },
+    // P16: a cassette deck (the tale tapes), a bed for the night, and the new POIs' spots
+    // (the story answers each through triggers on `interactable:used`).
+    'tape-player': { kind: 'use', verb: 'play' },
+    rest: { kind: 'use', verb: 'rest', holdS: 1 },
+    projector: { kind: 'use', verb: 'use' },
+    jack: { kind: 'use', verb: 'plug' },
+    headset: { kind: 'use', verb: 'putOn' },
+    sacks: { kind: 'use', verb: 'search' },
+    files: { kind: 'use', verb: 'search' },
+    slab: { kind: 'examine', verb: 'examine' },
   });

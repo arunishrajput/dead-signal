@@ -14,8 +14,10 @@ export const TIME_TUNING = {
   dawnMin: hm(5, 30),
   /** The wristwatch stops here every night until the broadcast trigger releases it. */
   broadcastHoldMin: hm(23, 55),
-  /** A new game's clock (`?time=` replaces the time of day): Night 1's dusk. */
-  start: { day: 1, minuteOfDay: hm(18, 30) },
+  /** A new game's clock: day 0's dusk, the Prologue's night (P16.1). */
+  start: { day: 0, minuteOfDay: hm(18, 30) },
+  /** `?time=HH:MM` (a debug start) puts that time of day on this day: Night 1's, as before P16. */
+  debugStartDay: 1,
   /** Time scales offered in the debug panel. */
   debugScales: [0, 1, 30, 120, 600, 3600],
 } as const;

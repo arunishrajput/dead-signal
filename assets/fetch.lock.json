@@ -158,6 +158,17 @@
       }
     ]
   },
+  "mdl/barricade-01": {
+    "key": "d49a345466bdbb3b",
+    "files": [
+      {
+        "path": "barricade-01.glb",
+        "url": "blender:scripts/blender/props-prologue.py",
+        "sha256": "e8644f3c4996bb3f5d17cf945df8d8ca69ac95281e4dd357c87c1183483aaf15",
+        "bytes": 15240
+      }
+    ]
+  },
   "mdl/bench-wood-01": {
     "key": "08a1788910b1d43f",
     "files": [
@@ -340,6 +351,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "6c24c0eeaaaeee09fb56292eafd6c6375170e1d5349e080b422572bfac6a2508",
         "bytes": 22916
+      }
+    ]
+  },
+  "mdl/jeep-01": {
+    "key": "1bba28ef3ccfc6e1",
+    "files": [
+      {
+        "path": "jeep-01.glb",
+        "url": "blender:scripts/blender/props-prologue.py",
+        "sha256": "ff4bdf0d8b06a39ac363ff7d474da39e161bfb7b3b31407ce7f7fbf483891508",
+        "bytes": 42952
       }
     ]
   },

@@ -120,6 +120,16 @@ export const ASSETS = {
       316
     ]
   },
+  "mdl/barricade-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 5004,
+    "gpuBytes": 0,
+    "url": "assets/models/props/barricade-01.glb",
+    "lodTris": [
+      180
+    ]
+  },
   "mdl/bench-wood-01": {
     "type": "model",
     "group": "world-core",
@@ -249,6 +259,16 @@ export const ASSETS = {
     "url": "assets/models/props/hand-pump-01.glb",
     "lodTris": [
       428
+    ]
+  },
+  "mdl/jeep-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 10708,
+    "gpuBytes": 0,
+    "url": "assets/models/props/jeep-01.glb",
+    "lodTris": [
+      580
     ]
   },
   "mdl/kettle-01": {

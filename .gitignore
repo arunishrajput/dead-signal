@@ -26,3 +26,4 @@ assets-src/
 # OS and logs
 .DS_Store
 *.log
+__pycache__/

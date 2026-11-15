@@ -30,6 +30,7 @@ export const STORY_EVENTS = [
   'examine:discovered',
   'door:opened',
   'door:unlocked',
+  'door:locked',
   'container:emptied',
   'shrine:lit',
   'diya:lit',

@@ -1,4 +1,4 @@
-import type { StoryAction } from '@content/schemas/narrative.schema';
+import type { HintAction, StoryAction } from '@content/schemas/narrative.schema';
 import { log } from '@engine/core/log';
 import type { Narrative } from './narrative';
 
@@ -14,8 +14,19 @@ export type StoryPorts = {
   playVoice(line: string, options: { readonly radio: boolean; readonly at: Point | null }): void;
   /** Queues a scare with the Director (played at its next tick, budgets aside). */
   queueScare(id: string): void;
-  /** A Nishi call (the story's: `third` for the three calls of a story moment). */
-  callNishi(options: { readonly voice?: string; readonly third: boolean }): void;
+  /**
+   * A Nishi call (the story's: `third` for the three calls of a story moment; `spare`: taking it
+   * ends the call without a death).
+   */
+  callNishi(options: {
+    readonly voice?: string;
+    readonly third: boolean;
+    readonly spare?: boolean;
+  }): void;
+  /** Collects a tale (a tape, a letter, a reading; P16.1): once, into the register. */
+  collectTale(id: string, via: 'tape' | 'letter' | 'world'): void;
+  /** Shows a key hint (the tutorial): the actions' bindings and a word each. */
+  showHint(actions: readonly HintAction[]): void;
   /** Runs a scripted sequence (P15.3). */
   runSequence(id: string): void;
   /** A POI-relative point in world metres (null: the POI isn't in this level). */
@@ -44,10 +55,20 @@ export function runStoryAction(action: StoryAction, ports: StoryPorts): void {
       ports.queueScare(action.scare);
       return;
     case 'nishi':
-      ports.callNishi({ ...(action.voice ? { voice: action.voice } : {}), third: action.third });
+      ports.callNishi({
+        ...(action.voice ? { voice: action.voice } : {}),
+        third: action.third,
+        ...(action.spare ? { spare: true } : {}),
+      });
       return;
     case 'sequence':
       ports.runSequence(action.sequence);
+      return;
+    case 'tale':
+      ports.collectTale(action.tale, action.via);
+      return;
+    case 'hint':
+      ports.showHint(action.actions);
       return;
   }
 }

@@ -1,5 +1,5 @@
 import type { EndingId } from '@content/narrative/endings';
-import type { ChapterId } from '@content/schemas/narrative.schema';
+import type { ChapterId, HintAction } from '@content/schemas/narrative.schema';
 import type { StoreApi } from 'zustand/vanilla';
 import { createStore } from 'zustand/vanilla';
 
@@ -23,6 +23,8 @@ export type StoryState = {
   } | null;
   /** The ending reached this session (P15.9; not saved: its flag is): the ending card, the credits. */
   readonly ending: EndingId | null;
+  /** The key hint showing (P16.1's tutorial; not saved): its actions, `seq` per hint shown. */
+  readonly hint: { readonly actions: readonly HintAction[]; readonly seq: number } | null;
 };
 
 export type StoryStore = StoreApi<StoryState>;
@@ -33,6 +35,7 @@ export const INITIAL_STORY: StoryState = {
   chapter: null,
   card: null,
   ending: null,
+  hint: null,
 };
 
 export function createStoryStore(): StoryStore {

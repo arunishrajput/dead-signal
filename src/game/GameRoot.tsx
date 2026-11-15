@@ -1,5 +1,6 @@
 import { BROADCASTS } from '@content/narrative/broadcasts';
 import { CHAPTERS } from '@content/narrative/chapters';
+import { DOOR_BARS } from '@content/narrative/doors';
 import type { FlagKey } from '@content/narrative/flags';
 import { RIDDLES } from '@content/narrative/riddles';
 import { SEQUENCES } from '@content/narrative/sequences';
@@ -119,6 +120,7 @@ import { createGameSaveManager, registerGameSlices } from './save/game-saves';
 import { createSavePort, registerSavePoints } from './save/save-points';
 import { isSimulating } from './stores/flow';
 import type { FlowStore } from './stores/flow.store';
+import { startInventory } from './stores/inventory.store';
 import { pausesWorld } from './stores/overlay';
 import { closeOverlay, openOverlay } from './stores/overlay.store';
 import type { PlayStores } from './stores/play-stores';
@@ -191,9 +193,13 @@ export type GameRootProps = {
  * Remount it (new `key`) to get a fresh renderer.
  */
 export function GameRoot(props: GameRootProps): ReactElement {
-  const { backend, quality, flow, settings, stats, subtitles, play, level, spawn, seed, debug } =
-    props;
+  const { backend, quality, flow, settings, stats, subtitles, play, level, seed, debug } = props;
   const startHhmm = props.time;
+  // A new game with no debug start (`?spawn=`, `?time=`) starts the story: the Prologue (P16.1).
+  const [storyStart] = useState(
+    () => props.restore === null && props.spawn === undefined && startHhmm === undefined,
+  );
+  const { spawn } = props;
   const { onCanvas, onLoadStep, onDeviceLost, onFatal, onLoadFailed } = props;
   const [scheduler] = useState(() =>
     createScheduler({ onSystemError: (id, error) => onFatal(error, `system ${id}`) }),
@@ -388,7 +394,15 @@ export function GameRoot(props: GameRootProps): ReactElement {
     };
   }, [play, inventory]);
 
-  const resolved = useMemo(() => resolveLevel(level, { spawn, seed }), [level, spawn, seed]);
+  const resolved = useMemo(
+    () =>
+      resolveLevel(level, {
+        spawn,
+        seed,
+        ...(storyStart ? { storySpawn: STORY_TUNING.newGame.spawn } : {}),
+      }),
+    [level, spawn, seed, storyStart],
+  );
   // Starts at the spawn, so streaming loads the right place before the player first moves.
   const [pose] = useState(() =>
     createPlayerPose(resolved.level.spawn.position, resolved.level.spawn.yawDeg),
@@ -424,6 +438,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
     if (applied.done) return;
     applied.done = true;
     resetPlayStores(play);
+    // The story's start carries the torch only (the Prologue: Bhola gives him the radio).
+    if (storyStart && resolved.world) play.inventory.setState(startInventory(true), true);
     registerGameSlices(saves, {
       time,
       weather,
@@ -446,6 +462,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
     saves,
     restore,
     play,
+    storyStart,
+    resolved,
     time,
     weather,
     pose,
@@ -475,6 +493,16 @@ export function GameRoot(props: GameRootProps): ReactElement {
       chapter: () => chapterNow(time.night, (k) => play.flags.getState()[k]),
     }),
   );
+  // A story game (P16.1): the bars and gates that only the story's own start sets apply.
+  useEffect(() => {
+    if (storyStart && resolved.world) narrative.setFlag('flag:story.begun');
+  }, [storyStart, resolved, narrative]);
+  // Doors the story bars from the other side (P16.1): read at a try (no rebuild).
+  const [doorBarred] = useState(
+    () => (doorId: string) =>
+      DOOR_BARS.some((b) => b.door === doorId && evalCondition(b.while, narrative.context())),
+  );
+
   useEffect(
     () =>
       registerNarrative(scheduler, narrative, {
@@ -579,11 +607,21 @@ export function GameRoot(props: GameRootProps): ReactElement {
         radioPort.current?.voice.playVoice(line, { radio, ...(at ? { position: at } : {}) });
       },
       queueScare: (id) => director.queue(id),
-      callNishi: ({ voice, third }) => {
+      callNishi: ({ voice, third, spare }) => {
         nishiPort.current?.call({
           ...(voice ? { voice: voice as 'sharda' | 'bhola' | 'jaiswal' } : {}),
           third,
+          ...(spare ? { spare: true } : {}),
         });
+      },
+      collectTale: (id, via) => {
+        if (play.inventory.getState().tales.includes(id)) return;
+        inventory.addTale(id);
+        events.emit('tale:collected', { taleId: id, via });
+      },
+      showHint: (actions) => {
+        const seq = (play.story.getState().hint?.seq ?? 0) + 1;
+        play.story.setState({ hint: { actions, seq } });
       },
       runSequence: (id) => {
         if (!sequenceRef.current?.start(id)) storyLog.warn(`sequence ${id} didn't start`);
@@ -629,6 +667,9 @@ export function GameRoot(props: GameRootProps): ReactElement {
     radioPort,
     director,
     nishiPort,
+    play,
+    inventory,
+    events,
     time,
     weather,
     creaturePort,
@@ -1126,6 +1167,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             interactables={interactables}
             inventory={inventory}
             deltas={play.world}
+            doorBarred={doorBarred}
             hideSpots={hideSpots}
             debug={debug}
             onReady={onWorldReady}

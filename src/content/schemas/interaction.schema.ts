@@ -26,6 +26,11 @@ export const VERBS = [
   'unlock',
   'locked',
   'leave',
+  'play',
+  'rest',
+  'plug',
+  'putOn',
+  'search',
 ] as const;
 export type VerbId = (typeof VERBS)[number];
 

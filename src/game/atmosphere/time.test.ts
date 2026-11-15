@@ -32,10 +32,12 @@ function setup(startHhmm?: string) {
 }
 
 describe('game time', () => {
-  it('starts at the tuning start, or at ?time= on the same day', () => {
-    const { start } = TIME_TUNING;
+  it("starts at the tuning start (the Prologue's night), or at ?time= on Night 1's day", () => {
+    const { start, debugStartDay } = TIME_TUNING;
     expect(setup().time.clock.minutes).toBe(start.day * MINUTES_PER_DAY + start.minuteOfDay);
-    expect(setup('03:15').time.clock.minutes).toBe(at(start.day, '03:15'));
+    expect(nightOf(setup().time.clock.minutes)).toBe(0);
+    expect(setup('03:15').time.clock.minutes).toBe(at(debugStartDay, '03:15'));
+    expect(nightOf(setup('22:00').time.clock.minutes)).toBe(1);
   });
 
   it('counts nights from dusk to dusk', () => {

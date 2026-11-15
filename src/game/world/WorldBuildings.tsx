@@ -44,7 +44,7 @@ import type { WorldDeltasStore } from '@game/stores/world-deltas.store';
 import type { AssetId } from '@generated/assets';
 import { useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { uniform } from 'three/tsl';
 import type { Material } from 'three/webgpu';
 import {
@@ -117,6 +117,8 @@ type WorldBuildingsProps = {
   readonly inventory: InventoryService;
   /** How the player changed the world (P11.10): taken pickups, unlocked doors, emptied containers. */
   readonly deltas: WorldDeltasStore;
+  /** Doors the story bars from the other side now (P16.1): no key opens them. */
+  readonly doorBarred?: ((doorId: string) => boolean) | undefined;
   /**
    * Where rooms dim the sky's fill and name their reverb, roofs keep the rain off and lamps
    * light (P10.5).
@@ -314,6 +316,9 @@ function standInGeometry(attributes: Readonly<Record<string, number>>): BufferGe
  */
 export function WorldBuildings(props: WorldBuildingsProps): null {
   const { world, pose, quality, surfaces, uniforms, events, interactables, inventory } = props;
+  // Read at a try, so the scene isn't rebuilt when the story's predicate changes.
+  const doorBarred = useRef(props.doorBarred);
+  doorBarred.current = props.doorBarred;
   const { onReady, deltas } = props;
   const { ambient, shelters, lights, nav, hideSpots, doorsPort } = props;
   const assets = useAssets();
@@ -378,7 +383,10 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       parkDropM: T.parkDropM,
       interactables,
       // The key the player carries for a door (P11.10): any item that unlocks it.
-      keyFor: (doorId) => keysFor(doorId).find((k) => inventory.count(k) > 0) ?? null,
+      keyFor: (doorId) =>
+        doorBarred.current?.(doorId)
+          ? null
+          : (keysFor(doorId).find((k) => inventory.count(k) > 0) ?? null),
       unlocked: () => deltas.getState().unlocked,
     });
     // Every built POI's items to pick up (P11.3).

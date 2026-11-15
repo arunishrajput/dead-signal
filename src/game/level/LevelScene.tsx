@@ -104,6 +104,8 @@ type LevelSceneProps = {
   readonly inventory: InventoryService;
   /** How the player changed the world (P11.10). */
   readonly deltas: WorldDeltasStore;
+  /** Doors the story bars now (P16.1). */
+  readonly doorBarred?: ((doorId: string) => boolean) | undefined;
   /** Hide spots (P13.7): the built POIs add theirs. */
   readonly hideSpots?: HideSpots;
   /** `?debug`: the collider wireframe toggle and the chunk map. */
@@ -346,6 +348,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               interactables={props.interactables}
               inventory={props.inventory}
               deltas={props.deltas}
+              doorBarred={props.doorBarred}
               ambient={ambientVolumes}
               shelters={shelters}
               lights={lights}

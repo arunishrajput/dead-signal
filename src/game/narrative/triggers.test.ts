@@ -252,14 +252,19 @@ describe('story actions', () => {
       callNishi: vi.fn(),
       runSequence: vi.fn(),
       point: vi.fn(() => ({ x: 1, y: 2, z: 3 })),
+      collectTale: vi.fn(),
+      showHint: vi.fn(),
     };
     const actions: StoryAction[] = [
       { do: 'setFlag', flag: 'flag:n1.riddle-done', value: true },
       { do: 'note', note: 'note:n1.gate-chained' },
       { do: 'voice', line: 'line:test-backup', radio: true, from: { poi: 'poi:a', at: [0, 1, 0] } },
       { do: 'scare', scare: 'scare:door-slam' },
-      { do: 'nishi', voice: 'sharda', third: true },
+      { do: 'nishi', voice: 'sharda', third: true, spare: false },
+      { do: 'nishi', third: false, spare: true },
       { do: 'sequence', sequence: 'sequence:test' },
+      { do: 'tale', tale: 'tale:01', via: 'tape' },
+      { do: 'hint', actions: ['flashlight', 'radio'] },
     ];
     for (const a of actions) runStoryAction(a, ports);
     expect(narrative.setFlag).toHaveBeenCalledWith('flag:n1.riddle-done', true);
@@ -270,7 +275,10 @@ describe('story actions', () => {
     });
     expect(ports.queueScare).toHaveBeenCalledWith('scare:door-slam');
     expect(ports.callNishi).toHaveBeenCalledWith({ voice: 'sharda', third: true });
+    expect(ports.callNishi).toHaveBeenCalledWith({ third: false, spare: true });
     expect(ports.runSequence).toHaveBeenCalledWith('sequence:test');
+    expect(ports.collectTale).toHaveBeenCalledWith('tale:01', 'tape');
+    expect(ports.showHint).toHaveBeenCalledWith(['flashlight', 'radio']);
   });
 });
 

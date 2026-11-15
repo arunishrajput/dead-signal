@@ -210,6 +210,7 @@ describe('world, narrative, radio and AI slices', () => {
       chapter: 'n2',
       card: null,
       ending: null,
+      hint: null,
     });
   });
 
