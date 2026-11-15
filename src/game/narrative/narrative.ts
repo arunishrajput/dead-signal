@@ -40,6 +40,7 @@ export const STORY_EVENTS = [
   'creature:repelled',
   'nishi:ended',
   'radio:switched',
+  'radio:tuned',
   'broadcast:ended',
   'game:saved',
   'sequence:ended',

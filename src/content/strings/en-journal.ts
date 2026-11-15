@@ -38,11 +38,19 @@ export const enJournal = {
     },
     'objective:prologue.answer-phone': {
       title: 'Answer the phone',
-      detail: 'The PCO phone in the dhaba is ringing. Nobody else is here to pick it up.',
+      detail: 'The PCO phone in the booth is ringing. Nobody else is here to pick it up.',
+    },
+    'objective:prologue.take-radio': {
+      title: 'Take my mother’s radio',
+      detail: 'Bhola kept it for eleven years. It’s on the rack in the hall, beside his.',
+    },
+    'objective:prologue.light-shrine': {
+      title: 'Light the lamp at the shrine',
+      detail: 'The Deep Sthaan across the road from the dhaba. She always lit it, he says.',
     },
     'objective:prologue.rest': {
-      title: 'Wait for the night to pass',
-      detail: 'Bhola says to sleep in the back room. The tower is for tomorrow.',
+      title: 'Sleep in the hall',
+      detail: 'On the bench. Bhola won’t open his door. The tower can wait till tomorrow.',
     },
     'objective:n1.midnight': {
       title: 'Be at the chowk by midnight',

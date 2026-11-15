@@ -4,7 +4,11 @@ export const STORY_TUNING = {
    * A new game in the open world without `?spawn=` or `?time=` starts the story (P16.1): the
    * Prologue's dusk at this POI's marker (the dead jeep at the landslide barricade), the torch only.
    */
-  newGame: { spawn: 'poi:barricade' },
+  newGame: {
+    spawn: 'poi:barricade',
+    /** Facing down the road to the barricade and the slip (the player's yaw: 0 faces −z). */
+    yawDeg: -86,
+  },
   /** A chapter card: the world fades to it (at a dawn), it holds, it fades back to the world, s. */
   card: { closeS: 1.2, holdS: 3.2, openS: 1.6 },
   /** The chapter manager's checks a second (the hold, the chapter's end). */

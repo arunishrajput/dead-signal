@@ -174,6 +174,16 @@ export const KALAGHAT = WorldLayoutSchema.parse({
       position: [-23.9, 418],
       yawDeg: -152,
     },
+    // P16.1: the shrine at the junction, across the road from the dhaba (the Prologue's save).
+    {
+      id: 'poi:sthaan-junction',
+      name: 'Deep Sthaan (junction)',
+      position: [-845, -721.5],
+      yawDeg: -23,
+    },
+    // P16.1: where the drive ends, the landslide barricade on the old highway east of the junction:
+    // the story's spawn (no pad: the road's own surface; local +z along the road to the valley).
+    { id: 'poi:barricade', name: 'Landslide barricade', position: [-735, -698], yawDeg: 98 },
     {
       id: 'poi:dhaba',
       name: 'Bhola Dhaba & junction',

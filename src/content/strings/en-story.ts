@@ -3,6 +3,25 @@
  * Devanagari title over its romanization and meaning).
  */
 export const enStory = {
+  /**
+   * The tutorial's key hints (P16.1, the story's `hint` action): a word beside each action's
+   * binding glyph, shown a few seconds under the reticle. No text walls.
+   */
+  hints: {
+    moveForward: 'Walk',
+    sprint: 'Run',
+    crouch: 'Crouch',
+    flashlight: 'Torch',
+    radio: 'Radio',
+    tuneUp: 'Tune',
+    antenna: 'Antenna',
+    coverEars: 'Cover your ears',
+    inventory: 'Jhola',
+    journal: 'Diary',
+    map: 'Map',
+    watch: 'Watch',
+    interact: 'Use',
+  },
   chapters: {
     prologue: {
       kicker: 'Prologue',

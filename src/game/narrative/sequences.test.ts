@@ -33,6 +33,7 @@ function harness() {
     point: (t) => ({ x: t.at[0], y: t.at[1], z: t.at[2] }),
     collectTale: (id) => calls.push(`tale ${id}`),
     showHint: (a) => calls.push(`hint ${a.join(',')}`),
+    playSound: (s) => calls.push(`sound ${s}`),
     setTime: (hhmm) => calls.push(`time ${hhmm}`),
     setWeather: (s) => calls.push(`weather ${s}`),
     spawn: (c) => calls.push(`spawn ${c}`),

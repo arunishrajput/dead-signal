@@ -1,3 +1,4 @@
+import { SOUND_LOOPS } from '@content/audio/loops';
 import { BROADCASTS } from '@content/narrative/broadcasts';
 import { CHAPTERS } from '@content/narrative/chapters';
 import { DOOR_BARS } from '@content/narrative/doors';
@@ -95,6 +96,7 @@ import { registerRiddles } from './narrative/riddles.system';
 import type { SequencePorts, SequenceRunner } from './narrative/sequences';
 import { createSequenceRunner } from './narrative/sequences';
 import { registerSequences } from './narrative/sequences.system';
+import { createSoundLoops } from './narrative/sound-loops';
 import { placeTriggers } from './narrative/triggers';
 import { registerTriggers } from './narrative/triggers.system';
 import { registerDeathSequences } from './player/death.system';
@@ -399,7 +401,9 @@ export function GameRoot(props: GameRootProps): ReactElement {
       resolveLevel(level, {
         spawn,
         seed,
-        ...(storyStart ? { storySpawn: STORY_TUNING.newGame.spawn } : {}),
+        ...(storyStart
+          ? { storySpawn: { poi: STORY_TUNING.newGame.spawn, yawDeg: STORY_TUNING.newGame.yawDeg } }
+          : {}),
       }),
     [level, spawn, seed, storyStart],
   );
@@ -619,6 +623,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
         inventory.addTale(id);
         events.emit('tale:collected', { taleId: id, via });
       },
+      playSound: (sound, { at, gain }) =>
+        events.emit('sound:requested', { asset: sound, pos: at, gain, falloff: 'voice' }),
       showHint: (actions) => {
         const seq = (play.story.getState().hint?.seq ?? 0) + 1;
         play.story.setState({ hint: { actions, seq } });
@@ -903,6 +909,29 @@ export function GameRoot(props: GameRootProps): ReactElement {
       ports: storyPorts,
     });
   }, [world, scheduler, narrative, pose, events, play, storyPorts]);
+  // Sounds looping at places while the story says (P16.1): a phone ringing, an engine idling.
+  useEffect(() => {
+    if (!world) return;
+    const loops = createSoundLoops(SOUND_LOOPS, {
+      events,
+      context: () => narrative.context(),
+      point: (target) => storyPorts.point(target),
+    });
+    const remove = scheduler.register({
+      id: 'narrative.loops',
+      phase: 'update',
+      order: 83,
+      tickHz: 2,
+      enabled: true,
+      update: () => loops.update(),
+    });
+    const removeDebug = exposeDebugState('storyLoops', () => loops.on());
+    return () => {
+      remove();
+      removeDebug();
+      loops.stopAll();
+    };
+  }, [world, scheduler, narrative, events, storyPorts]);
   // Bhola's map and the watch (P11.8): the level's places (the open world's POIs).
   useEffect(
     () =>

@@ -13,8 +13,8 @@ export type InteractionPromptProps = {
   readonly settings: SettingsStore;
 };
 
-/** The binding to draw for the device in use: the first of `interact`'s that belongs to it. */
-function glyphCode(codes: readonly InputCode[], gamepad: boolean): InputCode | null {
+/** The binding to draw for the device in use: the first of an action's that belongs to it. */
+export function glyphCode(codes: readonly InputCode[], gamepad: boolean): InputCode | null {
   return codes.find((c) => c.startsWith('pad:') === gamepad) ?? codes[0] ?? null;
 }
 
@@ -27,7 +27,7 @@ function keyCap(code: string): string {
 }
 
 /** The glyph: a mouse with the bound button filled, a key cap, or a pad's round button. */
-function Glyph({ code }: { readonly code: InputCode }): ReactElement {
+export function Glyph({ code }: { readonly code: InputCode }): ReactElement {
   if (code.startsWith('mouse:')) {
     const button = Number(code.slice('mouse:'.length));
     const label = en.prompt.glyphs[MOUSE_BUTTON[button] ?? 'mouseLeft'];

@@ -18,7 +18,122 @@ const ending = (id: string, lines: readonly string[], gapS: number) => ({
   ],
 });
 
+// The Prologue's places (P16.1): POI-relative on world axes (the dhaba's frame is turned 180°).
+const BHOLA_DOOR = { poi: 'poi:dhaba', at: [7.4, 1.5, 26.43] } as const;
+const PCO_PHONE = { poi: 'poi:dhaba', at: [13.17, 1.2, 20.58] } as const;
+const TRUCK_CAB = { poi: 'poi:dhaba', at: [27.4, 2, 23] } as const;
+const JEEP_BONNET = { poi: 'poi:barricade', at: [2.36, 1, 0.98] } as const;
+const DHABA_LIGHTS = { poi: 'poi:dhaba', at: [10, 3, 22] } as const;
+/** Lines spoken from a place, in turn: `[at, line]`. */
+const from = (where: object, lines: readonly (readonly [number, string])[]) =>
+  lines.map(([at, line]) => ({ at, do: 'voice', line, radio: false, from: where }));
+
 export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
+  // The Prologue (P16.1, GDD §4 "Sanket"). Line spacing follows the placeholders' lengths
+  // (`AUDIO_TUNING.voice.placeholder`); retime to the recordings (M15.1).
+  {
+    // The drive ends: the engine stumbles and dies at the barricade; the dhaba's lights behind.
+    id: 'sequence:prologue.breakdown',
+    lengthS: 8,
+    steps: [
+      { at: 0, do: 'slow', scale: 0.5 },
+      { at: 0.3, do: 'sound', sound: 'synth:engine-stall', from: JEEP_BONNET, gain: 0.9 },
+      { at: 3.2, do: 'voice', line: 'line:prologue-vikram-jeep', radio: false },
+      { at: 5, do: 'look', target: DHABA_LIGHTS, s: 2, strength: 0.5 },
+      { at: 7, do: 'slow', scale: 1 },
+      { at: 7.2, do: 'hint', actions: ['moveForward', 'sprint'] },
+    ],
+  },
+  {
+    // Gurnam's cassette (tale 1): his voice off the tape, then the Vetala's question.
+    id: 'sequence:prologue.gurnam-tape',
+    lengthS: 15,
+    steps: [
+      ...from(TRUCK_CAB, [[0, 'line:prologue-tale-gurnam-1']]),
+      { at: 6.5, do: 'voice', line: 'line:prologue-tale-gurnam-2', radio: true },
+      { at: 14.5, do: 'tale', tale: 'tale:01', via: 'tape' },
+    ],
+  },
+  {
+    // Jaiswal on the trunk line from Dehradun.
+    id: 'sequence:prologue.jaiswal',
+    lengthS: 25,
+    steps: [
+      { at: 0, do: 'slow', scale: 0.4 },
+      ...[
+        [0.4, 'line:prologue-jaiswal-1'],
+        [4, 'line:prologue-jaiswal-2'],
+        [9.6, 'line:prologue-jaiswal-3'],
+        [14.2, 'line:prologue-jaiswal-4'],
+        [19.3, 'line:prologue-jaiswal-5'],
+      ].map(([at, line]) => ({ at, do: 'voice', line, radio: true, from: PCO_PHONE })),
+      { at: 24, do: 'slow', scale: 1 },
+      { at: 24.5, do: 'setFlag', flag: 'flag:prologue.call-done' },
+    ],
+  },
+  {
+    // Bhola wakes behind his back room's door: who's there, the Shravan curse, the radio.
+    id: 'sequence:prologue.bhola',
+    lengthS: 50,
+    steps: [
+      ...from(BHOLA_DOOR, [
+        [1, 'line:prologue-bhola-who'],
+        [5.5, 'line:prologue-bhola-recognise'],
+        [9, 'line:prologue-bhola-door'],
+        [13.5, 'line:prologue-bhola-tea'],
+        [19, 'line:prologue-bhola-curse-1'],
+        [24.5, 'line:prologue-bhola-curse-2'],
+        [30.5, 'line:prologue-bhola-curse-3'],
+        [36, 'line:prologue-bhola-curse-4'],
+        [43, 'line:prologue-bhola-radio'],
+      ]),
+      { at: 49.5, do: 'setFlag', flag: 'flag:prologue.bhola-talked' },
+    ],
+  },
+  {
+    // The radio in hand: tune to 1008, cover your ears, never turn; then the shrine.
+    id: 'sequence:prologue.rules',
+    lengthS: 21,
+    steps: [
+      ...from(BHOLA_DOOR, [
+        [0.5, 'line:prologue-bhola-tune'],
+        [5.5, 'line:prologue-bhola-ears'],
+        [10, 'line:prologue-bhola-twice'],
+        [14.5, 'line:prologue-bhola-shrine'],
+      ]),
+      { at: 1, do: 'hint', actions: ['radio', 'tuneUp'] },
+      { at: 6, do: 'hint', actions: ['coverEars'] },
+      { at: 20.5, do: 'setFlag', flag: 'flag:prologue.radio-done' },
+    ],
+  },
+  {
+    // 1008 found: he knows the station.
+    id: 'sequence:prologue.signal',
+    lengthS: 11,
+    steps: [
+      { at: 9, do: 'voice', line: 'line:prologue-vikram-signal', radio: false },
+      { at: 10.5, do: 'setFlag', flag: 'flag:prologue.tuned' },
+    ],
+  },
+  {
+    // The first Nishi: his mother's voice from behind, twice; Bhola shouting through the door.
+    // Spared (a story call: turning ends it without a death).
+    id: 'sequence:prologue.nishi',
+    lengthS: 36,
+    steps: [
+      { at: 0.5, do: 'nishi', voice: 'sharda', spare: true },
+      ...from(BHOLA_DOOR, [
+        [2.2, 'line:prologue-bhola-dont-turn'],
+        [7, 'line:prologue-bhola-keep-walking'],
+        [18, 'line:prologue-bhola-gone'],
+        [23, 'line:prologue-bhola-lullaby'],
+        [29, 'line:prologue-bhola-sleep'],
+      ]),
+      { at: 7.5, do: 'hint', actions: ['coverEars'] },
+      { at: 35, do: 'setFlag', flag: 'flag:prologue.nishi-survived' },
+    ],
+  },
+
   // The endings (P15.9, GDD §5): P17 gives each its full sequence.
   ending('a', ['line:ending-a-1', 'line:ending-a-2', 'line:ending-a-3'], 6),
   ending('b', ['line:ending-b-1', 'line:ending-b-2', 'line:ending-b-3'], 6),

@@ -316,6 +316,10 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     { id: 'phone', kind: 'phone', position: at(PCO, 1, 0.84, 0.42) },
     { id: 'radio', kind: 'radio', position: at(HALL, 0.33, 1.45, 3.5), yawDeg: 90 },
     { id: 'kettle', kind: 'kettle', position: at(HALL, 0.95, 1.25, 5.2) },
+    // P16.1: Gurnam's cassette deck in his truck's cab (the truck is the highway's, P5.7: seen
+    // from the dhaba's frame, its cab by the driver's open door), and a bench to sleep on.
+    { id: 'truck-tape', kind: 'tape-player', position: [-27, 1.85, -24.05] },
+    { id: 'bench', kind: 'rest', position: at(HALL, 5.6, 0.45, 2.3) },
   ],
   // Things to pick up (P11.3): table tops are 0.77 m, the rack's shelves 0.531 / 0.941 m, the
   // trunk's lid 0.42 m. The back-room key waits in the booth; the payal is in the trunk behind the
@@ -327,6 +331,8 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     { id: 'nails', item: 'item:nail', count: 3, position: at(HALL, 5.85, 0.77, 1.75), yawDeg: 70 },
     { id: 'matches', item: 'item:matches', position: at(HALL, 0.3, 0.941, 3.6), yawDeg: 90 },
     { id: 'oil', item: 'item:oil', position: at(HALL, 0.31, 0.531, 3.45) },
+    // P16.1: the Negis' transistor, kept eleven years beside Bhola's own on the rack's top shelf.
+    { id: 'negi-radio', item: 'item:radio', position: at(HALL, 0.31, 1.351, 3.88), yawDeg: 90 },
     {
       id: 'back-room-key',
       item: 'item:key-dhaba-back-room',

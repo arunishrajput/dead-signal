@@ -159,14 +159,4 @@ export const NIGHT1_LINES: readonly ScriptLineInput[] = [
     radio: false,
     use: 'N1: the first Chudail encounter',
   },
-  {
-    id: 'line:n1-announcer-ident',
-    speaker: 'announcer',
-    chapter: 'n1',
-    hi: 'यह जन वाणी है। कालाघाट रिले केंद्र से आप सुन रहे हैं मीडियम वेव, एक हज़ार आठ किलोहर्ट्ज़।',
-    en: 'This is Jan Vani. You are listening to the Kalaghat relay on medium wave, one thousand and eight kilohertz.',
-    direction: 'A formal 1970s station ident, crisp, pleased with itself.',
-    radio: true,
-    use: 'N1: ghost broadcast, a station ident on 1008 kHz',
-  },
 ];

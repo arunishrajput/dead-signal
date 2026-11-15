@@ -38,6 +38,7 @@ import type { ReverbZones } from './reverb-zones';
 import { createReverbZones } from './reverb-zones';
 import type { SoundBank } from './sound-bank';
 import { createSoundBank } from './sound-bank';
+import { createSoundLoopPlayer } from './sound-loops';
 import type { SynthWorker } from './synth-worker';
 import { createSynthWorker } from './synth-worker';
 import type { PlayVoiceOptions, VoiceSystem } from './voice';
@@ -167,11 +168,22 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
   const oneshots = createOneshots({
     spatial: deps.spatial,
     bank,
+    synth,
+    context: engine.context,
     events: deps.events,
     listener: () => {
       const l = deps.spatial.listener;
       return { x: l.x, y: l.y, z: l.z };
     },
+  });
+
+  // Loops at places the story keeps on (P16.1: a phone ringing, an engine idling).
+  const loops = createSoundLoopPlayer({
+    spatial: deps.spatial,
+    bank,
+    synth,
+    context: engine.context,
+    events: deps.events,
   });
 
   const setDrone = (on: boolean, patch?: { saHz?: number; detune?: number }): void => {
@@ -360,6 +372,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
       played: { ...creatures.played },
     })),
     exposeDebugState('oneshots', () => Object.fromEntries(oneshots.played)),
+    exposeDebugState('soundLoops', () => loops.playing()),
     exposeDebugState('ambience', () =>
       ambience
         ? {
@@ -384,6 +397,7 @@ export function startSceneLayers(deps: SceneLayerDeps): () => void {
     doors.dispose();
     creatures.dispose();
     oneshots.dispose();
+    loops.dispose();
     voice.dispose();
     radio?.dispose();
     radioNoise?.dispose();

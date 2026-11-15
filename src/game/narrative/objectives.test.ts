@@ -238,6 +238,21 @@ describe('the story content', () => {
       { type: 'interactable:used', payload: { tag: 'phone' } },
     );
     expect(flags['flag:prologue.phone-answered']).toBe(true);
+    // P16.1: the radio once the call's over, the shrine once Bhola's told his rules, then sleep
+    // once the first Nishi has called.
+    flags['flag:prologue.call-done'] = true;
+    step({ chapter: 'prologue', night: 0 });
+    expect(states).toMatchObject({ 'objective:prologue.take-radio': 'active' });
+    flags['flag:prologue.radio-given'] = true;
+    flags['flag:prologue.radio-done'] = true;
+    step({ chapter: 'prologue', night: 0 });
+    expect(states).toMatchObject({ 'objective:prologue.light-shrine': 'active' });
+    flags['flag:prologue.shrine-lit'] = true;
+    step({ chapter: 'prologue', night: 0 });
+    expect(states).not.toMatchObject({ 'objective:prologue.rest': 'active' });
+    flags['flag:prologue.nishi-survived'] = true;
+    step({ chapter: 'prologue', night: 0 });
+    expect(states).toMatchObject({ 'objective:prologue.rest': 'active' });
     flags['flag:prologue.done'] = true;
     step({ chapter: 'prologue', night: 0 });
     expect(states).toMatchObject({ 'objective:prologue.rest': 'done' });

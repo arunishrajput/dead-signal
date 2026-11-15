@@ -222,7 +222,7 @@ export const AUDITION_LINES: Readonly<Record<SpeakerId, string>> = {
   vikram: 'line:n4-vikram-gap',
   'child-vikram': 'line:n4-child-throat',
   dinesh: 'line:n3-dinesh-wall-4',
-  announcer: 'line:n1-announcer-ident',
+  announcer: 'line:prologue-announcer-ident',
   ghost: 'line:n2-tale-nurse-1',
   kamini: 'line:n1-kamini-1',
   'ghost-man': 'line:n1-tale-tailor-1',

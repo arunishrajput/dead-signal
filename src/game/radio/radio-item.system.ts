@@ -189,6 +189,7 @@ export function registerRadioItem(scheduler: Scheduler, deps: RadioItemDeps): ()
           if (station?.id !== current) {
             stopLine();
             current = station?.id ?? null;
+            if (station) events.emit('radio:tuned', { stationId: station.id });
             nextLine = 0;
             heardLines = 0;
             quietSinceS = Number.NEGATIVE_INFINITY;

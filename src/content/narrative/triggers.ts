@@ -6,12 +6,171 @@ import { TriggersSchema } from '../schemas/narrative.schema';
  * The skeleton's few; P16–P17 add each night's. One of each kind, so every kind is exercised.
  */
 export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
-  // The Prologue ends its walk at the dhaba (GDD §4 "Sanket").
+  // The Prologue (P16.1, GDD §4 "Sanket"): the jeep dies at the barricade, the walk past Gurnam's
+  // running truck to Bhola's dhaba, the phone, Bhola through his door, the radio, the shrine, the
+  // first Nishi, sleep. Points are POI-relative on world axes (the dhaba's frame is turned 180°).
+  {
+    id: 'trigger:prologue.breakdown',
+    when: { kind: 'event', match: { event: 'chapter:started', where: { id: 'prologue' } } },
+    conditions: { flag: 'flag:story.begun' },
+    actions: [{ do: 'sequence', sequence: 'sequence:prologue.breakdown' }],
+  },
+  // Dusk turns to dark on the walk: the torch.
+  {
+    id: 'trigger:prologue.torch',
+    when: { kind: 'time', from: '18:40', until: '21:00' },
+    conditions: { chapter: 'prologue' },
+    actions: [{ do: 'hint', actions: ['flashlight'] }],
+  },
+  {
+    id: 'trigger:prologue.truck',
+    when: { kind: 'enter', area: { poi: 'poi:dhaba', at: [25, 22], radiusM: 12 } },
+    conditions: { chapter: 'prologue' },
+    actions: [{ do: 'voice', line: 'line:prologue-vikram-truck', radio: false }],
+  },
+  // The cab radio, playing to no one whenever he comes near.
+  {
+    id: 'trigger:prologue.truck-radio',
+    when: { kind: 'enter', area: { poi: 'poi:dhaba', at: [26, 22], radiusM: 15 } },
+    conditions: { chapter: 'prologue' },
+    once: false,
+    cooldownS: 30,
+    actions: [
+      {
+        do: 'voice',
+        line: 'line:prologue-truck-radio',
+        radio: true,
+        from: { poi: 'poi:dhaba', at: [27.4, 2, 23] },
+      },
+    ],
+  },
+  // Gurnam's cassette in the deck (tale 1).
+  {
+    id: 'trigger:prologue.gurnam-tape',
+    when: {
+      kind: 'event',
+      match: { event: 'interactable:used', where: { id: 'poi:dhaba/interactable:truck-tape' } },
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:prologue.gurnam-tape' }],
+  },
+  // He reaches the dhaba (the phone starts ringing: `content/audio/loops.ts`).
   {
     id: 'trigger:prologue.arrive-dhaba',
     when: { kind: 'enter', area: { poi: 'poi:dhaba', radiusM: 30 } },
     conditions: { chapter: 'prologue' },
     actions: [{ do: 'setFlag', flag: 'flag:prologue.arrived' }],
+  },
+  {
+    id: 'trigger:prologue.arrived-note',
+    when: { kind: 'flag', condition: { flag: 'flag:prologue.arrived' } },
+    actions: [
+      { do: 'note', note: 'note:prologue.barricade' },
+      { do: 'hint', actions: ['journal'] },
+    ],
+  },
+  // He lifts the ringing phone: Jaiswal from Dehradun.
+  {
+    id: 'trigger:prologue.phone',
+    when: {
+      kind: 'event',
+      match: { event: 'interactable:used', where: { id: 'poi:dhaba/interactable:phone' } },
+    },
+    conditions: {
+      all: [{ chapter: 'prologue' }, { not: { flag: 'flag:prologue.call-done' } }],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:prologue.jaiswal' }],
+  },
+  // The call over, Bhola wakes behind his door.
+  {
+    id: 'trigger:prologue.bhola',
+    when: { kind: 'flag', condition: { flag: 'flag:prologue.call-done' } },
+    conditions: { chapter: 'prologue' },
+    actions: [{ do: 'sequence', sequence: 'sequence:prologue.bhola' }],
+  },
+  {
+    id: 'trigger:prologue.radio-taken',
+    when: {
+      kind: 'event',
+      match: { event: 'item:picked', where: { itemId: 'item:radio' } },
+    },
+    conditions: { chapter: 'prologue' },
+    actions: [
+      { do: 'setFlag', flag: 'flag:prologue.radio-given' },
+      { do: 'hint', actions: ['inventory'] },
+    ],
+  },
+  // Bhola's rules, once he's told the story and the radio is in hand.
+  {
+    id: 'trigger:prologue.rules',
+    when: {
+      kind: 'flag',
+      condition: {
+        all: [{ flag: 'flag:prologue.bhola-talked' }, { flag: 'flag:prologue.radio-given' }],
+      },
+    },
+    conditions: { chapter: 'prologue' },
+    actions: [{ do: 'sequence', sequence: 'sequence:prologue.rules' }],
+  },
+  // First found on the dial: the dead station's ident.
+  {
+    id: 'trigger:prologue.tuned',
+    when: {
+      kind: 'event',
+      match: { event: 'radio:tuned', where: { stationId: 'station:jan-vani-ident' } },
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:prologue.signal' }],
+  },
+  {
+    id: 'trigger:prologue.shrine-lit',
+    when: {
+      kind: 'event',
+      match: { event: 'shrine:lit', where: { poi: 'poi:sthaan-junction' } },
+    },
+    actions: [{ do: 'setFlag', flag: 'flag:prologue.shrine-lit' }],
+  },
+  // Back from the shrine to the dhaba's verandah: the first Nishi, scripted and spared.
+  {
+    id: 'trigger:prologue.nishi',
+    when: { kind: 'enter', area: { poi: 'poi:dhaba', at: [8, 18], radiusM: 7 } },
+    conditions: {
+      all: [
+        { chapter: 'prologue' },
+        { flag: 'flag:prologue.shrine-lit' },
+        { not: { flag: 'flag:prologue.nishi-survived' } },
+      ],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:prologue.nishi' }],
+  },
+  // Sleep on the hall's bench: the night passes (the Prologue's end: Night 1's card).
+  {
+    id: 'trigger:prologue.rest',
+    when: {
+      kind: 'event',
+      match: { event: 'interactable:used', where: { id: 'poi:dhaba/interactable:bench' } },
+    },
+    conditions: { all: [{ chapter: 'prologue' }, { flag: 'flag:prologue.nishi-survived' }] },
+    actions: [{ do: 'setFlag', flag: 'flag:prologue.done' }],
+  },
+  // His door tried while he's behind it: Bhola won't open it after dark.
+  {
+    id: 'trigger:any.bhola-door',
+    when: {
+      kind: 'event',
+      match: { event: 'door:locked', where: { id: 'poi:dhaba/door:back-room' } },
+    },
+    conditions: {
+      all: [{ flag: 'flag:story.begun' }, { not: { flag: 'flag:n2.bhola-gone' } }],
+    },
+    once: false,
+    cooldownS: 20,
+    actions: [
+      {
+        do: 'voice',
+        line: 'line:prologue-bhola-door',
+        radio: false,
+        from: { poi: 'poi:dhaba', at: [7.4, 1.5, 26.43] },
+      },
+    ],
   },
   // Night 1: the relay station's gate, chained (GDD §4 "Shor").
   {
@@ -44,11 +203,5 @@ export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
     id: 'trigger:any.second-call',
     when: { kind: 'event', match: { event: 'nishi:ended', where: { how: 'survived' } } },
     actions: [{ do: 'note', note: 'note:any.second-call' }],
-  },
-  // Arrived at the dhaba, he writes down how he got there (a condition trigger).
-  {
-    id: 'trigger:prologue.arrived-note',
-    when: { kind: 'flag', condition: { flag: 'flag:prologue.arrived' } },
-    actions: [{ do: 'note', note: 'note:prologue.barricade' }],
   },
 ]);

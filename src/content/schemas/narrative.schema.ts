@@ -227,7 +227,7 @@ export type TriggerWhen = z.output<typeof TriggerWhenSchema>;
  * play a voice line (clean, through the radio, or `from` a point), queue a Director scare, send a
  * Nishi call (`spare`: a story call that can't kill, the Prologue's first), run a sequence; P16.1:
  * collect a tale (a tape heard through, a letter read), show a key hint for actions (the
- * tutorial: the binding's glyph and a word, no text walls).
+ * tutorial: the binding's glyph and a word, no text walls), play a one-shot sound.
  */
 const SetFlagAction = z.object({
   do: z.literal('setFlag'),
@@ -252,6 +252,13 @@ const NishiAction = z.object({
 const SequenceAction = z.object({
   do: z.literal('sequence'),
   sequence: z.string().regex(/^sequence:/),
+});
+const SoundAction = z.object({
+  do: z.literal('sound'),
+  /** A recorded asset (`sfx/…`) or a synthesized one-shot (`synth:engine-stall`). */
+  sound: z.string().regex(/^(sfx\/|synth:)[a-z0-9-]+$/),
+  from: LookTargetSchema.optional(),
+  gain: z.number().positive().max(2).default(1),
 });
 const TaleAction = z.object({
   do: z.literal('tale'),
@@ -289,6 +296,7 @@ export const StoryActionSchema = z.discriminatedUnion('do', [
   SequenceAction.strict(),
   TaleAction.strict(),
   HintAction.strict(),
+  SoundAction.strict(),
 ]);
 export type StoryAction = z.output<typeof StoryActionSchema>;
 
@@ -347,6 +355,7 @@ export const SequenceStepSchema = z.discriminatedUnion('do', [
   SequenceAction.extend(at).strict(),
   TaleAction.extend(at).strict(),
   HintAction.extend(at).strict(),
+  SoundAction.extend(at).strict(),
   z
     .object({
       ...at,

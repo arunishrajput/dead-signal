@@ -12,7 +12,18 @@ export const FLAG_DEFS = {
   // The Prologue (GDD §4 "Sanket").
   'flag:prologue.arrived': { kind: 'boolean', note: 'reached Bhola Dhaba' },
   'flag:prologue.phone-answered': { kind: 'boolean', note: 'answered the PCO phone (Jaiswal)' },
+  'flag:prologue.call-done': { kind: 'boolean', note: "Jaiswal's call is over (Bhola wakes)" },
+  'flag:prologue.bhola-talked': {
+    kind: 'boolean',
+    note: 'Bhola told the Shravan curse through his door',
+  },
   'flag:prologue.radio-given': { kind: 'boolean', note: "Bhola gave Vikram the Negis' transistor" },
+  'flag:prologue.radio-done': {
+    kind: 'boolean',
+    note: "Bhola's rules told (tune to 1008, cover your ears, never turn), the shrine asked",
+  },
+  'flag:prologue.tuned': { kind: 'boolean', note: 'he found 1008 kHz on the dial' },
+  'flag:prologue.shrine-lit': { kind: 'boolean', note: "lit the junction's Deep Sthaan" },
   'flag:prologue.nishi-survived': { kind: 'boolean', note: 'the first, scripted Nishi call' },
   'flag:prologue.done': { kind: 'boolean', note: 'the Prologue is over (Vikram sleeps)' },
 

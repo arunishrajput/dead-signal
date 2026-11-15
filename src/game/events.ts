@@ -227,6 +227,8 @@ export type GameEvents = {
    * off (`noise:emitted` pulses) and warns of creatures with static; off, it's silent (GDD §7.3).
    */
   'radio:switched': { readonly on: boolean; readonly cause: 'player' | 'dead' };
+  /** The set came onto a station's programme (P16.1: the story hears what's tuned). */
+  'radio:tuned': { readonly stationId: string };
   /**
    * The player covered or uncovered their ears (P11.7, hold V, GDD §7.3): all audio muffled; P14
    * reads it (fear calms; a name isn't heard, the Nishi's call is broken).
@@ -366,6 +368,18 @@ export type GameEvents = {
     readonly pos: Vec3 | null;
     readonly gain?: number;
     readonly falloff?: 'near' | 'voice' | 'far';
+  };
+  /**
+   * A sound loops at a place, or stops (P16.1, the story's `narrative.loops`): a recorded asset
+   * (`sfx/…`) or a synth loop (`synth:phone-ring`, `synth:engine-idle`).
+   */
+  'sound:loop': {
+    readonly id: string;
+    readonly on: boolean;
+    readonly sound: string;
+    readonly pos: Vec3;
+    readonly gain: number;
+    readonly falloff: 'near' | 'voice' | 'far';
   };
   /** Fire one of the ambience's synthesized calls now (P14.3: `shot:dog`, `shot:owl`…). */
   'ambience:shot': { readonly id: string };

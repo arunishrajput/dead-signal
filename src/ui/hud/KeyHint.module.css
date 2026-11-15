@@ -1,0 +1,49 @@
+/* The tutorial's key hints (P16.1): a row of glyph-and-word pairs under the reticle, the prompt's
+   warm off-white on a soft shadow; shown, held, faded (6 s). Never takes the pointer. */
+.keyHint {
+  --ink: #ece4cf;
+  --shade: rgb(0 0 0 / 0.75);
+
+  position: fixed;
+  left: 50%;
+  top: 64%;
+  z-index: 4;
+  display: flex;
+  gap: 1.4rem;
+  transform: translateX(-50%);
+  color: var(--ink);
+  font:
+    500 0.92rem / 1 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px var(--shade)) drop-shadow(0 1px 1px var(--shade));
+  animation: hint 6s ease-in-out forwards;
+}
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@keyframes hint {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keyHint {
+    animation-timing-function: steps(1, end);
+  }
+}

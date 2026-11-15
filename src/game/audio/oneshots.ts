@@ -1,8 +1,13 @@
 import type { AudioBusId } from '@content/tuning/audio';
 import { AUDIO_TUNING } from '@content/tuning/audio';
+import type { CallKind } from '@engine/audio/dsp/calls';
 import type { SpatialAudio } from '@engine/audio/spatial';
 import type { GameEventBus, Vec3 } from '@game/events';
 import type { SoundBank } from './sound-bank';
+import type { SynthWorker } from './synth-worker';
+
+/** Seed for synthesized one-shots asked for by name (P16.1: `synth:engine-stall`). */
+const SYNTH_SEED = 1602;
 
 export type Oneshots = {
   /** Sounds played, by asset id (tests). */
@@ -23,12 +28,38 @@ export function createOneshots(deps: {
   readonly events: GameEventBus;
   /** Where the listener is (a sound with no position plays there). */
   readonly listener: () => Vec3;
+  /** Renders `synth:<kind>` sounds (P16.1); without it they're skipped. */
+  readonly synth?: SynthWorker;
+  readonly context?: BaseAudioContext;
 }): Oneshots {
   const { spatial, bank } = deps;
+  const synthBuffers = new Map<string, Promise<AudioBuffer | null>>();
+  const synthBuffer = (asset: string): Promise<AudioBuffer | null> => {
+    const { synth, context } = deps;
+    if (!synth || !context) return Promise.resolve(null);
+    let pending = synthBuffers.get(asset);
+    if (!pending) {
+      const kind = asset.slice('synth:'.length) as CallKind;
+      pending = synth.render(kind, SYNTH_SEED, context.sampleRate).then((samples) => {
+        if (samples.length === 0) return null;
+        const b = context.createBuffer(1, samples.length, context.sampleRate);
+        b.getChannelData(0).set(samples);
+        return b;
+      });
+      synthBuffers.set(asset, pending);
+    }
+    return pending;
+  };
   const played = new Map<string, number>();
   let disposed = false;
-  const play = (asset: string, pos: Vec3, gain: number, falloff: Falloff): void => {
-    const buffer = bank.get(asset);
+  const play = (
+    asset: string,
+    pos: Vec3,
+    gain: number,
+    falloff: Falloff,
+    synthesized: AudioBuffer | null = null,
+  ): void => {
+    const buffer = synthesized ?? bank.get(asset);
     if (!buffer || disposed) return;
     const emitter = spatial.createEmitter({
       bus: 'sfx',
@@ -50,6 +81,10 @@ export function createOneshots(deps: {
     const pos = e.pos ?? deps.listener();
     const gain = e.gain ?? 1;
     const falloff = e.falloff ?? 'voice';
+    if (e.asset.startsWith('synth:')) {
+      void synthBuffer(e.asset).then((b) => play(e.asset, pos, gain, falloff, b));
+      return;
+    }
     if (bank.get(e.asset)) {
       play(e.asset, pos, gain, falloff);
       return;

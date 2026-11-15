@@ -1,4 +1,5 @@
 import type { PoiId, PoiPrefab } from '../schemas/prefab.schema';
+import { BARRICADE_PREFAB } from './barricade';
 import { BAZAAR_PREFAB } from './bazaar';
 import { BUS_STAND_PREFAB } from './bus-stand';
 import { DEEP_STHAAN_PREFABS } from './deep-sthaan';
@@ -20,6 +21,7 @@ export const POI_PREFABS: Readonly<Record<PoiId, PoiPrefab>> = {
   [DHABA_PREFAB.poi]: DHABA_PREFAB,
   [BAZAAR_PREFAB.poi]: BAZAAR_PREFAB,
   [MANDIR_PREFAB.poi]: MANDIR_PREFAB,
+  [BARRICADE_PREFAB.poi]: BARRICADE_PREFAB,
   // P16: stubs until their briefs fill them (P16-T2, P16-T4, P16-T5).
   [TALKIES_PREFAB.poi]: TALKIES_PREFAB,
   [BUS_STAND_PREFAB.poi]: BUS_STAND_PREFAB,

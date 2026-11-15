@@ -27,6 +27,8 @@ export type StoryPorts = {
   collectTale(id: string, via: 'tape' | 'letter' | 'world'): void;
   /** Shows a key hint (the tutorial): the actions' bindings and a word each. */
   showHint(actions: readonly HintAction[]): void;
+  /** A one-shot sound (recorded `sfx/…` or `synth:…`), from a point or at the listener. */
+  playSound(sound: string, options: { readonly at: Point | null; readonly gain: number }): void;
   /** Runs a scripted sequence (P15.3). */
   runSequence(id: string): void;
   /** A POI-relative point in world metres (null: the POI isn't in this level). */
@@ -69,6 +71,12 @@ export function runStoryAction(action: StoryAction, ports: StoryPorts): void {
       return;
     case 'hint':
       ports.showHint(action.actions);
+      return;
+    case 'sound':
+      ports.playSound(action.sound, {
+        at: action.from ? ports.point(action.from) : null,
+        gain: action.gain,
+      });
       return;
   }
 }

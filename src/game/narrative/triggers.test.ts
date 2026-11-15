@@ -254,6 +254,7 @@ describe('story actions', () => {
       point: vi.fn(() => ({ x: 1, y: 2, z: 3 })),
       collectTale: vi.fn(),
       showHint: vi.fn(),
+      playSound: vi.fn(),
     };
     const actions: StoryAction[] = [
       { do: 'setFlag', flag: 'flag:n1.riddle-done', value: true },

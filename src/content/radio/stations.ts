@@ -41,6 +41,17 @@ export const STATIONS: readonly Station[] = StationsSchema.parse([
     },
     when: { night: { min: 1 } },
   },
+  // The dead station's ident in the Prologue's evening (P16.1, the radio tutorial): Jan Vani's
+  // Kalaghat relay on 1008, heard everywhere in the valley, as if nothing had happened.
+  {
+    id: 'station:jan-vani-ident',
+    freqKhz: 1008,
+    poi: 'poi:relay-station',
+    clearM: 2200,
+    rangeM: 3200,
+    programme: { lines: ['line:prologue-announcer-ident'], gapS: 6 },
+    when: { chapter: 'prologue' },
+  },
   // The tailor, from the bazaar's row of shut shops (tale 2).
   {
     id: 'station:ghost-tailor',

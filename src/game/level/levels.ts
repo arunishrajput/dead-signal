@@ -18,7 +18,7 @@ export type LevelFlags = {
   /** `?seed=`: the open world's seed, replacing the layout's. */
   readonly seed?: number | undefined;
   /** An open world's start when `spawn` isn't given: the story's new game (P16.1). */
-  readonly storySpawn?: string | undefined;
+  readonly storySpawn?: { readonly poi: string; readonly yawDeg: number } | undefined;
 };
 
 const DEG = 180 / Math.PI;
@@ -45,14 +45,19 @@ export function resolveLevel(flag: string | undefined, flags: LevelFlags = {}): 
     level = placeOnTerrain(level, world);
   }
 
-  const spawnFlag = flags.spawn ?? (world !== null ? flags.storySpawn : undefined);
+  const story = flags.spawn === undefined && world !== null ? flags.storySpawn : undefined;
+  const spawnFlag = flags.spawn ?? story?.poi;
   if (spawnFlag !== undefined) {
     const name = markerName(spawnFlag);
     const at = level.markers[name];
     if (at) {
       // Yaw 0 faces −z and positive turns left, so facing the origin from (x, z) is atan2(x, z).
       const facesBazaar = world !== null && name !== markerName(world.layout.spawn.poi);
-      const yawDeg = facesBazaar ? Math.atan2(at[0], at[2]) * DEG : level.spawn.yawDeg;
+      const yawDeg = story
+        ? story.yawDeg
+        : facesBazaar
+          ? Math.atan2(at[0], at[2]) * DEG
+          : level.spawn.yawDeg;
       level = {
         ...level,
         spawn: { position: at, yawDeg },
