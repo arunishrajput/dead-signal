@@ -1,7 +1,7 @@
 ---
 id: P16-T4-post-exchange
 task: P16.4
-status: pending      # pending | in_progress | done | blocked | abandoned
+status: in_progress  # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
 branch: "-"          # parallel mode: the worktree branch, filled in by the orchestrator once known
 created: 2026-11-15
@@ -63,7 +63,7 @@ POI-local frames per `prefab.schema.ts`; enterable buildings at world yaws that 
 - **Budgets** (PRD §6.1; ASSETS §5): the shell ≤ 20k triangles; props ≤ 3k each (the switchboard ≤ 4k), group `world-core` unless heavy and single-POI (then `poi-post-exchange`). **Draw calls are tight in town:** measure at the chowk (`?spawn=bazaar`, 22:00, `weather=storm`) looking north-east toward the post office, and in the exchange, on WebGL Low (≤ 120), Medium (≤ 200), High (≤ 300) and WebGPU High (≤ 400), **before and after** (`__DS__.perf()`, scene-pass draws, median of a few frames). Prefer existing props and kit slots over new materials; letters as part of the sacks' mesh, not separate props.
 
 ## Steps
-- [ ] s1. Site study: the world preview and screenshots at the pad (day); the chowk's draw calls before; the plan in the Resume Log (footprint, rooms, stairs, openings, where the board stands, the carriageways kept clear).
+- [x] s1. Site study: the world preview and screenshots at the pad (day); the chowk's draw calls before; the plan in the Resume Log (footprint, rooms, stairs, openings, where the board stands, the carriageways kept clear).
 - [ ] s2. Props in `scripts/blender/props_post.py`: `mdl/switchboard-01`, `mdl/letter-sacks-01`, `mdl/pigeonholes-01`, `mdl/post-box-01`; others only if they earn their draw call. Manifest entries after `mdl/radio-valve-01`; `pnpm assets:validate`; `pnpm assets:build --only …`.
 - [ ] s3. `content/pois/post-exchange.ts`: building, rooms, stairs, props, the board and its label strip, lights, decals, markers, spots, hide spot.
 - [ ] s4. The Listeners (`content/listeners/post-exchange.ts`); check them during a broadcast (`__DS__.broadcast.start(2)` from the exchange): they wake and move unseen, not stuck.
@@ -96,3 +96,4 @@ _(the GDD §6.2 paragraph, written like the dhaba's and the bazaar's)_
 
 ## Resume Log
 - 2026-11-15T03:00 created by orchestrator
+- 2026-11-15T13:00 s1 done: preview `--region=-10,-30,150,110` (the pad overlaps the bazaar pad's NE rim; the bazaar's buildings are 50 m+ west; the only carriageway is `road:haveli-drive`, starting at the POI's centre and leaving ENE along (0.91, 0.41), 2 m + 1.5 m shoulder); day screenshots at the site (open gravel, the drive's start, the bazaar's east row backs to the SW). Chowk draws **before** (scene pass, median of 15 frames, 1280×800, `?spawn=bazaar&time=22:00&weather=storm`, standing at (3, 3) looking NE at yaw −119): WebGL Low **90**, Medium **154**, High **222**, WebGPU High **228**. Plan (POI frame = world − (70, 40), pad y = 0; every building yaw 180, fronts south, north of the drive's line; all within 21 m of the centre, so on the 22 m pad): **office** (2 storeys, 12 × 7, x −13…−1, z 5…12; RCC flat roof with a parapet, cream lime-wash, a red band): ground = the **public hall**, a counter partition at z 8 (three barred counter windows over a 0.95 m sill, a leafless staff gap at its west end), the staff side behind it; upstairs the **exchange**, reached by an outside flight up the east wall (climbing north from z 5.4 to 10.5, standing out 1 m) to a landing slab on two pillars and the exchange's door; **sorting wing** (1 storey, 8 × 5, x −11…−3, z 12.23…17.23) behind, its front wall face to face with the office's back wall (a leafless doorway in one, the door in the other, a stone sill across, as the dhaba); **postmaster's room** (1 storey, 4 × 4, x −17.23…−13.23, z 8…12) against the office's west wall, the same way, off the staff side. The board stands against the exchange's west wall facing east (the door is in the east wall), centred at z 8.5. Clear of the drive: the nearest point, the flight's foot (0.12, 5.4), is 4.9 m from its centreline (1.4 m outside the shoulder). Note: `bazaar.spec.ts` counts every near POI's lamps and room volumes, and the post office is 70–80 m from the chowk (near ≤ 120 m): once it has lamps and rooms that spec's `lights` 4 / `volumes` 2 will read more (see Blockers).
