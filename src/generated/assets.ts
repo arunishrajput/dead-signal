@@ -201,6 +201,16 @@ export const ASSETS = {
       200
     ]
   },
+  "mdl/drip-stand-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 8604,
+    "gpuBytes": 0,
+    "url": "assets/models/props/drip-stand-01.glb",
+    "lodTris": [
+      324
+    ]
+  },
   "mdl/electric-pole-01": {
     "type": "model",
     "group": "world-core",
@@ -209,6 +219,16 @@ export const ASSETS = {
     "url": "assets/models/props/electric-pole-01.glb",
     "lodTris": [
       592
+    ]
+  },
+  "mdl/file-rack-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 17944,
+    "gpuBytes": 0,
+    "url": "assets/models/props/file-rack-01.glb",
+    "lodTris": [
+      1092
     ]
   },
   "mdl/garland-01": {
@@ -251,6 +271,16 @@ export const ASSETS = {
       428
     ]
   },
+  "mdl/hospital-bed-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 11568,
+    "gpuBytes": 0,
+    "url": "assets/models/props/hospital-bed-01.glb",
+    "lodTris": [
+      502
+    ]
+  },
   "mdl/kettle-01": {
     "type": "model",
     "group": "world-core",
@@ -280,6 +310,26 @@ export const ASSETS = {
     "lodTris": [
       2000,
       700
+    ]
+  },
+  "mdl/medicine-bottles-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 16456,
+    "gpuBytes": 0,
+    "url": "assets/models/props/medicine-bottles-01.glb",
+    "lodTris": [
+      1216
+    ]
+  },
+  "mdl/morgue-slab-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 10828,
+    "gpuBytes": 0,
+    "url": "assets/models/props/morgue-slab-01.glb",
+    "lodTris": [
+      812
     ]
   },
   "mdl/oil-drum-01": {
@@ -374,6 +424,26 @@ export const ASSETS = {
       1296
     ]
   },
+  "mdl/saline-crate-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 6844,
+    "gpuBytes": 0,
+    "url": "assets/models/props/saline-crate-01.glb",
+    "lodTris": [
+      228
+    ]
+  },
+  "mdl/school-bell-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 14944,
+    "gpuBytes": 0,
+    "url": "assets/models/props/school-bell-01.glb",
+    "lodTris": [
+      1124
+    ]
+  },
   "mdl/sedan-01": {
     "type": "model",
     "group": "world-core",
@@ -402,6 +472,26 @@ export const ASSETS = {
     "url": "assets/models/props/sindoor-stone-01.glb",
     "lodTris": [
       1176
+    ]
+  },
+  "mdl/slippers-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 6096,
+    "gpuBytes": 0,
+    "url": "assets/models/props/slippers-01.glb",
+    "lodTris": [
+      256
+    ]
+  },
+  "mdl/slippers-row-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 25668,
+    "gpuBytes": 0,
+    "url": "assets/models/props/slippers-row-01.glb",
+    "lodTris": [
+      1792
     ]
   },
   "mdl/stool-wood-01": {

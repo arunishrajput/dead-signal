@@ -288,6 +288,17 @@
       }
     ]
   },
+  "mdl/drip-stand-01": {
+    "key": "2b3b3532347980e0",
+    "files": [
+      {
+        "path": "drip-stand-01.glb",
+        "url": "blender:scripts/blender/props-phc.py",
+        "sha256": "84e4b1425c70d1842de49672b9e031b1be7e7c076b8a8b09ce9462f6b6c1824b",
+        "bytes": 25056
+      }
+    ]
+  },
   "mdl/electric-pole-01": {
     "key": "0922d67c919253a2",
     "files": [
@@ -296,6 +307,17 @@
         "url": "blender:scripts/blender/electric-pole.py",
         "sha256": "f5058233c532443d73048294bd3615f0738206da6737ad98e2014204ab6efdef",
         "bytes": 40996
+      }
+    ]
+  },
+  "mdl/file-rack-01": {
+    "key": "1d1d4d66af270dfc",
+    "files": [
+      {
+        "path": "file-rack-01.glb",
+        "url": "blender:scripts/blender/props-phc.py",
+        "sha256": "2ea9422ae6bd988f2ce50cb3c6f5053b9fee164b5d54c0db56915f5e0cf72537",
+        "bytes": 87228
       }
     ]
   },
@@ -340,6 +362,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "6c24c0eeaaaeee09fb56292eafd6c6375170e1d5349e080b422572bfac6a2508",
         "bytes": 22916
+      }
+    ]
+  },
+  "mdl/hospital-bed-01": {
+    "key": "79fa1a1189fabba0",
+    "files": [
+      {
+        "path": "hospital-bed-01.glb",
+        "url": "blender:scripts/blender/props-phc.py",
+        "sha256": "aea96e30347ed10a7d71bd7e0c256c897df195c3adfffb087e6442b3e4fac7aa",
+        "bytes": 37516
       }
     ]
   },
@@ -397,6 +430,28 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dead_tree_trunk/dead_tree_trunk_nor_gl_1k.jpg",
         "sha256": "b7c393204c93f0c67535ff3b5d723b26598f9dbb2b5110b74249ab88189f026f",
         "bytes": 1053075
+      }
+    ]
+  },
+  "mdl/medicine-bottles-01": {
+    "key": "7dfd9c96cd66a406",
+    "files": [
+      {
+        "path": "medicine-bottles-01.glb",
+        "url": "blender:scripts/blender/props-phc.py",
+        "sha256": "96ea7c5c20ced937be11f30f2133fa55cce2428995a5404e39d3be0415929f6b",
+        "bytes": 64088
+      }
+    ]
+  },
+  "mdl/morgue-slab-01": {
+    "key": "02a4f5d902c251b9",
+    "files": [
+      {
+        "path": "morgue-slab-01.glb",
+        "url": "blender:scripts/blender/props-phc.py",
+        "sha256": "b85473f7bccac76e91d3ad55c8dc3086ddfb67d39f9e8c059cf3c4714f55e806",
+        "bytes": 30448
       }
     ]
   },
@@ -571,6 +626,28 @@
       }
     ]
   },
+  "mdl/saline-crate-01": {
+    "key": "49234821432d1ff9",
+    "files": [
+      {
+        "path": "saline-crate-01.glb",
+        "url": "blender:scripts/blender/props-phc.py",
+        "sha256": "b18fcc8773fdc039ecb4d99c83940e10fccd5e8f21afe9ba992f8d060c2ab5c3",
+        "bytes": 19848
+      }
+    ]
+  },
+  "mdl/school-bell-01": {
+    "key": "bd096974f2878410",
+    "files": [
+      {
+        "path": "school-bell-01.glb",
+        "url": "blender:scripts/blender/props-phc.py",
+        "sha256": "178d15fadc192ba92f5e5666fa6b879ed2f24325c7e99ffbc5b816ef02be6da0",
+        "bytes": 47152
+      }
+    ]
+  },
   "mdl/sedan-01": {
     "key": "a1f673991012d8c1",
     "files": [
@@ -601,6 +678,28 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "9b7f47044e007a5bf541f6e041e5ada853643b6788e9f314b861c24eb1dc6e8d",
         "bytes": 90876
+      }
+    ]
+  },
+  "mdl/slippers-01": {
+    "key": "c577ff9ba817f1fc",
+    "files": [
+      {
+        "path": "slippers-01.glb",
+        "url": "blender:scripts/blender/props-phc.py",
+        "sha256": "4e6af76f18b0d62504505c977596c15276f0456e2a1f85e71637d11df0a3ee1f",
+        "bytes": 18552
+      }
+    ]
+  },
+  "mdl/slippers-row-01": {
+    "key": "b0373ce1e0f4af4f",
+    "files": [
+      {
+        "path": "slippers-row-01.glb",
+        "url": "blender:scripts/blender/props-phc.py",
+        "sha256": "e5d228267ae9d37e91a0e524ba7bd7e2b0ada1cfb887bffd560d2b9c29d04d88",
+        "bytes": 122832
       }
     ]
   },
