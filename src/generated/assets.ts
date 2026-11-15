@@ -345,7 +345,7 @@ export const ASSETS = {
   "mdl/projector-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 13544,
+    "bytes": 13528,
     "gpuBytes": 0,
     "url": "assets/models/props/projector-01.glb",
     "lodTris": [
@@ -427,11 +427,11 @@ export const ASSETS = {
   "mdl/screen-curtain-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 14852,
+    "bytes": 9816,
     "gpuBytes": 0,
     "url": "assets/models/props/screen-curtain-01.glb",
     "lodTris": [
-      776
+      1092
     ]
   },
   "mdl/sedan-01": {

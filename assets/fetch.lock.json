@@ -491,12 +491,12 @@
     ]
   },
   "mdl/projector-01": {
-    "key": "601aa31c78a984f3",
+    "key": "5d7412e10a5db80e",
     "files": [
       {
         "path": "projector-01.glb",
         "url": "blender:scripts/blender/props-town.py",
-        "sha256": "b5db066b96fd44abe1682f36ea89c1f1fe5fdb015b841ebe1f75ba813f7a31d6",
+        "sha256": "766643ade2df1313ad831bf0d52e86e004640e76ce52210924adab95b3396dc1",
         "bytes": 51512
       }
     ]
@@ -627,13 +627,13 @@
     ]
   },
   "mdl/screen-curtain-01": {
-    "key": "affcd71af6eb4e58",
+    "key": "79b1db4b80de9bfe",
     "files": [
       {
         "path": "screen-curtain-01.glb",
         "url": "blender:scripts/blender/props-town.py",
-        "sha256": "32c89eb3a009921a8dc540988286058975edc95c7342a1f72dcf4487d6f7e431",
-        "bytes": 50052
+        "sha256": "38dfcd3997e5210204931cc6f819caa2124d04834b9042f73487ddce8e987920",
+        "bytes": 46692
       }
     ]
   },

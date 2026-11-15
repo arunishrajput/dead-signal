@@ -22,6 +22,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 
 # Import the helpers from `props.py` beside this file, without leaving a `__pycache__` in the repo.
@@ -38,16 +39,12 @@ from props import (  # noqa: E402
     at,
     beam,
     box,
-    circle,
     lathe,
-    linspace,
-    rect,
     rod,
-    sweep,
 )
 
 # Projector enamel (a dark grey-green), its cast iron, tinplate cans.
-ENAMEL = (0.05, 0.065, 0.06)
+ENAMEL = (0.03, 0.042, 0.038)
 IRON = (0.03, 0.03, 0.028)
 TIN = (0.42, 0.41, 0.38)
 FILM = (0.06, 0.04, 0.025)
@@ -95,7 +92,7 @@ def projector(k):
     k.add(lathe([(0.0, 0.0), (0.065, 0.0), (0.065, 0.06), (0.05, 0.07), (0.05, 0.27), (0.056, 0.28), (0.0, 0.28)], 12), "metal", (0.12, 0.12, 0.12), smooth=True, matrix=at(0.0, -0.38, 1.25, rx=math.pi / 2))
     k.add(lathe([(0.0, 0.0), (0.04, 0.0), (0.04, 0.003), (0.0, 0.004)], 12), "paint", (0.02, 0.03, 0.04), matrix=at(0.0, -0.66, 1.25, rx=math.pi / 2))
     # The carbon-arc lamphouse behind the head, its chimney, the arc's feed handle and a red glass.
-    k.add(box((0.44, 0.62, 0.56), (0.0, 0.36, 1.28)), "paint", (0.11, 0.115, 0.11))
+    k.add(box((0.44, 0.62, 0.56), (0.0, 0.36, 1.28)), "paint", (0.07, 0.075, 0.07))
     k.add(box((0.46, 0.64, 0.04), (0.0, 0.36, 1.58)), "paint", IRON)
     k.add(rod((0.0, 0.42, 1.6), (0.0, 0.42, 1.98), 0.065, 10), "metal", (0.16, 0.15, 0.14))
     k.add(lathe([(0.0, 1.97), (0.1, 1.97), (0.1, 2.0), (0.0, 2.02)], 10), "metal", (0.16, 0.15, 0.14), matrix=at(0.0, 0.42, 0.0))
@@ -155,26 +152,44 @@ def screen_curtain(k):
     k.add(box((8.46, 0.27, 0.04), (0.0, -0.005, -0.02)), "wood", TEAK_LIGHT)
     k.add(box((8.46, 0.27, 0.04), (0.0, -0.005, -0.34)), "wood", TEAK_LIGHT)
 
-    def drape(x0, x1, hem):
-        """A pleated sheet from x0 to x1, its top at −0.36, its bottom at `hem(t)` (t 0 → 1)."""
-        n = 44
-        path, scales = [], []
-        full = 4.6
+    top = -0.36
+    n = 32
+
+    def drape(x0, x1, length):
+        """A pleated drape from x0 to x1 hanging from the pelmet, `length(i, t)` long at column i."""
+        cols = []
         for i in range(n + 1):
             t = i / n
-            x = x0 + (x1 - x0) * t
-            y = 0.07 + 0.07 * math.sin(2 * math.pi * t * 11)
-            h = hem(t)
-            path.append((x, y, -0.36 - h / 2))
-            scales.append((h / full, 1.0))
-        k.add(sweep(path, rect(full, 0.012), scales=scales), "wood", VELVET, smooth=True)
+            y = 0.07 + 0.07 * math.sin(2 * math.pi * t * 8)
+            cols.append((x0 + (x1 - x0) * t, y, top - length(i, t)))
+        k.add(cloth(cols, top), "wood", VELVET, smooth=True)
 
-    drape(-4.15, -2.6, lambda t: 4.6 - 0.05 * math.sin(t * 9))
-    drape(2.6, 4.15, lambda t: 2.9 + 1.7 * min(1.0, t * 1.6) + 0.12 * math.sin(t * 23))
-    # A strip torn loose from the right drape's inner edge, hanging askew.
-    strip = [(2.55, 0.12, -0.6), (2.5, 0.16, -1.6), (2.42, 0.2, -2.6), (2.36, 0.22, -3.3)]
-    # Its section: broad along x (the sweep's normal, from `up`), thin across.
-    k.add(sweep(strip, rect(0.28, 0.012), up=(1.0, 0.0, 0.0), scales=[(1, 1), (0.9, 1), (0.75, 1), (0.5, 1)]), "wood", VELVET)
+    drape(-4.15, -2.6, lambda i, t: 4.6 - 0.04 * math.sin(t * 9))
+
+    def torn(i, t):
+        """Ripped up to 2.9 m at the inner edge, a ragged hem rising toward it."""
+        jag = (0.0, 0.22, -0.08, 0.3, 0.05)[i % 5] * (1.0 - t)
+        return 2.9 + 1.7 * min(1.0, t * 1.6) - jag
+
+    drape(2.6, 4.15, torn)
+    # A strip torn loose from the right drape's inner edge, hanging to 3.3 m.
+    k.add(cloth([(2.36, 0.2, top - 3.3), (2.47, 0.17, top - 3.15), (2.58, 0.13, top - 2.95)], top - 0.25), "wood", VELVET, smooth=True)
+
+
+def cloth(cols, top, rows=5, thick=0.012):
+    """Hanging cloth seen from both sides: columns (x, y, hem z) from z = `top` down to each
+    column's hem, `rows` rows, a front face (−Y) and a back face (+Y) `thick` apart."""
+    bm = bmesh.new()
+    for side in (-1, 1):
+        grid = [
+            [bm.verts.new((x, y + side * thick / 2, top + (hem - top) * r / (rows - 1))) for r in range(rows)]
+            for x, y, hem in cols
+        ]
+        for a_col, b_col in zip(grid, grid[1:]):
+            for r in range(rows - 1):
+                quad = (a_col[r], b_col[r], b_col[r + 1], a_col[r + 1])
+                bm.faces.new(quad if side > 0 else tuple(reversed(quad)))
+    return bm
 
 
 def rewind_bench(k):
