@@ -216,6 +216,19 @@ const BUILDERS: Readonly<Record<ProceduralItemModel, () => ItemModel>> = {
     p.add(new CylinderGeometry(0.004, 0.011, 0.016, 12), cloth, [0, 0.08, 0]);
     return p.done('salt-pouch');
   },
+  // A card of fuse wire (P16.3): a printed cardboard card with copper wire wound round it.
+  'fuse-wire'() {
+    const p = parts();
+    const card: Finish = { color: '#c9b37a', roughness: 0.95 };
+    const copper: Finish = { color: '#b8693a', metalness: 0.9, roughness: 0.35 };
+    p.add(new BoxGeometry(0.07, 0.003, 0.045), card, [0, 0.0015, 0]);
+    for (let i = 0; i < 7; i++) {
+      const z = -0.015 + i * 0.005;
+      p.add(new BoxGeometry(0.052, 0.0012, 0.0012), copper, [0, 0.0036, z]);
+      p.add(new BoxGeometry(0.052, 0.0012, 0.0012), copper, [0, -0.0004, z]);
+    }
+    return p.done('fuse-wire');
+  },
   // A long iron nail, rusted, lying along x.
   nail() {
     const p = parts();

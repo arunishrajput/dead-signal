@@ -56,6 +56,20 @@ export const OBJECTIVES: readonly ObjectiveDef[] = ObjectivesSchema.parse([
     activeWhen: { flag: 'flag:prologue.nishi-survived' },
     completeWhen: { flag: 'flag:prologue.done' },
   },
+  // Night 1 (P16.3, GDD §4 "Shor"): the relay to shut down, its gate chained, the power traced
+  // to the bazaar's transformer.
+  {
+    id: 'objective:n1.reach-relay',
+    chapter: 'n1',
+    activeWhen: { chapter: 'n1' },
+    completeWhen: { flag: 'flag:n1.gate-seen' },
+  },
+  {
+    id: 'objective:n1.fix-fuse',
+    chapter: 'n1',
+    requires: ['objective:n1.reach-relay'],
+    completeWhen: { flag: 'flag:n1.fuse-fixed' },
+  },
   ...perNight(1),
   ...perNight(2),
   ...perNight(3),

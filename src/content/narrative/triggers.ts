@@ -172,11 +172,76 @@ export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
       },
     ],
   },
-  // Night 1: the relay station's gate, chained (GDD §4 "Shor").
+  // Night 1 (P16.3, GDD §4 "Shor"). Bhola on the CB at dusk.
+  {
+    id: 'trigger:n1.cb-hello',
+    when: { kind: 'event', match: { event: 'chapter:started', where: { id: 'n1' } } },
+    actions: [{ do: 'sequence', sequence: 'sequence:n1.dusk' }],
+  },
+  // The relay station's gate, chained (at the service road's end).
   {
     id: 'trigger:n1.relay-gate',
-    when: { kind: 'enter', area: { poi: 'poi:relay-station', at: [0, -40], radiusM: 25 } },
-    actions: [{ do: 'note', note: 'note:n1.gate-chained' }],
+    when: { kind: 'enter', area: { poi: 'poi:relay-station', at: [-40, -14], radiusM: 10 } },
+    actions: [
+      { do: 'note', note: 'note:n1.gate-chained' },
+      { do: 'setFlag', flag: 'flag:n1.gate-seen' },
+      { do: 'sequence', sequence: 'sequence:n1.gate' },
+    ],
+  },
+  // The bazaar transformer's fuse box: without wire, a burnt carrier; with it, the power back.
+  {
+    id: 'trigger:n1.fuse-blown',
+    when: {
+      kind: 'event',
+      match: { event: 'interactable:used', where: { id: 'poi:bazaar/interactable:fuse-box' } },
+    },
+    conditions: {
+      all: [{ not: { item: 'item:fuse-wire' } }, { not: { flag: 'flag:n1.fuse-fixed' } }],
+    },
+    once: false,
+    cooldownS: 8,
+    actions: [
+      { do: 'note', note: 'note:n1.fuse-blown' },
+      { do: 'setFlag', flag: 'flag:n1.fuse-seen' },
+    ],
+  },
+  {
+    id: 'trigger:n1.fuse-fixed',
+    when: {
+      kind: 'event',
+      match: { event: 'interactable:used', where: { id: 'poi:bazaar/interactable:fuse-box' } },
+    },
+    conditions: {
+      all: [{ item: 'item:fuse-wire' }, { not: { flag: 'flag:n1.fuse-fixed' } }],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:n1.fuse' }],
+  },
+  // Coming down the forest shortcut from the gate: the first Chudail (teaches hiding).
+  {
+    id: 'trigger:n1.chudail',
+    when: { kind: 'enter', area: { poi: 'poi:shortcut', radiusM: 14 } },
+    conditions: {
+      all: [
+        { chapter: 'n1' },
+        { flag: 'flag:n1.gate-seen' },
+        { not: { flag: 'flag:n1.chudail-met' } },
+        { time: { from: '19:30', until: '23:50' } },
+      ],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:n1.chudail' }],
+  },
+  // Half an hour to midnight: Bhola again.
+  {
+    id: 'trigger:n1.cb-midnight',
+    when: { kind: 'time', from: '23:30', until: '23:55' },
+    conditions: { night: { min: 1, max: 1 } },
+    actions: [{ do: 'voice', line: 'line:n1-bhola-cb-5', radio: true }],
+  },
+  // The broadcast read his name: Bhola, before the riddle.
+  {
+    id: 'trigger:n1.bhola-name',
+    when: { kind: 'event', match: { event: 'broadcast:ended', where: { night: 1 } } },
+    actions: [{ do: 'sequence', sequence: 'sequence:n1.bhola-name' }],
   },
   // The mast's red lights blinking with no power, seen from anywhere across the valley at night.
   {

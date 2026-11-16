@@ -37,6 +37,8 @@ export const PROCEDURAL_ITEM_MODELS = [
   'nail',
   'key',
   'payal',
+  /** A card of copper fuse wire (P16.3). */
+  'fuse-wire',
   /** A folded sheet: a paper lying in the world to read (P11.6), not an item. */
   'paper',
 ] as const;

@@ -22,6 +22,15 @@ export const SOUND_LOOPS: readonly SoundLoop[] = SoundLoopsSchema.parse([
       ],
     },
   },
+  // The bazaar transformer, humming again once the fuse is rewired (Night 1).
+  {
+    id: 'loop:transformer-hum',
+    sound: 'synth:mains-hum',
+    at: { poi: 'poi:bazaar', at: [-4, 3.2, -8.6] },
+    gain: 0.5,
+    falloff: 'near',
+    when: { flag: 'flag:n1.fuse-fixed' },
+  },
   // Gurnam's truck at the junction, its engine still running days after he was taken; it dies
   // with Night 1.
   {

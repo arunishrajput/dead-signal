@@ -61,6 +61,8 @@ const GDD_POSITIONS: Readonly<Record<string, Point>> = {
   'poi:dhaba': [-860, -720],
   // Not on the GDD's sketch: the Prologue's start on the highway east of the junction (P16.1).
   'poi:barricade': [-735, -698],
+  // P16.3: the forest shortcut's clearing between the service road's switchbacks.
+  'poi:shortcut': [45, 473],
 };
 
 describe('the Kalaghat layout', () => {

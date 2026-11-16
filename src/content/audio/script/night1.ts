@@ -48,6 +48,16 @@ export const NIGHT1_LINES: readonly ScriptLineInput[] = [
     use: 'N1: before the forest shortcut (backward footprints)',
   },
   {
+    id: 'line:n1-bhola-cb-hide',
+    speaker: 'bhola',
+    chapter: 'n1',
+    hi: 'छुप जा, विक्रम! लकड़ियों के पीछे बैठ जा, अभी! ओवर।',
+    en: 'Hide, Vikram! Get down behind the woodpile, now! Over.',
+    direction: `${CB} Urgent, close to the mic.`,
+    radio: true,
+    use: 'N1: the first Chudail on the forest shortcut (teaches hiding)',
+  },
+  {
     id: 'line:n1-bhola-cb-5',
     speaker: 'bhola',
     chapter: 'n1',

@@ -31,10 +31,12 @@ test('triggers: an area, a look and an hour move the story', async ({
   await startGame(page);
   await simulateOnlyOnCI(page);
 
-  // Enter: the gate, 40 m south of the station.
+  // Enter: the gate (P16.3: where the service road reaches the pad, west-south-west of it).
   await page.evaluate(([x, z]) => {
     const ds = window.__DS__ as unknown as Hook;
-    ds.teleport([x, ds.terrain.heightAt(x, z) + 0.05, z - 40], { yawDeg: 0 });
+    const gx = x - 40.84;
+    const gz = z - 13.98;
+    ds.teleport([gx, ds.terrain.heightAt(gx, gz) + 0.05, gz], { yawDeg: -109 });
   }, RELAY);
   await expect.poll(() => notes(page), { timeout: STATE_MS }).toContain('note:n1.gate-chained');
 

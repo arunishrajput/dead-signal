@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ConditionSchema, LookTargetSchema } from './narrative.schema';
 
 /** The synthesized loops (`engine/audio/dsp/machines.ts`): placeholders for recordings. */
-export const SYNTH_LOOPS = ['phone-ring', 'engine-idle'] as const;
+export const SYNTH_LOOPS = ['phone-ring', 'engine-idle', 'mains-hum'] as const;
 export type SynthLoop = (typeof SYNTH_LOOPS)[number];
 
 /**
@@ -15,7 +15,11 @@ export const SoundLoopSchema = z
     id: z.string().regex(/^loop:[a-z0-9-]+$/),
     sound: z.union([
       z.string().regex(/^sfx\/[a-z0-9-]+$/),
-      z.enum(['synth:phone-ring', 'synth:engine-idle'] satisfies `synth:${SynthLoop}`[]),
+      z.enum([
+        'synth:phone-ring',
+        'synth:engine-idle',
+        'synth:mains-hum',
+      ] satisfies `synth:${SynthLoop}`[]),
     ]),
     at: LookTargetSchema,
     gain: z.number().positive().max(2).default(1),

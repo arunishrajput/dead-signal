@@ -34,6 +34,7 @@ const PLACES: Readonly<Record<string, MapPlaceWords>> = {
   'poi:sthaan-junction': { pencil: 'Shrine', name: 'the shrine at the junction' },
   // P16.1: where the drive ended.
   'poi:barricade': { pencil: 'Barricade', name: 'the landslide barricade' },
+  'poi:shortcut': { pencil: 'Woodpile', name: 'the woodcutter’s clearing' },
 };
 
 /**

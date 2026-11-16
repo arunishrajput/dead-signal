@@ -32,8 +32,11 @@ export const STORY_TUNING = {
   },
   /** The riddles (P15.7, GDD §4.1). */
   riddle: {
-    /** After the broadcast, the Vetala asks this long later; the words come on when it's asked. */
-    startAfterS: 2,
+    /**
+     * After the broadcast, the Vetala asks this long later (P16.3: room for a reaction, Bhola's
+     * after his name); the words come on when it's asked.
+     */
+    startAfterS: 13,
     askS: 10,
     /** Holding `interact` on a word this long speaks it; the dial within this of a word's channel. */
     holdS: 3,

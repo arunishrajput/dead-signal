@@ -29,6 +29,13 @@ export const FLAG_DEFS = {
 
   // Each night (GDD §4): the broadcast heard to its end, the riddle answered (right or not), the
   // player's own name heard with ears open (GDD §2.4 rule 1).
+  'flag:n1.gate-seen': { kind: 'boolean', note: 'reached the relay station’s chained gate' },
+  'flag:n1.fuse-seen': { kind: 'boolean', note: 'found the transformer’s fuse burnt through' },
+  'flag:n1.fuse-fixed': {
+    kind: 'boolean',
+    note: 'rewired the transformer’s fuse: power in the bazaar',
+  },
+  'flag:n1.chudail-met': { kind: 'boolean', note: 'the first Chudail, on the forest shortcut' },
   'flag:n1.broadcast-done': { kind: 'boolean', note: "Night 1's broadcast is over" },
   'flag:n1.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 1' },
   'flag:n1.riddle-open': {

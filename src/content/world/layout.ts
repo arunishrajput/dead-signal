@@ -184,6 +184,14 @@ export const KALAGHAT = WorldLayoutSchema.parse({
     // P16.1: where the drive ends, the landslide barricade on the old highway east of the junction:
     // the story's spawn (no pad: the road's own surface; local +z along the road to the valley).
     { id: 'poi:barricade', name: 'Landslide barricade', position: [-735, -698], yawDeg: 98 },
+    // P16.3: the woodcutter's clearing on the forest shortcut between the service road's
+    // switchbacks (Night 1's first Chudail): a small flat on the slope.
+    {
+      id: 'poi:shortcut',
+      name: 'Woodcutter’s clearing',
+      position: [45, 473],
+      pad: { radiusM: 8, blendM: 7, ground: { mud: 0.7, grass: 0.3 } },
+    },
     {
       id: 'poi:dhaba',
       name: 'Bhola Dhaba & junction',

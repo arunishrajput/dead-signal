@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderEngineIdle, renderEngineStall, renderPhoneRing } from './machines';
+import { renderEngineIdle, renderEngineStall, renderMainsHum, renderPhoneRing } from './machines';
 import { createAudioRng } from './noise';
 
 const SR = 22050;
@@ -49,6 +49,13 @@ describe('the machines (P16.1)', () => {
     const s = (t: number): number => Math.round(t * SR);
     expect(rms(x, 0, s(0.5))).toBeGreaterThan(rms(x, s(1.6), s(2.1)));
     expect(rms(x, s(2.15), s(2.4))).toBeGreaterThan(rms(x, s(2.05), s(2.14)));
+  });
+
+  it('hum a transformer in a seamless 2 s loop', () => {
+    const x = renderMainsHum(createAudioRng(2), SR);
+    expect(x.length).toBe(2 * SR);
+    expect(rms(x, 0, x.length)).toBeGreaterThan(0.1);
+    expect(seamRatio(x)).toBeLessThan(1);
   });
 
   it('render the same sound from the same seed', () => {

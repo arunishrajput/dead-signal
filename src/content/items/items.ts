@@ -82,6 +82,14 @@ const DEFS: readonly ItemDef[] = ItemDefsSchema.parse([
     use: 'driveNail',
     model: { procedural: 'nail' },
   },
+  // P16.3: fuse wire for the bazaar transformer's blown carrier (Night 1's puzzle).
+  {
+    id: 'item:fuse-wire',
+    nameHi: 'फ़्यूज़ तार',
+    category: 'story',
+    stack: 1,
+    model: { procedural: 'fuse-wire' },
+  },
   // The pouch.
   {
     id: 'item:key-dhaba-back-room',

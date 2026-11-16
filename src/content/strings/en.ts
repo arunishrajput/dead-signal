@@ -174,6 +174,10 @@ export const en = {
       name: 'Back-room key',
       description: 'A small brass key on a loop of string, from Bhola’s dhaba.',
     },
+    'fuse-wire': {
+      name: 'Fuse wire',
+      description: 'A card of tinned copper fuse wire from Bisht’s bench. Fifteen amps, it says.',
+    },
     payal: {
       name: 'Payal',
       description: 'A child’s silver anklet. Most of its bells are gone.',

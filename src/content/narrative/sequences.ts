@@ -28,7 +28,78 @@ const DHABA_LIGHTS = { poi: 'poi:dhaba', at: [10, 3, 22] } as const;
 const from = (where: object, lines: readonly (readonly [number, string])[]) =>
   lines.map(([at, line]) => ({ at, do: 'voice', line, radio: false, from: where }));
 
+// Night 1's places (P16.3): POI-relative on world axes.
+const FUSE_BOX = { poi: 'poi:bazaar', at: [-3.9, 1.6, -8.6] } as const;
+const SHORTCUT = (at: readonly [number, number, number]) => ({ poi: 'poi:shortcut', at });
+/** Bhola on the CB, through the set: `[at, line]`. */
+const cb = (lines: readonly (readonly [number, string])[]) =>
+  lines.map(([at, line]) => ({ at, do: 'voice', line, radio: true }));
+
 export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
+  // Night 1 (P16.3, GDD §4 "Shor").
+  {
+    id: 'sequence:n1.dusk',
+    lengthS: 9,
+    steps: [...cb([[4, 'line:n1-bhola-cb-1']]), { at: 8, do: 'hint', actions: ['watch', 'map'] }],
+  },
+  {
+    // The gate chained, the lights blinking with no power; Bhola: the bazaar transformer.
+    id: 'sequence:n1.gate',
+    lengthS: 18,
+    steps: [
+      { at: 0.5, do: 'voice', line: 'line:n1-vikram-lights', radio: false },
+      ...cb([
+        [4, 'line:n1-bhola-cb-2'],
+        [11, 'line:n1-bhola-cb-3'],
+      ]),
+    ],
+  },
+  {
+    // The wire in the carrier: a clunk, the transformer hums, the bazaar has power again.
+    id: 'sequence:n1.fuse',
+    lengthS: 6,
+    steps: [
+      { at: 0, do: 'sound', sound: 'sfx/latch-metal-01', from: FUSE_BOX, gain: 1 },
+      { at: 0.8, do: 'setFlag', flag: 'flag:n1.fuse-fixed' },
+      { at: 1.6, do: 'voice', line: 'line:n1-vikram-fuse', radio: false },
+      { at: 5, do: 'note', note: 'note:n1.power-back' },
+    ],
+  },
+  {
+    // The first Chudail: a baby's cry in the trees, her voice, then her, down the slope behind;
+    // Bhola shouts him behind the woodpile. She searches and goes.
+    id: 'sequence:n1.chudail',
+    lengthS: 52,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0.3, do: 'sound', sound: 'sfx/chudail-lure-cry-01', from: SHORTCUT([-14, 1, -6]) },
+      {
+        at: 3.5,
+        do: 'voice',
+        line: 'line:n1-kamini-1',
+        radio: false,
+        from: SHORTCUT([-14, 1.5, -6]),
+      },
+      { at: 8, do: 'spawn', creature: 'chudail', target: SHORTCUT([0, 0, 22]) },
+      ...cb([[8.4, 'line:n1-bhola-cb-hide']]),
+      { at: 9, do: 'hint', actions: ['crouch', 'interact'] },
+      { at: 16, do: 'voice', line: 'line:n1-kamini-2', radio: false, from: SHORTCUT([0, 1.5, 10]) },
+      { at: 44, do: 'despawn', creature: 'chudail' },
+      { at: 45, do: 'setFlag', flag: 'flag:n1.chudail-met' },
+      { at: 45, do: 'director', lock: false },
+      ...cb([[47, 'line:n1-bhola-cb-4']]),
+    ],
+  },
+  {
+    // His name was read: Bhola, before the Vetala's riddle (`STORY_TUNING.riddle.startAfterS`).
+    id: 'sequence:n1.bhola-name',
+    lengthS: 12,
+    steps: cb([
+      [2, 'line:n1-bhola-name-1'],
+      [7, 'line:n1-bhola-name-2'],
+    ]),
+  },
+
   // The Prologue (P16.1, GDD §4 "Sanket"). Line spacing follows the placeholders' lengths
   // (`AUDIO_TUNING.voice.placeholder`); retime to the recordings (M15.1).
   {

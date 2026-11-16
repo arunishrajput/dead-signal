@@ -52,6 +52,14 @@ export const enJournal = {
       title: 'Sleep in the hall',
       detail: 'On the bench. Bhola won’t open his door. The tower can wait till tomorrow.',
     },
+    'objective:n1.reach-relay': {
+      title: 'Shut the relay down',
+      detail: 'The station is up the service road, on the ridge. Its tower is still on the air.',
+    },
+    'objective:n1.fix-fuse': {
+      title: 'Bring the power back',
+      detail: 'Bhola says the line ran from the bazaar transformer. The fuse box is on its pole.',
+    },
     'objective:n1.midnight': {
       title: 'Be at the chowk by midnight',
       detail: 'The broadcast comes at midnight. My watch will stop at 11:55 until I get there.',
@@ -131,6 +139,9 @@ export const enJournal = {
     'note:prologue.broadcast': 'The truck’s radio was playing it. 1008. Her voice.',
     'note:n1.gate-chained': 'Relay station gate: chained, padlocked. No power on the line.',
     'note:n1.mast-lights': 'The mast’s red lights are blinking. With no power.',
+    'note:n1.fuse-blown':
+      'Bazaar transformer, LT fuse box: one carrier’s wire burnt through. Needs fuse wire.',
+    'note:n1.power-back': 'Power’s back in the bazaar. Not up at the station. Not that way.',
     'note:any.ears': 'When it reads names: cover your ears (V). Don’t hear yours.',
     'note:any.second-call': 'If it calls twice, don’t answer. Don’t turn around.',
   },

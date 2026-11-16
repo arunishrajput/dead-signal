@@ -170,3 +170,30 @@ export function renderEngineStall(rng: AudioRng, sr: number): Float32Array {
   }
   return normalize(out);
 }
+
+/**
+ * A transformer's hum (P16.3): magnetostriction at twice the mains' 50 Hz with its overtones and a
+ * little rattle of the tank; 2 s, exactly periodic (an integral number of cycles).
+ */
+export function renderMainsHum(rng: AudioRng, sr: number): Float32Array {
+  const length = 2 * sr;
+  const out = new Float32Array(length);
+  const harmonics: readonly (readonly [number, number])[] = [
+    [100, 1],
+    [200, 0.45],
+    [300, 0.22],
+    [400, 0.12],
+    [50, 0.15],
+  ];
+  const phases = harmonics.map(() => nextUnit(rng) * 2 * Math.PI);
+  for (let i = 0; i < length; i++) {
+    const t = i / sr;
+    let y = 0;
+    harmonics.forEach(([hz, a], k) => {
+      y += a * Math.sin(2 * Math.PI * hz * t + (phases[k] ?? 0));
+    });
+    // The tank's rattle: a soft clipped edge on the hum's peaks.
+    out[i] = y + 0.15 * Math.sign(y) * Math.max(0, Math.abs(y) - 1.2);
+  }
+  return normalize(out);
+}

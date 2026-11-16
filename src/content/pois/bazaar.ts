@@ -630,6 +630,15 @@ export const BAZAAR_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     { id: 'workbench', kind: 'radio', position: inLot(RADIO, 4.45, 0.85, 2.75), yawDeg: 90 },
     { id: 'kettle', kind: 'kettle', position: inLot(TEA, 3.55, 1.25, 4.2) },
   ],
+  // P16.3: fuse wire on Bisht's workbench, beside the opened sets (Night 1's transformer).
+  items: [
+    {
+      id: 'fuse-wire',
+      item: 'item:fuse-wire',
+      position: inLot(RADIO, 4.4, 0.77, 3.25),
+      yawDeg: 70,
+    },
+  ],
   colliders: [
     // The transformer's poles on their muffs, and the fuse box.
     { center: inTx(-1.3, 4.2, 0), half: [0.11, 4.2, 0.09], yawDeg: TX.yaw, surface: 'stone' },

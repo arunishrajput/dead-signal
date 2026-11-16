@@ -4,7 +4,7 @@
  * a peak of `PEAK`. Pure: the same rng state renders the same sound.
  */
 import type { ImpulseSpec } from './impulse';
-import { renderEngineIdle, renderEngineStall, renderPhoneRing } from './machines';
+import { renderEngineIdle, renderEngineStall, renderMainsHum, renderPhoneRing } from './machines';
 import { renderMusicBox, renderStingerHit, renderStingerRise } from './music';
 import type { AudioRng } from './noise';
 import { createAudioRng, createNoiseState, nextBrown, nextUnit, nextWhite } from './noise';
@@ -331,7 +331,8 @@ export type CallKind =
   | 'stinger-hit'
   | 'phone-ring'
   | 'engine-idle'
-  | 'engine-stall';
+  | 'engine-stall'
+  | 'mains-hum';
 
 /** A render request (the synth worker's message). */
 export type CallRequest = {
@@ -386,5 +387,7 @@ export function renderCall(r: Omit<CallRequest, 'id'> & { readonly id?: number }
       return renderEngineIdle(rng, r.sampleRate);
     case 'engine-stall':
       return renderEngineStall(rng, r.sampleRate);
+    case 'mains-hum':
+      return renderMainsHum(rng, r.sampleRate);
   }
 }

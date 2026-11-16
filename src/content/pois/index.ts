@@ -8,6 +8,7 @@ import { MANDIR_PREFAB } from './mandir';
 import { PHC_HOSTEL_PREFAB } from './phc-hostel';
 import { POST_EXCHANGE_PREFAB } from './post-exchange';
 import { RELAY_STATION_PREFAB } from './relay-station';
+import { SHORTCUT_PREFAB } from './shortcut';
 import { TALKIES_PREFAB } from './talkies';
 import { TEST_PREFAB } from './test-prefab';
 
@@ -25,6 +26,7 @@ export const POI_PREFABS: Readonly<Record<PoiId, PoiPrefab>> = {
   [MANDIR_PREFAB.poi]: MANDIR_PREFAB,
   [BARRICADE_PREFAB.poi]: BARRICADE_PREFAB,
   [RELAY_STATION_PREFAB.poi]: RELAY_STATION_PREFAB,
+  [SHORTCUT_PREFAB.poi]: SHORTCUT_PREFAB,
   // P16: stubs until their briefs fill them (P16-T2, P16-T4, P16-T5).
   [TALKIES_PREFAB.poi]: TALKIES_PREFAB,
   [BUS_STAND_PREFAB.poi]: BUS_STAND_PREFAB,

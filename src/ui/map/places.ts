@@ -53,6 +53,7 @@ export const SHEET_PLACES: Readonly<Record<string, SheetPlace>> = {
   'poi:sthaan-junction': { glyph: null, label: at(14, 16, 'start') },
   // P16.1: where the drive ended, along the highway from the dhaba.
   'poi:barricade': { glyph: null, label: at(0, 30, 'middle') },
+  'poi:shortcut': { glyph: null, label: at(-16, 4, 'end') },
 };
 
 /** A place the sheet doesn't know: pencilled with its label below. */
