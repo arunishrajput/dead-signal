@@ -241,6 +241,16 @@ export const ASSETS = {
       856
     ]
   },
+  "mdl/gate-iron-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 8904,
+    "gpuBytes": 0,
+    "url": "assets/models/props/gate-iron-01.glb",
+    "lodTris": [
+      576
+    ]
+  },
   "mdl/glass-tray-01": {
     "type": "model",
     "group": "world-core",

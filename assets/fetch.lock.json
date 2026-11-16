@@ -332,6 +332,17 @@
       }
     ]
   },
+  "mdl/gate-iron-01": {
+    "key": "ea43467a0ef5dc9d",
+    "files": [
+      {
+        "path": "gate-iron-01.glb",
+        "url": "blender:scripts/blender/props-prologue.py",
+        "sha256": "2edc9a903ebd0848bb123bce82e7b7f980abed77ed573c119b9897b1e88b2b4e",
+        "bytes": 46132
+      }
+    ]
+  },
   "mdl/glass-tray-01": {
     "key": "ad166ebd018d198b",
     "files": [

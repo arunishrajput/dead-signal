@@ -1,10 +1,13 @@
-"""The Prologue's props (BUILD_PLAN P16.1, GDD §4 "Sanket", §13 period props; fictional makes).
+"""The Prologue's and Night 1's props (BUILD_PLAN P16.1, P16.3; GDD §4, §13 period props;
+fictional makes).
 
 --kind jeep: Vikram's borrowed station jeep, a boxy 1990s hill jeep in government white with a
 blue band, a khaki canvas hood, a flat bonnet, round headlamps, a slotted grille and a spare wheel
 on the tailgate.
 --kind barricade: a roadworks barricade, a striped red-and-white board on two wooden A-frames with
 a lower rail (the landslide closure on the old highway).
+--kind gate: the relay station's double gate, square-tube frames with vertical bars in faded green
+paint gone to rust, chained shut at the middle with a padlock (Night 1).
 
 Units are metres; things stand on the origin plane and face −Y in Blender, so +Z in glTF (three.js).
 Deterministic: fixed names, no randomness. Painted parts share one vertex-coloured material, so
@@ -34,7 +37,7 @@ def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     p = argparse.ArgumentParser()
     p.add_argument("--out", required=True)
-    p.add_argument("--kind", choices=["jeep", "barricade"], required=True)
+    p.add_argument("--kind", choices=["jeep", "barricade", "gate"], required=True)
     return p.parse_args(argv)
 
 
@@ -105,10 +108,41 @@ def barricade():
     return parts, set()
 
 
+def gate():
+    paint = material("gate_paint", (0.16, 0.24, 0.17), 0.75, 0.3)
+    rust = material("gate_rust", (0.30, 0.14, 0.07), 0.9, 0.2)
+    chain = material("gate_chain", (0.22, 0.21, 0.20), 0.5, 0.8)
+    brass = material("gate_brass", (0.55, 0.42, 0.18), 0.4, 0.8)
+
+    parts = []
+    leaf_w, height, tube, bar = 2.55, 2.1, 0.06, 0.022
+    for side in (-1, 1):
+        cx = side * (leaf_w / 2 + 0.01)
+        # The frame: two stiles, top, mid and bottom rails.
+        for x in (cx - leaf_w / 2 + tube / 2, cx + leaf_w / 2 - tube / 2):
+            parts.append(box(f"stile_{side}_{x:.2f}", (tube, tube, height), (x, 0.0, height / 2 + 0.06), paint))
+        for z, name in ((0.12, "bottom"), (1.0, "mid"), (height + 0.03, "top")):
+            mat = rust if name == "bottom" else paint
+            parts.append(box(f"rail_{side}_{name}", (leaf_w, tube, tube), (cx, 0.0, z), mat))
+        # Vertical bars, a few gone to rust.
+        n = int(leaf_w / 0.16)
+        for i in range(1, n):
+            x = cx - leaf_w / 2 + i * leaf_w / n
+            mat = rust if i % 5 == 2 else paint
+            parts.append(box(f"bar_{side}_{i}", (bar, bar, height - 0.1), (x, 0.0, height / 2 + 0.08), mat))
+    # The chain wound round the two inner stiles at the mid rail, and the padlock hanging off it.
+    for i in range(9):
+        z = 0.86 + i * 0.035
+        x = (i % 2 - 0.5) * 0.09
+        parts.append(box(f"link_{i}", (0.16, 0.05, 0.022), (x, -0.03 + (i % 2) * 0.06, z), chain))
+    parts.append(box("padlock", (0.07, 0.03, 0.08), (0.0, -0.07, 0.78), brass))
+    return parts, set()
+
+
 def main():
     args = parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    parts, keep = jeep() if args.kind == "jeep" else barricade()
+    parts, keep = {"jeep": jeep, "barricade": barricade, "gate": gate}[args.kind]()
     shared = vertex_color_material(f"{args.kind}_paint_all", 0.75)
     bake_colors(parts, shared, keep)
 

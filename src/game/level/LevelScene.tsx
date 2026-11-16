@@ -36,6 +36,7 @@ import { WorldBounds } from '@game/world/WorldBounds';
 import { WorldBuildings } from '@game/world/WorldBuildings';
 import { WorldGrass } from '@game/world/WorldGrass';
 import { WorldLights } from '@game/world/WorldLights';
+import { WorldMast } from '@game/world/WorldMast';
 import { WorldRoads } from '@game/world/WorldRoads';
 import { WorldRoadside } from '@game/world/WorldRoadside';
 import { WorldStreetlights } from '@game/world/WorldStreetlights';
@@ -368,6 +369,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
               onReady={onStreetlightsReady}
             />
           )}
+          {world && <WorldMast world={world} time={time} uniforms={uniforms} />}
           {world && level.script === 'script:atmospheric-walk' && (
             <AtmosphericWalk
               world={world}
