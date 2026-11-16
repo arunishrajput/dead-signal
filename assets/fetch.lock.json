@@ -366,7 +366,7 @@
     ]
   },
   "mdl/letter-sacks-01": {
-    "key": "5267fe516a68ed6b",
+    "key": "b57fdcfcd4ea98b7",
     "files": [
       {
         "path": "letter-sacks-01.glb",
@@ -412,13 +412,13 @@
     ]
   },
   "mdl/mail-bag-01": {
-    "key": "c1d163e995f26b4a",
+    "key": "774c081973db9875",
     "files": [
       {
         "path": "mail-bag-01.glb",
         "url": "blender:scripts/blender/props-post.py",
-        "sha256": "a99b4f7d282e967cfe93fa4da7364938f173df84d942a327a6f8c6b1d9a30f6a",
-        "bytes": 14732
+        "sha256": "4bed9c083faffed5b1595fd0fb9bda17f67d9b28a406a2e54dd416c29093aa93",
+        "bytes": 14224
       }
     ]
   },
@@ -458,7 +458,7 @@
     ]
   },
   "mdl/parcel-scale-01": {
-    "key": "62347d55028cff1e",
+    "key": "6eb8e1d06f749b77",
     "files": [
       {
         "path": "parcel-scale-01.glb",
@@ -491,7 +491,7 @@
     ]
   },
   "mdl/pigeonholes-01": {
-    "key": "3f31aa12e9a0e828",
+    "key": "fa3f7a5d9a7dc11f",
     "files": [
       {
         "path": "pigeonholes-01.glb",
@@ -502,13 +502,24 @@
     ]
   },
   "mdl/post-box-01": {
-    "key": "7899a65fb7c37711",
+    "key": "2d465c62136f9838",
     "files": [
       {
         "path": "post-box-01.glb",
         "url": "blender:scripts/blender/props-post.py",
-        "sha256": "a646eb29ada1b2beaaa658692f0af00ec5a3cfcde92ad72e8413ec40ef60f4a1",
-        "bytes": 20724
+        "sha256": "5a1278652ba52640723827cecb4c2fade2bf0decbba8ff854c1ac2f579067e4b",
+        "bytes": 20020
+      }
+    ]
+  },
+  "mdl/post-counter-01": {
+    "key": "341e15563231d596",
+    "files": [
+      {
+        "path": "post-counter-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "90ddea3290eb66b7aebe0398790f9fb4fab87a0ea8928ff5430cc3c15329c6ed",
+        "bytes": 34820
       }
     ]
   },
@@ -546,13 +557,13 @@
     ]
   },
   "mdl/relay-rack-01": {
-    "key": "f866c157c937c342",
+    "key": "0e979cd67f1b55dc",
     "files": [
       {
         "path": "relay-rack-01.glb",
         "url": "blender:scripts/blender/props-post.py",
-        "sha256": "2e0455b9faa7f6f236a2409e6b26079fba823208189f908706eb07b84b92efa2",
-        "bytes": 94652
+        "sha256": "cacab4d8657d505b7d1bf927743f5595b0e3aed003a6fa5c471108540e3a088c",
+        "bytes": 93948
       }
     ]
   },
@@ -728,13 +739,13 @@
     ]
   },
   "mdl/switchboard-01": {
-    "key": "eb571f02ddacf809",
+    "key": "71d21e93b312a70d",
     "files": [
       {
         "path": "switchboard-01.glb",
         "url": "blender:scripts/blender/props-post.py",
-        "sha256": "00dc69604c2ac0a80474684d15704c53e502d56a55a2814dd83a137a8221ecf7",
-        "bytes": 169616
+        "sha256": "a89846cdaac905ba26834b6c497acab7320f0b8ba683a7ed3819f40f7da6830e",
+        "bytes": 173408
       }
     ]
   },

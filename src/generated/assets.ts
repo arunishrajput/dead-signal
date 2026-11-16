@@ -295,7 +295,7 @@ export const ASSETS = {
   "mdl/mail-bag-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 6788,
+    "bytes": 5968,
     "gpuBytes": 0,
     "url": "assets/models/props/mail-bag-01.glb",
     "lodTris": [
@@ -355,11 +355,21 @@ export const ASSETS = {
   "mdl/post-box-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 8800,
+    "bytes": 7760,
     "gpuBytes": 0,
     "url": "assets/models/props/post-box-01.glb",
     "lodTris": [
       432
+    ]
+  },
+  "mdl/post-counter-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 8832,
+    "gpuBytes": 0,
+    "url": "assets/models/props/post-counter-01.glb",
+    "lodTris": [
+      420
     ]
   },
   "mdl/radio-parts-01": {
@@ -395,7 +405,7 @@ export const ASSETS = {
   "mdl/relay-rack-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 22952,
+    "bytes": 21896,
     "gpuBytes": 0,
     "url": "assets/models/props/relay-rack-01.glb",
     "lodTris": [
@@ -498,11 +508,11 @@ export const ASSETS = {
   "mdl/switchboard-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 38188,
+    "bytes": 40420,
     "gpuBytes": 0,
     "url": "assets/models/props/switchboard-01.glb",
     "lodTris": [
-      2636
+      2684
     ]
   },
   "mdl/table-wood-01": {

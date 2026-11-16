@@ -7,14 +7,16 @@ one mesh per material, colour in `Col`, no textures):
                 headset on its hook, the green-shaded lamp over it (the labels are decals)
   letter-sacks  a heap of canvas mail bags, one open and spilling letters (the sorting room)
   pigeonholes   the sorting rack: a grid of pigeonholes over a cupboard, letters stuck in them
+  post-counter  a run of the public counter: teak counter and screen, a brass grille
   post-box      the red pillar post box outside
   relay-rack    the exchange's steel relay rack over a row of battery cells
   parcel-scale  the counter's parcel scale: a dial on a cast base under a brass platform
   mail-bag      the postman's canvas panniers, draped from its origin over a bicycle's carrier
 
 Only the materials the props library already uses (`wood`, `paint`, `metal`, `plastic`, `jute`,
-`concrete`): a POI draws one mesh per material name, so no new names, no new draws. Paper is
-`jute` (matte, colour from `Col`).
+and the switchboard's bulb in the unlit `flame`, coloured green):
+a POI draws one mesh per material name and layer, so no new names; outdoors the post box and the
+bag use only `paint` and `metal`, as the bicycle does. Paper is `jute` (matte, colour from `Col`).
 
 Run: scripts/blender/run.sh scripts/blender/props-post.py out.glb --kind switchboard
 """
@@ -30,6 +32,7 @@ import bpy
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(__file__))
 
+import props  # noqa: E402
 from props import (  # noqa: E402
     BRASS,
     DARK,
@@ -66,6 +69,8 @@ SHELF_TOP = 0.78
 BAKELITE = (0.018, 0.014, 0.012)
 IVORY = (0.62, 0.58, 0.48)
 GREEN_ENAMEL = (0.025, 0.12, 0.05)
+# The lamp's bulb (`flame`: unlit, lit by the prefab's lamp level): green, the exchange's glow.
+BULB_GREEN = (0.3, 0.95, 0.45)
 CORD_RED = (0.22, 0.03, 0.02)
 CORD_BROWN = (0.12, 0.06, 0.03)
 KHAKI = (0.27, 0.24, 0.15)
@@ -100,7 +105,7 @@ def switchboard(k):
     bakelite jack panel (two rows of five brass jacks, a drop indicator over each, room for a
     label between), the keyshelf at desk height with a row of cord plugs and lever keys, two
     loose cords, the operator's headset on a hook at the left and a green enamel lamp on an arm
-    over the panel. The operator sits in front (−Y), knees under the shelf."""
+    over the panel, its bulb (`flame`) glowing green. The operator sits in front (−Y), knees under the shelf."""
     w = 1.6
     # Cabinet: sides full height at the back, low in front under the shelf; back; cornice.
     for s in (-1, 1):
@@ -165,6 +170,12 @@ def switchboard(k):
     shade_in = [(0.0, 0.1), (0.035, 0.092), (0.11, 0.045), (0.152, 0.002)]
     k.add(lathe(shade_out, 14, caps=False), "paint", GREEN_ENAMEL, smooth=True, matrix=at(*lamp))
     k.add(lathe(shade_in, 14, caps=False), "paint", (0.6, 0.6, 0.55), smooth=True, matrix=at(*lamp))
+    # The bulb in the shade's mouth, in the runtime's unlit `flame` material (this run's only
+    # kind, so the library's flame colour is set green here): the prefab's lamp there is a
+    # shadowless light that drives it (a shadowed bulb's map cost ~40 draws on High).
+    props.PLAIN["flame"] = (BULB_GREEN, 1.0, 1.0)
+    bulb = [(0.0, -0.035), (0.03, -0.02), (0.035, 0.0), (0.025, 0.025), (0.0, 0.03)]
+    k.add(lathe(bulb, 8), "flame", matrix=at(lamp[0], lamp[1], lamp[2] + 0.015))
 
 
 def relay_rack(k):
@@ -183,7 +194,7 @@ def relay_rack(k):
             k.add(box((0.08, 0.16, 0.16), (x, -0.06, z + 0.09)), "plastic", BAKELITE)
             k.add(box((0.082, 0.12, 0.02), (x, -0.06, z + 0.18)), "metal", STEEL if i % 3 else (0.4, 0.38, 0.3))
     # The fuse strip on the top shelf: a slate panel with a row of fuses.
-    k.add(box((w - 0.1, 0.02, 0.24), (0.0, -0.1, 1.84)), "concrete", (0.06, 0.065, 0.07))
+    k.add(box((w - 0.1, 0.02, 0.24), (0.0, -0.1, 1.84)), "plastic", (0.06, 0.065, 0.07))
     for x in linspace(-0.45, 0.45, 10):
         k.add(box((0.03, 0.03, 0.06), (x, -0.125, 1.84)), "paint", IVORY)
     # Battery cells on a wooden stand under the rack.
@@ -265,7 +276,8 @@ def post_box(k):
     """The red pillar post box (0.62 m plinth, 1.41 m tall): a cylinder with a black foot and a
     domed cap, the posting slot under its hood near the top, the collection door below with a
     cream plate and a keyhole, on a concrete plinth."""
-    k.add(box((0.62, 0.62, 0.12), (0.0, 0.0, 0.06)), "concrete", (0.16, 0.155, 0.145))
+    # The plinth is `paint` (grey): outdoors the box shares the bicycle's two materials.
+    k.add(box((0.62, 0.62, 0.12), (0.0, 0.0, 0.06)), "paint", (0.16, 0.155, 0.145))
     k.add(lathe([(0.0, 0.12), (0.275, 0.12), (0.275, 0.2), (0.25, 0.24), (0.0, 0.24)], 20), "paint", (0.02, 0.02, 0.02), smooth=True)
     body = [(0.0, 0.239), (0.247, 0.239), (0.247, 1.17), (0.275, 1.2), (0.275, 1.245), (0.23, 1.31), (0.13, 1.385), (0.0, 1.41)]
     k.add(lathe(body, 20), "paint", POST_RED, smooth=True)
@@ -276,6 +288,39 @@ def post_box(k):
     k.add(box((0.23, 0.05, 0.34), (0.0, -0.224, 0.63)), "paint", (0.3, 0.015, 0.01))
     k.add(box((0.13, 0.004, 0.075), (0.0, -0.2505, 0.73)), "paint", IVORY)
     k.add(box((0.012, 0.004, 0.024), (0.07, -0.2505, 0.6)), "metal", BRASS)
+
+
+def post_counter(k):
+    """A run of the public counter (3.5 × 0.6 m, 2.5 m tall): a teak counter at 0.95 m, panelled
+    on the public side (front), a shelf on the clerk's; over it a teak screen with a brass grille
+    in the middle (1.2 m: bars over a slot to pass letters through at the counter) between solid
+    panels, under a fascia for the window's board (a decal). The ledge before the screen is the
+    public side's (0.27 m deep)."""
+    w, d, top = 3.5, 0.6, 0.95
+    face = -0.035  # the screen's front (public) face
+    # The counter: its top, the panelled front, the ends, a shelf and a kick on the clerk's side.
+    k.add(box((w + 0.04, d, 0.04), (0.0, 0.0, top - 0.02)), "wood", TEAK_LIGHT)
+    k.add(box((w, 0.03, top - 0.06), (0.0, -d / 2 + 0.03, (top - 0.04) / 2 + 0.01)), "wood", TEAK)
+    for x in linspace(-w / 2 + 0.25, w / 2 - 0.25, 8):
+        k.add(box((0.05, 0.012, top - 0.2), (x, -d / 2 + 0.01, top / 2)), "wood", TEAK_LIGHT)
+    for s in (-1, 1):
+        k.add(box((0.03, d - 0.04, top - 0.04), (s * (w / 2 - 0.015), 0.0, (top - 0.04) / 2)), "wood", TEAK)
+    k.add(box((w - 0.06, d - 0.12, 0.02), (0.0, 0.04, 0.45)), "wood", WORN)
+    k.add(box((w - 0.06, d - 0.12, 0.06), (0.0, 0.04, 0.03)), "wood", WORN_DARK)
+    # The screen: end posts and the grille's posts, solid panels, the grille, the fascia.
+    gw = 1.2
+    for x in (-w / 2 + 0.03, -gw / 2 - 0.03, gw / 2 + 0.03, w / 2 - 0.03):
+        k.add(box((0.06, 0.07, 1.55), (x, face + 0.035, top + 0.775)), "wood", TEAK)
+    for s in (-1, 1):
+        pw = w / 2 - gw / 2 - 0.12
+        k.add(box((pw, 0.025, 1.25), (s * (gw / 2 + 0.06 + pw / 2), face + 0.0125, top + 0.625)), "wood", WORN_DARK)
+    k.add(box((w, 0.07, 0.3), (0.0, face + 0.035, top + 1.4)), "wood", TEAK)
+    # The grille: a rail over the slot, bars to the fascia, a middle rail.
+    slot = 0.17
+    k.add(box((gw, 0.03, 0.03), (0.0, face + 0.035, top + slot)), "metal", BRASS)
+    k.add(box((gw, 0.03, 0.025), (0.0, face + 0.035, top + 0.8)), "metal", BRASS)
+    for x in linspace(-gw / 2 + 0.05, gw / 2 - 0.05, 12):
+        k.add(box((0.014, 0.014, 1.25 - slot), (x, face + 0.035, top + slot + (1.25 - slot) / 2)), "metal", BRASS)
 
 
 def parcel_scale(k):
@@ -296,17 +341,19 @@ def parcel_scale(k):
 def mail_bag(k):
     """The postman's canvas panniers (0.36 × 0.34 m): a strap across a bicycle's carrier and a
     pouch hanging either side with a buckled flap. The origin is the carrier's top: the strap
-    lies on it and the pouches hang down from it (0.28 m)."""
-    k.add(box((0.17, 0.34, 0.025), (0.0, 0.0, 0.0125)), "jute", KHAKI_DARK)
+    lies on it and the pouches hang down from it (0.28 m). Canvas and leather are `paint`, as the
+    bicycle's: outdoors the bag adds no material of its own (no draw)."""
+    k.add(box((0.17, 0.34, 0.025), (0.0, 0.0, 0.0125)), "paint", KHAKI_DARK)
     for s in (-1, 1):
-        k.add(box((0.07, 0.32, 0.3), (s * 0.12, 0.0, -0.11), top_scale=(0.75, 0.97)), "jute", KHAKI)
-        k.add(box((0.075, 0.33, 0.1), (s * 0.122, 0.0, 0.0), top_scale=(0.55, 1.0)), "jute", KHAKI_DARK)
+        k.add(box((0.07, 0.32, 0.3), (s * 0.12, 0.0, -0.11), top_scale=(0.75, 0.97)), "paint", KHAKI)
+        k.add(box((0.075, 0.33, 0.1), (s * 0.122, 0.0, 0.0), top_scale=(0.55, 1.0)), "paint", KHAKI_DARK)
         for y in (-0.09, 0.09):
-            k.add(box((0.004, 0.025, 0.12), (s * 0.158, y, -0.04)), "plastic", (0.06, 0.035, 0.018))
+            k.add(box((0.004, 0.025, 0.12), (s * 0.158, y, -0.04)), "paint", (0.06, 0.035, 0.018))
             k.add(box((0.006, 0.03, 0.022), (s * 0.16, y, -0.1)), "metal", BRASS)
 
 
 KINDS = {
+    "post-counter": post_counter,
     "switchboard": switchboard,
     "relay-rack": relay_rack,
     "letter-sacks": letter_sacks,
