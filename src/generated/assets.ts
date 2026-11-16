@@ -325,11 +325,11 @@ export const ASSETS = {
   "mdl/morgue-slab-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 10828,
+    "bytes": 10536,
     "gpuBytes": 0,
     "url": "assets/models/props/morgue-slab-01.glb",
     "lodTris": [
-      812
+      800
     ]
   },
   "mdl/oil-drum-01": {

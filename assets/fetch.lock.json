@@ -366,12 +366,12 @@
     ]
   },
   "mdl/hospital-bed-01": {
-    "key": "79fa1a1189fabba0",
+    "key": "096a663468352581",
     "files": [
       {
         "path": "hospital-bed-01.glb",
         "url": "blender:scripts/blender/props-phc.py",
-        "sha256": "aea96e30347ed10a7d71bd7e0c256c897df195c3adfffb087e6442b3e4fac7aa",
+        "sha256": "6ca88f43ae934f286824d639ee30e3da24f81c5327444e623209fed89d33f99e",
         "bytes": 37516
       }
     ]
@@ -445,13 +445,13 @@
     ]
   },
   "mdl/morgue-slab-01": {
-    "key": "02a4f5d902c251b9",
+    "key": "86a45f1d38610929",
     "files": [
       {
         "path": "morgue-slab-01.glb",
         "url": "blender:scripts/blender/props-phc.py",
-        "sha256": "b85473f7bccac76e91d3ad55c8dc3086ddfb67d39f9e8c059cf3c4714f55e806",
-        "bytes": 30448
+        "sha256": "d97f058e90ca85fe310617e1c6b55093498868cabf4d03aabf6e7aacecc85cca",
+        "bytes": 29496
       }
     ]
   },

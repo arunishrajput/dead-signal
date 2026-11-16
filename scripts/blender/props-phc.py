@@ -47,7 +47,8 @@ PINE_DARK = (0.27, 0.19, 0.1)
 CARD = (0.4, 0.34, 0.23)
 CEMENT = (0.3, 0.29, 0.27)
 CEMENT_DARK = (0.2, 0.195, 0.18)
-SHEET = (0.5, 0.5, 0.465)
+SHEET = (0.44, 0.44, 0.41)
+BED_SHEET = (0.36, 0.365, 0.34)  # washed too often, never quite white
 BRONZE = (0.3, 0.2, 0.085)
 TAPE = (0.33, 0.035, 0.025)
 
@@ -120,7 +121,7 @@ def hospital_bed(k):
         k.add(box((2 * lx, 0.05, 0.008), (0.0, y, 0.415)), "metal", (0.2, 0.19, 0.17))
     # Mattress, sheet, pillow, the folded blanket.
     k.add(box((0.86, 1.86, 0.09), (0.0, 0.0, 0.465), top_scale=(0.97, 0.985)), "jute", (0.3, 0.31, 0.3))
-    k.add(box((0.84, 1.8, 0.012), (0.0, 0.0, 0.516)), "jute", SHEET)
+    k.add(box((0.84, 1.8, 0.012), (0.0, 0.0, 0.516)), "jute", BED_SHEET)
     k.add(box((0.6, 0.34, 0.09), (0.0, 0.7, 0.565), top_scale=(0.85, 0.7)), "jute", (0.47, 0.47, 0.44))
     k.add(box((0.8, 0.34, 0.06), (0.0, -0.68, 0.55), top_scale=(0.96, 0.9)), "jute", (0.085, 0.095, 0.085))
 
@@ -239,7 +240,7 @@ def file_rack(k):
 
 
 def morgue_slab(k):
-    """A cast-cement post-mortem slab on its plinth: a lipped top draining to the foot, under a white
+    """A cast-cement post-mortem slab on its plinth: a lipped top, under a white
     sheet thrown over it, crumpled and hanging down its sides; nothing shaped beneath (GDD §14)
     (2.0 × 0.8 m, 0.85 m to the top; the head at +Y)."""
     k.add(box((0.5, 1.4, 0.06), (0.0, 0.0, 0.03)), "concrete", CEMENT_DARK)
@@ -248,8 +249,6 @@ def morgue_slab(k):
     for sx in (-1, 1):
         k.add(box((0.035, 2.0, 0.03), (sx * 0.3825, 0.0, 0.865)), "concrete", (0.34, 0.33, 0.31))
     k.add(box((0.73, 0.035, 0.03), (0.0, 0.9825, 0.865)), "concrete", (0.34, 0.33, 0.31))
-    # The drain's spout at the foot and the bucket's place under it.
-    k.add(box((0.06, 0.12, 0.04), (0.0, -1.04, 0.79)), "concrete", CEMENT_DARK)
 
     # The sheet: a grid over the top, its outside hanging down the sides in loose folds.
     top = 0.895
