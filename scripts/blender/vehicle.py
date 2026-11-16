@@ -9,7 +9,7 @@ fictional operator: cream and maroon panels, a window band (some panes slid open
 box over the windscreen (the bus stand prefab paints its board), the passenger door open behind
 the left front wheel with its steps, 2 + 2 seats inside, luggage lashed on the roof rack and a
 ladder up the back. Built with `props.py`'s `Kit`, so its materials are the props' shared surfaces
-(`paint`, `metal`, `concrete` for the tyres, `glass`) and it merges into a POI's prop batches
+(`paint`, `metal`, `glass`) and it merges into a POI's prop batches
 instead of adding draws of its own.
 
 Units are metres; the wheels stand on the origin plane and the vehicle faces −Y in Blender, so
@@ -386,9 +386,9 @@ def bus(k, P):
     for sx in (-1, 1):
         for y, x, w in ((-3.0, 1.0, 0.28), (2.4, 0.88, 0.5)):
             prof = [(r, z * w) for r, z in tyre_profile]
-            k.add(lathe(prof, 12), "concrete", tyre, smooth=True, matrix=at(sx * x, y, 0.5, ry=math.pi / 2))
+            k.add(lathe(prof, 12), "paint", tyre, smooth=True, matrix=at(sx * x, y, 0.5, ry=math.pi / 2))
             k.add(lathe([(0.0, 0.0), (0.24, 0.0), (0.2, 0.03), (0.0, 0.04)], 8), "metal", rack_c, matrix=at(sx * (x + w / 2), y, 0.5, ry=sx * math.pi / 2))
-        k.add(box((0.5, 0.03, 0.45), (sx * 0.9, 3.1, 0.42)), "concrete", tyre)
+        k.add(box((0.5, 0.03, 0.45), (sx * 0.9, 3.1, 0.42)), "paint", tyre)
 
 
 def main():

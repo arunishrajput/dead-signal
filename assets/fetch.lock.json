@@ -227,13 +227,13 @@
     ]
   },
   "mdl/bus-01": {
-    "key": "9c5f0141c1503ba8",
+    "key": "2582142a2b3fbd84",
     "files": [
       {
         "path": "bus-01.glb",
         "url": "blender:scripts/blender/vehicle.py",
-        "sha256": "538c16fdc9ea34b8e2e156a577b3485c4f11b1847a403eb2a435587fbd6308e9",
-        "bytes": 207932
+        "sha256": "6f4384526e1b091a74711018b93d104846ad86f1d85c8990e4f179b3bf1dadaa",
+        "bytes": 207052
       }
     ]
   },

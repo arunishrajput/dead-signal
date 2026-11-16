@@ -9,7 +9,7 @@ import { PoiPrefabSchema } from '../schemas/prefab.schema';
  * luggage still lashed on the roof. Beside it a concrete platform under a rusted tin lean-to on
  * iron posts, benches against its lime-washed back wall (the stand's board, a timetable, a torn
  * poster from the Rajmahal Talkies); at its east end the booking booth (a ticket window on the
- * bay, a desk with the phone, the timetable, a calendar at August 1986), a water tank behind it;
+ * bay, a desk with the phone, the timetable, a calendar at August 1986), a woodpile behind it;
  * at its west end a tin chai-and-paan kiosk, shut; by the highway's shoulder a milestone.
  *
  * **Frame:** the POI isn't turned, so local = world − (40, −60): +x east, +z north, y over the
@@ -33,14 +33,32 @@ const WALL_Z = 13;
 const BOOTH = { x0: 9.8, x1: 12.8, z0: 10, z1: 13 } as const;
 const BT = 0.115 / 2;
 const FLOOR = 0.02;
-/** The milestone by the highway's shoulder, facing the road. */
-const MILESTONE = { x: -6.8, z: 3.4, yaw: 126.9 } as const;
+/**
+ * The milestone by the highway's shoulder: its centre, its face's normal (toward the road) and
+ * the yaw of a decal on that face, (sin, cos) = the normal.
+ */
+const MILESTONE = { x: -6.8, z: 3.4, nx: 0.8, nz: -0.6, yaw: 126.87 } as const;
 
-/** An iron post of the shelter, on the platform's front edge. */
+/**
+ * Every slot or prop material here is a draw call in each pass from the chowk (it casts into the
+ * moon's cascades out to 130 m on High), so the stand keeps to five kit slots (paint, concrete,
+ * metal, tin; wood only for the booth's door) and four prop materials (paint, metal, glass,
+ * wood): no pillar bases (masonry), no wooden frames or shutters, a woodpile not a water tank.
+ */
+
+/** An iron post of the shelter (a 0.1 m square kit wall in the metal slot, no base). */
 const post = (id: string, x: number) => ({
   id,
-  spec: { kind: 'pillar' as const, height: 2.4, size: 0.1, slot: 'metal' as const },
-  position: [x, PLATFORM.top, 10.05] as V3,
+  spec: {
+    kind: 'wall' as const,
+    width: 0.1,
+    height: 2.4,
+    thickness: 0.1,
+    plinth: false,
+    outside: 'metal' as const,
+    inside: 'metal' as const,
+  },
+  position: [x - 0.05, PLATFORM.top, 10.05] as V3,
 });
 
 export const BUS_STAND_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
@@ -71,12 +89,14 @@ export const BUS_STAND_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
                 height: 0.9,
                 bars: true,
                 glass: false,
+                frame: false,
               },
               {
                 kind: 'door',
                 x: 1.85,
                 width: 0.9,
                 height: 2,
+                frame: false,
                 door: { id: 'booth', state: 'closed', hinge: 'right', creak: 1 },
               },
             ],
@@ -100,16 +120,9 @@ export const BUS_STAND_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
           outside: 'tin',
           inside: 'tin',
           openings: {
+            // Its hatch: a small rolling shutter, pulled down.
             front: [
-              {
-                kind: 'window',
-                x: 0.3,
-                width: 1.4,
-                sill: 0.75,
-                height: 0.85,
-                shutters: 'closed',
-                glass: false,
-              },
+              { kind: 'shopfront', x: 0.25, width: 1.5, sill: 0.55, height: 0.85, rolling: 0 },
             ],
           },
         },
@@ -157,12 +170,21 @@ export const BUS_STAND_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
       position: [PLATFORM.x0, PLATFORM.top, WALL_Z],
       paint: { color: KIT.palette.fadedGreen, peel: 0.5 },
     },
-    // The milestone: a squat concrete post by the highway's shoulder, its face to the road.
+    // The milestone: a squat concrete block by the highway's shoulder, its face to the road (a
+    // kit wall turned so its outside face looks along the normal, centred on the milestone).
     {
       id: 'milestone',
-      spec: { kind: 'pillar', height: 0.8, size: 0.4, slot: 'concrete' },
-      position: [MILESTONE.x, 0, MILESTONE.z],
-      yawDeg: MILESTONE.yaw,
+      spec: {
+        kind: 'wall',
+        width: 0.4,
+        height: 0.75,
+        thickness: 0.25,
+        plinth: false,
+        outside: 'concrete',
+        inside: 'concrete',
+      },
+      position: [MILESTONE.x + 0.2 * MILESTONE.nz, 0, MILESTONE.z - 0.2 * MILESTONE.nx],
+      yawDeg: -53.13,
     },
   ],
   props: [
@@ -180,12 +202,13 @@ export const BUS_STAND_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     { asset: 'mdl/bench-wood-01', position: [7.4, PLATFORM.top, 12.67] },
     { asset: 'mdl/tin-trunk-01', position: [5.6, PLATFORM.top, 10.9], yawDeg: 12 },
     { asset: 'mdl/tin-trunk-01', position: [2.1, PLATFORM.top, 11.2], yawDeg: -80 },
-    // Behind the booth, the water tank (a hide spot).
+    // Behind the booth, the kiosk's firewood stacked against its back wall (a hide spot).
     {
-      id: 'water-tank',
-      asset: 'mdl/water-tank-01',
-      position: [11.3, 0, 14],
-      box: { center: [0, 0.65, 0], half: [0.6, 0.65, 0.6] },
+      id: 'woodpile',
+      asset: 'mdl/woodpile-01',
+      position: [11.3, 0, 13.8],
+      yawDeg: 90,
+      box: { center: [0, 0.45, 0], half: [0.6, 0.45, 0.95] },
     },
     // The booth: the desk under the ticket window, the phone, a stool.
     {
@@ -218,7 +241,7 @@ export const BUS_STAND_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
   },
   hideSpots: [
     // Crouched behind it, away from the bay: its front faces north.
-    { id: 'water-tank', kind: 'water-tank', position: [11.3, 0, 14] },
+    { id: 'woodpile', kind: 'woodpile', position: [11.3, 0, 13.8] },
   ],
   interactables: [{ id: 'phone', kind: 'phone', position: [10.35, 0.84, 10.45] }],
   decals: [
@@ -307,7 +330,7 @@ export const BUS_STAND_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     {
       id: 'board-kiosk',
       kind: 'board',
-      position: [-3.2, 1.85, 11.2 - 1 - 0.025],
+      position: [-3.2, 1.92, 11.2 - 1 - 0.025],
       yawDeg: 180,
       sizeM: [1.6, 0.32],
       paint: '#9e1c22',
@@ -319,11 +342,7 @@ export const BUS_STAND_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     {
       id: 'milestone-face',
       kind: 'board',
-      position: [
-        MILESTONE.x + 0.2 * Math.sin((MILESTONE.yaw * Math.PI) / 180),
-        0.55,
-        MILESTONE.z + 0.2 * Math.cos((MILESTONE.yaw * Math.PI) / 180),
-      ],
+      position: [MILESTONE.x + 0.125 * MILESTONE.nx, 0.5, MILESTONE.z + 0.125 * MILESTONE.nz],
       yawDeg: MILESTONE.yaw,
       sizeM: [0.36, 0.34],
       paint: '#e8e4d8',

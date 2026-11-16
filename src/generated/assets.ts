@@ -164,7 +164,7 @@ export const ASSETS = {
   "mdl/bus-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 43264,
+    "bytes": 41536,
     "gpuBytes": 0,
     "url": "assets/models/props/bus-01.glb",
     "lodTris": [

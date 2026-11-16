@@ -126,6 +126,9 @@ export const TALKIES_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
           height: HALL.height,
           enterable: true,
           reverb: 'hall',
+          // Rendered to the ground (no stone band): the kit's masonry slot is a draw call in
+          // every pass from the chowk (P16.2's budget).
+          plinth: false,
           openings: {
             // East, against the lobby (x from the south end, z = −17 + x): the door from the
             // lobby on the north side, the two ports on the axis, 4.7 m up.
@@ -172,11 +175,13 @@ export const TALKIES_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
           height: LOBBY.ground,
           enterable: true,
           reverb: 'room',
+          plinth: false,
           openings: {
-            // East, the facade (x from the south end, z = −17 + x): the ticket window of the
-            // booking office (a grille, no glass), the entrance under a chhajja, a shut window.
+            // East, the facade (x from the south end, z = −17 + x): the booking office's ticket
+            // window (its leaves folded back, no glass), the entrance under a chhajja, a shut
+            // window. No iron bars anywhere: the kit's metal slot would be a draw call of its own.
             front: [
-              window(1, { width: 0.9, sill: 1, height: 0.8, bars: true, glass: false }),
+              window(1, { width: 0.9, sill: 1, height: 0.8, shutters: 'open', glass: false }),
               {
                 kind: 'door',
                 x: 5.3,
@@ -184,13 +189,13 @@ export const TALKIES_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
                 awning: true,
                 door: { id: 'entrance', state: 'closed', hinge: 'left', creak: 1 },
               },
-              window(10.1, { width: 0.9, sill: 1, bars: true, shutters: 'closed', glass: false }),
+              window(10.1, { width: 0.9, sill: 1, shutters: 'closed', glass: false }),
             ],
             // West, against the hall (x from the north end, z = −5 − x): a frameless doorway
             // 0.1 m wider each side than the hall's door behind it.
             back: [{ kind: 'door', x: 2, width: 1.6, frame: false, door: { state: 'none' } }],
             // North (x from the east end): over the snack counter's corner.
-            left: [window(3, { bars: true, shutters: 'closed', glass: false })],
+            left: [window(3, { shutters: 'closed', glass: false })],
           },
           // The booking office in the south-east corner (z −17 … −14, x 5.23 … 9.23).
           partitions: [
