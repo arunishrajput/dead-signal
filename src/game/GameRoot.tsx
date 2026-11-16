@@ -74,6 +74,7 @@ import { createGameEvents } from './events';
 import { registerOverlayControls } from './input/overlay-controls';
 import { useGameInput } from './input/useGameInput';
 import { Interaction } from './interaction/Interaction';
+import type { Interactable } from './interaction/registry';
 import { createInteractableRegistry } from './interaction/registry';
 import { Examine } from './items/Examine';
 import { ItemIcons } from './items/ItemIcons';
@@ -859,14 +860,48 @@ export function GameRoot(props: GameRootProps): ReactElement {
       asked: (night) => events.emit('riddle:asked', { night }),
       answered: (night, outcome) => events.emit('riddle:answered', { night, outcome }),
     });
-    return registerRiddles(scheduler, {
+    // The hold's cue (P16.3): while the dial sits on a word, the prompt says Speak with its ring
+    // (the riddler itself counts the hold and speaks). The registry's one override slot is the
+    // protections' too: taken only while it's free.
+    const cue: Interactable = {
+      id: 'riddle:speak',
+      kind: 'use',
+      point: { x: pose.x, y: pose.y, z: pose.z },
+      verb: () => 'speak',
+      holdS: () => STORY_TUNING.riddle.holdS,
+      available: () => true,
+      hint: null,
+      interact: () => {},
+    };
+    const removeCue = scheduler.register({
+      id: 'narrative.riddle-cue',
+      phase: 'update',
+      // Before the interaction's focus (20).
+      order: 19,
+      enabled: true,
+      update: () => {
+        const run = riddler.running;
+        const on = run !== null && run.phase === 'open' && run.word !== null;
+        if (on && interactables.override === null) interactables.override = cue;
+        else if (!on && interactables.override === cue) interactables.override = null;
+      },
+      dispose: () => {
+        if (interactables.override === cue) interactables.override = null;
+      },
+    });
+    const removeRiddles = registerRiddles(scheduler, {
       riddler,
       events,
       time,
       chapters: () => chapterRef.current,
       narrative,
     });
+    return () => {
+      removeRiddles();
+      removeCue();
+    };
   }, [
+    interactables,
     storied,
     radioPort,
     narrative,

@@ -239,6 +239,7 @@ export const en = {
       plug: 'Plug in',
       putOn: 'Put on',
       search: 'Search',
+      speak: 'Speak',
     },
     /** The glyph's label per binding (screen readers; the glyph itself is drawn). */
     glyphs: {

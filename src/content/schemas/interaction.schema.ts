@@ -31,6 +31,7 @@ export const VERBS = [
   'plug',
   'putOn',
   'search',
+  'speak',
 ] as const;
 export type VerbId = (typeof VERBS)[number];
 
