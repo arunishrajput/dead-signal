@@ -582,8 +582,10 @@ const input: PoiPrefabInput = {
   pieces: PIECES,
   props: PROPS.map((p) => ({ ...p, interior: isInside(p.position) })),
   lights: [
-    // The ward's last tube, dying; one bulb on the verandah over the doctor's door. The rest are
-    // dead (registered off: a script may bring one back).
+    // Only the ward's last tube still burns, dying: it flickers in the ward's windows across the
+    // forecourt. The rest are dead, registered off so a script may bring one back: the verandah's
+    // bulb over the doctor's door too (lit, its shadow map alone cost ~35 scene-pass draws inside
+    // the ward and the dormitory, over WebGL High's 300).
     { id: 'ward-tube', kind: 'tube', position: [-22.2, 3.15, 9.5], flicker: 0.9 },
     {
       id: 'verandah-bulb',
@@ -592,6 +594,7 @@ const input: PoiPrefabInput = {
       flicker: 0.45,
       intensity: 30,
       rangeM: 6,
+      on: false,
       interior: false,
     },
     { id: 'doctor-bulb', kind: 'bulb', position: [-11.23, 3.0, 9.5], on: false },
