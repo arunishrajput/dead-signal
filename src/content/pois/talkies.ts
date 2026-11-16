@@ -419,6 +419,16 @@ export const TALKIES_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     'collectible-2': { position: [8.67, UP + 0.85, -7.8], yawDeg: -90 },
     'collectible-3': { position: [6.6, 0.92, -6.35], yawDeg: 0 },
   },
+  // P16.7: the last show's report on the rewinding bench, the film's handbill on the counter.
+  items: [
+    {
+      id: 'show-report',
+      document: 'doc:talkies-show-report',
+      position: [8.67, UP + 0.85, -7.8],
+      yawDeg: -80,
+    },
+    { id: 'handbill', document: 'doc:musafir-handbill', position: [6.6, 0.92, -6.35], yawDeg: 10 },
+  ],
   hideSpots: [
     { id: 'almirah', kind: 'almirah', position: [6, FLOOR, -16.625] },
     { id: 'almirah-projection', kind: 'almirah', position: [8.6, UP, -16.625] },

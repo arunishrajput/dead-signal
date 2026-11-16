@@ -331,6 +331,13 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     { id: 'nails', item: 'item:nail', count: 3, position: at(HALL, 5.85, 0.77, 1.75), yawDeg: 70 },
     { id: 'matches', item: 'item:matches', position: at(HALL, 0.3, 0.941, 3.6), yawDeg: 90 },
     { id: 'oil', item: 'item:oil', position: at(HALL, 0.31, 0.531, 3.45) },
+    // P16.7: Gurnam's trip sheet, fallen by his truck's open door.
+    {
+      id: 'gurnam-trip-sheet',
+      document: 'doc:gurnam-trip-sheet',
+      position: [-26.74, 0.02, -24.7],
+      yawDeg: 40,
+    },
     // P16.1: the Negis' transistor, kept eleven years beside Bhola's own on the rack's top shelf.
     { id: 'negi-radio', item: 'item:radio', position: at(HALL, 0.31, 1.351, 3.88), yawDeg: 90 },
     {

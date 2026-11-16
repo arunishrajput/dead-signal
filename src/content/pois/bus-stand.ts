@@ -239,6 +239,10 @@ export const BUS_STAND_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     'collectible-1': { position: [11.05, 0.77, 10.45], yawDeg: 0 },
     'collectible-2': { position: [4.6, PLATFORM.top + 0.45, 12.67], yawDeg: 0 },
   },
+  // P16.7: the conductor's waybill on the booth's desk.
+  items: [
+    { id: 'waybill', document: 'doc:bus-waybill', position: [11.05, 0.77, 10.45], yawDeg: 8 },
+  ],
   hideSpots: [
     // Crouched behind it, away from the bay: its front faces north.
     { id: 'woodpile', kind: 'woodpile', position: [11.3, 0, 13.8] },

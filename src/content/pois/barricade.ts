@@ -49,6 +49,10 @@ const input: PoiPrefabInput = {
     { asset: 'mdl/rock-01', position: [-2.6, 0, 14.2], yawDeg: 75, scale: 1.3, collider: 'none' },
     { asset: 'mdl/log-01', position: [-2.2, 0.35, 13.2], yawDeg: 70, scale: 1.4 },
   ],
+  // P16.1, P16.7: his monitoring log on the jeep's bonnet, where he left it.
+  items: [
+    { id: 'vikram-log', document: 'doc:vikram-log', position: [-1.3, 1.33, 1.7], yawDeg: 15 },
+  ],
   decals: [
     // The closure's notice nailed across the first barricade's board.
     {

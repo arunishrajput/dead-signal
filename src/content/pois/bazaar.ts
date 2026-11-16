@@ -634,6 +634,21 @@ export const BAZAAR_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
   ],
   // P16.3: fuse wire on Bisht's workbench, beside the opened sets (Night 1's transformer).
   items: [
+    // P16.7: Bisht's register on his bench, the programme's handbill on his counter, the tea
+    // stall's credit book on its counter.
+    {
+      id: 'bisht-register',
+      document: 'doc:bisht-register',
+      position: inLot(RADIO, 4.4, 0.77, 2.3),
+      yawDeg: 95,
+    },
+    {
+      id: 'aadhi-raat-handbill',
+      document: 'doc:aadhi-raat-handbill',
+      position: inLot(RADIO, 3.7, 0.92, 5.1),
+      yawDeg: 170,
+    },
+    { id: 'tea-udhaar', document: 'doc:tea-udhaar', position: inLot(TEA, 3.1, 0.92, 4.25) },
     {
       id: 'fuse-wire',
       item: 'item:fuse-wire',

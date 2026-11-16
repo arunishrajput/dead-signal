@@ -1,13 +1,16 @@
 import { SOUND_LOOPS } from '@content/audio/loops';
+import { DOCUMENTS } from '@content/documents';
 import { BROADCASTS } from '@content/narrative/broadcasts';
 import { CHAPTERS } from '@content/narrative/chapters';
 import { DOOR_BARS } from '@content/narrative/doors';
 import type { FlagKey } from '@content/narrative/flags';
+import { isFlagKey } from '@content/narrative/flags';
 import { RIDDLES } from '@content/narrative/riddles';
 import { SEQUENCES } from '@content/narrative/sequences';
 import { TRIGGERS } from '@content/narrative/triggers';
 import { STATIONS } from '@content/radio/stations';
 import { SCARES } from '@content/scares/library';
+import type { DocumentId } from '@content/schemas/document.schema';
 import { AI_TUNING } from '@content/tuning/ai';
 import { DIRECTOR_TUNING } from '@content/tuning/director';
 import { FEAR_TUNING } from '@content/tuning/fear';
@@ -502,6 +505,19 @@ export function GameRoot(props: GameRootProps): ReactElement {
   useEffect(() => {
     if (storyStart && resolved.world) narrative.setFlag('flag:story.begun');
   }, [storyStart, resolved, narrative]);
+  // A paper read gives its tale and sets its flag (P16.7: a letter's tale, a file's discovery).
+  useEffect(
+    () =>
+      events.on('document:found', (e) => {
+        const def = DOCUMENTS.get(e.documentId as DocumentId);
+        if (def?.tale && !play.inventory.getState().tales.includes(def.tale)) {
+          inventory.addTale(def.tale);
+          events.emit('tale:collected', { taleId: def.tale, via: 'letter' });
+        }
+        if (def?.flag && isFlagKey(def.flag)) narrative.setFlag(def.flag);
+      }),
+    [events, play, inventory, narrative],
+  );
   // Doors the story bars from the other side (P16.1): read at a try (no rebuild).
   const [doorBarred] = useState(
     () => (doorId: string) =>
