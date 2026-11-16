@@ -18,7 +18,7 @@ type Hook = {
   inventory: { add(id: string): void };
   interaction: { use(id: string): boolean };
   radioItem: { tune(khz: number): void; power(on: boolean): void; raise(on: boolean): void };
-  doors: { state(id: string): { state: string } | null };
+  doors: { state(id: string): string | null };
   sequence: { skip(): void };
   overlay: { close(): void };
 };
@@ -29,7 +29,7 @@ type State = {
   sequence?: { running: string | null };
   narrative?: { objectives: Record<string, string>; flags: Record<string, unknown> };
   triggers?: { fired: string[] };
-  inventory?: { tales: string[]; hands: unknown; slots: unknown };
+  inventory?: { tales: number; equipment: unknown; slots: unknown };
   storyLoops?: string[];
   overlay?: { open: { id: string } | null };
 };
@@ -60,9 +60,10 @@ async function sawSequence(page: Page, id: string): Promise<void> {
     .poll(async () => (await state(page)).sequence?.running, { timeout: STATE_MS })
     .toBe(id);
   await ds(page, (h) => h.sequence.skip());
+  // Its end may start the next one at once (the call's end wakes Bhola).
   await expect
     .poll(async () => (await state(page)).sequence?.running, { timeout: STATE_MS })
-    .toBe(null);
+    .not.toBe(id);
 }
 
 test('the Prologue: the barricade, the truck, the phone, Bhola, the radio, the shrine, the Nishi, sleep', async ({
@@ -86,7 +87,9 @@ test('the Prologue: the barricade, the truck, the phone, Bhola, the radio, the s
   expect(JSON.stringify(start.inventory)).not.toContain('item:radio');
   await sawSequence(page, 'sequence:prologue.breakdown');
   expect((await state(page)).triggers?.fired).toContain('trigger:prologue.breakdown');
-  expect((await state(page)).storyLoops).toContain('loop:gurnam-engine');
+  await expect
+    .poll(async () => (await state(page)).storyLoops, { timeout: STATE_MS })
+    .toContain('loop:gurnam-engine');
 
   // Gurnam's truck, its cassette: tale 1.
   await goTo(page, -831, -692);
@@ -95,9 +98,10 @@ test('the Prologue: the barricade, the truck, the phone, Bhola, the radio, the s
     .toContain('trigger:prologue.truck');
   expect(await ds(page, (h) => h.interaction.use('poi:dhaba/interactable:truck-tape'))).toBe(true);
   await sawSequence(page, 'sequence:prologue.gurnam-tape');
+  // (The debug state counts the tales; the only one this early is Gurnam's.)
   await expect
     .poll(async () => (await state(page)).inventory?.tales, { timeout: STATE_MS })
-    .toContain('tale:01');
+    .toBe(1);
 
   // The dhaba: the phone rings until lifted; Jaiswal; Bhola wakes behind his door.
   await goTo(page, -852, -702);
@@ -122,11 +126,17 @@ test('the Prologue: the barricade, the truck, the phone, Bhola, the radio, the s
     h.interaction.use('poi:dhaba/door:back-room');
   });
   await expect
-    .poll(async () => (await state(page)).triggers?.fired, { timeout: STATE_MS })
-    .toContain('trigger:any.bhola-door');
-  expect(
-    (await ds(page, (h) => h.doors.state('poi:dhaba/door:back-room'))) as { state: string },
-  ).toMatchObject({ state: 'locked' });
+    .poll(
+      async () =>
+        JSON.stringify(
+          await page.evaluate(
+            () => (window.__DS__ as unknown as { state(): { voice?: unknown } }).state().voice,
+          ),
+        ),
+      { timeout: STATE_MS },
+    )
+    .toContain('line:prologue-bhola-door');
+  expect(await ds(page, (h) => h.doors.state('poi:dhaba/door:back-room'))).toBe('locked');
 
   // The Negis' radio from the rack; Bhola's rules; 1008 on the dial.
   expect(await ds(page, (h) => h.interaction.use('poi:dhaba/item:negi-radio'))).toBe(true);

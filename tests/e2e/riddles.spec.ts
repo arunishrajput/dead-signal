@@ -73,7 +73,8 @@ test('the riddles: right, wrong, Meri, Uski, Haan, the Third Call, emptiness', a
 }) => {
   // Seven riddles in a row: past test.slow's 90 s on WebGL locally (1.5 min), far more on CI.
   test.setTimeout(CI ? 900_000 : 240_000);
-  await openGame(page, renderer, 'nocreatures');
+  // A debug start (P16.1): Night 1's dusk at the dhaba, as a new game began before the Prologue.
+  await openGame(page, renderer, 'nocreatures&time=18:30');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await ds(page, (h) => {

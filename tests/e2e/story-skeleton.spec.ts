@@ -136,8 +136,12 @@ test('the story skeleton: the Prologue, five nights, every ending', async ({
   await startGame(page);
   await simulateOnlyOnCI(page);
 
-  // The Prologue: at the dhaba (the trigger), the PCO phone, the night slept off.
-  await ds(page, (h) => h.skipTo('prologue'));
+  // The Prologue: at the dhaba (the trigger), the PCO phone, the night slept off. A new game
+  // starts at the barricade since P16.1 (`prologue.spec` walks it): a teleport to the dhaba.
+  await ds(page, (h) => {
+    h.skipTo('prologue');
+    h.teleport([-852, h.terrain.heightAt(-852, -702) + 0.05, -702]);
+  });
   await expect.poll(() => chapter(page), { timeout: STATE_MS }).toBe('prologue');
   await expect
     .poll(async () => (await state(page)).narrative?.flags['flag:prologue.arrived'], {

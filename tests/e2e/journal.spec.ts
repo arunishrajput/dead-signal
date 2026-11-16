@@ -31,7 +31,8 @@ test('the diary: objectives follow the flags, J opens it over the paused world',
   consoleErrors,
 }) => {
   test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
-  await openGame(page, renderer, 'nocreatures');
+  // A debug start (P16.1): Night 1's dusk at the dhaba, as a new game began before the Prologue.
+  await openGame(page, renderer, 'nocreatures&time=18:30');
   await startGame(page);
   await simulateOnlyOnCI(page);
 

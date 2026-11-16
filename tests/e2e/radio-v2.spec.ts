@@ -86,7 +86,8 @@ test('radio v2: triangulate a source; a ghost broadcast gives its tale; the regi
   consoleErrors,
 }) => {
   test.slow(true, 'teleports across the valley; a ghost broadcast plays through');
-  await openGame(page, renderer, 'nocreatures');
+  // A debug start (P16.1): Night 1's dusk at the dhaba, as a new game began before the Prologue.
+  await openGame(page, renderer, 'nocreatures&time=18:30');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await page.evaluate(() => {

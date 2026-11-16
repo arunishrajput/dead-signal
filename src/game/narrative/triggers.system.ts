@@ -36,14 +36,22 @@ export function registerTriggers(scheduler: Scheduler, deps: TriggersDeps): () =
   const { narrative, pose, events, story, triggers, ports } = deps;
   const state = createTriggerState(story.getState().fired);
   const fired: PlacedTrigger[] = [];
+  // Records the once-only fires in the story store. Before the actions run too: an action that
+  // writes the story store at once (a sequence's start) would otherwise reach the subscription
+  // below with the old list, and the fire would be forgotten (P16.1).
+  const record = (): void => {
+    if (state.fired.size !== story.getState().fired.length) {
+      story.setState({ fired: [...state.fired] });
+    }
+  };
   const run = (): void => {
-    for (const t of fired) {
+    record();
+    const batch = fired.splice(0);
+    for (const t of batch) {
       storyLog.info(`${t.def.id} fired`);
       for (const a of t.def.actions) runStoryAction(a, ports);
     }
-    fired.length = 0;
-    const was = story.getState().fired;
-    if (state.fired.size !== was.length) story.setState({ fired: [...state.fired] });
+    record();
   };
   const eventNames = new Set(
     triggers.flatMap((t) => (t.def.when.kind === 'event' ? [t.def.when.match.event] : [])),
