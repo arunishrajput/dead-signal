@@ -230,6 +230,15 @@ export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
     },
     actions: [{ do: 'sequence', sequence: 'sequence:n1.chudail' }],
   },
+  // Bisht's cassette in his shop's two-in-one (tale 10, P16.7).
+  {
+    id: 'trigger:n1.bisht-tape',
+    when: {
+      kind: 'event',
+      match: { event: 'interactable:used', where: { id: 'poi:bazaar/interactable:tape-deck' } },
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:any.bisht-tape' }],
+  },
   // Half an hour to midnight: Bhola again.
   {
     id: 'trigger:n1.cb-midnight',

@@ -628,6 +628,8 @@ export const BAZAAR_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
   interactables: [
     { id: 'fuse-box', kind: 'fuse-box', position: inTx(1.3, 1.6, 0.33), yawDeg: TX.yaw },
     { id: 'workbench', kind: 'radio', position: inLot(RADIO, 4.45, 0.85, 2.75), yawDeg: 90 },
+    // P16.7: the shop's two-in-one on the counter, Bisht's own cassette still in it (tale 10).
+    { id: 'tape-deck', kind: 'tape-player', position: inLot(RADIO, 2.7, 1.02, 5.2) },
     { id: 'kettle', kind: 'kettle', position: inLot(TEA, 3.55, 1.25, 4.2) },
   ],
   // P16.3: fuse wire on Bisht's workbench, beside the opened sets (Night 1's transformer).

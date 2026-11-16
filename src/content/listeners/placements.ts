@@ -9,7 +9,8 @@ import { TALKIES_LISTENERS } from './talkies';
  * The Listeners as placed today (P14.6, GDD §8.4: "placed authentically: by radios, at stalls, on
  * beds"): by hand at the three POIs with prefabs (Bhola Dhaba, the bazaar, the Bhairav Mandir),
  * then seeded fills where the town would have stood that night: the chowk before the radio shop,
- * the bus stand, and the verges of the roads near those POIs. P16–P17 add the cinema's seats, the
+ * and the verges of the roads near those POIs (P16.2: the bus stand's shades are its own file's, in
+ * the bus and the shelter). P16–P17 add the cinema's seats, the
  * houses and the hostel. Coordinates per `schema.ts`: hand placements in their POI's frame (the
  * prefabs' own, `content/pois/*.ts`), fills in the world's.
  */
@@ -157,16 +158,6 @@ export const LISTENER_PLACEMENTS: ListenerPlacements = ListenerPlacementsSchema.
         { at: [10.5, -8.5], radiusM: 2.3 },
         { at: [-11, 2.1], radiusM: 1.6 },
       ],
-    },
-    {
-      // Waiting at the bus stand for the last bus up the highway.
-      id: 'bus-stand',
-      center: [40, -60],
-      radiusM: 11,
-      count: 16,
-      spacingM: 1.1,
-      toward: [-20, -140],
-      jitterDeg: 30,
     },
   ],
   roads: [

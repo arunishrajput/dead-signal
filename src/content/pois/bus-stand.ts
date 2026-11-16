@@ -297,7 +297,7 @@ export const BUS_STAND_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
         { text: 'देहरादून · हल्द्वानी', size: 0.22 },
         { text: 'अल्मोड़ा · नैनीताल', size: 0.22 },
         { text: 'पहली बस सुबह 6:00', size: 0.18 },
-        { text: 'आख़िरी बस रात 10:30', size: 0.18 },
+        { text: 'आख़िरी बस रात 8:30', size: 0.18 },
       ],
     },
     {

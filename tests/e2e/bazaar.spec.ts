@@ -100,13 +100,23 @@ test('the bazaar: built at ?spawn=bazaar; the tea stall and the radio shop are r
     meshes: 2,
   });
 
-  // Its rooms and lamps. Lamps and volumes register for near POIs only (the bazaar here); the
-  // interiors' room count spans every built POI (the mandir builds at the shell tier from the
-  // chowk), so the bazaar's own rooms come from its build.
-  await expect
-    .poll(async () => (await interiors(page))?.lights ?? 0, { timeout: STATE_MS })
-    .toBe(4);
-  const near = await interiors(page);
+  // Its rooms and lamps. Lamps and volumes register for near POIs only, and since P16.2 the
+  // talkies and the bus stand are near the chowk too: the bazaar's own, from its stats (the
+  // interiors' room count spans every built POI, so its rooms come from its build).
+  const own = () =>
+    page.evaluate(
+      (id) =>
+        (
+          window.__DS__ as unknown as {
+            interiors: { stats(): { poi: string; lights: number; volumes: number; lit: number }[] };
+          }
+        ).interiors
+          .stats()
+          .find((s) => s.poi === id),
+      POI,
+    );
+  await expect.poll(async () => (await own())?.lights ?? 0, { timeout: STATE_MS }).toBe(4);
+  const near = await own();
   const rooms = await page.evaluate(
     (id) => (window.__DS__ as unknown as Hook).buildings?.poi(id)?.rooms.length ?? null,
     POI,

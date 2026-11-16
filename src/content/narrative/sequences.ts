@@ -91,6 +91,16 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
     ],
   },
   {
+    // Bisht's shop tape (tale 10): his patter off the cassette, then the Vetala's question.
+    id: 'sequence:any.bisht-tape',
+    lengthS: 16,
+    steps: [
+      { at: 0, do: 'voice', line: 'line:n1-tale-repairman-1', radio: false },
+      { at: 7.5, do: 'voice', line: 'line:n1-tale-repairman-2', radio: true },
+      { at: 15.5, do: 'tale', tale: 'tale:10', via: 'tape' },
+    ],
+  },
+  {
     // His name was read: Bhola, before the Vetala's riddle (`STORY_TUNING.riddle.startAfterS`).
     id: 'sequence:n1.bhola-name',
     lengthS: 12,
