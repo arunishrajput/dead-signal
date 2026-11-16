@@ -267,6 +267,14 @@ const PROPS: Props = [
   // The nurse's table against the east wall, her stool.
   { id: 'nurse-table', asset: 'mdl/table-wood-01', position: [-17.45, PHC.floor, 9.8], yawDeg: 90 },
   { asset: 'mdl/stool-wood-01', position: [-18.15, PHC.floor, 9.85], yawDeg: 10 },
+  // The ward's transistor on the nurse's table: what the patients listened to at night.
+  {
+    id: 'ward-radio',
+    asset: 'mdl/radio-transistor-01',
+    position: [-17.45, 0.77, 10.1],
+    yawDeg: -90,
+    collider: 'none',
+  },
   // ── The doctor's room ──
   { id: 'doctor-desk', asset: 'mdl/table-wood-01', position: [-11.25, PHC.floor, 10.9] },
   {
@@ -362,6 +370,14 @@ const PROPS: Props = [
   { asset: 'mdl/tin-trunk-01', position: [DORM_X[0], DORM_Y, -8.85], yawDeg: 180 },
   { asset: 'mdl/tin-trunk-01', position: [DORM_X[2], DORM_Y, -8.85], yawDeg: 180 },
   { id: 'trunk', asset: 'mdl/tin-trunk-01', position: [DORM_X[1], DORM_Y, -11.15] },
+  // The warden's transistor on a trunk.
+  {
+    id: 'hostel-radio',
+    asset: 'mdl/radio-transistor-01',
+    position: [DORM_X[2], r4(DORM_Y + 0.4), -8.85],
+    yawDeg: 180,
+    collider: 'none',
+  },
   { asset: 'mdl/tin-trunk-01', position: [DORM_X[3], DORM_Y, -11.15] },
   ...(
     [
