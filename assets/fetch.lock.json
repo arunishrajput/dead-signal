@@ -237,6 +237,17 @@
       }
     ]
   },
+  "mdl/bus-01": {
+    "key": "2582142a2b3fbd84",
+    "files": [
+      {
+        "path": "bus-01.glb",
+        "url": "blender:scripts/blender/vehicle.py",
+        "sha256": "6f4384526e1b091a74711018b93d104846ad86f1d85c8990e4f179b3bf1dadaa",
+        "bytes": 207052
+      }
+    ]
+  },
   "mdl/charpai-01": {
     "key": "b201e29180b3950e",
     "files": [
@@ -277,6 +288,17 @@
       }
     ]
   },
+  "mdl/cinema-seats-01": {
+    "key": "12450c3799b18305",
+    "files": [
+      {
+        "path": "cinema-seats-01.glb",
+        "url": "blender:scripts/blender/props-town.py",
+        "sha256": "47702fb996d93614f1345167e72923239b9a9b25df292f9e699fd8e727d760d0",
+        "bytes": 28256
+      }
+    ]
+  },
   "mdl/diya-01": {
     "key": "6869117df4d5dd42",
     "files": [
@@ -307,6 +329,17 @@
         "url": "blender:scripts/blender/electric-pole.py",
         "sha256": "f5058233c532443d73048294bd3615f0738206da6737ad98e2014204ab6efdef",
         "bytes": 40996
+      }
+    ]
+  },
+  "mdl/film-cans-01": {
+    "key": "8aef826dd0a66825",
+    "files": [
+      {
+        "path": "film-cans-01.glb",
+        "url": "blender:scripts/blender/props-town.py",
+        "sha256": "046a290337222d5841fe0e5c5ec6578dfa45d3ec9e05c55f2f4afc85ccb7a8b5",
+        "bytes": 39476
       }
     ]
   },
@@ -490,6 +523,17 @@
       }
     ]
   },
+  "mdl/projector-01": {
+    "key": "5d7412e10a5db80e",
+    "files": [
+      {
+        "path": "projector-01.glb",
+        "url": "blender:scripts/blender/props-town.py",
+        "sha256": "766643ade2df1313ad831bf0d52e86e004640e76ce52210924adab95b3396dc1",
+        "bytes": 51512
+      }
+    ]
+  },
   "mdl/radio-parts-01": {
     "key": "6723568860e2bfe2",
     "files": [
@@ -520,6 +564,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "3e237fa8737c942d6c51b490a4556fe150d59d0a00eabe5e68ad939517fc511a",
         "bytes": 18660
+      }
+    ]
+  },
+  "mdl/rewind-bench-01": {
+    "key": "4b1b3533c32a5135",
+    "files": [
+      {
+        "path": "rewind-bench-01.glb",
+        "url": "blender:scripts/blender/props-town.py",
+        "sha256": "a593eb06bb542adef45040a37a813e2ec226969e76c1f2f2b537c41cdb39fed9",
+        "bytes": 39516
       }
     ]
   },
@@ -601,6 +656,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "636375ab0528a021dfcc4a238f297afb1c49658bc19e54b420460e233bec16cf",
         "bytes": 37368
+      }
+    ]
+  },
+  "mdl/screen-curtain-01": {
+    "key": "79b1db4b80de9bfe",
+    "files": [
+      {
+        "path": "screen-curtain-01.glb",
+        "url": "blender:scripts/blender/props-town.py",
+        "sha256": "38dfcd3997e5210204931cc6f819caa2124d04834b9042f73487ddce8e987920",
+        "bytes": 46692
       }
     ]
   },
