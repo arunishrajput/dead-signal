@@ -37,8 +37,9 @@ export const PHC_HOSTEL_LISTENERS: z.input<typeof PoiListenersSchema> = {
     ['sit', -14.35, 0.05, 6.1, 180],
     ['lie', -21.5, 0.05, 5.0, 90],
     ['stand', -21.4, 0.05, 4.35, 0],
-    // The hostel's dormitory: the warden in the aisle by the stair door, a teacher on a cot's foot.
-    ['stand', -14.9, 3.2, -10.0, -90],
+    // The hostel's dormitory: the warden at the aisle's far end facing the stair door (clear of the
+    // `dormitory` marker by it), a teacher on a cot's foot.
+    ['stand', -22.9, 3.2, -10.0, 90],
     ['sit', -20.8, 3.2, -8.2, 180],
   ],
   floors: [
