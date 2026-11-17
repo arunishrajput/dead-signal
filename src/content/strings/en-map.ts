@@ -32,6 +32,10 @@ const PLACES: Readonly<Record<string, MapPlaceWords>> = {
   'poi:sthaan-ghat': { pencil: 'Shrine', name: 'the shrine on the ghat road' },
   'poi:sthaan-ridge': { pencil: 'Shrine', name: 'the shrine on the relay road' },
   'poi:sthaan-junction': { pencil: 'Shrine', name: 'the shrine at the junction' },
+  'poi:sthaan-midway': { pencil: 'Shrine', name: 'the shrine halfway down the highway' },
+  'poi:sthaan-phc-lane': { pencil: 'Shrine', name: 'the shrine on the PHC lane' },
+  'poi:sthaan-haveli-drive': { pencil: 'Shrine', name: 'the shrine on the haveli drive' },
+  'poi:sthaan-relay-gate': { pencil: 'Shrine', name: 'the shrine below the relay gate' },
   // P16.1: where the drive ended.
   'poi:barricade': { pencil: 'Barricade', name: 'the landslide barricade' },
   'poi:shortcut': { pencil: 'Woodpile', name: 'the woodcutter’s clearing' },

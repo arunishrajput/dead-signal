@@ -95,14 +95,18 @@ const input = (poi: PoiId): PoiPrefabInput => ({
 });
 
 /**
- * The shrines (layout POIs, `content/world/layout.ts`): one on each road out of the valley, and
- * (P16.1) one at the junction for the Prologue.
+ * The shrines (layout POIs, `content/world/layout.ts`): one on each road out of the valley,
+ * (P16.1) one at the junction for the Prologue, (P16.7) four on the first nights' roads: eight.
  */
 export const DEEP_STHAAN_POIS = [
   'poi:sthaan-highway',
   'poi:sthaan-ghat',
   'poi:sthaan-ridge',
   'poi:sthaan-junction',
+  'poi:sthaan-midway',
+  'poi:sthaan-phc-lane',
+  'poi:sthaan-haveli-drive',
+  'poi:sthaan-relay-gate',
 ] as const satisfies readonly PoiId[];
 
 export const DEEP_STHAAN_PREFABS: readonly PoiPrefab[] = DEEP_STHAAN_POIS.map((poi) =>

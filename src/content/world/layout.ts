@@ -181,6 +181,32 @@ export const KALAGHAT = WorldLayoutSchema.parse({
       position: [-845, -721.5],
       yawDeg: -23,
     },
+    // P16.7: four more on the roads the first nights walk (GDD §15: eight in all): the highway's
+    // middle stretch, the PHC lane, the haveli drive, the relay road below the gate.
+    {
+      id: 'poi:sthaan-midway',
+      name: 'Deep Sthaan (highway, midway)',
+      position: [-251.74, -376.55],
+      yawDeg: 162.8,
+    },
+    {
+      id: 'poi:sthaan-phc-lane',
+      name: 'Deep Sthaan (PHC lane)',
+      position: [-238.61, 92.77],
+      yawDeg: -153.4,
+    },
+    {
+      id: 'poi:sthaan-haveli-drive',
+      name: 'Deep Sthaan (haveli drive)',
+      position: [248.25, 123.84],
+      yawDeg: 161,
+    },
+    {
+      id: 'poi:sthaan-relay-gate',
+      name: 'Deep Sthaan (below the relay gate)',
+      position: [3.16, 697.45],
+      yawDeg: 14.3,
+    },
     // P16.1: where the drive ends, the landslide barricade on the old highway east of the junction:
     // the story's spawn (no pad: the road's own surface; local +z along the road to the valley).
     { id: 'poi:barricade', name: 'Landslide barricade', position: [-735, -698], yawDeg: 98 },
