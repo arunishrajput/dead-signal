@@ -25,9 +25,12 @@ import { PoiPrefabSchema } from '../schemas/prefab.schema';
  * leafless doorway in one wall, a frameless opening 0.2 m wider in the other and a stone sill
  * across both (the dhaba's way, without the leaf). Rooms (one per enterable storey): the hall `office-0`, the exchange `office-1`, the
  * sorting room `sorting-0`, the postmaster's room `postmaster-0`; all `room` reverb. Draws are
- * tight in town, so the shell keeps to four kit slots (paint, concrete, wood, metal: no glass, no
- * stone plinth), only the front door and the exchange's have leaves (the doorways between the
- * buildings stand open), the props outside use only `paint` and `metal`, and the lamp is
+ * tight in town (the chowk sees the post office, the Talkies and the bus stand at once), so the
+ * shell keeps to three kit slots (paint, concrete, wood: no glass, no bars, no stone plinth), the
+ * front door is the only leaf (the exchange's doorway and those between the buildings stand
+ * open), the counter is props (no interior kit at all), every prop inside is filed under `wood`
+ * and every one outside under `paint` (`scripts/blender/props-post.py`: the phone, the almirah and
+ * the bicycle are the library's, refiled), plus the green bulb's `flame`, and the lamp is
  * shadowless.
  */
 
@@ -243,12 +246,9 @@ export const POST_EXCHANGE_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
             left: [
               leaves(1, 'open'),
               leaves(3, 'closed'),
-              {
-                kind: 'door',
-                x: 5.7,
-                width: 0.9,
-                door: { id: 'exchange', state: 'closed', hinge: 'right', creak: 0.8 },
-              },
+              // The exchange's doorway at the landing: its leaf long gone (a leaf is a draw and its
+              // shadow passes).
+              { kind: 'door', x: 5.7, width: 0.9, door: { state: 'none' } },
             ],
           },
         },
@@ -343,14 +343,17 @@ export const POST_EXCHANGE_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
   ],
   props: [
     // ── Outside ──
-    { id: 'post-box', asset: 'mdl/post-box-01', position: [-7.6, 0, 4.2], yawDeg: 180 },
-    { id: 'bicycle', asset: 'mdl/bicycle-01', position: [-3.4, 0, 4.45], yawDeg: 90 },
-    // The postman's bag on its carrier (the bicycle's (0, 0.795, −0.52), turned with it).
+    // By the flight's foot where the drive starts (4.2 m off its centreline, outside the
+    // shoulder): the pillar box, and the postman's bicycle under the landing against the east
+    // wall. On the east side, the merged outside props stay out of view from inside (the
+    // exchange looks west): two draws fewer there.
+    { id: 'post-box', asset: 'mdl/post-box-01', position: [0.9, 0, 5], yawDeg: 180 },
+    { id: 'bicycle', asset: 'mdl/bicycle-post-01', position: [-0.58, 0, 11] },
+    // The postman's bag on its carrier (the bicycle's (0, 0.795, −0.52)).
     {
       id: 'mail-bag',
       asset: 'mdl/mail-bag-01',
-      position: [-3.92, 0.795, 4.45],
-      yawDeg: 90,
+      position: [-0.58, 0.795, 10.48],
       collider: 'none',
     },
     // ── The public hall ──
@@ -378,7 +381,6 @@ export const POST_EXCHANGE_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
       collider: 'none',
     },
     { asset: 'mdl/shelf-wood-01', position: [-9, 0.02, 11.7], yawDeg: 180 },
-    { asset: 'mdl/sacks-01', position: [-10.6, 0.02, 11.1], yawDeg: 5 },
     // ── The sorting room ──
     { id: 'pigeonholes', asset: 'mdl/pigeonholes-01', position: [-7, 0.02, 16.82], yawDeg: 180 },
     // The heap, its spilt letters toward the door.
@@ -394,18 +396,16 @@ export const POST_EXCHANGE_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     { asset: 'mdl/table-wood-01', position: [-10.4, 0.02, 14.8], yawDeg: 90 },
     { asset: 'mdl/stool-wood-01', position: [-9.6, 0.02, 14], yawDeg: 8 },
     { asset: 'mdl/stool-wood-01', position: [-9.65, 0.02, 15.2], yawDeg: -12 },
-    { asset: 'mdl/sacks-01', position: [-4, 0.02, 16.4], yawDeg: 92 },
     // ── The postmaster's room ──
     { id: 'desk', asset: 'mdl/table-wood-01', position: [-15.25, 0.02, 8.6] },
     {
       id: 'phone-postmaster',
-      asset: 'mdl/phone-rotary-01',
+      asset: 'mdl/phone-desk-01',
       position: [-14.85, 0.77, 8.55],
       collider: 'none',
     },
     { asset: 'mdl/stool-wood-01', position: [-15.2, 0.02, 9.3], yawDeg: 5 },
-    { id: 'almirah', asset: 'mdl/almirah-steel-01', position: [-15.7, 0.02, 11.62], yawDeg: 180 },
-    { asset: 'mdl/tin-trunk-01', position: [-16.65, 0.02, 11.55], yawDeg: 180 },
+    { id: 'almirah', asset: 'mdl/almirah-post-01', position: [-15.7, 0.02, 11.62], yawDeg: 180 },
     // ── The exchange ──
     // The switchboard against the west wall; its shelf collides apart (`colliders`), so the
     // jacks over it stay in the use ray's sight.
@@ -421,7 +421,7 @@ export const POST_EXCHANGE_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     { asset: 'mdl/table-wood-01', position: [-8, UP, 5.6] },
     {
       id: 'phone-exchange',
-      asset: 'mdl/phone-rotary-01',
+      asset: 'mdl/phone-desk-01',
       position: [-7.7, r4(UP + 0.77), 5.55],
       collider: 'none',
     },

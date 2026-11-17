@@ -12,11 +12,17 @@ one mesh per material, colour in `Col`, no textures):
   relay-rack    the exchange's steel relay rack over a row of battery cells
   parcel-scale  the counter's parcel scale: a dial on a cast base under a brass platform
   mail-bag      the postman's canvas panniers, draped from its origin over a bicycle's carrier
+  phone-desk    the props library's rotary phone, almirah and bicycle, filed under one material
+  almirah-post  (see below)
+  bicycle-post
 
-Only the materials the props library already uses (`wood`, `paint`, `metal`, `plastic`, `jute`,
-and the switchboard's bulb in the unlit `flame`, coloured green):
-a POI draws one mesh per material name and layer, so no new names; outdoors the post box and the
-bag use only `paint` and `metal`, as the bicycle does. Paper is `jute` (matte, colour from `Col`).
+Each kind is filed under one material (`FILED`): indoors `wood` (matte and dielectric; paper,
+canvas, bakelite, enamel and brass keep their colours), outdoors `paint`; the switchboard's bulb is
+the runtime's unlit `flame`, coloured green. A POI draws one mesh per prop material and layer, and
+the post office stands where the town's draw budget is tightest (P16.4: the chowk sees it, the
+Talkies and the bus stand at once), so it draws two prop meshes inside and one outside. For the
+same reason `phone-desk`, `almirah-post` and `bicycle-post` are the library's rotary phone, steel
+almirah and bicycle filed that way.
 
 Run: scripts/blender/run.sh scripts/blender/props-post.py out.glb --kind switchboard
 """
@@ -94,7 +100,7 @@ def letter(k, h, x, y, z, tilt=0.0, scale=1.0):
     """A letter lying at (x, y, z) (its underside), turned at random, tilted `tilt` rad about x."""
     tone = PAPER[int(h.range(0, len(PAPER) - 0.001))]
     w, d = h.range(0.13, 0.17) * scale, h.range(0.08, 0.1) * scale
-    k.add(box((w, d, 0.004), (0.0, 0.0, 0.002)), "jute", tone, matrix=at(x, y, z, rz=h.range(0.0, math.pi), rx=tilt))
+    k.add(box((w, d, 0.004), (0.0, 0.0, 0.002)), "wood", tone, matrix=at(x, y, z, rz=h.range(0.0, math.pi), rx=tilt))
 
 
 # --- The exchange --------------------------------------------------------------------------------
@@ -116,7 +122,7 @@ def switchboard(k):
     k.add(box((w + 0.02, 0.4, 0.03), (0.0, 0.17, 1.985)), "wood", TEAK)
     # The panel below the shelf (modesty board) and the jack panel above it.
     k.add(box((w - 0.08, 0.02, SHELF_TOP - 0.04), (0.0, PANEL_Y + 0.01, (SHELF_TOP - 0.04) / 2)), "wood", TEAK)
-    k.add(box((w - 0.08, 0.03, 1.18), (0.0, PANEL_Y + 0.015, SHELF_TOP + 0.59)), "plastic", BAKELITE)
+    k.add(box((w - 0.08, 0.03, 1.18), (0.0, PANEL_Y + 0.015, SHELF_TOP + 0.59)), "paint", BAKELITE)
     # Teak strips framing the field (the labels fill the panel between the rows), and a brass
     # strip under each row of jacks.
     for z in (SHELF_TOP + 0.02, 1.955):
@@ -129,9 +135,9 @@ def switchboard(k):
         for x in COLUMNS:
             out = at(x, PANEL_Y, zj, rx=math.pi / 2)
             k.add(lathe(collar, 8, closed=True), "metal", BRASS, smooth=True, matrix=out)
-            k.add(disc(0.0075, 6, JACK_PROUD - 0.004), "plastic", DARK, matrix=out)
+            k.add(disc(0.0075, 6, JACK_PROUD - 0.004), "paint", DARK, matrix=out)
             zd = zj + DROP_ABOVE
-            k.add(rod((x, PANEL_Y, zd), (x, PANEL_Y - 0.03, zd), 0.022, 8), "plastic", BAKELITE, smooth=True)
+            k.add(rod((x, PANEL_Y, zd), (x, PANEL_Y - 0.03, zd), 0.022, 8), "paint", BAKELITE, smooth=True)
             k.add(box((0.026, 0.004, 0.03), (x, PANEL_Y - 0.032, zd)), "paint", IVORY)
     # The keyshelf, its lip; plugs standing in their holes along the back, lever keys before them.
     k.add(box((w, 0.38, 0.04), (0.0, -0.18, SHELF_TOP - 0.02)), "wood", TEAK_LIGHT)
@@ -139,29 +145,29 @@ def switchboard(k):
     plug = [(0.0, 0.0), (0.011, 0.0), (0.011, 0.06), (0.007, 0.07), (0.0, 0.072)]
     for i, x in enumerate(linspace(-0.66, 0.66, 10)):
         base = at(x, -0.07, SHELF_TOP)
-        k.add(lathe(plug, 6), "plastic", BAKELITE, smooth=True, matrix=base)
+        k.add(lathe(plug, 6), "paint", BAKELITE, smooth=True, matrix=base)
         k.add(rod((x, -0.07, SHELF_TOP + 0.072), (x, -0.07, SHELF_TOP + 0.1), 0.004, 4), "metal", BRASS)
-        k.add(box((0.012, 0.012, 0.04), (x, -0.2, SHELF_TOP + 0.02), top_scale=(0.6, 0.6)), "plastic", BAKELITE)
+        k.add(box((0.012, 0.012, 0.04), (x, -0.2, SHELF_TOP + 0.02), top_scale=(0.6, 0.6)), "paint", BAKELITE)
         k.add(box((0.028, 0.05, 0.006), (x, -0.2, SHELF_TOP + 0.003)), "metal", STEEL)
     # Two cords out of the shelf: one lying along it, one hanging over its front edge.
     for pts, col in (
         ([(-0.48, -0.07, SHELF_TOP + 0.005), (-0.36, -0.28, SHELF_TOP + 0.006), (-0.12, -0.31, SHELF_TOP + 0.006), (0.05, -0.27, SHELF_TOP + 0.006)], CORD_RED),
         ([(0.33, -0.07, SHELF_TOP + 0.005), (0.4, -0.3, SHELF_TOP + 0.006), (0.43, -0.38, SHELF_TOP - 0.06), (0.45, -0.39, SHELF_TOP - 0.3)], CORD_BROWN),
     ):
-        k.add(sweep(spline(pts, 3), circle(0.0055, 4), caps=False), "plastic", col)
-    k.add(lathe(plug, 6), "plastic", BAKELITE, smooth=True, matrix=at(0.05, -0.27, SHELF_TOP + 0.012, ry=math.pi / 2, rz=0.3))
+        k.add(sweep(spline(pts, 3), circle(0.0055, 4), caps=False), "paint", col)
+    k.add(lathe(plug, 6), "paint", BAKELITE, smooth=True, matrix=at(0.05, -0.27, SHELF_TOP + 0.012, ry=math.pi / 2, rz=0.3))
     # The headset on a hook on the left side: headband, earpiece, the mouthpiece on its arm.
     hx, hz = -w / 2 - 0.02, 1.55
     k.add(rod((hx + 0.02, -0.05, hz), (hx - 0.05, -0.05, hz + 0.02), 0.006, 6), "metal", STEEL)
     band = [(hx - 0.04, -0.05 + 0.08 * math.cos(a), hz - 0.02 - 0.09 * math.sin(a)) for a in linspace(0.15, math.pi - 0.15, 8)]
     k.add(sweep(band, rect(0.004, 0.016), up=(1.0, 0.0, 0.0)), "metal", (0.1, 0.1, 0.1))
     ear = [(0.0, 0.0), (0.03, 0.0), (0.032, 0.012), (0.026, 0.022), (0.0, 0.024)]
-    k.add(lathe(ear, 10), "plastic", BAKELITE, smooth=True, matrix=at(hx - 0.04, 0.03, hz - 0.12, ry=-math.pi / 2))
-    k.add(lathe(ear, 10), "plastic", BAKELITE, smooth=True, matrix=at(hx - 0.04, -0.13, hz - 0.12, ry=-math.pi / 2))
+    k.add(lathe(ear, 10), "paint", BAKELITE, smooth=True, matrix=at(hx - 0.04, 0.03, hz - 0.12, ry=-math.pi / 2))
+    k.add(lathe(ear, 10), "paint", BAKELITE, smooth=True, matrix=at(hx - 0.04, -0.13, hz - 0.12, ry=-math.pi / 2))
     arm = [(hx - 0.06, 0.03, hz - 0.12), (hx - 0.09, 0.0, hz - 0.2), (hx - 0.1, -0.06, hz - 0.26)]
     k.add(sweep(arm, circle(0.004, 4)), "metal", STEEL)
     horn = [(0.0, 0.0), (0.012, 0.0), (0.02, 0.03), (0.0, 0.032)]
-    k.add(lathe(horn, 8), "plastic", BAKELITE, smooth=True, matrix=at(hx - 0.1, -0.06, hz - 0.26, rx=math.radians(60)))
+    k.add(lathe(horn, 8), "paint", BAKELITE, smooth=True, matrix=at(hx - 0.1, -0.06, hz - 0.26, rx=math.radians(60)))
     # The lamp: an arm up from the cornice and out over the panel, a green enamel shade (white
     # inside) looking down at the jack field.
     lamp = (0.0, -0.32, 2.17)
@@ -191,16 +197,16 @@ def relay_rack(k):
     k.add(box((w - 0.06, 0.012, h - 0.6), (0.0, d / 2 - 0.02, 0.3 + h / 2)), "paint", (0.1, 0.11, 0.1))
     for z in (0.64, 1.0, 1.36):
         for i, x in enumerate(linspace(-0.48, 0.48, 8)):
-            k.add(box((0.08, 0.16, 0.16), (x, -0.06, z + 0.09)), "plastic", BAKELITE)
+            k.add(box((0.08, 0.16, 0.16), (x, -0.06, z + 0.09)), "paint", BAKELITE)
             k.add(box((0.082, 0.12, 0.02), (x, -0.06, z + 0.18)), "metal", STEEL if i % 3 else (0.4, 0.38, 0.3))
     # The fuse strip on the top shelf: a slate panel with a row of fuses.
-    k.add(box((w - 0.1, 0.02, 0.24), (0.0, -0.1, 1.84)), "plastic", (0.06, 0.065, 0.07))
+    k.add(box((w - 0.1, 0.02, 0.24), (0.0, -0.1, 1.84)), "paint", (0.06, 0.065, 0.07))
     for x in linspace(-0.45, 0.45, 10):
         k.add(box((0.03, 0.03, 0.06), (x, -0.125, 1.84)), "paint", IVORY)
     # Battery cells on a wooden stand under the rack.
     k.add(box((w - 0.1, d - 0.08, 0.16), (0.0, 0.0, 0.08)), "wood", WORN_DARK)
     for x in linspace(-0.45, 0.45, 6):
-        k.add(box((0.13, 0.2, 0.3), (x, 0.0, 0.31)), "plastic", (0.04, 0.05, 0.045))
+        k.add(box((0.13, 0.2, 0.3), (x, 0.0, 0.31)), "paint", (0.04, 0.05, 0.045))
         for xo in (-0.03, 0.03):
             k.add(rod((x + xo, 0.0, 0.46), (x + xo, 0.0, 0.49), 0.01, 6), "metal", (0.25, 0.24, 0.22))
     k.add(sweep([(x, 0.0, 0.49) for x in linspace(-0.42, 0.42, 6)], circle(0.006, 4), caps=False), "metal", (0.3, 0.12, 0.06))
@@ -215,14 +221,14 @@ def letter_sacks(k):
     floor before the heap and over the bags (letters are part of the mesh)."""
     h = Hash(8686)
     tones = (KHAKI, JUTE[0], KHAKI_DARK, JUTE[1], KHAKI)
-    k.add(sack(0.95, 0.52, 0.34, cuts=4), "jute", tones[0], smooth=True, matrix=at(-0.52, 0.1, 0.0, rz=math.radians(4)))
-    k.add(sack(0.9, 0.5, 0.33, cuts=4), "jute", tones[1], smooth=True, matrix=at(0.0, 0.14, 0.0, rz=math.radians(-6)))
-    k.add(sack(0.95, 0.52, 0.34, cuts=4), "jute", tones[2], smooth=True, matrix=at(0.53, 0.08, 0.0, rz=math.radians(8)))
-    k.add(sack(0.9, 0.48, 0.3, bend=0.06, cuts=4), "jute", tones[3], smooth=True, matrix=at(-0.26, 0.14, 0.24, rz=math.radians(84)))
-    k.add(sack(0.85, 0.46, 0.3, bend=0.06, cuts=4), "jute", tones[4], smooth=True, matrix=at(0.3, 0.1, 0.25, rz=math.radians(98)))
+    k.add(sack(0.95, 0.52, 0.34, cuts=4), "wood", tones[0], smooth=True, matrix=at(-0.52, 0.1, 0.0, rz=math.radians(4)))
+    k.add(sack(0.9, 0.5, 0.33, cuts=4), "wood", tones[1], smooth=True, matrix=at(0.0, 0.14, 0.0, rz=math.radians(-6)))
+    k.add(sack(0.95, 0.52, 0.34, cuts=4), "wood", tones[2], smooth=True, matrix=at(0.53, 0.08, 0.0, rz=math.radians(8)))
+    k.add(sack(0.9, 0.48, 0.3, bend=0.06, cuts=4), "wood", tones[3], smooth=True, matrix=at(-0.26, 0.14, 0.24, rz=math.radians(84)))
+    k.add(sack(0.85, 0.46, 0.3, bend=0.06, cuts=4), "wood", tones[4], smooth=True, matrix=at(0.3, 0.1, 0.25, rz=math.radians(98)))
     # The slit-open bag lies in front, its mouth to the front; a tied neck at its back end.
-    k.add(sack(0.8, 0.46, 0.22, cuts=4), "jute", KHAKI_DARK, smooth=True, matrix=at(0.15, -0.45, 0.0, rz=math.radians(70)))
-    k.add(rod((0.47, -0.33, 0.06), (0.52, -0.31, 0.07), 0.035, 6), "jute", (0.18, 0.16, 0.1))
+    k.add(sack(0.8, 0.46, 0.22, cuts=4), "wood", KHAKI_DARK, smooth=True, matrix=at(0.15, -0.45, 0.0, rz=math.radians(70)))
+    k.add(rod((0.47, -0.33, 0.06), (0.52, -0.31, 0.07), 0.035, 6), "wood", (0.18, 0.16, 0.1))
     # Letters: a fan spilling out over the floor before the open bag, a few over the bags.
     for i in range(46):
         r = h.range(0.05, 0.85)
@@ -269,7 +275,7 @@ def pigeonholes(k):
                 x = -w / 2 + 0.01 + cw * (i + 0.5) + h.range(-0.03, 0.03)
                 z = z0 + rh * j + 0.007
                 lw, lh = h.range(0.12, 0.15), h.range(0.08, 0.1)
-                k.add(box((lw, 0.004, lh), (0.0, 0.0, lh / 2)), "jute", tone, matrix=at(x, yc + 0.03 + 0.012 * m, z, rx=h.range(-0.35, -0.15), rz=h.range(-0.06, 0.06)))
+                k.add(box((lw, 0.004, lh), (0.0, 0.0, lh / 2)), "wood", tone, matrix=at(x, yc + 0.03 + 0.012 * m, z, rx=h.range(-0.35, -0.15), rz=h.range(-0.06, 0.06)))
 
 
 def post_box(k):
@@ -352,6 +358,34 @@ def mail_bag(k):
             k.add(box((0.006, 0.03, 0.022), (s * 0.16, y, -0.1)), "metal", BRASS)
 
 
+class Filed:
+    """A kit that files every part under one material (`flame` stays apart): the same shapes and
+    colours, one mesh (one draw per POI layer) instead of several."""
+
+    def __init__(self, kit, surface):
+        self.kit = kit
+        self.surface = surface
+
+    def add(self, bm, surface, rgb=None, smooth=False, matrix=None):
+        filed = surface if surface == "flame" else self.surface
+        return self.kit.add(bm, filed, rgb, smooth=smooth, matrix=matrix)
+
+
+def phone_desk(k):
+    """`props.phone`: the black desk telephone (0.25 × 0.28 × 0.14 m)."""
+    props.phone(k)
+
+
+def almirah_post(k):
+    """`props.almirah`: the steel wardrobe the postmaster's room hides in (0.9 × 0.5 × 1.8 m)."""
+    props.almirah(k)
+
+
+def bicycle_post(k):
+    """`props.bicycle`: the postman's black roadster (1.75 m long)."""
+    props.bicycle(k)
+
+
 KINDS = {
     "post-counter": post_counter,
     "switchboard": switchboard,
@@ -361,6 +395,27 @@ KINDS = {
     "post-box": post_box,
     "parcel-scale": parcel_scale,
     "mail-bag": mail_bag,
+    "phone-desk": phone_desk,
+    "almirah-post": almirah_post,
+    "bicycle-post": bicycle_post,
+}
+
+# The material each kind is filed under (P16.4's draw budget): indoors everything is `wood`
+# (matte, dielectric: paper, canvas, bakelite, enamel and brass alike; the switchboard's bulb
+# stays `flame`), outdoors `paint`. The post office then draws one prop mesh per layer (two
+# inside, with the bulb).
+FILED = {
+    "post-counter": "wood",
+    "switchboard": "wood",
+    "relay-rack": "wood",
+    "letter-sacks": "wood",
+    "pigeonholes": "wood",
+    "parcel-scale": "wood",
+    "phone-desk": "wood",
+    "almirah-post": "wood",
+    "post-box": "paint",
+    "mail-bag": "paint",
+    "bicycle-post": "paint",
 }
 
 
@@ -368,7 +423,7 @@ def main():
     args = parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     kit = Kit(args.kind)
-    KINDS[args.kind](kit)
+    KINDS[args.kind](Filed(kit, FILED[args.kind]))
     kit.finish()
     bpy.ops.export_scene.gltf(
         filepath=args.out,

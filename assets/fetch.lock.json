@@ -147,6 +147,17 @@
       }
     ]
   },
+  "mdl/almirah-post-01": {
+    "key": "636b00f1bcb839dc",
+    "files": [
+      {
+        "path": "almirah-post-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "f725bd837464708ff42a883178ad1666cfcd5e1ca6897a2cd86e33d2d4dc3bbb",
+        "bytes": 24676
+      }
+    ]
+  },
   "mdl/almirah-steel-01": {
     "key": "8d190789171c8992",
     "files": [
@@ -177,6 +188,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "f5f2d5f6db712b78b0503f83eb7e61c1f5baca4e7a4108e8f3944e503171b75a",
         "bytes": 119848
+      }
+    ]
+  },
+  "mdl/bicycle-post-01": {
+    "key": "37cf76329502a6de",
+    "files": [
+      {
+        "path": "bicycle-post-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "88bc89f115100a2768dc98509b9be23f2707a97dfb8cc97d997883218ae73f03",
+        "bytes": 118968
       }
     ]
   },
@@ -366,12 +388,12 @@
     ]
   },
   "mdl/letter-sacks-01": {
-    "key": "b57fdcfcd4ea98b7",
+    "key": "56f0863d9b2bd665",
     "files": [
       {
         "path": "letter-sacks-01.glb",
         "url": "blender:scripts/blender/props-post.py",
-        "sha256": "ef6403eba1aea743667dc5a417400f4771cf704ec80c41513ae988ca1db95726",
+        "sha256": "a8f2d58a6f08f6944060a941c3c70df4917c1bcf98d96b754974015145aa4556",
         "bytes": 107452
       }
     ]
@@ -412,13 +434,13 @@
     ]
   },
   "mdl/mail-bag-01": {
-    "key": "774c081973db9875",
+    "key": "967ead7c40d266d7",
     "files": [
       {
         "path": "mail-bag-01.glb",
         "url": "blender:scripts/blender/props-post.py",
-        "sha256": "4bed9c083faffed5b1595fd0fb9bda17f67d9b28a406a2e54dd416c29093aa93",
-        "bytes": 14224
+        "sha256": "9d10d2acc39cd967b05e3a51f5f2c8b10881a644225718dc602a6de9e63d7ea5",
+        "bytes": 13340
       }
     ]
   },
@@ -458,13 +480,13 @@
     ]
   },
   "mdl/parcel-scale-01": {
-    "key": "6eb8e1d06f749b77",
+    "key": "e2528782b915f55e",
     "files": [
       {
         "path": "parcel-scale-01.glb",
         "url": "blender:scripts/blender/props-post.py",
-        "sha256": "c27ea81e08b894e7ec68b0f80b1b223aceecca9eb4eb20c094f7b5ba69869630",
-        "bytes": 10664
+        "sha256": "57ba9c8c095ab6b85af8113637d408bb274e0980e06a3243d024a31db57bc396",
+        "bytes": 9788
       }
     ]
   },
@@ -476,6 +498,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "e9795994c1a0c34f41ef9588837006987d4a022fcb12b3783fc390f6256b0f94",
         "bytes": 584144
+      }
+    ]
+  },
+  "mdl/phone-desk-01": {
+    "key": "6f3c3eb157b90c63",
+    "files": [
+      {
+        "path": "phone-desk-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "c4cccfd663568097219ae589dba44d11e5fef4d2cbb364f5bd9d4c4f3bb9285b",
+        "bytes": 42148
       }
     ]
   },
@@ -491,35 +524,35 @@
     ]
   },
   "mdl/pigeonholes-01": {
-    "key": "fa3f7a5d9a7dc11f",
+    "key": "68b249c9a30fe3a0",
     "files": [
       {
         "path": "pigeonholes-01.glb",
         "url": "blender:scripts/blender/props-post.py",
-        "sha256": "1e92ecaa0582f7680cba43e0d40856df6bcff45852a72ee0e6c7956f86d4899e",
-        "bytes": 61012
+        "sha256": "44f21b5d415d3a7638f6976b56ff7832c151f700508ffbe647c9179c2feb4f44",
+        "bytes": 59212
       }
     ]
   },
   "mdl/post-box-01": {
-    "key": "2d465c62136f9838",
+    "key": "f0968ef3b7176f62",
     "files": [
       {
         "path": "post-box-01.glb",
         "url": "blender:scripts/blender/props-post.py",
-        "sha256": "5a1278652ba52640723827cecb4c2fade2bf0decbba8ff854c1ac2f579067e4b",
-        "bytes": 20020
+        "sha256": "4e5f81ec6d46756c5fff130c2e27768834dc7898bb56d113c0a6338069b3dc54",
+        "bytes": 19152
       }
     ]
   },
   "mdl/post-counter-01": {
-    "key": "341e15563231d596",
+    "key": "ba01d9a5a1655159",
     "files": [
       {
         "path": "post-counter-01.glb",
         "url": "blender:scripts/blender/props-post.py",
-        "sha256": "90ddea3290eb66b7aebe0398790f9fb4fab87a0ea8928ff5430cc3c15329c6ed",
-        "bytes": 34820
+        "sha256": "bcec0785a5a5a9b870fc515cb5bd581eda14bc28342c82e0598be33d3da30230",
+        "bytes": 33928
       }
     ]
   },
@@ -557,13 +590,13 @@
     ]
   },
   "mdl/relay-rack-01": {
-    "key": "0e979cd67f1b55dc",
+    "key": "916be4f89c0c1322",
     "files": [
       {
         "path": "relay-rack-01.glb",
         "url": "blender:scripts/blender/props-post.py",
-        "sha256": "cacab4d8657d505b7d1bf927743f5595b0e3aed003a6fa5c471108540e3a088c",
-        "bytes": 93948
+        "sha256": "a5d269e51de5fded8ec5c4343817ac95d338a14c71ae58f0577ed108b34755b8",
+        "bytes": 91260
       }
     ]
   },
@@ -739,13 +772,13 @@
     ]
   },
   "mdl/switchboard-01": {
-    "key": "71d21e93b312a70d",
+    "key": "f80e4b6928eb55ff",
     "files": [
       {
         "path": "switchboard-01.glb",
         "url": "blender:scripts/blender/props-post.py",
-        "sha256": "a89846cdaac905ba26834b6c497acab7320f0b8ba683a7ed3819f40f7da6830e",
-        "bytes": 173408
+        "sha256": "68ac8b9c453c6972c43738ad2be9183a79c28e7adebf44de351c3bb416edae9f",
+        "bytes": 170692
       }
     ]
   },
