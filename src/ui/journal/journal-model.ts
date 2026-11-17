@@ -1,4 +1,7 @@
+import { DOCUMENTS } from '@content/documents';
 import { OBJECTIVES } from '@content/narrative/objectives';
+import { DEEP_STHAAN_POIS } from '@content/pois/deep-sthaan';
+import type { DocumentId } from '@content/schemas/document.schema';
 import { en } from '@content/strings/en';
 import { TALES } from '@content/tales/tales';
 import type { JournalState } from '@game/stores/journal.store';
@@ -89,4 +92,30 @@ export function journalView(journal: JournalState, tales: readonly string[]): Jo
 export function stepTab(tab: JournalTab, dir: 1 | -1): JournalTab {
   const i = JOURNAL_TABS.indexOf(tab);
   return JOURNAL_TABS[(i + dir + JOURNAL_TABS.length) % JOURNAL_TABS.length] ?? 'objectives';
+}
+
+/** A count against its whole, for the completion tracker. */
+export type Tally = { readonly n: number; readonly total: number };
+
+/**
+ * The completion tracker (P16.7, GDD §10, §15): papers read (the letters folder) of every
+ * document, ghost broadcasts heard through (their tales) of the tales told on the air, the Deep
+ * Sthaan lamps lit of the eight. Pure; ids content no longer has don't count.
+ */
+export function trackerView(
+  letters: readonly string[],
+  tales: readonly string[],
+  lit: readonly string[],
+): { readonly papers: Tally; readonly broadcasts: Tally; readonly shrines: Tally } {
+  const onAir = TALES.filter((t) => t.source === 'broadcast');
+  const found = new Set(tales);
+  const shrines = new Set<string>(DEEP_STHAAN_POIS);
+  return {
+    papers: {
+      n: new Set(letters.filter((id) => DOCUMENTS.has(id as DocumentId))).size,
+      total: DOCUMENTS.size,
+    },
+    broadcasts: { n: onAir.filter((t) => found.has(t.id)).length, total: onAir.length },
+    shrines: { n: new Set(lit.filter((p) => shrines.has(p))).size, total: shrines.size },
+  };
 }

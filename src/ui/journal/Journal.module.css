@@ -289,3 +289,10 @@
     transition: none;
   }
 }
+
+/* The completion tracker under the tales' heading (P16.7): small, quiet. */
+.tracker {
+  margin: -0.4rem 0 0.8rem;
+  font-size: 0.82em;
+  opacity: 0.72;
+}

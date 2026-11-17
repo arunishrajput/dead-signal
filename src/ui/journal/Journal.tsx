@@ -9,7 +9,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import styles from './Journal.module.css';
 import type { JournalTab } from './journal-model';
-import { JOURNAL_TABS, journalView, stepTab } from './journal-model';
+import { JOURNAL_TABS, journalView, stepTab, trackerView } from './journal-model';
 
 export type JournalProps = {
   readonly play: PlayStores;
@@ -40,7 +40,10 @@ function JournalPanel({
 }: JournalProps & { readonly memory: { tab: JournalTab } }): ReactElement {
   const journal = useStore(play.journal);
   const tales = useStore(play.inventory, (s) => s.tales);
+  const letters = useStore(play.inventory, (s) => s.letters);
+  const lit = useStore(play.world, (s) => s.lit);
   const view = useMemo(() => journalView(journal, tales), [journal, tales]);
+  const tracker = useMemo(() => trackerView(letters, tales, lit), [letters, tales, lit]);
   const reduceMotion = useStore(settings, (s) => s.accessibility.reduceMotion);
   const overrides = useStore(settings, (s) => s.bindings);
   const closeCodes = useMemo(() => actionBindings(overrides, 'journal'), [overrides]);
@@ -140,7 +143,7 @@ function JournalPanel({
           data-page={tab}
         >
           {tab === 'objectives' && <ObjectivesPage view={view} />}
-          {tab === 'tales' && <TalesPage view={view} />}
+          {tab === 'tales' && <TalesPage view={view} tracker={tracker} />}
           {tab === 'notes' && <NotesPage view={view} />}
         </div>
         <p className={styles.keys}>{T.keys}</p>
@@ -210,17 +213,24 @@ function ObjectivesPage({ view }: PageProps): ReactElement {
   );
 }
 
-function TalesPage({ view }: PageProps): ReactElement {
+function TalesPage({
+  view,
+  tracker,
+}: PageProps & { readonly tracker: ReturnType<typeof trackerView> }): ReactElement {
+  const count = (t: { n: number; total: number }): string =>
+    T.talesCount.replace('{n}', String(t.n)).replace('{total}', String(t.total));
   return (
     <>
       <h2 className={styles.heading}>
         {T.tabs.tales} ·{' '}
         <span data-testid="tales-count">
-          {T.talesCount
-            .replace('{n}', String(view.talesFound))
-            .replace('{total}', String(view.tales.length))}
+          {count({ n: view.talesFound, total: view.tales.length })}
         </span>
       </h2>
+      <p className={styles.tracker} data-testid="tracker">
+        {T.tracker.papers} {count(tracker.papers)} · {T.tracker.broadcasts}{' '}
+        {count(tracker.broadcasts)} · {T.tracker.shrines} {count(tracker.shrines)}
+      </p>
       {view.talesFound === 0 && <p className={styles.empty}>{T.empty.tales}</p>}
       <ol className={styles.tales}>
         {view.tales.map((t) => (

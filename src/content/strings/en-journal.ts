@@ -27,6 +27,8 @@ export const enJournal = {
   },
   /** "7 of 25". */
   talesCount: '{n} of {total}',
+  /** The completion tracker under the tales' heading (P16.7). */
+  tracker: { papers: 'Papers', broadcasts: 'Broadcasts', shrines: 'Shrine lamps' },
   /** A tale not found yet: its number only. */
   taleUnknown: '…',
   /** The hint under the tabs. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { journalView, stepTab } from './journal-model';
+import { journalView, stepTab, trackerView } from './journal-model';
 
 describe('the diary', () => {
   it('lists open objectives newest first, the optional last, and done ones apart', () => {
@@ -57,5 +57,20 @@ describe('the diary', () => {
     expect(stepTab('objectives', 1)).toBe('tales');
     expect(stepTab('notes', 1)).toBe('objectives');
     expect(stepTab('objectives', -1)).toBe('notes');
+  });
+});
+
+describe('the completion tracker (P16.7)', () => {
+  it('counts papers read, broadcasts heard and shrine lamps lit against their wholes', () => {
+    const t = trackerView(
+      ['doc:vikram-log', 'doc:vikram-log', 'doc:gone'],
+      ['tale:01', 'tale:02', 'tale:03'],
+      ['poi:sthaan-junction', 'poi:dhaba'],
+    );
+    expect(t.papers.n).toBe(1);
+    expect(t.papers.total).toBeGreaterThanOrEqual(19);
+    // Tale 1 is a tape; 2 and 3 were on the air (of the 12 broadcast tales).
+    expect(t.broadcasts).toEqual({ n: 2, total: 12 });
+    expect(t.shrines).toEqual({ n: 1, total: 8 });
   });
 });
