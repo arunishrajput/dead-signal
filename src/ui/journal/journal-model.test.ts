@@ -65,7 +65,7 @@ describe('the completion tracker (P16.7)', () => {
     const t = trackerView(
       ['doc:vikram-log', 'doc:vikram-log', 'doc:gone'],
       ['tale:01', 'tale:02', 'tale:03'],
-      ['poi:sthaan-junction', 'poi:dhaba'],
+      ['poi:sthaan-old-road', 'poi:dhaba'],
     );
     expect(t.papers.n).toBe(1);
     expect(t.papers.total).toBeGreaterThanOrEqual(19);

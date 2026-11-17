@@ -731,7 +731,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     const apply = (e: Entry, busy: boolean): void => {
       if (!e.shell || !e.interior) return;
       const { tier } = e.stream;
-      e.shell.visible = tier !== 'hidden';
+      const { shellM } = e.prefab;
+      e.shell.visible = tier !== 'hidden' && (shellM === undefined || e.stream.distanceM <= shellM);
       e.view?.setTier(tier);
       if (e.glow) e.glow.visible = tier === 'near';
       // Lamps reach no further than the pool's distance and the torch its range: both well inside

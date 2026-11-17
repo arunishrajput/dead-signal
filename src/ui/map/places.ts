@@ -50,7 +50,7 @@ export const SHEET_PLACES: Readonly<Record<string, SheetPlace>> = {
   'poi:sthaan-highway': { glyph: null, label: at(-12, -12, 'end') },
   'poi:sthaan-ghat': { glyph: null, label: at(12, 16, 'start') },
   'poi:sthaan-ridge': { glyph: null, label: at(-14, 4, 'end') },
-  'poi:sthaan-junction': { glyph: null, label: at(14, 16, 'start') },
+  'poi:sthaan-old-road': { glyph: null, label: at(14, 16, 'start') },
   'poi:sthaan-midway': { glyph: null, label: at(-12, -12, 'end') },
   'poi:sthaan-phc-lane': { glyph: null, label: at(0, -14, 'middle') },
   'poi:sthaan-haveli-drive': { glyph: null, label: at(0, -14, 'middle') },

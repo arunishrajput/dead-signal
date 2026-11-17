@@ -48,7 +48,8 @@ export const enJournal = {
     },
     'objective:prologue.light-shrine': {
       title: 'Light the lamp at the shrine',
-      detail: 'The Deep Sthaan across the road from the dhaba. She always lit it, he says.',
+      detail:
+        'The Deep Sthaan down the old road, toward the barricade. She always lit it, he says.',
     },
     'objective:prologue.rest': {
       title: 'Sleep in the hall',

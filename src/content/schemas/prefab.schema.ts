@@ -231,6 +231,12 @@ export const PoiPrefabSchema = z
   .object({
     id: PrefabIdSchema,
     poi: PoiIdSchema,
+    /**
+     * Small outdoor POIs (a roadside shrine, the barricade): the shell (with the pickups outside
+     * its rooms) draws only within this of the POI, m (P16: each kit slot and prop material is a
+     * draw, and at 100 m a shrine is a few pixels). Default: the view distance, as every POI.
+     */
+    shellM: z.number().positive().optional(),
     buildings: z.array(BuildingSchema).default([]),
     /** Kit pieces placed by hand (pillars, a porch slab, a lone wall). */
     pieces: z

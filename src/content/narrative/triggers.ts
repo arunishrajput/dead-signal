@@ -275,7 +275,7 @@ export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
     id: 'trigger:prologue.shrine-lit',
     when: {
       kind: 'event',
-      match: { event: 'shrine:lit', where: { poi: 'poi:sthaan-junction' } },
+      match: { event: 'shrine:lit', where: { poi: 'poi:sthaan-old-road' } },
     },
     actions: [{ do: 'setFlag', flag: 'flag:prologue.shrine-lit' }],
   },

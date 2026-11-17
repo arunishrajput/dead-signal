@@ -20,6 +20,8 @@ const FLOOR = PLINTH.top;
 const input = (poi: PoiId): PoiPrefabInput => ({
   id: `prefab:${poi.slice('poi:'.length)}`,
   poi,
+  // A metre-square niche: past this it's a few pixels, and nine draws (P16: the dhaba's budget).
+  shellM: 70,
   buildings: [
     {
       id: 'niche',
@@ -102,7 +104,7 @@ export const DEEP_STHAAN_POIS = [
   'poi:sthaan-highway',
   'poi:sthaan-ghat',
   'poi:sthaan-ridge',
-  'poi:sthaan-junction',
+  'poi:sthaan-old-road',
   'poi:sthaan-midway',
   'poi:sthaan-phc-lane',
   'poi:sthaan-haveli-drive',

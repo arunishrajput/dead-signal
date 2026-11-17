@@ -174,12 +174,13 @@ export const KALAGHAT = WorldLayoutSchema.parse({
       position: [-23.9, 418],
       yawDeg: -152,
     },
-    // P16.1: the shrine at the junction, across the road from the dhaba (the Prologue's save).
+    // P16.1: the shrine on the old road between the barricade and the dhaba (the Prologue's
+    // save), 100 m from the junction: out of its views and its shadows (the junction's draws).
     {
-      id: 'poi:sthaan-junction',
-      name: 'Deep Sthaan (junction)',
-      position: [-845, -721.5],
-      yawDeg: -23,
+      id: 'poi:sthaan-old-road',
+      name: 'Deep Sthaan (old road)',
+      position: [-761.98, -687.96],
+      yawDeg: -155.1,
     },
     // P16.7: four more on the roads the first nights walk (GDD §15: eight in all): the highway's
     // middle stretch, the PHC lane, the haveli drive, the relay road below the gate.

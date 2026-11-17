@@ -154,9 +154,9 @@ test('the Prologue: the barricade, the truck, the phone, Bhola, the radio, the s
   await sawSequence(page, 'sequence:prologue.signal');
   expect(await flag(page, 'flag:prologue.tuned')).toBe(true);
 
-  // The junction's shrine: lit (its save choice closed unsaved).
-  await goTo(page, -845.5, -720.2);
-  expect(await ds(page, (h) => h.interaction.use('poi:sthaan-junction/interactable:diya'))).toBe(
+  // The old road's shrine: lit (its save choice closed unsaved).
+  await goTo(page, -762.6, -689.2);
+  expect(await ds(page, (h) => h.interaction.use('poi:sthaan-old-road/interactable:diya'))).toBe(
     true,
   );
   await expect.poll(() => flag(page, 'flag:prologue.shrine-lit'), { timeout: STATE_MS }).toBe(true);

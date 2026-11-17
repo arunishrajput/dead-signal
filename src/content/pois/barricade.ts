@@ -17,6 +17,8 @@ import { PoiPrefabSchema } from '../schemas/prefab.schema';
 const input: PoiPrefabInput = {
   id: 'prefab:barricade',
   poi: 'poi:barricade',
+  // Seen from the junction 130 m off it would cost seven draws for a speck (P16).
+  shellM: 90,
   props: [
     // The jeep, its driver's door (the right: Indian roads drive on the left) by the spawn.
     {
