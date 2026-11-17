@@ -31,6 +31,7 @@ const from = (where: object, lines: readonly (readonly [number, string])[]) =>
 // Night 1's places (P16.3): POI-relative on world axes.
 const FUSE_BOX = { poi: 'poi:bazaar', at: [-3.9, 1.6, -8.6] } as const;
 const SHORTCUT = (at: readonly [number, number, number]) => ({ poi: 'poi:shortcut', at });
+const PHC = (at: readonly [number, number, number]) => ({ poi: 'poi:phc-hostel', at });
 /** Bhola on the CB, through the set: `[at, line]`. */
 const cb = (lines: readonly (readonly [number, string])[]) =>
   lines.map(([at, line]) => ({ at, do: 'voice', line, radio: true }));
@@ -98,6 +99,23 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
       { at: 0, do: 'voice', line: 'line:n1-tale-repairman-1', radio: false },
       { at: 7.5, do: 'voice', line: 'line:n1-tale-repairman-2', radio: true },
       { at: 15.5, do: 'tale', tale: 'tale:10', via: 'tape' },
+    ],
+  },
+  {
+    // Night 2 (P16.5): the morgue. A snarl behind its back wall, then three of them round it;
+    // the focus beam holds them, salt keeps them off; they go when the night's done with him.
+    id: 'sequence:n2.morgue',
+    lengthS: 42,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0.5, do: 'sound', sound: 'sfx/pishach-snarl-01', from: PHC([-18, 1, 34.5]) },
+      { at: 2.5, do: 'spawn', creature: 'pishach', target: PHC([-20.5, 0, 32.5]) },
+      { at: 3, do: 'spawn', creature: 'pishach', target: PHC([-18, 0, 34.5]) },
+      { at: 3.5, do: 'spawn', creature: 'pishach', target: PHC([-15.5, 0, 32.5]) },
+      { at: 4.5, do: 'hint', actions: ['flashlight', 'focusBeam'] },
+      { at: 40, do: 'despawn', creature: 'pishach' },
+      { at: 40.5, do: 'setFlag', flag: 'flag:n2.morgue-done' },
+      { at: 40.5, do: 'director', lock: false },
     ],
   },
   {

@@ -271,6 +271,7 @@ export const HINT_ACTIONS = [
   'sprint',
   'crouch',
   'flashlight',
+  'focusBeam',
   'radio',
   'tuneUp',
   'antenna',

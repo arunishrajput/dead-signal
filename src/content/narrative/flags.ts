@@ -46,6 +46,8 @@ export const FLAG_DEFS = {
   'flag:n1.riddle-right': { kind: 'boolean', note: 'Riddle 1 answered right (Naam)' },
   'flag:n2.broadcast-done': { kind: 'boolean', note: "Night 2's broadcast is over" },
   'flag:n2.bhola-gone': { kind: 'boolean', note: 'Bhola vanished mid-call at midnight' },
+  'flag:n2.file-read': { kind: 'boolean', note: 'read his own PHC file: RECOVERED' },
+  'flag:n2.morgue-done': { kind: 'boolean', note: 'the Pishach at the PHC morgue, met and gone' },
   'flag:n2.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 2' },
   'flag:n2.riddle-open': {
     kind: 'boolean',

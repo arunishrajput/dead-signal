@@ -252,6 +252,25 @@ export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
     when: { kind: 'event', match: { event: 'broadcast:ended', where: { night: 1 } } },
     actions: [{ do: 'sequence', sequence: 'sequence:n1.bhola-name' }],
   },
+  // Night 2 (P16.5): his own file at the PHC, read.
+  {
+    id: 'trigger:n2.file',
+    when: { kind: 'flag', condition: { flag: 'flag:n2.file-read' } },
+    actions: [{ do: 'voice', line: 'line:n2-vikram-file', radio: false }],
+  },
+  // Inside the PHC's morgue at night: the Pishach come from behind it (the beam, the salt).
+  {
+    id: 'trigger:n2.morgue',
+    when: { kind: 'enter', area: { poi: 'poi:phc-hostel', at: [-18, 23.5], radiusM: 2.6 } },
+    conditions: {
+      all: [
+        { chapter: 'n2' },
+        { not: { flag: 'flag:n2.morgue-done' } },
+        { time: { from: '19:00', until: '04:59' } },
+      ],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:n2.morgue' }],
+  },
   // The mast's red lights blinking with no power, seen from anywhere across the valley at night.
   {
     id: 'trigger:n1.mast-lights',

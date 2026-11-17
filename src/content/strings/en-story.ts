@@ -12,6 +12,7 @@ export const enStory = {
     sprint: 'Run',
     crouch: 'Crouch',
     flashlight: 'Torch',
+    focusBeam: 'Focus the beam',
     radio: 'Radio',
     tuneUp: 'Tune',
     antenna: 'Antenna',

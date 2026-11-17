@@ -1,5 +1,6 @@
 import { DOCUMENTS, documentDef, isDocumentId } from '@content/documents';
 import { LETTERS } from '@content/documents/letters';
+import { NIGHT2_PAPERS } from '@content/documents/night2';
 import { PRESS } from '@content/documents/press';
 import { STATION } from '@content/documents/station';
 import { TOWN_PAPERS } from '@content/documents/town';
@@ -13,7 +14,13 @@ import { describe, expect, it } from 'vitest';
 
 // The documents' content (P11.6). Tested from the UI layer: content may import only zod.
 
-const RAW: readonly DocumentInput[] = [...LETTERS, ...STATION, ...PRESS, ...TOWN_PAPERS];
+const RAW: readonly DocumentInput[] = [
+  ...LETTERS,
+  ...STATION,
+  ...PRESS,
+  ...TOWN_PAPERS,
+  ...NIGHT2_PAPERS,
+];
 const DEVANAGARI = /[ऀ-ॿ]/;
 
 const sample = (over: Partial<DocumentInput> = {}): DocumentInput => ({

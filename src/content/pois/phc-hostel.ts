@@ -630,6 +630,19 @@ const input: PoiPrefabInput = {
     'collectible-3': { position: [-22.6, 0.77, -9.7], yawDeg: 0 },
     'collectible-4': { position: [DORM_X[1], r4(DORM_Y + 0.4), -11.15], yawDeg: 0 },
   },
+  // P16.5, P16.7: Vikram's file on the records room's table, the saline telegram on the doctor's
+  // desk, the ward register on the nurse's table, the hostel's roll on the teacher's table.
+  items: [
+    { id: 'vikram-file', document: 'doc:vikram-file', position: [-15.0, 0.79, 8.5], yawDeg: 175 },
+    {
+      id: 'saline-telegram',
+      document: 'doc:saline-telegram',
+      position: [-11.6, 0.77, 10.8],
+      yawDeg: 10,
+    },
+    { id: 'ward-register', document: 'doc:ward-register', position: [-17.45, 0.77, 9.6] },
+    { id: 'hostel-roll', document: 'doc:hostel-roll', position: [-22.6, 0.77, -9.7], yawDeg: 85 },
+  ],
   hideSpots: [
     {
       id: 'under-charpai',
