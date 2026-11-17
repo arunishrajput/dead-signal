@@ -47,7 +47,10 @@ export function anglesTo(view: TriggerView, p: Point): { yawRad: number; pitchRa
 }
 
 export type SequenceRunner = {
-  /** Starts a sequence (false: unknown, or one is running). */
+  /**
+   * Starts a sequence, or (P16.8) queues it while another runs: it starts when that one ends
+   * (false: unknown, or already running or queued). A queue isn't saved; an abort clears it.
+   */
   start(id: string): boolean;
   /** Skips the running one (or `id`, not running: a load found it mid-way) to its end. */
   skip(id?: string): void;
@@ -86,6 +89,8 @@ export function createSequenceRunner(
   } | null = null;
   let fade = 0;
   let fadeRamp: { from: number; to: number; t: number; s: number } | null = null;
+  /** Sequences asked for while one ran (the tape still playing when the phone is lifted). */
+  const queue: string[] = [];
 
   const setFade = (v: number): void => {
     fade = v;
@@ -149,12 +154,18 @@ export function createSequenceRunner(
       fadeRamp = { from: fade, to: 0, t: 0, s: FADE_RELEASE_S };
     }
     callbacks.onEnd?.(def.id, skipped);
+    const next = queue.shift();
+    if (next !== undefined) runner.start(next);
   };
 
-  return {
+  const runner: SequenceRunner = {
     start(id) {
       const def = byId.get(id);
-      if (!def || run) return false;
+      if (!def || run?.def.id === id || queue.includes(id)) return false;
+      if (run) {
+        queue.push(id);
+        return true;
+      }
       // Steps in time order; ties keep content order.
       const steps = def.steps
         .map((s, i) => ({ s, i }))
@@ -213,6 +224,7 @@ export function createSequenceRunner(
       if (run.t >= run.def.lengthS && run.next >= run.steps.length) finish(false);
     },
     abort() {
+      queue.length = 0;
       if (run) finish(true);
       fadeRamp = null;
       if (fade !== 0) setFade(0);
@@ -221,4 +233,5 @@ export function createSequenceRunner(
       return run ? { id: run.def.id, t: run.t } : null;
     },
   };
+  return runner;
 }

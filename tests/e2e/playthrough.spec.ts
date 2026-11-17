@@ -10,6 +10,8 @@ import { expect, openGame, simulateOnlyOnCI, startGame, test } from './fixtures.
 
 const CI = !!process.env.CI;
 const STATE_MS = CI ? 300_000 : 90_000;
+/** A story beat waits for its scenes to play out (the tape, the call, Bhola's: 90 s back to back). */
+const BEAT_MS = CI ? 600_000 : 240_000;
 
 type Hook = {
   teleport(at: [number, number, number], o?: { yawDeg?: number }): void;
@@ -37,7 +39,7 @@ const ds = (page: Page, fn: (h: Hook, ...a: unknown[]) => unknown, ...args: unkn
   );
 const flag = async (page: Page, key: string) => (await state(page)).narrative?.flags[key];
 const until = async (page: Page, key: string) =>
-  expect.poll(() => flag(page, key), { timeout: STATE_MS }).toBeTruthy();
+  expect.poll(() => flag(page, key), { timeout: BEAT_MS }).toBeTruthy();
 /** Stands at world (x, z) on the ground, or at `y` (an upper floor). */
 const goTo = (page: Page, x: number, z: number, y?: number) =>
   ds(

@@ -94,7 +94,7 @@ describe('the sequence runner', () => {
     const ends: [string, boolean][] = [];
     const r = createSequenceRunner(DEFS, h.ports, { onEnd: (id, s) => ends.push([id, s]) });
     expect(r.start('sequence:t.all')).toBe(true);
-    expect(r.start('sequence:t.short')).toBe(false); // one at a time
+    expect(r.start('sequence:t.all')).toBe(false); // already running
     expect(h.state).toMatchObject({ locked: true, slow: 0.4 });
     run(r, 1.5);
     // Looking left (+90°) by now, most of the way.
@@ -119,6 +119,21 @@ describe('the sequence runner', () => {
     expect(h.state.fade).toBeGreaterThan(0);
     run(r, FADE_RELEASE_S + 0.1);
     expect(h.state.fade).toBe(0);
+  });
+
+  it('queues one asked for while another runs, and starts it when that ends (P16.8)', () => {
+    const h = harness();
+    const ends: string[] = [];
+    const r = createSequenceRunner(DEFS, h.ports, { onEnd: (id) => ends.push(id) });
+    expect(r.start('sequence:t.all')).toBe(true);
+    expect(r.start('sequence:t.short')).toBe(true); // queued
+    expect(r.start('sequence:t.short')).toBe(false); // once
+    expect(r.running?.id).toBe('sequence:t.all');
+    r.skip();
+    expect(ends).toEqual(['sequence:t.all']);
+    expect(r.running?.id).toBe('sequence:t.short');
+    r.abort();
+    expect(r.running).toBeNull();
   });
 
   it('a skip applies what lasts and drops the moments', () => {
