@@ -12,6 +12,9 @@ export const NOTES: readonly NoteDef[] = NoteDefSchema.array().parse([
   { id: 'note:n1.mast-lights', chapter: 'n1' },
   { id: 'note:n1.fuse-blown', chapter: 'n1' },
   { id: 'note:n1.power-back', chapter: 'n1' },
+  { id: 'note:n2.letters', chapter: 'n2' },
+  { id: 'note:n2.switchboard', chapter: 'n2' },
+  { id: 'note:n2.bhola-gone', chapter: 'n2' },
   { id: 'note:any.ears', chapter: 'n1' },
   { id: 'note:any.second-call', chapter: 'prologue' },
 ]);

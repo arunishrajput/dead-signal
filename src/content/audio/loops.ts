@@ -12,6 +12,7 @@ const N2_PHONES = [
   ['talkies', 'poi:talkies', [8.65, 0.9, -15]],
   ['bus', 'poi:bus-stand', [10.35, 0.9, 10.45]],
   ['phc', 'poi:phc-hostel', [-10.85, 0.9, 10.85]],
+  ['post', 'poi:post-exchange', [-14.85, 0.9, 8.55]],
 ] as const;
 
 export const SOUND_LOOPS: readonly SoundLoop[] = SoundLoopsSchema.parse([
@@ -41,6 +42,21 @@ export const SOUND_LOOPS: readonly SoundLoop[] = SoundLoopsSchema.parse([
         { chapter: 'prologue' },
         { flag: 'flag:prologue.arrived' },
         { not: { flag: 'flag:prologue.phone-answered' } },
+      ],
+    },
+  },
+  // Night 2: the exchange's phone rings for him late (Bhola's last call) until it's lifted.
+  {
+    id: 'loop:n2-bhola-call',
+    sound: 'synth:phone-ring',
+    at: { poi: 'poi:post-exchange', at: [-7.7, 4.3, 5.55] },
+    gain: 0.9,
+    falloff: 'voice',
+    when: {
+      all: [
+        { chapter: 'n2' },
+        { time: { from: '23:00', until: '23:59' } },
+        { not: { flag: 'flag:n2.bhola-call' } },
       ],
     },
   },

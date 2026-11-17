@@ -32,6 +32,9 @@ const from = (where: object, lines: readonly (readonly [number, string])[]) =>
 const FUSE_BOX = { poi: 'poi:bazaar', at: [-3.9, 1.6, -8.6] } as const;
 const SHORTCUT = (at: readonly [number, number, number]) => ({ poi: 'poi:shortcut', at });
 const PHC = (at: readonly [number, number, number]) => ({ poi: 'poi:phc-hostel', at });
+// The exchange (upstairs at 3.4 m): the board's headset, the desk's phone.
+const BOARD = { poi: 'poi:post-exchange', at: [-12.3, 4.9, 8.5] } as const;
+const EXCHANGE_PHONE = { poi: 'poi:post-exchange', at: [-7.7, 4.3, 5.55] } as const;
 /** Bhola on the CB, through the set: `[at, line]`. */
 const cb = (lines: readonly (readonly [number, string])[]) =>
   lines.map(([at, line]) => ({ at, do: 'voice', line, radio: true }));
@@ -99,6 +102,49 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
       { at: 0, do: 'voice', line: 'line:n1-tale-repairman-1', radio: false },
       { at: 7.5, do: 'voice', line: 'line:n1-tale-repairman-2', radio: true },
       { at: 15.5, do: 'tale', tale: 'tale:10', via: 'tape' },
+    ],
+  },
+  {
+    // Night 2 (P16.4): line 1 patched to the dhaba (23): the operator, then 1986 on the line,
+    // Sharda calling Bhola about her son, cut off mid-sentence.
+    id: 'sequence:n2.call-1986',
+    lengthS: 21,
+    steps: [
+      ...[
+        [0.4, 'line:n2-operator-2'],
+        [5, 'line:n2-sharda-call-1'],
+        [10.5, 'line:n2-sharda-call-2'],
+        [15.5, 'line:n2-sharda-call-3'],
+      ].map(([at, line]) => ({ at, do: 'voice', line, radio: true, from: BOARD })),
+      { at: 19, do: 'sound', sound: 'sfx/click-metal-01', from: BOARD },
+      { at: 19.5, do: 'setFlag', flag: 'flag:n2.call-1986' },
+      { at: 20, do: 'note', note: 'note:n2.switchboard' },
+    ],
+  },
+  {
+    // Night 2 (P16.6): Bhola's last call, on the exchange's phone before midnight.
+    id: 'sequence:n2.bhola-call',
+    lengthS: 23,
+    steps: [
+      { at: 0, do: 'setFlag', flag: 'flag:n2.bhola-call' },
+      ...[
+        [0.5, 'line:n2-bhola-1'],
+        [6, 'line:n2-bhola-2'],
+        [11.5, 'line:n2-bhola-3'],
+        [17, 'line:n2-bhola-4'],
+      ].map(([at, line]) => ({ at, do: 'voice', line, radio: true, from: EXCHANGE_PHONE })),
+    ],
+  },
+  {
+    // The broadcast's outro reads his name: Bhola on the line, his chair, the dial tone. Gone.
+    id: 'sequence:n2.bhola-gone',
+    lengthS: 11,
+    steps: [
+      { at: 1, do: 'voice', line: 'line:n2-bhola-5', radio: true, from: EXCHANGE_PHONE },
+      { at: 5.5, do: 'sound', sound: 'sfx/creak-wood-02', from: EXCHANGE_PHONE, gain: 0.7 },
+      { at: 7.5, do: 'voice', line: 'line:n2-vikram-kaka', radio: false },
+      { at: 9.5, do: 'setFlag', flag: 'flag:n2.bhola-gone' },
+      { at: 10, do: 'note', note: 'note:n2.bhola-gone' },
     ],
   },
   {

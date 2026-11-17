@@ -71,6 +71,26 @@ export const OBJECTIVES: readonly ObjectiveDef[] = ObjectivesSchema.parse([
     completeWhen: { flag: 'flag:n1.fuse-fixed' },
   },
   ...perNight(1),
+  // Night 2 (P16.6, GDD §4 "Chitthiyan"): the letters, the board's call to 1986; the PHC if he can.
+  {
+    id: 'objective:n2.letters',
+    chapter: 'n2',
+    activeWhen: { chapter: 'n2' },
+    completeWhen: { flag: 'flag:n2.letters-found' },
+  },
+  {
+    id: 'objective:n2.switchboard',
+    chapter: 'n2',
+    requires: ['objective:n2.letters'],
+    completeWhen: { flag: 'flag:n2.call-1986' },
+  },
+  {
+    id: 'objective:n2.phc',
+    chapter: 'n2',
+    optional: true,
+    activeWhen: { chapter: 'n2' },
+    completeWhen: { flag: 'flag:n2.file-read' },
+  },
   ...perNight(2),
   ...perNight(3),
   ...perNight(4),

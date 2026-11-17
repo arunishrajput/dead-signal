@@ -70,6 +70,19 @@ export const enJournal = {
       title: 'Answer the riddle',
       detail: 'It asks, and I answer on the dial: tune to the word and hold it.',
     },
+    'objective:n2.letters': {
+      title: 'Find where the letters went',
+      detail: 'Bhola says everyone wrote to her. The post office is beside the bazaar.',
+    },
+    'objective:n2.switchboard': {
+      title: 'Put the call through',
+      detail:
+        'The exchange is upstairs. A line on the board has dropped. Someone is still calling.',
+    },
+    'objective:n2.phc': {
+      title: 'The health centre',
+      detail: 'The cholera of ’86. The PHC is at the end of the lane past the Talkies.',
+    },
     'objective:n2.midnight': {
       title: 'Be at the exchange by midnight',
       detail: 'The phones will ring at midnight. Bhola said he would call.',
@@ -143,6 +156,11 @@ export const enJournal = {
     'note:n1.mast-lights': 'The mast’s red lights are blinking. With no power.',
     'note:n1.fuse-blown':
       'Bazaar transformer, LT fuse box: one carrier’s wire burnt through. Needs fuse wire.',
+    'note:n2.letters':
+      'The post office: sacks of letters to “Midnight Letters”. Never sent on. Hundreds of names.',
+    'note:n2.switchboard':
+      'The station’s line was 1. Bhola’s dhaba, 23. She called him every night.',
+    'note:n2.bhola-gone': 'Bhola’s line: his chair creaking, then the dial tone. Kaka is gone.',
     'note:n1.power-back': 'Power’s back in the bazaar. Not up at the station. Not that way.',
     'note:any.ears': 'When it reads names: cover your ears (V). Don’t hear yours.',
     'note:any.second-call': 'If it calls twice, don’t answer. Don’t turn around.',

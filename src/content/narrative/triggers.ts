@@ -16,11 +16,12 @@ const n2Phone = (
   line: string,
   at: readonly [number, number, number],
   after: readonly unknown[] = [],
+  spot = 'phone',
 ) => ({
   id: `trigger:n2.phone-${place}`,
   when: {
     kind: 'event',
-    match: { event: 'interactable:used', where: { id: `${poi}/interactable:phone` } },
+    match: { event: 'interactable:used', where: { id: `${poi}/interactable:${spot}` } },
   },
   conditions: {
     all: [
@@ -47,6 +48,115 @@ export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
     [{ do: 'sequence', sequence: 'sequence:n2.jaiswal-nishi' }],
   ),
   n2Phone('phc', 'poi:phc-hostel', 'line:n2-phones-5', [-10.85, 1.2, 10.85]),
+  n2Phone('post', 'poi:post-exchange', 'line:n2-phones-2', [-14.85, 1.2, 8.55], [], 'phone-2'),
+  // Night 2 at the post office and exchange (P16.4, P16.6). The sacks of letters to Aadhi Raat.
+  {
+    id: 'trigger:n2.sacks',
+    when: {
+      kind: 'event',
+      match: { event: 'interactable:used', where: { id: 'poi:post-exchange/interactable:sacks' } },
+    },
+    actions: [
+      { do: 'setFlag', flag: 'flag:n2.letters-found' },
+      { do: 'note', note: 'note:n2.letters' },
+    ],
+  },
+  // The board: the headset on, then line 1 (the station, its drop fallen), then the dhaba (23).
+  {
+    id: 'trigger:n2.headset',
+    when: {
+      kind: 'event',
+      match: {
+        event: 'interactable:used',
+        where: { id: 'poi:post-exchange/interactable:headset' },
+      },
+    },
+    conditions: { not: { flag: 'flag:n2.call-1986' } },
+    actions: [{ do: 'setFlag', flag: 'flag:n2.headset' }],
+  },
+  // Every plug clicks home; only the right ones connect.
+  {
+    id: 'trigger:any.jack-click',
+    when: { kind: 'event', match: { event: 'interactable:used', where: { tag: 'jack' } } },
+    once: false,
+    actions: [
+      {
+        do: 'sound',
+        sound: 'sfx/click-metal-01',
+        from: { poi: 'poi:post-exchange', at: [-12.3, 4.4, 8.5] },
+      },
+    ],
+  },
+  {
+    id: 'trigger:n2.jack-1',
+    when: {
+      kind: 'event',
+      match: { event: 'interactable:used', where: { id: 'poi:post-exchange/interactable:jack-1' } },
+    },
+    conditions: {
+      all: [{ flag: 'flag:n2.headset' }, { not: { flag: 'flag:n2.call-1986' } }],
+    },
+    once: false,
+    cooldownS: 4,
+    actions: [
+      { do: 'setFlag', flag: 'flag:n2.line-1' },
+      {
+        do: 'voice',
+        line: 'line:n2-operator-1',
+        radio: true,
+        from: { poi: 'poi:post-exchange', at: [-12.3, 4.9, 8.5] },
+      },
+    ],
+  },
+  {
+    id: 'trigger:n2.jack-23',
+    when: {
+      kind: 'event',
+      match: {
+        event: 'interactable:used',
+        where: { id: 'poi:post-exchange/interactable:jack-23' },
+      },
+    },
+    conditions: {
+      all: [{ flag: 'flag:n2.line-1' }, { not: { flag: 'flag:n2.call-1986' } }],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:n2.call-1986' }],
+  },
+  // Bhola's last call: the exchange's own phone, once the night is late.
+  {
+    id: 'trigger:n2.bhola-call',
+    when: {
+      kind: 'event',
+      match: {
+        event: 'interactable:used',
+        where: { id: 'poi:post-exchange/interactable:phone-1' },
+      },
+    },
+    conditions: {
+      all: [
+        { chapter: 'n2' },
+        { time: { from: '23:00', until: '23:59' } },
+        { not: { flag: 'flag:n2.bhola-call' } },
+      ],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:n2.bhola-call' }],
+  },
+  // The broadcast's outro reads him away: mid-call if he was on the line; gone either way.
+  {
+    id: 'trigger:n2.bhola-gone-call',
+    when: { kind: 'event', match: { event: 'broadcast:ended', where: { night: 2 } } },
+    conditions: { flag: 'flag:n2.bhola-call' },
+    actions: [{ do: 'sequence', sequence: 'sequence:n2.bhola-gone' }],
+  },
+  {
+    id: 'trigger:n2.bhola-gone',
+    when: { kind: 'event', match: { event: 'broadcast:ended', where: { night: 2 } } },
+    conditions: { not: { flag: 'flag:n2.bhola-call' } },
+    actions: [
+      { do: 'setFlag', flag: 'flag:n2.bhola-gone' },
+      { do: 'note', note: 'note:n2.bhola-gone' },
+    ],
+  },
   // The Prologue (P16.1, GDD §4 "Sanket"): the jeep dies at the barricade, the walk past Gurnam's
   // running truck to Bhola's dhaba, the phone, Bhola through his door, the radio, the shrine, the
   // first Nishi, sleep. Points are POI-relative on world axes (the dhaba's frame is turned 180°).
