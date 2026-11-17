@@ -102,6 +102,13 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
     ],
   },
   {
+    // Night 2 (P16.6): the bus stand's phone: Jaiswal, at an impossible hour, "just turn around";
+    // then the Nishi from behind in his voice (not spared: turning is the death).
+    id: 'sequence:n2.jaiswal-nishi',
+    lengthS: 8,
+    steps: [{ at: 5, do: 'nishi', voice: 'jaiswal' }],
+  },
+  {
     // Night 2 (P16.5): the morgue. A snarl behind its back wall, then three of them round it;
     // the focus beam holds them, salt keeps them off; they go when the night's done with him.
     id: 'sequence:n2.morgue',

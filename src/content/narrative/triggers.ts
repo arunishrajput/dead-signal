@@ -5,7 +5,48 @@ import { TriggersSchema } from '../schemas/narrative.schema';
  * The story's triggers (P15.2): places, looks, hours, conditions and events that move the story.
  * The skeleton's few; P16–P17 add each night's. One of each kind, so every kind is exercised.
  */
+/**
+ * Night 2's phones (P16.6, GDD §4: "a phones-ringing set piece across town"): from 22:00 every
+ * phone in town rings; lifted, each has someone on it. At the bus stand it's Jaiswal, at an
+ * impossible hour, telling him to turn around: then the Nishi calls from behind, in his voice.
+ */
+const n2Phone = (
+  place: string,
+  poi: string,
+  line: string,
+  at: readonly [number, number, number],
+  after: readonly unknown[] = [],
+) => ({
+  id: `trigger:n2.phone-${place}`,
+  when: {
+    kind: 'event',
+    match: { event: 'interactable:used', where: { id: `${poi}/interactable:phone` } },
+  },
+  conditions: {
+    all: [
+      { chapter: 'n2' },
+      { time: { from: '22:00', until: '23:30' } },
+      { not: { flag: `flag:n2.phone-${place}` } },
+    ],
+  },
+  actions: [
+    { do: 'setFlag', flag: `flag:n2.phone-${place}` },
+    { do: 'voice', line, radio: true, from: { poi, at } },
+    ...after,
+  ],
+});
+
 export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
+  n2Phone('dhaba', 'poi:dhaba', 'line:n2-phones-3', [13.17, 1.2, 20.58]),
+  n2Phone('talkies', 'poi:talkies', 'line:n2-phones-1', [8.65, 1.2, -15]),
+  n2Phone(
+    'bus',
+    'poi:bus-stand',
+    'line:n2-phones-4',
+    [10.35, 1.2, 10.45],
+    [{ do: 'sequence', sequence: 'sequence:n2.jaiswal-nishi' }],
+  ),
+  n2Phone('phc', 'poi:phc-hostel', 'line:n2-phones-5', [-10.85, 1.2, 10.85]),
   // The Prologue (P16.1, GDD §4 "Sanket"): the jeep dies at the barricade, the walk past Gurnam's
   // running truck to Bhola's dhaba, the phone, Bhola through his door, the radio, the shrine, the
   // first Nishi, sleep. Points are POI-relative on world axes (the dhaba's frame is turned 180°).

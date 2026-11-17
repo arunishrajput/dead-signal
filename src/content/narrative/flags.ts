@@ -47,6 +47,11 @@ export const FLAG_DEFS = {
   'flag:n2.broadcast-done': { kind: 'boolean', note: "Night 2's broadcast is over" },
   'flag:n2.bhola-gone': { kind: 'boolean', note: 'Bhola vanished mid-call at midnight' },
   'flag:n2.file-read': { kind: 'boolean', note: 'read his own PHC file: RECOVERED' },
+  'flag:n2.phone-dhaba': { kind: 'boolean', note: 'lifted the dhaba’s ringing phone (Night 2)' },
+  'flag:n2.phone-talkies': { kind: 'boolean', note: 'lifted the Talkies’ ringing phone' },
+  'flag:n2.phone-bus': { kind: 'boolean', note: 'lifted the bus stand’s ringing phone (Jaiswal)' },
+  'flag:n2.phone-phc': { kind: 'boolean', note: 'lifted the PHC’s ringing phone' },
+  'flag:n2.phone-post': { kind: 'boolean', note: 'lifted the post office’s ringing phone' },
   'flag:n2.morgue-done': { kind: 'boolean', note: 'the Pishach at the PHC morgue, met and gone' },
   'flag:n2.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 2' },
   'flag:n2.riddle-open': {

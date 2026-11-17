@@ -6,7 +6,29 @@ import { SoundLoopsSchema } from '../schemas/sound-loop.schema';
  * Points are POI-relative on world axes (the dhaba's frame is turned 180°, so its prefab's local
  * (x, z) is (−x, −z) here). Synth loops are placeholders for recordings (M9.1).
  */
+/** Night 2's phones ringing across town (P16.6), each until it's lifted: [place, poi, at]. */
+const N2_PHONES = [
+  ['dhaba', 'poi:dhaba', [13.17, 0.9, 20.58]],
+  ['talkies', 'poi:talkies', [8.65, 0.9, -15]],
+  ['bus', 'poi:bus-stand', [10.35, 0.9, 10.45]],
+  ['phc', 'poi:phc-hostel', [-10.85, 0.9, 10.85]],
+] as const;
+
 export const SOUND_LOOPS: readonly SoundLoop[] = SoundLoopsSchema.parse([
+  ...N2_PHONES.map(([place, poi, at]) => ({
+    id: `loop:n2-phone-${place}`,
+    sound: 'synth:phone-ring',
+    at: { poi, at },
+    gain: 0.85,
+    falloff: 'voice',
+    when: {
+      all: [
+        { chapter: 'n2' },
+        { time: { from: '22:00', until: '23:30' } },
+        { not: { flag: `flag:n2.phone-${place}` } },
+      ],
+    },
+  })),
   // The dhaba's PCO phone rings for him from the moment he arrives until he lifts it.
   {
     id: 'loop:dhaba-phone',
