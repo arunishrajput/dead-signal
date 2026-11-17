@@ -436,7 +436,7 @@ export const POST_EXCHANGE_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
       kind: 'lantern',
       position: atBoard(0, 2.18, 0.32),
       color: '#5ee08a',
-      intensity: 28,
+      intensity: 14,
       rangeM: 4.5,
       flicker: 0.15,
     },
