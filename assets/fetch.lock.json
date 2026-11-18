@@ -147,6 +147,17 @@
       }
     ]
   },
+  "mdl/almirah-post-01": {
+    "key": "636b00f1bcb839dc",
+    "files": [
+      {
+        "path": "almirah-post-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "f725bd837464708ff42a883178ad1666cfcd5e1ca6897a2cd86e33d2d4dc3bbb",
+        "bytes": 24676
+      }
+    ]
+  },
   "mdl/almirah-steel-01": {
     "key": "8d190789171c8992",
     "files": [
@@ -188,6 +199,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "f5f2d5f6db712b78b0503f83eb7e61c1f5baca4e7a4108e8f3944e503171b75a",
         "bytes": 119848
+      }
+    ]
+  },
+  "mdl/bicycle-post-01": {
+    "key": "37cf76329502a6de",
+    "files": [
+      {
+        "path": "bicycle-post-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "88bc89f115100a2768dc98509b9be23f2707a97dfb8cc97d997883218ae73f03",
+        "bytes": 118968
       }
     ]
   },
@@ -464,6 +486,17 @@
       }
     ]
   },
+  "mdl/letter-sacks-01": {
+    "key": "56f0863d9b2bd665",
+    "files": [
+      {
+        "path": "letter-sacks-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "a8f2d58a6f08f6944060a941c3c70df4917c1bcf98d96b754974015145aa4556",
+        "bytes": 107452
+      }
+    ]
+  },
   "mdl/log-01": {
     "key": "b57755589beaa135",
     "files": [
@@ -496,6 +529,17 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dead_tree_trunk/dead_tree_trunk_nor_gl_1k.jpg",
         "sha256": "b7c393204c93f0c67535ff3b5d723b26598f9dbb2b5110b74249ab88189f026f",
         "bytes": 1053075
+      }
+    ]
+  },
+  "mdl/mail-bag-01": {
+    "key": "967ead7c40d266d7",
+    "files": [
+      {
+        "path": "mail-bag-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "9d10d2acc39cd967b05e3a51f5f2c8b10881a644225718dc602a6de9e63d7ea5",
+        "bytes": 13340
       }
     ]
   },
@@ -556,6 +600,17 @@
       }
     ]
   },
+  "mdl/parcel-scale-01": {
+    "key": "e2528782b915f55e",
+    "files": [
+      {
+        "path": "parcel-scale-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "57ba9c8c095ab6b85af8113637d408bb274e0980e06a3243d024a31db57bc396",
+        "bytes": 9788
+      }
+    ]
+  },
   "mdl/peepal-01": {
     "key": "dcac1d4b995f6b96",
     "files": [
@@ -567,6 +622,17 @@
       }
     ]
   },
+  "mdl/phone-desk-01": {
+    "key": "6f3c3eb157b90c63",
+    "files": [
+      {
+        "path": "phone-desk-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "c4cccfd663568097219ae589dba44d11e5fef4d2cbb364f5bd9d4c4f3bb9285b",
+        "bytes": 42148
+      }
+    ]
+  },
   "mdl/phone-rotary-01": {
     "key": "652caff9a8c8a9a3",
     "files": [
@@ -575,6 +641,39 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "f00574107f37ba4445fb0477e0f5e4a35463f4521d0613f33a54a10577fcf6b0",
         "bytes": 43012
+      }
+    ]
+  },
+  "mdl/pigeonholes-01": {
+    "key": "68b249c9a30fe3a0",
+    "files": [
+      {
+        "path": "pigeonholes-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "44f21b5d415d3a7638f6976b56ff7832c151f700508ffbe647c9179c2feb4f44",
+        "bytes": 59212
+      }
+    ]
+  },
+  "mdl/post-box-01": {
+    "key": "f0968ef3b7176f62",
+    "files": [
+      {
+        "path": "post-box-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "4e5f81ec6d46756c5fff130c2e27768834dc7898bb56d113c0a6338069b3dc54",
+        "bytes": 19152
+      }
+    ]
+  },
+  "mdl/post-counter-01": {
+    "key": "ba01d9a5a1655159",
+    "files": [
+      {
+        "path": "post-counter-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "bcec0785a5a5a9b870fc515cb5bd581eda14bc28342c82e0598be33d3da30230",
+        "bytes": 33928
       }
     ]
   },
@@ -619,6 +718,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "3e237fa8737c942d6c51b490a4556fe150d59d0a00eabe5e68ad939517fc511a",
         "bytes": 18660
+      }
+    ]
+  },
+  "mdl/relay-rack-01": {
+    "key": "916be4f89c0c1322",
+    "files": [
+      {
+        "path": "relay-rack-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "a5d269e51de5fded8ec5c4343817ac95d338a14c71ae58f0577ed108b34755b8",
+        "bytes": 91260
       }
     ]
   },
@@ -856,6 +966,17 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/tree_stump_01/tree_stump_01.bin",
         "sha256": "b4d9ca70b3c908c4a638fbd6a23ed96c84055bbbf14cf44b89e31ad59fa21e0a",
         "bytes": 965380
+      }
+    ]
+  },
+  "mdl/switchboard-01": {
+    "key": "0f27b1bd937c0b64",
+    "files": [
+      {
+        "path": "switchboard-01.glb",
+        "url": "blender:scripts/blender/props-post.py",
+        "sha256": "6e456d9c2464c493b0f2e8190f34edb611c6ceed7d64b8ca285439b38f4f3f78",
+        "bytes": 171224
       }
     ]
   },

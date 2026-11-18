@@ -110,6 +110,16 @@ export const ASSETS = {
     "gpuBytes": 4194304,
     "url": "assets/hdri/satara-night-01.ktx2"
   },
+  "mdl/almirah-post-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 6164,
+    "gpuBytes": 0,
+    "url": "assets/models/props/almirah-post-01.glb",
+    "lodTris": [
+      316
+    ]
+  },
   "mdl/almirah-steel-01": {
     "type": "model",
     "group": "world-core",
@@ -146,6 +156,16 @@ export const ASSETS = {
     "bytes": 28496,
     "gpuBytes": 0,
     "url": "assets/models/props/bicycle-01.glb",
+    "lodTris": [
+      2052
+    ]
+  },
+  "mdl/bicycle-post-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 27236,
+    "gpuBytes": 0,
+    "url": "assets/models/props/bicycle-post-01.glb",
     "lodTris": [
       2052
     ]
@@ -361,6 +381,16 @@ export const ASSETS = {
       726
     ]
   },
+  "mdl/letter-sacks-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 27556,
+    "gpuBytes": 0,
+    "url": "assets/models/props/letter-sacks-01.glb",
+    "lodTris": [
+      2468
+    ]
+  },
   "mdl/log-01": {
     "type": "model",
     "group": "world-core",
@@ -370,6 +400,16 @@ export const ASSETS = {
     "lodTris": [
       2000,
       700
+    ]
+  },
+  "mdl/mail-bag-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 4516,
+    "gpuBytes": 0,
+    "url": "assets/models/props/mail-bag-01.glb",
+    "lodTris": [
+      156
     ]
   },
   "mdl/medicine-bottles-01": {
@@ -402,6 +442,16 @@ export const ASSETS = {
       1473
     ]
   },
+  "mdl/parcel-scale-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 3940,
+    "gpuBytes": 0,
+    "url": "assets/models/props/parcel-scale-01.glb",
+    "lodTris": [
+      140
+    ]
+  },
   "mdl/peepal-01": {
     "type": "model",
     "group": "world-core",
@@ -412,6 +462,16 @@ export const ASSETS = {
       7776
     ]
   },
+  "mdl/phone-desk-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 11112,
+    "gpuBytes": 0,
+    "url": "assets/models/props/phone-desk-01.glb",
+    "lodTris": [
+      624
+    ]
+  },
   "mdl/phone-rotary-01": {
     "type": "model",
     "group": "world-core",
@@ -420,6 +480,36 @@ export const ASSETS = {
     "url": "assets/models/props/phone-rotary-01.glb",
     "lodTris": [
       624
+    ]
+  },
+  "mdl/pigeonholes-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 14160,
+    "gpuBytes": 0,
+    "url": "assets/models/props/pigeonholes-01.glb",
+    "lodTris": [
+      744
+    ]
+  },
+  "mdl/post-box-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 6176,
+    "gpuBytes": 0,
+    "url": "assets/models/props/post-box-01.glb",
+    "lodTris": [
+      432
+    ]
+  },
+  "mdl/post-counter-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 7172,
+    "gpuBytes": 0,
+    "url": "assets/models/props/post-counter-01.glb",
+    "lodTris": [
+      420
     ]
   },
   "mdl/projector-01": {
@@ -460,6 +550,16 @@ export const ASSETS = {
     "url": "assets/models/props/radio-valve-01.glb",
     "lodTris": [
       252
+    ]
+  },
+  "mdl/relay-rack-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 17688,
+    "gpuBytes": 0,
+    "url": "assets/models/props/relay-rack-01.glb",
+    "lodTris": [
+      1192
     ]
   },
   "mdl/rewind-bench-01": {
@@ -613,6 +713,16 @@ export const ASSETS = {
     "lodTris": [
       1500,
       525
+    ]
+  },
+  "mdl/switchboard-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 34360,
+    "gpuBytes": 0,
+    "url": "assets/models/props/switchboard-01.glb",
+    "lodTris": [
+      2684
     ]
   },
   "mdl/table-wood-01": {
