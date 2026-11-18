@@ -32,6 +32,12 @@ export const VERBS = [
   'putOn',
   'search',
   'speak',
+  // P17: the baoli's valves, the mast's ladder, the generator, its fuel, the transmitter's switch.
+  'turn',
+  'climb',
+  'crank',
+  'pour',
+  'pull',
 ] as const;
 export type VerbId = (typeof VERBS)[number];
 

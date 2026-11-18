@@ -90,7 +90,37 @@ const DEFS: readonly ItemDef[] = ItemDefsSchema.parse([
     stack: 1,
     model: { procedural: 'fuse-wire' },
   },
+  // P17: Night 4's mashaal (lit at a pyre, GDD §7.6), Night 5's diesel and crank (the generator).
+  {
+    id: 'item:mashaal',
+    nameHi: 'मशाल',
+    category: 'story',
+    stack: 1,
+    model: { procedural: 'mashaal' },
+  },
+  {
+    id: 'item:diesel',
+    nameHi: 'डीज़ल',
+    category: 'story',
+    stack: 1,
+    model: { procedural: 'jerrycan' },
+  },
+  {
+    id: 'item:crank-handle',
+    nameHi: 'हैंडल',
+    category: 'story',
+    stack: 1,
+    model: { procedural: 'crank' },
+  },
   // The pouch.
+  {
+    id: 'item:key-relay-gate',
+    nameHi: 'चाबी',
+    category: 'key',
+    stack: 1,
+    model: { procedural: 'key' },
+    unlocks: ['poi:relay-station/door:wicket'],
+  },
   {
     id: 'item:key-dhaba-back-room',
     nameHi: 'चाबी',

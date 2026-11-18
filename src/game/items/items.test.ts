@@ -53,6 +53,13 @@ describe('item definitions', () => {
   });
 });
 
+/** The few things carried in hand that aren't hand-sized (P17: a jerrycan, a crank, a mashaal), m. */
+const LONGEST: Partial<Record<(typeof PROCEDURAL_ITEM_MODELS)[number], number>> = {
+  jerrycan: 0.55,
+  crank: 0.55,
+  mashaal: 0.8,
+};
+
 describe('procedural item models', () => {
   it.each(PROCEDURAL_ITEM_MODELS)('%s: hand-sized, resting on y = 0, lit meshes', (kind) => {
     const model = buildProceduralItem(kind);
@@ -61,7 +68,7 @@ describe('procedural item models', () => {
     expect(box.min.y).toBeGreaterThan(-0.002);
     expect(box.min.y).toBeLessThan(0.002);
     const size = box.max.clone().sub(box.min);
-    expect(Math.max(size.x, size.y, size.z)).toBeLessThan(0.3);
+    expect(Math.max(size.x, size.y, size.z)).toBeLessThan(LONGEST[kind] ?? 0.3);
     expect(Math.max(size.x, size.y, size.z)).toBeGreaterThan(0.01);
     let meshes = 0;
     model.object.traverse((o) => {

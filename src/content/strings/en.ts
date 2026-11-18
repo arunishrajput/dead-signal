@@ -182,6 +182,25 @@ export const en = {
       name: 'Payal',
       description: 'A child’s silver anklet. Most of its bells are gone.',
     },
+    mashaal: {
+      name: 'Mashaal',
+      description:
+        'A bamboo staff with oily rag bound round its head. A pyre’s embers would light it.',
+    },
+    diesel: {
+      name: 'Diesel',
+      description: 'A jerrycan, a third full. It sloshes. It smells of the station.',
+    },
+    'crank-handle': {
+      name: 'Starting handle',
+      description:
+        'An iron crank with a worn wooden grip, the kind a diesel engine is started with.',
+    },
+    'key-relay-gate': {
+      name: 'Station keys',
+      description:
+        'A ring of keys on a brass tag stamped जन वाणी. One is for the wicket by the gate.',
+    },
   },
   /** The examine view (P11.5). */
   examine: {
@@ -240,6 +259,11 @@ export const en = {
       putOn: 'Put on',
       search: 'Search',
       speak: 'Speak',
+      turn: 'Turn',
+      climb: 'Climb',
+      crank: 'Crank',
+      pour: 'Pour',
+      pull: 'Pull',
     },
     /** The glyph's label per binding (screen readers; the glyph itself is drawn). */
     glyphs: {

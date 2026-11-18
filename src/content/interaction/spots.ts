@@ -24,4 +24,19 @@ export const SPOT_INTERACTIONS: Readonly<Record<string, SpotInteraction>> =
     sacks: { kind: 'use', verb: 'search' },
     files: { kind: 'use', verb: 'search' },
     slab: { kind: 'examine', verb: 'examine' },
+    // P17: Night 3's (the prayer room's combination lock, the Thakur's reel-to-reel, the baoli's
+    // sluice valves, the steps where the payal is left), Night 4's (a pyre to light the mashaal
+    // at), Night 5's (the generator's tank and crank, the mast's ladder, the studio's microphone,
+    // the transmitter's switch, the height marks on a doorframe).
+    'combination-lock': { kind: 'use', verb: 'use' },
+    'reel-player': { kind: 'use', verb: 'play' },
+    valve: { kind: 'use', verb: 'turn', holdS: 2.5 },
+    offering: { kind: 'use', verb: 'leave', holdS: 1 },
+    pyre: { kind: 'use', verb: 'light', holdS: 1.5 },
+    'fuel-tank': { kind: 'use', verb: 'pour', holdS: 2 },
+    generator: { kind: 'use', verb: 'crank' },
+    ladder: { kind: 'use', verb: 'climb' },
+    mic: { kind: 'use', verb: 'speak', holdS: 2 },
+    transmitter: { kind: 'use', verb: 'pull', holdS: 3 },
+    'height-marks': { kind: 'examine', verb: 'examine' },
   });

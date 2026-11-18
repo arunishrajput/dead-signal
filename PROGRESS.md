@@ -61,6 +61,9 @@ Phase 17: Content, Nights 3–5 + endings (GDD §2.4, §4 N3–N5 and the Epilog
 | `P16-T2-talkies-bus` | P16.2 | parallel (worktree) | merged at 00dd0a2, worktree removed | done |
 | `P16-T4-post-exchange` | P16.4 | parallel (worktree) | merged at 3fe812d, worktree removed | done (one Low view 3 over: P18) |
 | `P16-T5-phc-hostel` | P16.5 | parallel (worktree) | merged at 89b2a26, worktree removed | done |
+| `P17-T1-haveli-baoli` | P17.1 | parallel (worktree) | (branch on spawn) | pending |
+| `P17-T2-kaal-ghat` | P17.2 | parallel (worktree) | (branch on spawn) | pending |
+| `P17-T3-relay-station` | P17.4 | parallel (worktree) | (branch on spawn) | pending |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:

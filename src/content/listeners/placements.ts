@@ -1,8 +1,13 @@
+import { BAOLI_LISTENERS } from './baoli';
 import { BUS_STAND_LISTENERS } from './bus-stand';
+import { HAVELI_LISTENERS } from './haveli';
+import { KAAL_GHAT_LISTENERS } from './kaal-ghat';
 import { PHC_HOSTEL_LISTENERS } from './phc-hostel';
 import { POST_EXCHANGE_LISTENERS } from './post-exchange';
+import { RELAY_STATION_LISTENERS } from './relay-station';
 import type { ListenerPlacements } from './schema';
 import { ListenerPlacementsSchema } from './schema';
+import { STAFF_QUARTERS_LISTENERS } from './staff-quarters';
 import { TALKIES_LISTENERS } from './talkies';
 
 /**
@@ -141,6 +146,12 @@ export const LISTENER_PLACEMENTS: ListenerPlacements = ListenerPlacementsSchema.
     BUS_STAND_LISTENERS,
     POST_EXCHANGE_LISTENERS,
     PHC_HOSTEL_LISTENERS,
+    // P17's, each in its own file.
+    HAVELI_LISTENERS,
+    BAOLI_LISTENERS,
+    KAAL_GHAT_LISTENERS,
+    RELAY_STATION_LISTENERS,
+    STAFF_QUARTERS_LISTENERS,
   ],
   areas: [
     {

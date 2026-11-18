@@ -257,6 +257,61 @@ const BUILDERS: Readonly<Record<ProceduralItemModel, () => ItemModel>> = {
     }
     return p.done('fuse-wire');
   },
+  // A steel jerrycan of diesel (P17.4), standing: olive paint, its three handles and the spout cap.
+  jerrycan() {
+    const p = parts();
+    const paint: Finish = { color: '#4d5233', metalness: 0.4, roughness: 0.6 };
+    const steel: Finish = { color: '#6d6a63', metalness: 0.8, roughness: 0.45 };
+    p.add(new BoxGeometry(0.34, 0.46, 0.16), paint, [0, 0.23, 0]);
+    // The pressed cross on each face.
+    p.add(new BoxGeometry(0.3, 0.015, 0.165), paint, [0, 0.23, 0], [0, 0, 0.5]);
+    p.add(new BoxGeometry(0.3, 0.015, 0.165), paint, [0, 0.23, 0], [0, 0, -0.5]);
+    for (const x of [-0.07, 0, 0.07])
+      p.add(new BoxGeometry(0.025, 0.05, 0.03), steel, [x, 0.48, 0]);
+    p.add(new BoxGeometry(0.17, 0.016, 0.03), steel, [0, 0.505, 0]);
+    p.add(new CylinderGeometry(0.022, 0.022, 0.04, 14), steel, [0.12, 0.47, 0]);
+    return p.done('jerrycan');
+  },
+  // A generator's starting handle (P17.4): a cranked iron bar with a wooden grip, lying flat.
+  crank() {
+    const p = parts();
+    const iron: Finish = { color: '#2f2b28', metalness: 0.7, roughness: 0.55 };
+    const wood: Finish = { color: '#6b4426', roughness: 0.85 };
+    p.add(new CylinderGeometry(0.009, 0.009, 0.3, 10), iron, [0, 0.012, 0], [0, 0, Math.PI / 2]);
+    p.add(
+      new CylinderGeometry(0.009, 0.009, 0.16, 10),
+      iron,
+      [0.15, 0.012, 0.08],
+      [Math.PI / 2, 0, 0],
+    );
+    p.add(
+      new CylinderGeometry(0.009, 0.009, 0.12, 10),
+      iron,
+      [0.21, 0.012, 0.16],
+      [0, 0, Math.PI / 2],
+    );
+    p.add(
+      new CylinderGeometry(0.016, 0.016, 0.1, 12),
+      wood,
+      [0.29, 0.016, 0.16],
+      [0, 0, Math.PI / 2],
+    );
+    // The dog end that takes the engine's shaft.
+    p.add(new BoxGeometry(0.03, 0.022, 0.022), iron, [-0.155, 0.012, 0]);
+    return p.done('crank');
+  },
+  // A mashaal (P17.2): a bamboo staff with rag bound round its head, oil-black, lying along x.
+  mashaal() {
+    const p = parts();
+    const bamboo: Finish = { color: '#8a7444', roughness: 0.8 };
+    const rag: Finish = { color: '#2b2219', roughness: 1 };
+    p.add(new CylinderGeometry(0.014, 0.016, 0.7, 10), bamboo, [0, 0.019, 0], [0, 0, Math.PI / 2]);
+    for (const x of [-0.12, 0.08]) {
+      p.add(new TorusGeometry(0.016, 0.003, 6, 14), bamboo, [x, 0.019, 0], [0, Math.PI / 2, 0]);
+    }
+    p.add(new CylinderGeometry(0.036, 0.03, 0.14, 12), rag, [0.33, 0.036, 0], [0, 0, Math.PI / 2]);
+    return p.done('mashaal');
+  },
   // A long iron nail, rusted, lying along x.
   nail() {
     const p = parts();

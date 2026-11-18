@@ -39,6 +39,10 @@ export const PROCEDURAL_ITEM_MODELS = [
   'payal',
   /** A card of copper fuse wire (P16.3). */
   'fuse-wire',
+  /** P17: a jerrycan of diesel, the generator's crank handle, an unlit mashaal (Night 4–5). */
+  'jerrycan',
+  'crank',
+  'mashaal',
   /** A folded sheet: a paper lying in the world to read (P11.6), not an item. */
   'paper',
 ] as const;
