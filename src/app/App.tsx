@@ -26,6 +26,7 @@ import { RadioDial } from '@ui/hud/RadioDial';
 import { Watch } from '@ui/hud/Watch';
 import { Jhola } from '@ui/jhola/Jhola';
 import { Journal } from '@ui/journal/Journal';
+import { CombinationLock } from '@ui/lock/CombinationLock';
 import { BholaMap } from '@ui/map/BholaMap';
 import { useReduceMotion } from '@ui/menu/use-reduce-motion';
 import { ShrineSave } from '@ui/shrine/ShrineSave';
@@ -319,6 +320,7 @@ export function App(props: AppProps): ReactElement {
       {state === 'playing' && <DocumentReader play={play} settings={settings} />}
       {state === 'playing' && <ExaminePanel play={play} />}
       {state === 'playing' && <ShrineSave play={play} settings={settings} />}
+      {state === 'playing' && <CombinationLock play={play} settings={settings} />}
       {(state === 'playing' || state === 'paused') && <ChapterCard play={play} />}
       {state === 'playing' && <Subtitles subtitles={subtitles} settings={settings} />}
       {state === 'paused' && (

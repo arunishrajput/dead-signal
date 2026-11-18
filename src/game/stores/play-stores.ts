@@ -1,4 +1,5 @@
 import type { InventoryService } from '@game/items/inventory-service';
+import type { LockPort } from '@game/narrative/locks';
 import type { SavePort } from '@game/save/save-points';
 import type { ExamineControls, ExamineStore } from './examine.store';
 import { createExamineStore } from './examine.store';
@@ -36,6 +37,8 @@ export type PlayPorts = {
   examine: ExamineControls | null;
   /** Saving from a Deep Sthaan's slot list (P12.4). */
   saves: SavePort | null;
+  /** Turning a combination lock's wheels (P17.1), while a game is mounted. */
+  locks: LockPort | null;
 };
 
 /**
@@ -88,7 +91,7 @@ export function createPlayStores(): PlayStores {
     meta: createMetaStore(),
     journal: createJournalStore(),
     story: createStoryStore(),
-    ports: { inventory: null, examine: null, saves: null },
+    ports: { inventory: null, examine: null, saves: null, locks: null },
   };
 }
 

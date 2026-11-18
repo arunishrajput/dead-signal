@@ -336,6 +336,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     scene.add(root);
 
     const entries: Entry[] = [];
+    // The story's lamps (P17): `<poi>/light:<id>` → on, as the world rules last said.
+    const storyLamps = new Map<string, boolean>();
     // The layout's ids are plain strings; most POIs have no prefab yet.
     const prefabs: Readonly<Record<string, PoiPrefab | undefined>> = POI_PREFABS;
     for (const poi of world.layout.pois) {
@@ -664,6 +666,10 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       e.view = view;
       // A Deep Sthaan lit before (this session or a loaded save's) burns from the start (P12.4).
       if (deltas.getState().lit.includes(e.poi)) view.switchLamps(true);
+      // The story's lamps (P17), as the rules last said.
+      for (const [id, on] of storyLamps) {
+        if (id.startsWith(`${e.poi}/light:`)) view.setLamp(id.slice(e.poi.length + 7), on);
+      }
       if (view.glow) {
         const glow = new Mesh(view.glow, glowMaterial);
         glow.name = `${e.poi}:glow`;
@@ -796,6 +802,17 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     };
 
     const removers = [
+      // The story's lamps (P17, `content/narrative/lamps.ts`): held for POIs built later.
+      events.on('lamp:switch', ({ id, on }) => {
+        storyLamps.set(id, on);
+        const slash = id.indexOf('/light:');
+        const poi = id.slice(0, slash);
+        entries.find((x) => x.poi === poi)?.view?.setLamp(id.slice(slash + 7), on, T.storyLampS);
+      }),
+      // A door the story opened (P17: no key): its leaf unlocks now if it's built.
+      events.on('door:unlocked', ({ id, itemId }) => {
+        if (itemId === null) doors.lock(id, false);
+      }),
       // A shrine's diya lit now: its lamp comes up (P12.4).
       events.on('shrine:lit', ({ poi }) =>
         entries.find((x) => x.poi === poi)?.view?.switchLamps(true, T.shrineLightS),

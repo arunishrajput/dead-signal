@@ -61,6 +61,8 @@ export const BuildingsTuningSchema = z.object({
   defaultRadiusM: Positive,
   /** A Deep Sthaan's lamp coming up as its diya is lit (P12.4), seconds. */
   shrineLightS: Positive,
+  /** A lamp the story switches (P17: the station's with the generator), fading over, seconds. */
+  storyLampS: Positive,
   /**
    * Main-thread build time per frame: in play (streaming's share; P10.2's builder overruns only by
    * one step) and behind the loading screen (like the terrain's 12 ms).
@@ -167,6 +169,7 @@ export const BUILDINGS_TUNING: BuildingsTuning = BuildingsTuningSchema.parse({
   buildMarginM: 48,
   defaultRadiusM: 30,
   shrineLightS: 1.5,
+  storyLampS: 0.6,
   budgetMs: { play: 1, loading: 12 },
   parkDropM: 10_000,
   collidersPerStep: 40,

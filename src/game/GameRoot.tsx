@@ -2,9 +2,10 @@ import { SOUND_LOOPS } from '@content/audio/loops';
 import { DOCUMENTS } from '@content/documents';
 import { BROADCASTS } from '@content/narrative/broadcasts';
 import { CHAPTERS } from '@content/narrative/chapters';
-import { DOOR_BARS } from '@content/narrative/doors';
+import { DOOR_BARS, DOOR_OPENINGS } from '@content/narrative/doors';
 import type { FlagKey } from '@content/narrative/flags';
 import { isFlagKey } from '@content/narrative/flags';
+import { LAMP_RULES } from '@content/narrative/lamps';
 import { RIDDLES } from '@content/narrative/riddles';
 import { SEQUENCES } from '@content/narrative/sequences';
 import { TRIGGERS } from '@content/narrative/triggers';
@@ -94,6 +95,7 @@ import type { ChapterManager } from './narrative/chapters.system';
 import { createChapterManager, registerChapters } from './narrative/chapters.system';
 import { evalCondition, hhmmToMinutes, inTimeWindow } from './narrative/conditions';
 import { registerEndings } from './narrative/endings.system';
+import { attachLocks } from './narrative/locks';
 import { createNarrative, registerNarrative } from './narrative/narrative';
 import { createRiddler } from './narrative/riddler';
 import { registerRiddles } from './narrative/riddles.system';
@@ -103,6 +105,7 @@ import { registerSequences } from './narrative/sequences.system';
 import { createSoundLoops } from './narrative/sound-loops';
 import { placeTriggers } from './narrative/triggers';
 import { registerTriggers } from './narrative/triggers.system';
+import { createWorldRules } from './narrative/world-rules';
 import { registerDeathSequences } from './player/death.system';
 import { createFlashlight } from './player/flashlight';
 import { createHands } from './player/hands';
@@ -983,6 +986,40 @@ export function GameRoot(props: GameRootProps): ReactElement {
       loops.stopAll();
     };
   }, [world, scheduler, narrative, events, storyPorts]);
+  // The story's lamps and keyless doors (P17): held to the flags, so a load puts them back.
+  useEffect(() => {
+    if (!world) return;
+    const rules = createWorldRules(
+      { lamps: LAMP_RULES, doors: DOOR_OPENINGS },
+      {
+        events,
+        context: () => narrative.context(),
+        unlocked: () => play.world.getState().unlocked,
+      },
+    );
+    const remove = scheduler.register({
+      id: 'narrative.world-rules',
+      phase: 'update',
+      order: 84,
+      tickHz: 2,
+      enabled: true,
+      update: () => rules.update(),
+    });
+    const removeDebug = exposeDebugState('worldRules', () => rules.state());
+    return () => {
+      remove();
+      removeDebug();
+    };
+  }, [world, scheduler, narrative, events, play]);
+  // Combination locks (P17.1): a lock's spot opens the lock overlay; the port turns its wheels.
+  useEffect(() => {
+    const locks = attachLocks({ events, overlay: play.overlay, narrative });
+    play.ports.locks = locks.port;
+    return () => {
+      locks.dispose();
+      if (play.ports.locks === locks.port) play.ports.locks = null;
+    };
+  }, [events, play, narrative]);
   // Bhola's map and the watch (P11.8): the level's places (the open world's POIs).
   useEffect(
     () =>

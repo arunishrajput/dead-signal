@@ -202,6 +202,15 @@ export const en = {
         'A ring of keys on a brass tag stamped जन वाणी. One is for the wicket by the gate.',
     },
   },
+  /** A combination lock (P17.1): the haveli's prayer room. */
+  lock: {
+    label: 'Combination lock',
+    wheel: 'Wheel {n}',
+    up: 'Turn up',
+    down: 'Turn down',
+    opened: 'It springs open.',
+    keys: '← → a wheel · ↑ ↓ turn it · Esc to step back',
+  },
   /** The examine view (P11.5). */
   examine: {
     hint: 'Drag or use the arrow keys to turn · Scroll or + / − to look closer · R to reset',

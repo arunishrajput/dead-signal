@@ -252,7 +252,12 @@ export type GameEvents = {
   /** A placed diya was lit (its safe circle and lamp begin). */
   'diya:lit': { readonly id: string; readonly pos: Vec3 };
   /** A locked door was unlocked with a key the player carries (P11.10). */
-  'door:unlocked': { readonly id: string; readonly pos: Vec3; readonly itemId: ItemId };
+  /** A door unlocked for good: with a key, or by the story (P17: `itemId` null, `pos` unused). */
+  'door:unlocked': { readonly id: string; readonly pos: Vec3; readonly itemId: ItemId | null };
+  /** The story switched a POI lamp (P17, `content/narrative/lamps.ts`): `<poi>/light:<id>`. */
+  'lamp:switch': { readonly id: string; readonly on: boolean };
+  /** A combination lock's wheels read its code (P17.1): it springs open. */
+  'lock:opened': { readonly id: string; readonly pos: Vec3 };
   /** A pickup was taken whole (P11.10's world deltas: it won't lie there again). */
   'pickup:taken': { readonly entityId: string };
   /** The player tried a locked container without its key (P11.10). */

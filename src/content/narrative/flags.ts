@@ -65,6 +65,47 @@ export const FLAG_DEFS = {
   },
   'flag:n2.riddle-done': { kind: 'boolean', note: 'Riddle 2 answered' },
   'flag:n2.riddle-right': { kind: 'boolean', note: 'Riddle 2 answered right (Awaaz)' },
+  // Night 3 (P17.1, GDD §4 "Kothi"): the haveli, the ledger, the baoli, Kamini, Dinesh.
+  'flag:n3.arrived': {
+    kind: 'boolean',
+    note: 'reached the Rawat haveli (Dinesh through the walls)',
+  },
+  'flag:n3.prayer-open': {
+    kind: 'boolean',
+    note: 'set the prayer room’s combination (१९०२): its door opens',
+  },
+  'flag:n3.ledger-read': {
+    kind: 'boolean',
+    note: 'read the pact ledger: one name a year since 1902',
+  },
+  'flag:n3.diary-read': { kind: 'boolean', note: 'read Kamini’s diary (1979)' },
+  'flag:n3.reels-heard': {
+    kind: 'boolean',
+    note: 'heard the Thakur’s reels: the pact, and that it calls only twice',
+  },
+  'flag:n3.dinesh-tape': { kind: 'boolean', note: 'heard Dinesh’s 1986 office tape' },
+  'flag:n3.valve-1': {
+    kind: 'boolean',
+    note: 'turned the baoli’s first valve: the water to 3.4 m',
+  },
+  'flag:n3.valve-2': {
+    kind: 'boolean',
+    note: 'turned the baoli’s second valve: the water to 1.8 m',
+  },
+  'flag:n3.valve-3': { kind: 'boolean', note: 'turned the baoli’s last valve: the floor dry' },
+  'flag:n3.kamini-rose': { kind: 'boolean', note: 'Kamini rose from the drained baoli' },
+  'flag:n3.lullaby-heard': {
+    kind: 'boolean',
+    note: 'heard Sharda’s lullaby at the baoli’s floor: the Third Call rule (GDD §2.4 rule 3)',
+  },
+  'flag:n3.kamini-pacified': {
+    kind: 'boolean',
+    note: 'left her daughter’s payal and a lit diya at the baoli’s steps: she never kills now',
+  },
+  'flag:n3.dinesh-gone': {
+    kind: 'boolean',
+    note: 'the broadcast read Dinesh: his room stands open',
+  },
   'flag:n3.broadcast-done': { kind: 'boolean', note: "Night 3's broadcast is over" },
   'flag:n3.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 3' },
   'flag:n3.riddle-open': {

@@ -1,5 +1,5 @@
-import type { DoorBar } from '../schemas/narrative.schema';
-import { DoorBarsSchema } from '../schemas/narrative.schema';
+import type { DoorBar, DoorOpening } from '../schemas/narrative.schema';
+import { DoorBarsSchema, DoorOpeningsSchema } from '../schemas/narrative.schema';
 
 /**
  * Doors the story bars from the other side (P16.1): no key opens them while `while` holds; a try
@@ -12,4 +12,13 @@ export const DOOR_BARS: readonly DoorBar[] = DoorBarsSchema.parse([
     door: 'poi:dhaba/door:back-room',
     while: { all: [{ flag: 'flag:story.begun' }, { not: { flag: 'flag:n2.bhola-gone' } }] },
   },
+]);
+
+/**
+ * Locked doors with no key that the story opens (P17.1), for good once `when` holds: the haveli's
+ * prayer room when its combination is set, Dinesh's room once the broadcast has read his name.
+ */
+export const DOOR_OPENINGS: readonly DoorOpening[] = DoorOpeningsSchema.parse([
+  { door: 'poi:haveli/door:prayer', when: { flag: 'flag:n3.prayer-open' } },
+  { door: 'poi:haveli/door:dinesh', when: { flag: 'flag:n3.dinesh-gone' } },
 ]);

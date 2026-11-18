@@ -50,6 +50,7 @@ export const STORY_EVENTS = [
   'tale:collected',
   'riddle:asked',
   'riddle:answered',
+  'lock:opened',
 ] as const satisfies readonly (keyof GameEvents)[];
 export type StoryEventName = (typeof STORY_EVENTS)[number];
 

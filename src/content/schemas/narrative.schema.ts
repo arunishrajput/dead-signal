@@ -335,6 +335,55 @@ export const DoorBarSchema = z
 export type DoorBar = z.output<typeof DoorBarSchema>;
 export const DoorBarsSchema = z.array(DoorBarSchema);
 
+/**
+ * A locked door with no key that the story opens (P17.1): unlocked for good once `when` holds (the
+ * prayer room's combination set, Dinesh gone). Derived from the flags, so a load reopens it.
+ */
+export const DoorOpeningSchema = z
+  .object({
+    door: z.string().regex(/^poi:[a-z0-9-]+\/door:[a-z0-9-]+$/),
+    when: ConditionSchema,
+  })
+  .strict();
+export type DoorOpening = z.output<typeof DoorOpeningSchema>;
+export const DoorOpeningsSchema = z.array(DoorOpeningSchema);
+
+/**
+ * A POI lamp the story switches (P17): on while `on` holds, else off (a prefab's `on` is only its
+ * state before the story speaks; the station's dead lamps come on with the generator).
+ */
+export const LampRuleSchema = z
+  .object({
+    lamp: z.string().regex(/^poi:[a-z0-9-]+\/light:[a-z0-9-]+$/),
+    on: ConditionSchema,
+  })
+  .strict();
+export type LampRule = z.output<typeof LampRuleSchema>;
+export const LampRulesSchema = z.array(LampRuleSchema).superRefine((list, ctx) => {
+  const ids = new Set<string>();
+  for (const r of list) {
+    if (ids.has(r.lamp)) ctx.addIssue({ code: 'custom', message: `two rules for ${r.lamp}` });
+    ids.add(r.lamp);
+  }
+});
+
+/**
+ * A combination lock (P17.1, GDD §4 Night 3: "the prayer room behind a combination lock, dates
+ * from the tales"): its spot opens the lock overlay; wheels of digits (Devanagari or Latin) open it
+ * when they read `code`, which sets `flag` (its click is heard from the spot).
+ */
+export const CombinationLockSchema = z
+  .object({
+    id: z.string().regex(/^lock:[a-z0-9-]+$/),
+    spot: z.string().regex(/^poi:[a-z0-9-]+\/interactable:[a-z0-9-]+$/),
+    code: z.array(z.number().int().min(0).max(9)).min(2).max(6),
+    numerals: z.enum(['devanagari', 'latin']),
+    flag: z.string().regex(/^flag:/),
+  })
+  .strict();
+export type CombinationLock = z.output<typeof CombinationLockSchema>;
+export const CombinationLocksSchema = z.array(CombinationLockSchema);
+
 // --- sequences (P15.3) ------------------------------------------------------------------------
 
 /**

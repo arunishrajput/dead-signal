@@ -12,6 +12,8 @@ export const OVERLAY_TUNING = {
   shrine: { pausesWorld: true, cursor: true },
   // Vikram's diary (P15.1): reading it stops the world, like the jhola.
   journal: { pausesWorld: true, cursor: true },
+  // A combination lock's wheels (P17.1): turning them stops the world, like the jhola.
+  lock: { pausesWorld: true, cursor: true },
 } as const satisfies Record<string, { pausesWorld: boolean; cursor: boolean }>;
 
 export type OverlayId = keyof typeof OVERLAY_TUNING;

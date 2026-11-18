@@ -418,6 +418,11 @@ export type PoiInterior = {
   pin(shown: boolean | null): void;
   /** Switches every lamp on or off (null: as the prefab says), fading over `fadeS`. */
   switchLamps(on: boolean | null, fadeS?: number): void;
+  /**
+   * Switches one lamp by its prefab id (null: as the prefab says), fading over `fadeS` (P17: the
+   * story's lamps). `switchLamps` still overrides every lamp while it's set.
+   */
+  setLamp(id: string, on: boolean | null, fadeS?: number): void;
   stats(): InteriorStats;
   /** Unregisters everything and frees the glow. */
   dispose(): void;
@@ -481,7 +486,8 @@ export function createPoiInterior(
   let near = false;
   let sheltered = false;
   let switched: boolean | null = null;
-  const lampOn = (l: Lamp): boolean => switched ?? l.light.on;
+  const single = new Map<string, boolean>();
+  const lampOn = (l: Lamp): boolean => switched ?? single.get(l.light.id) ?? l.light.on;
 
   const setNear = (on: boolean): void => {
     if (on === near) return;
@@ -576,6 +582,11 @@ export function createPoiInterior(
     switchLamps(on, fadeS = 0) {
       switched = on;
       for (const l of lamps) l.handle?.setOn(lampOn(l), fadeS);
+    },
+    setLamp(id, on, fadeS = 0) {
+      if (on === null) single.delete(id);
+      else single.set(id, on);
+      for (const l of lamps) if (l.light.id === id) l.handle?.setOn(lampOn(l), fadeS);
     },
     stats() {
       let lights = 0;
