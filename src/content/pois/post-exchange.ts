@@ -462,6 +462,29 @@ export const POST_EXCHANGE_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     'collectible-3': { position: [-15.6, 0.77, 8.75], yawDeg: -10 },
     'collectible-4': { position: [-8.4, r4(UP + 0.77), 5.7], yawDeg: 15 },
   },
+  // P16.7: the exchange operator's letter (tale 6) and a mother's on the sorting table, a child's
+  // on the counter, the postmaster's register of the mail he held back on his desk.
+  items: [
+    {
+      id: 'operator-letter',
+      document: 'doc:operator-letter',
+      position: [-10.4, 0.77, 14.6],
+      yawDeg: 80,
+    },
+    {
+      id: 'letter-mother',
+      document: 'doc:letter-mother',
+      position: [-10.05, 0.77, 14.2],
+      yawDeg: 60,
+    },
+    { id: 'letter-pinki', document: 'doc:letter-pinki', position: [-4.6, 0.97, 7.83], yawDeg: 20 },
+    {
+      id: 'postmaster-register',
+      document: 'doc:postmaster-register',
+      position: [-15.6, 0.77, 8.75],
+      yawDeg: -10,
+    },
+  ],
   hideSpots: [{ id: 'almirah', kind: 'almirah', position: [-15.7, 0.02, 11.62], yawDeg: 180 }],
   interactables: [
     // Each jack's face: 0.3 m apart along a row, rows 0.5 m apart.
