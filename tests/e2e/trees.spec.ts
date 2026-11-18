@@ -106,7 +106,7 @@ async function walkInto(
 }
 
 async function intoForest(page: Page, renderer: Parameters<typeof openGame>[1]): Promise<void> {
-  await openGame(page, renderer, 'level=world');
+  await openGame(page, renderer, 'level=world&time=18:30');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, 15_000);

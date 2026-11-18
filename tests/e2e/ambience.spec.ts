@@ -104,11 +104,19 @@ test('one-shots play on spatial emitters and thunder answers a strike', async ({
   await page.evaluate(() => window.__DS__?.lightning.strike({ distanceM: 1200 }));
   // 1200 m: the clap arrives ~3.5 s after the flash.
   await expect.poll(async () => (await ambience(page))?.thunders, POLL).toBeGreaterThan(before);
-  // Every temporary emitter is released when its sound ends.
+  // Every temporary emitter is released when its sound ends; what stays is the story's loops
+  // (P16.1: Gurnam's engine idling at the junction through Night 1).
   await expect
-    .poll(async () => (await page.evaluate(() => window.__DS__?.state().spatial))?.emitters, {
-      timeout: CI ? 120_000 : 20_000,
-    })
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const st = window.__DS__?.state() as
+            | { spatial?: { emitters: number }; soundLoops?: string[] }
+            | undefined;
+          return (st?.spatial?.emitters ?? 0) - (st?.soundLoops?.length ?? 0);
+        }),
+      { timeout: CI ? 120_000 : 20_000 },
+    )
     .toBe(0);
   expect(consoleErrors).toEqual([]);
 });

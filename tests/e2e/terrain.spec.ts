@@ -35,7 +35,7 @@ test('loads the spawn area, then walks the highway without falling through', asy
   consoleErrors,
 }) => {
   test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
-  await openGame(page, renderer, 'level=world');
+  await openGame(page, renderer, 'level=world&time=18:30');
   await startGame(page);
   await simulateOnlyOnCI(page);
 
@@ -87,7 +87,7 @@ test('holds the player after a teleport until the ground there has streamed in',
   renderer,
 }) => {
   test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
-  await openGame(page, renderer, 'level=world');
+  await openGame(page, renderer, 'level=world&time=18:30');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, 15_000);
@@ -117,7 +117,7 @@ test('keeps the player inside the playable area and recovers them from outside',
   renderer,
 }) => {
   test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
-  await openGame(page, renderer, 'level=world');
+  await openGame(page, renderer, 'level=world&time=18:30');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, 15_000);

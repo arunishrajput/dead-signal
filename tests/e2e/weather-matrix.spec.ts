@@ -46,6 +46,19 @@ test('shows the junction in a clear night, a storm, a fog bank and a lightning f
     ds.input.press('flashlight');
   });
   await expectPlayer(page, (p) => p.grounded && !p.held, 15_000);
+  // The jump to Night 3 starts its chapter: its card fades out before the shots (P16: a new game
+  // starts in the Prologue, so the jump is a chapter change).
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (window.__DS__?.state() as { chapter?: { card: unknown } } | undefined)?.chapter
+              ?.card ?? null,
+        ),
+      { timeout: 30_000 },
+    )
+    .toBeNull();
 
   const brightness: Record<string, number> = {};
   for (const id of STATES) {

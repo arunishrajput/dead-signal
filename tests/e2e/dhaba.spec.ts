@@ -118,10 +118,18 @@ test('Bhola Dhaba: built at the spawn, decals painted; the back-room door opens 
     }),
   ).toBe(true);
 
-  // Its rooms, roofs and lamps (the PHC stand-in is far off: these are the dhaba's).
-  await expect
-    .poll(async () => (await interiors(page))?.lights ?? 0, { timeout: STATE_MS })
-    .toBe(5);
+  // Its rooms, roofs and lamps: its own lamps (P16: the old road's shrine, 100 m off, is near too).
+  const own = () =>
+    page.evaluate(() =>
+      (
+        window.__DS__ as unknown as {
+          interiors: { stats(): { poi: string; lights: number }[] };
+        }
+      ).interiors
+        .stats()
+        .find((s) => s.poi === 'poi:dhaba'),
+    );
+  await expect.poll(async () => (await own())?.lights ?? 0, { timeout: STATE_MS }).toBe(5);
   const near = await interiors(page);
   expect(near?.rooms).toBe(3);
   expect(near?.volumes).toBe(3);

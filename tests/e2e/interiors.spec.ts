@@ -95,10 +95,19 @@ test('inside a room: no sky fill or rain, the room’s reverb, the interior draw
   await page.evaluate(() => window.__DS__?.time.scale(0));
 
   // Near: three rooms (the hall, the back room, the booth), the roofs' shelters (three roofs and
-  // the verandah's), the hall's two bulbs and tube, the back room's lantern, the booth's bulb.
-  await expect
-    .poll(async () => (await interiors(page))?.lights ?? 0, { timeout: STATE_MS })
-    .toBe(5);
+  // the verandah's), the hall's two bulbs and tube, the back room's lantern, the booth's bulb (its
+  // own: P16's shrine on the old road is near too).
+  const own = () =>
+    page.evaluate(() =>
+      (
+        window.__DS__ as unknown as {
+          interiors: { stats(): { poi: string; lights: number }[] };
+        }
+      ).interiors
+        .stats()
+        .find((s) => s.poi === 'poi:dhaba'),
+    );
+  await expect.poll(async () => (await own())?.lights ?? 0, { timeout: STATE_MS }).toBe(5);
   const near = await interiors(page);
   expect(near?.rooms).toBe(3);
   expect(near?.volumes).toBe(3);

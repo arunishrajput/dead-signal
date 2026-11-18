@@ -36,7 +36,8 @@ test('the watch shows the game time and the hold; the map places you only by a l
   consoleErrors,
 }) => {
   test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
-  await openGame(page, renderer, 'level=world&spawn=dhaba');
+  // A debug start (P16.1): Night 1, whose broadcast is at the chowk (the hold holds at the dhaba).
+  await openGame(page, renderer, 'level=world&spawn=dhaba&time=18:30');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await expectPlayer(page, (p) => p.grounded, STATE_MS);

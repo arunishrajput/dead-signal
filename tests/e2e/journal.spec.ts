@@ -38,7 +38,7 @@ test('the diary: objectives follow the flags, J opens it over the paused world',
 
   await expect
     .poll(async () => (await narrative(page))?.objectives, { timeout: STATE_MS })
-    .toEqual({ 'objective:n1.midnight': 'active' });
+    .toEqual({ 'objective:n1.reach-relay': 'active', 'objective:n1.midnight': 'active' });
   await page.evaluate(() => {
     const ds = window.__DS__ as unknown as Hook;
     ds.narrative.setFlag('flag:n1.broadcast-done');
