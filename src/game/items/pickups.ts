@@ -16,10 +16,14 @@ const DEG = Math.PI / 180;
 const MAX_POINT_RISE_M = 0.1;
 const _box = new Box3();
 const _size = new Vector3();
+const _at = new Vector3();
 
 type Pickup = {
   readonly spot: PrefabItem;
   readonly group: Group;
+  /** Where it lies in the world (its POI never moves), for the draw distance. */
+  readonly x: number;
+  readonly z: number;
   model: ItemModel | null;
   left: number;
   unregister: (() => void) | null;
@@ -33,6 +37,11 @@ type Pickup = {
 export type Pickups = {
   /** A built POI's items: models placed under `parentFor(spot)` (loaded async), registered. */
   addPoi(items: readonly PrefabItem[], parentFor: (spot: PrefabItem) => Object3D): void;
+  /**
+   * Draws only the pickups within `drawM` of (x, z) (P16.8: a paper or a key further off is a
+   * pixel or two, and each is a draw of its own, six more in a shadowed lamp's cube map).
+   */
+  cull(x: number, z: number, drawM: number): void;
   /** Pickups taken whole (EntityIds), in order. */
   picked(): readonly string[];
   /** Models still loading (the loading screen waits for 0: the warm-up must see them). */
@@ -159,9 +168,26 @@ export function createPickups(deps: {
         group.position.set(spot.position[0], spot.position[1], spot.position[2]);
         group.rotation.y = spot.yawDeg * DEG;
         parentFor(spot).add(group);
-        const p: Pickup = { spot, group, model: null, left: spot.count, unregister: null };
+        group.getWorldPosition(_at);
+        const p: Pickup = {
+          spot,
+          group,
+          x: _at.x,
+          z: _at.z,
+          model: null,
+          left: spot.count,
+          unregister: null,
+        };
         pickups.set(spot.id, p);
         place(p);
+      }
+    },
+    cull(x, z, drawM) {
+      const max = drawM * drawM;
+      for (const p of pickups.values()) {
+        const dx = p.x - x;
+        const dz = p.z - z;
+        p.group.visible = dx * dx + dz * dz <= max;
       }
     },
     picked: () => taken,

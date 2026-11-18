@@ -31,6 +31,16 @@ type DebugToolsProps = {
  * `?debug`) it feeds `__DS__.perf()`, `perfRecord`, `renderer()` and `state().sim`; with `overlay` it
  * also turns on scheduler profiling and lazy-loads stats-gl.
  */
+/** Three's compiled fragment programs (its pipeline cache is internal: read as is, debug only). */
+function fragmentPrograms(renderer: unknown): { name: string; code: string }[] {
+  const pipelines = (
+    renderer as {
+      _pipelines?: { programs: { fragment: Map<string, { name: string; code: string }> } };
+    }
+  )._pipelines;
+  return [...(pipelines?.programs.fragment.values() ?? [])];
+}
+
 export function DebugTools({ overlay }: DebugToolsProps): null {
   const scheduler = useScheduler();
   const renderer = useRenderer();
@@ -113,7 +123,15 @@ export function DebugTools({ overlay }: DebugToolsProps): null {
         pixelRatio: renderer.getPixelRatio(),
         width: renderer.domElement.width,
         height: renderer.domElement.height,
+        // The fragment programs compiled so far: material name and source length (P16.8: which
+        // first use compiled during a hitch); `programSource` returns one's source.
+        programs: fragmentPrograms(renderer).map((p) => `${p.name}#${p.code.length}`),
       })),
+      exposeDebug(
+        'programSource',
+        (id: string) =>
+          fragmentPrograms(renderer).find((p) => `${p.name}#${p.code.length}` === id)?.code ?? null,
+      ),
       exposeDebugState('sim', () => ({
         frame: scheduler.ctx.frame,
         elapsedS: scheduler.ctx.elapsedS,

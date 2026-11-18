@@ -25,8 +25,8 @@ import {
 
 /**
  * An item drawn on its own (P11.2): the jhola's renders, examine, a pickup in the world, a placed
- * diya. Real size in metres, resting on y = 0, centred on x/z. Owns its geometry and materials
- * (or holds its GLB): dispose it.
+ * diya. Real size in metres, resting on y = 0, centred on x/z. Owns its geometry (a coded model
+ * shares the coded models' one material; a GLB is held): dispose it.
  */
 export type ItemModel = {
   readonly object: Group;
@@ -45,6 +45,35 @@ const _q = new Quaternion();
 const _e = new Euler();
 const _c = new Color();
 const _one = new Vector3(1, 1, 1);
+
+/**
+ * The coded models' one material, shared and freed with its last model (P16.8: a fresh material
+ * per model compiled a program of its own, a hitch on WebGL wherever new pickups came into view;
+ * the bazaar's four, 1 s at its tea stall).
+ */
+let shared: { material: MeshStandardNodeMaterial; users: number } | null = null;
+
+function acquireMaterial(): MeshStandardNodeMaterial {
+  if (!shared) {
+    const material = new MeshStandardNodeMaterial();
+    material.name = 'item';
+    material.colorNode = vec4(attribute('color', 'vec3'), 1);
+    const pbr = attribute('pbr', 'vec2');
+    material.metalnessNode = pbr.x;
+    material.roughnessNode = pbr.y;
+    shared = { material, users: 0 };
+  }
+  shared.users += 1;
+  return shared.material;
+}
+
+function releaseMaterial(): void {
+  if (!shared) return;
+  shared.users -= 1;
+  if (shared.users > 0) return;
+  shared.material.dispose();
+  shared = null;
+}
 
 /**
  * A coded model's parts, merged into one geometry with per-vertex colour and (metalness,
@@ -92,11 +121,7 @@ function parts() {
     const geometry = mergeGeometries(pieces);
     for (const g of pieces) g.dispose();
     if (!geometry) throw new Error(`[items] ${name}: nothing to merge`);
-    const material = new MeshStandardNodeMaterial();
-    material.colorNode = vec4(attribute('color', 'vec3'), 1);
-    const pbr = attribute('pbr', 'vec2');
-    material.metalnessNode = pbr.x;
-    material.roughnessNode = pbr.y;
+    const material = acquireMaterial();
     const mesh = new Mesh(geometry, material);
     mesh.name = `item:${name}`;
     // Small things: their shadows would cost a draw per cascade and show as specks.
@@ -105,12 +130,15 @@ function parts() {
     const group = new Group();
     group.name = `item:${name}`;
     group.add(mesh);
+    let live = true;
     return {
       object: group,
       dispose() {
+        if (!live) return;
+        live = false;
         group.removeFromParent();
         geometry.dispose();
-        material.dispose();
+        releaseMaterial();
       },
     };
   };

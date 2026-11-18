@@ -73,4 +73,26 @@ describe('procedural item models', () => {
     expect(meshes).toBeGreaterThan(0);
     model.dispose();
   });
+
+  it('share one material, freed with the last model (P16.8: one program for every pickup)', () => {
+    const material = (m: { object: { children: unknown[] } }) =>
+      (m.object.children[0] as Mesh).material as {
+        addEventListener(t: string, f: () => void): void;
+      };
+    const a = buildProceduralItem('paper');
+    const b = buildProceduralItem('fuse-wire');
+    expect(material(a)).toBe(material(b));
+    let disposed = 0;
+    material(a).addEventListener('dispose', () => {
+      disposed += 1;
+    });
+    a.dispose();
+    a.dispose();
+    expect(disposed).toBe(0);
+    b.dispose();
+    expect(disposed).toBe(1);
+    const c = buildProceduralItem('paper');
+    expect(material(c)).not.toBe(material(a));
+    c.dispose();
+  });
 });

@@ -880,13 +880,13 @@
     ]
   },
   "mdl/sindoor-stone-01": {
-    "key": "daaa7b9fad5a7e3a",
+    "key": "46e0fe30d94ddccb",
     "files": [
       {
         "path": "sindoor-stone-01.glb",
         "url": "blender:scripts/blender/props.py",
-        "sha256": "9b7f47044e007a5bf541f6e041e5ada853643b6788e9f314b861c24eb1dc6e8d",
-        "bytes": 90876
+        "sha256": "6cbaa401abbe8b4abdee47b2038c922d9d809ff44d2012fc5586c05cf31d1ffc",
+        "bytes": 89960
       }
     ]
   },

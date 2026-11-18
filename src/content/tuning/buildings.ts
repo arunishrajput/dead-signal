@@ -77,6 +77,11 @@ export const BuildingsTuningSchema = z.object({
    * a draw per cascade it is in, and a cascade takes in casters far toward the sun (P10.8).
    */
   sunShadowM: Positive,
+  /**
+   * Pickups (papers, keys, cells) draw within this of the player, m (P16.8): further off one is a
+   * few pixels at most, and each is a draw (six more in a shadowed lamp's cube map).
+   */
+  pickupDrawM: Positive,
   /** Give up waiting for the kit's texture sets and the props' models (what loaded shows). */
   waitMs: z.object({ textures: Positive, models: Positive }),
   props: z.object({
@@ -166,6 +171,7 @@ export const BUILDINGS_TUNING: BuildingsTuning = BuildingsTuningSchema.parse({
   parkDropM: 10_000,
   collidersPerStep: 40,
   sunShadowM: 40,
+  pickupDrawM: 30,
   waitMs: { textures: 15_000, models: 20_000 },
   props: {
     mergeVerticesPerStep: 1500,

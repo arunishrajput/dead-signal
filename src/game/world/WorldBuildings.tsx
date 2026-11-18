@@ -838,8 +838,18 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
             if (!view) continue;
             view.updateLamps();
             const { interior, exterior } = view.flame;
-            if (interior >= 0 && e.flames.interior) e.flames.interior.userData.flame = interior;
-            if (exterior >= 0 && e.flames.exterior) e.flames.exterior.userData.flame = exterior;
+            // An unlit lamp's flames aren't drawn (P16.8: a dark flame was a draw, e.g. every
+            // unlit Deep Sthaan's diya).
+            const fi = e.flames.interior;
+            if (interior >= 0 && fi) {
+              fi.userData.flame = interior;
+              fi.visible = interior > 0;
+            }
+            const fe = e.flames.exterior;
+            if (exterior >= 0 && fe) {
+              fe.userData.flame = exterior;
+              fe.visible = exterior > 0;
+            }
           }
         },
       }),
@@ -853,6 +863,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
             world.layout.chunkSizeM,
           );
           for (const s of streams) updateStreamedPoi(s, pose.x, pose.z, viewM, T);
+          pickups.cull(pose.x, pose.z, T.pickupDrawM);
           const k = kits;
           if (!k || !modelsReady() || !decalsReady()) return;
           if (!precompile) warm(k);

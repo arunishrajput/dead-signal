@@ -1160,21 +1160,23 @@ def sindoor_stone(k):
         k.add(pebble, "paint", (0.5, 0.08, 0.01), smooth=True, matrix=at(sx * 0.27, -0.09))
     smear = warp_xy(disc(0.09, 10, 0.2805), lambda x, y, z: (x * 1.6 + 0.01 * math.sin(9 * y), y * 0.5 - 0.15))
     k.add(smear, "paint", (0.45, 0.04, 0.015))
-    # The garland: round the stone at 0.53 m, sagging to 0.42 m at the front (−Y).
+    # The garland: round the stone at 0.53 m, sagging to 0.42 m at the front (−Y). Its marigolds
+    # and the hibiscus are filed under `paint` with the stone (P16.8: a `jute` batch of their own
+    # was a draw at every Deep Sthaan, five on High).
     n = 26
     for i in range(n):
         a = 2 * math.pi * i / n
         front = max(0.0, -math.sin(a)) ** 2
         z = 0.53 - 0.11 * front
         r = 0.225 + 0.02 * front
-        k.add(bead(0.021), "jute", MARIGOLD[i % 3], matrix=at(r * math.cos(a), 0.03 + 0.75 * r * math.sin(a), z))
+        k.add(bead(0.021), "paint", MARIGOLD[i % 3], matrix=at(r * math.cos(a), 0.03 + 0.75 * r * math.sin(a), z))
     for i, (x, y, z) in enumerate(((-0.22, -0.16, 0.29), (-0.17, -0.19, 0.29), (0.2, -0.15, 0.29), (0.25, -0.2, 0.15), (-0.3, -0.27, 0.15), (0.05, -0.27, 0.15))):
-        k.add(bead(0.02), "jute", MARIGOLD[(i + 1) % 3], matrix=at(x, y, z))
+        k.add(bead(0.02), "paint", MARIGOLD[(i + 1) % 3], matrix=at(x, y, z))
     for x, y, z in ((0.12, -0.19, 0.282), (-0.06, -0.2, 0.282), (0.3, -0.26, 0.142)):
         petals = [(0.035 * math.cos(a) * (1 if j % 2 == 0 else 0.45), 0.035 * math.sin(a) * (1 if j % 2 == 0 else 0.45)) for j, a in enumerate(linspace(0.0, 2 * math.pi, 11)[:-1])]
         bm = bmesh.new()
         bm.faces.new([bm.verts.new((px, py, 0.0)) for px, py in petals])
-        k.add(bm, "jute", (0.55, 0.012, 0.02), matrix=at(x, y, z))
+        k.add(bm, "paint", (0.55, 0.012, 0.02), matrix=at(x, y, z))
 
 
 def garland(k):

@@ -657,7 +657,7 @@ export const ASSETS = {
   "mdl/sindoor-stone-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 24232,
+    "bytes": 22660,
     "gpuBytes": 0,
     "url": "assets/models/props/sindoor-stone-01.glb",
     "lodTris": [

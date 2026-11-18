@@ -43,6 +43,9 @@ export function WorldMast({ world, time, uniforms }: WorldMastProps): null {
     let elapsedS = 0;
     let level = 0;
     let held: number | null = null;
+    // The lattice stays drawn until the warm-up has drawn it (P16.8: culled by distance from the
+    // start, it compiled on first sight up on the ridge road, a 170 ms hitch on WebGL).
+    let warm = false;
     const removers = [
       scheduler.register({
         id: 'world.mast',
@@ -56,7 +59,7 @@ export function WorldMast({ world, time, uniforms }: WorldMastProps): null {
           meshes.face(camera);
           const dx = camera.position.x - foot.x;
           const dz = camera.position.z - foot.z;
-          meshes.lattice.visible = dx * dx + dz * dz < t.latticeM * t.latticeM;
+          meshes.lattice.visible = !warm || dx * dx + dz * dz < t.latticeM * t.latticeM;
         },
       }),
       exposeDebug('mast', {
@@ -71,7 +74,10 @@ export function WorldMast({ world, time, uniforms }: WorldMastProps): null {
         lattice: meshes.lattice.visible,
       })),
     ];
-    const unwarm = warmInPlace(meshes.group);
+    // The lattice (the group's first mesh) is the sentinel: done once it has been drawn.
+    const unwarm = warmInPlace(meshes.group, undefined, () => {
+      warm = true;
+    });
     return () => {
       for (const remove of removers) remove();
       unwarm();

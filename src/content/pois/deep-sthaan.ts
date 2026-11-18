@@ -32,7 +32,9 @@ const input = (poi: PoiId): PoiPrefabInput => ({
         {
           height: BODY.height,
           thickness: BODY.wall,
-          floor: 'masonry',
+          // Concrete like the plinth's sides (P16.8: a masonry floor was a kit material of its
+          // own, a draw at every Deep Sthaan, six on High).
+          floor: 'concrete',
           plinth: false,
           outside: 'paint',
           inside: 'paint',
@@ -64,7 +66,7 @@ const input = (poi: PoiId): PoiPrefabInput => ({
         depth: PLINTH.depth,
         thickness: PLINTH.thickness,
         top: 'slate',
-        bottom: 'masonry',
+        bottom: 'concrete',
         outdoor: true,
       },
       position: [-PLINTH.width / 2, PLINTH.top, -PLINTH.depth / 2],
