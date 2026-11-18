@@ -60,12 +60,22 @@ const use = (page: Page, id: string) =>
     .toBe(true);
 const chapter = (page: Page, id: string) =>
   expect.poll(async () => (await state(page)).chapter?.started, { timeout: STATE_MS * 2 }).toBe(id);
-/** The night's 23:55 hold at `at`, ears covered through its broadcast (played in full). */
-async function broadcast(page: Page, night: number, at: readonly [number, number, number?]) {
+/**
+ * The night's 23:55 hold, then `at` (its broadcast place), ears covered through its broadcast,
+ * played in full. Already standing there (`inPlace`), the hold lets go at once, unseen.
+ */
+async function broadcast(
+  page: Page,
+  night: number,
+  at: readonly [number, number, number?],
+  inPlace = false,
+) {
   await ds(page, (h) => h.setTime('23:54'));
-  await expect
-    .poll(async () => (await state(page)).chapter?.holding, { timeout: STATE_MS })
-    .toBe('broadcast');
+  if (!inPlace) {
+    await expect
+      .poll(async () => (await state(page)).chapter?.holding, { timeout: STATE_MS })
+      .toBe('broadcast');
+  }
   await ds(page, (h) => {
     h.input.hold('coverEars');
     h.radioItem.power(true);
@@ -160,7 +170,7 @@ test('the first half: the Prologue, Night 1 and Night 2 with no story skips', as
   await goTo(page, 64, 49.5, 1.5 + 3.45);
   await use(page, 'poi:post-exchange/interactable:phone-1');
   await until(page, 'flag:n2.bhola-call');
-  await broadcast(page, 2, [63.5, 48.5, 1.5 + 3.45]);
+  await broadcast(page, 2, [63.5, 48.5, 1.5 + 3.45], true);
   await until(page, 'flag:n2.bhola-gone');
   await riddle(page, 2, 828);
   await chapter(page, 'n3');
