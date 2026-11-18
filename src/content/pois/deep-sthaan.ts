@@ -22,6 +22,7 @@ const input = (poi: PoiId): PoiPrefabInput => ({
   poi,
   // A metre-square niche: past this it's a few pixels, and nine draws (P16: the dhaba's budget).
   shellM: 70,
+  castM: 15,
   buildings: [
     {
       id: 'niche',

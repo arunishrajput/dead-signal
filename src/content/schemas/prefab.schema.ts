@@ -237,6 +237,13 @@ export const PoiPrefabSchema = z
      * draw, and at 100 m a shrine is a few pixels). Default: the view distance, as every POI.
      */
     shellM: z.number().positive().optional(),
+    /**
+     * Small POIs: the shell and the props outside cast shadows only within this of the POI, m
+     * (P16.8: a metre-tall shrine's shadow is a metre long, and each of its materials was a draw
+     * in every cascade, the torch's and a lamp's, six on High). Default: as every POI, the sun's
+     * reach plus `BUILDINGS_TUNING.sunShadowM`.
+     */
+    castM: z.number().positive().optional(),
     buildings: z.array(BuildingSchema).default([]),
     /** Kit pieces placed by hand (pillars, a porch slab, a lone wall). */
     pieces: z

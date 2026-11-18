@@ -736,9 +736,14 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       e.view?.setTier(tier);
       if (e.glow) e.glow.visible = tier === 'near';
       // Lamps reach no further than the pool's distance and the torch its range: both well inside
-      // this on every tier, so only the sun's cascades lose these.
+      // this on every tier, so only the sun's cascades lose these; a small POI's `castM` takes
+      // them out of the lamps' and the torch's maps too (its shadow is a metre long).
       const sun =
-        e.stream.distanceM <= quality.getState().settings.shadows.sunDistanceM + T.sunShadowM;
+        e.stream.distanceM <=
+        Math.min(
+          quality.getState().settings.shadows.sunDistanceM + T.sunShadowM,
+          e.prefab.castM ?? Number.POSITIVE_INFINITY,
+        );
       if (sun !== e.sunCasting) {
         e.sunCasting = sun;
         for (const m of e.sunCasters) m.castShadow = sun;
