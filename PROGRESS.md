@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 17 (Content: Nights 3–5 + endings)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P17.0 (shared prerequisites and the three POI briefs)
-- **Next action:** P17.0: POI and Listener stubs, spot kinds, manifest anchors, the three briefs; then spawn the workers (T1 haveli + baoli, T2 Kaal Ghat + bridge + the Vetala, T3 relay station + staff quarters) and build the orchestrator's systems while they run. **CI is still blocked (M13.1: jobs start with 0 steps, checked 2026-11-19), and ElevenLabs is still past due (M15.1 step A, checked 2026-11-19): verify locally; voice lines stay placeholder blips.**
+- **Current task:** P17.1 (orchestrator side, while the three workers build the places)
+- **Next action:** while workers T1–T3 build (their worktrees under `.claude/worktrees/`), build the orchestrator's systems against the briefs' contract ids: the combination lock, the baoli's water and valves, the payal's new inscription, Night 3's data; then the mashaal, the ladder, child mode, the generator. Merge each worker when it reports (SESSION_PROTOCOL §5.4). **CI is still blocked (M13.1: jobs start with 0 steps, checked 2026-11-19), and ElevenLabs is still past due (M15.1 step A, checked 2026-11-19): verify locally; voice lines stay placeholder blips.**
 - **Waiting on user:** **M15.1 step A** (pay the open ElevenLabs invoice: the subscription is past due, so no voice line can be generated; then step B, approving the casting). **M13.1** (GitHub Actions won't start jobs: a failed payment or the spending limit; CI can't run). **M12.1** (save and continue in Safari) and **M12.2** (the credits' "made by" line). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-11-19, Phase 17 started
 
@@ -42,7 +42,7 @@ Phase 17: Content, Nights 3–5 + endings (GDD §2.4, §4 N3–N5 and the Epilog
 **Delegation:** three parallel workers in worktrees build the new places (disjoint files: each owns its POIs' `content/pois/*.ts` stubs, its Listeners files, its own Blender script, its manifest entries after its own anchor, its spec): **T1** the Rawat Haveli and the baoli, **T2** Kaal Ghat, the bargad, the iron bridge and the Vetala's two poses, **T3** the relay station (the station building around the mast's foot, keeping the gate) and the staff quarters, with Sharda's figure for the memory. The orchestrator owns every system, quest line, document, string, station, sequence and ending, and writes the nights' data against the briefs' contract ids while the workers build. P17.3 (the memory) needs T3's studio, so it follows T3's merge.
 **Design decisions (from the GDD, made concrete here):** the payal is Kamini's daughter's (`लाडो · १९७९`, the lullaby's "Lado"), found in the haveli's prayer room beside the ledger, not the dhaba's trunk; the prayer room opens on a four-wheel combination (the ledger's first year, १९०२, from the Thakur's motto and the tales); the baoli is a walled stepped tank on its pad below the haveli's terrace, its water lowered level by level with sluice valves; the mashaal is lit at a pyre; the Vetala is seen only still (hanging in the bargad, then a new place on the mast at each lightning flash); the mast climb is a ladder mode to a platform where the feeder was cut eleven years ago (the tower speaks without power: the Vetala's throat), and the last question is asked in the studio; ending A's sabotage happens after "Meri" while the tower reads on.
 
-- [~] **P17.0 Shared prerequisites and briefs.** POI stubs (haveli, baoli, kaal-ghat, iron-bridge, staff-quarters; the relay station grows from the gate's prefab), Listener stubs, new spot kinds, manifest anchors for each worker; briefs P17-T1/T2/T3; spawn the three workers.
+- [x] **P17.0 Shared prerequisites and briefs.** POI and Listener stubs (haveli, baoli, kaal-ghat, iron-bridge, staff-quarters, relay-station), 11 spot kinds and 5 verbs for Nights 3–5, four items the workers place (mashaal, diesel, starting handle, the station keys: coded jerrycan, crank and mashaal models), manifest anchors; briefs P17-T1/T2/T3 committed (de4b897) and the three workers spawned in worktrees.
 - [ ] **P17.1 Rawat Haveli and the baoli.** Worker T1 (the places). Orchestrator: Dinesh through the walls, the prayer room's combination lock (a new overlay), the pact ledger and the payal, Kamini's diary, the Thakur's reels (the Third Call rule), the lullaby on the dial, the baoli's water levels and valves, the payal quest (pacify), Night 3's broadcast reading Dinesh, Riddle 3. **AC:** E2E; screenshots.
 - [ ] **P17.2 Kaal Ghat, the bargad, the river, the iron bridge.** Worker T2 (the places, the Vetala's poses). Orchestrator: the mashaal (lit at a pyre, carried, Pishach flee at 4 m, 120 s), peak Pishach, the Vetala's reveal at the bargad, Night 4's broadcast, Riddle 4. **AC:** E2E; perf with the pack and fire.
 - [ ] **P17.3 Memory sequence (1986).** Child Vikram (camera height, speed, voice), the living town (lights, people fading as names are read), the studio glass moment. **AC:** a playable sequence; screenshots.
@@ -61,9 +61,9 @@ Phase 17: Content, Nights 3–5 + endings (GDD §2.4, §4 N3–N5 and the Epilog
 | `P16-T2-talkies-bus` | P16.2 | parallel (worktree) | merged at 00dd0a2, worktree removed | done |
 | `P16-T4-post-exchange` | P16.4 | parallel (worktree) | merged at 3fe812d, worktree removed | done (one Low view 3 over: P18) |
 | `P16-T5-phc-hostel` | P16.5 | parallel (worktree) | merged at 89b2a26, worktree removed | done |
-| `P17-T1-haveli-baoli` | P17.1 | parallel (worktree) | (branch on spawn) | pending |
-| `P17-T2-kaal-ghat` | P17.2 | parallel (worktree) | (branch on spawn) | pending |
-| `P17-T3-relay-station` | P17.4 | parallel (worktree) | (branch on spawn) | pending |
+| `P17-T1-haveli-baoli` | P17.1 | parallel (worktree) | `worktree-agent-a71f0a4924435194c` (`.claude/worktrees/`) | running from s1 |
+| `P17-T2-kaal-ghat` | P17.2 | parallel (worktree) | `worktree-agent-a4f4807482cd2dbb0` (`.claude/worktrees/`) | running from s1 |
+| `P17-T3-relay-station` | P17.4 | parallel (worktree) | `worktree-agent-a1622b674182c6839` (`.claude/worktrees/`) | running from s1 |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
