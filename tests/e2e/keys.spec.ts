@@ -4,7 +4,7 @@ import { expect, expectPlayer, openGame, simulateOnlyOnCI, startGame, test } fro
 // Keys and locks (P11.10) at Bhola Dhaba: the back room's door starts locked; tried without its
 // key it rattles and stays shut, the prompt saying Locked; the key picked up in the PCO booth,
 // the same door offers Unlock, opens and stays unlocked (`door:unlocked`, the world deltas); the
-// back room's trunk gives up the payal into the pouch and is recorded as emptied. State and DOM
+// back room's trunk gives up Bhola's iron nails into the jhola and is recorded as emptied. State and DOM
 // only, so it runs on CI's software GL too.
 
 const CI = !!process.env.CI;
@@ -22,7 +22,9 @@ type DoorInfo = {
 type Hook = {
   doors?: { list(): DoorInfo[]; state(id: string): string | null };
   interaction?: { focus(): string | null; use(id: string): boolean };
-  inventory?: { get(): { pouch: string[] } };
+  inventory?: {
+    get(): { pouch: string[]; slots: ({ item: string; count: number } | null)[] };
+  };
   buildings?: { castDown(x: number, z: number, fromY?: number): { y: number } | null };
 };
 type Deltas = { unlocked: string[]; taken: string[]; emptied: string[] };
@@ -100,14 +102,20 @@ test('pick up a key, unlock a door; a trunk behind it', async ({
   await expect.poll(() => doorState(page), { timeout: STATE_MS }).toBe('open');
   expect((await deltas(page))?.unlocked).toEqual([DOOR]);
 
-  // The trunk behind it gives up the payal.
+  // The trunk behind it gives up Bhola's nails (P17.1: the payal moved to the haveli).
   await page.evaluate((id) => (window.__DS__ as unknown as Hook).interaction?.use(id), TRUNK);
   await expect
     .poll(
-      () => page.evaluate(() => (window.__DS__ as unknown as Hook).inventory?.get().pouch ?? []),
+      () =>
+        page.evaluate(
+          () =>
+            (window.__DS__ as unknown as Hook).inventory
+              ?.get()
+              .slots.find((s) => s?.item === 'item:nail')?.count ?? 0,
+        ),
       { timeout: STATE_MS },
     )
-    .toContain('item:payal');
+    .toBeGreaterThanOrEqual(3);
   expect((await deltas(page))?.emptied).toEqual([TRUNK]);
   expect(consoleErrors).toEqual([]);
 });

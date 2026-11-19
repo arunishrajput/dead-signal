@@ -176,7 +176,7 @@ export function createExamineScene(renderer: Renderer, assets: ExamineAssets): E
       if (def.details.some((d) => d.engraving) && !fontHeld) {
         font = await assets.acquireFont(ENGRAVING_FONT);
         fontHeld = true;
-        await document.fonts.load(`700 16px "${font.family}"`, 'मुन्नी 1985');
+        await document.fonts.load(`700 16px "${font.family}"`, 'लाडो १९७९');
       }
       const loaded = await createItemModel(def, assets);
       if (mine !== token) {

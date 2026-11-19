@@ -367,12 +367,13 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
       yawDeg: 5,
     },
   ],
-  // The back room's tin trunk (P11.10), opened from the front of its lid.
+  // The back room's tin trunk (P11.10), opened from the front of its lid: the iron nails Bhola
+  // has kept by his bed since 1986 (P17.1: the payal is Kamini's daughter's, in the haveli).
   containers: [
     {
       id: 'trunk',
       position: at(BACK, 3.3, 0.4, 0.68),
-      items: [{ item: 'item:payal' }],
+      items: [{ item: 'item:nail', count: 3 }],
     },
   ],
   decals: [

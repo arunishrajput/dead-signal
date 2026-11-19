@@ -63,7 +63,7 @@ test('examine the payal: turn, zoom, find the inscription', async ({
   await expect
     .poll(async () => (await examine(page))?.found, { timeout: STATE_MS })
     .toEqual(['inscription']);
-  await expect(page.getByTestId('examine-found')).toContainText('मुन्नी');
+  await expect(page.getByTestId('examine-found')).toContainText('लाडो');
   expect(await page.evaluate(() => window.__DS__?.state().time?.minutes)).toBe(t0);
 
   // Put back and opened again: it remembers (the flag is set).

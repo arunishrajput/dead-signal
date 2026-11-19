@@ -1,4 +1,5 @@
 import type { LevelDef, Vec3Tuple } from '@content/schemas/level.schema';
+import type { PoolDef } from '@content/schemas/pool.schema';
 import { LIGHTS_TUNING } from '@content/tuning/lights';
 import { NAV_TUNING } from '@content/tuning/nav';
 import { useScheduler } from '@engine/core/scheduler-react';
@@ -37,6 +38,7 @@ import { WorldBuildings } from '@game/world/WorldBuildings';
 import { WorldGrass } from '@game/world/WorldGrass';
 import { WorldLights } from '@game/world/WorldLights';
 import { WorldMast } from '@game/world/WorldMast';
+import { WorldPools } from '@game/world/WorldPools';
 import { WorldRoads } from '@game/world/WorldRoads';
 import { WorldRoadside } from '@game/world/WorldRoadside';
 import { WorldStreetlights } from '@game/world/WorldStreetlights';
@@ -107,6 +109,8 @@ type LevelSceneProps = {
   readonly deltas: WorldDeltasStore;
   /** Doors the story bars now (P16.1). */
   readonly doorBarred?: ((doorId: string) => boolean) | undefined;
+  /** The surface the story asks of a pool now (P17.1); without it pools stand as found. */
+  readonly poolTarget?: ((def: PoolDef) => number) | undefined;
   /** Hide spots (P13.7): the built POIs add theirs. */
   readonly hideSpots?: HideSpots;
   /** `?debug`: the collider wireframe toggle and the chunk map. */
@@ -121,6 +125,10 @@ type LevelSceneProps = {
  * A level (ARCHITECTURE §10.6): lighting, merged static meshes, and the physics world (stepped by
  * the scheduler) with the level's colliders and crates; an open world's streamed terrain (§10.2).
  */
+
+/** Pools stand as found without a story (the levels' first). */
+const firstLevel = (def: PoolDef): number => def.levels[0]?.y ?? 0;
+
 export function LevelScene(props: LevelSceneProps): ReactElement {
   const { level, world, quality, time, weather, exposure, surfaces, pose, ground, events } = props;
   const { debug, volumetrics, lightning, hideSpots } = props;
@@ -370,6 +378,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
             />
           )}
           {world && <WorldMast world={world} time={time} uniforms={uniforms} />}
+          {world && <WorldPools world={world} targetY={props.poolTarget ?? firstLevel} />}
           {world && level.script === 'script:atmospheric-walk' && (
             <AtmosphericWalk
               world={world}

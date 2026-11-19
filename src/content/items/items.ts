@@ -135,7 +135,8 @@ const DEFS: readonly ItemDef[] = ItemDefsSchema.parse([
     category: 'story',
     stack: 1,
     model: { procedural: 'payal' },
-    // A name scratched inside the band, facing the anklet's middle (GDD §7.10's example).
+    // A name scratched inside the band, facing the anklet's middle (GDD §7.10's example): Kamini's
+    // daughter, named to the Vetala in 1979 (P17.1; the lullaby's "Lado").
     details: [
       {
         id: 'inscription',
@@ -144,7 +145,7 @@ const DEFS: readonly ItemDef[] = ItemDefsSchema.parse([
         withinDeg: 30,
         minZoom: 2,
         flag: 'flag:item.payal-inscription',
-        engraving: { text: 'मुन्नी · १९८५', sizeM: [0.016, 0.0034] },
+        engraving: { text: 'लाडो · १९७९', sizeM: [0.016, 0.0034] },
       },
     ],
   },

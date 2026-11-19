@@ -217,7 +217,7 @@ export const en = {
     close: 'Put it back',
     /** Found details by `<item slug>-<detail id>`. */
     details: {
-      'payal-inscription': 'Scratched inside the band in careful letters: मुन्नी, १९८५.',
+      'payal-inscription': 'Scratched inside the band in careful letters: लाडो, १९७९.',
     },
   },
   /** The radio's dial (P11.7). */

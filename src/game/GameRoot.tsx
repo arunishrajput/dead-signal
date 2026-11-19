@@ -12,6 +12,7 @@ import { TRIGGERS } from '@content/narrative/triggers';
 import { STATIONS } from '@content/radio/stations';
 import { SCARES } from '@content/scares/library';
 import type { DocumentId } from '@content/schemas/document.schema';
+import type { PoolDef } from '@content/schemas/pool.schema';
 import { AI_TUNING } from '@content/tuning/ai';
 import { DIRECTOR_TUNING } from '@content/tuning/director';
 import { FEAR_TUNING } from '@content/tuning/fear';
@@ -141,6 +142,7 @@ import { recordWorldDeltas } from './stores/world-deltas.store';
 import { discover } from './world/discovery';
 import { createGroundGate } from './world/ground-gate';
 import { registerMapAndWatch } from './world/map-watch.system';
+import { poolTargetY } from './world/pools';
 import { createSurfaceMap } from './world/surface-map';
 
 // R3F builds JSX elements from this catalogue. The cast covers a library gap: the namespace also
@@ -520,6 +522,10 @@ export function GameRoot(props: GameRootProps): ReactElement {
         if (def?.flag && isFlagKey(def.flag)) narrative.setFlag(def.flag);
       }),
     [events, play, inventory, narrative],
+  );
+  // Standing water (P17.1): the level the story asks of a pool (the world eases to it).
+  const [poolTarget] = useState(
+    () => (def: PoolDef) => poolTargetY(def, (c) => evalCondition(c, narrative.context())),
   );
   // Doors the story bars from the other side (P16.1): read at a try (no rebuild).
   const [doorBarred] = useState(
@@ -1285,6 +1291,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             inventory={inventory}
             deltas={play.world}
             doorBarred={doorBarred}
+            poolTarget={poolTarget}
             hideSpots={hideSpots}
             debug={debug}
             onReady={onWorldReady}

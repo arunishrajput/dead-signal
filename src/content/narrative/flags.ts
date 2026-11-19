@@ -7,7 +7,7 @@ import type { FlagDef } from '../schemas/narrative.schema';
  */
 export const FLAG_DEFS = {
   // P11.5: the payal's hidden name, found by turning it close in the examine view.
-  'flag:item.payal-inscription': { kind: 'boolean', note: 'मुन्नी · १९८५ found inside the payal' },
+  'flag:item.payal-inscription': { kind: 'boolean', note: 'लाडो · १९७९ found inside the payal' },
 
   // The Prologue (GDD §4 "Sanket").
   'flag:prologue.arrived': { kind: 'boolean', note: 'reached Bhola Dhaba' },

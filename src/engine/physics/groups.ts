@@ -59,6 +59,9 @@ export const COLLISION = {
   ),
   interactable: collisionGroups(['INTERACTABLE'], SOLID),
   trigger: collisionGroups(['TRIGGER'], ['PLAYER', 'CREATURE']),
+  // P17.1: stops the player only (a flight of steps under water); creatures and queries for the
+  // static world pass it (creatures list WORLD_DYNAMIC, but its filter names only the player).
+  playerOnly: collisionGroups(['WORLD_DYNAMIC'], ['PLAYER']),
   // Its filter is "all", but no body lists RAYCAST_ONLY in its own filter, so only queries hit it.
   raycastOnly: collisionGroups(['RAYCAST_ONLY'], 'all'),
 } as const;
