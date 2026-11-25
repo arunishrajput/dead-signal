@@ -2153,6 +2153,48 @@
       "notes": "mdl/bicycle-01 filed under the `paint` material, as every prop outside the post office is (one prop mesh there; P16.4 draw budget)"
     },
     {
+      "id": "mdl/sharda-mic-01",
+      "type": "model",
+      "title": "Regular Female (Universal Base Characters), made into Sharda at the microphone",
+      "source": "quaternius",
+      "urls": [
+        "https://raw.githubusercontent.com/slopwarefactory/terra/a8424688b4b009fdb4dfe57f8ac8346e805deba0/art/characters/quaternius/universal-base-characters/Regular_Female_FullBody.gltf",
+        "https://media.githubusercontent.com/media/slopwarefactory/terra/a8424688b4b009fdb4dfe57f8ac8346e805deba0/art/characters/quaternius/universal-base-characters/Regular_Female_FullBody.bin",
+        "https://media.githubusercontent.com/media/slopwarefactory/terra/a8424688b4b009fdb4dfe57f8ac8346e805deba0/art/characters/quaternius/universal-base-characters/T_Regular_Female_Dark_BaseColor_png.png"
+      ],
+      "script": "scripts/blender/sharda.py",
+      "args": ["--pose", "mic"],
+      "license": "CC0",
+      "author": "Quaternius",
+      "attribution": "Universal Base Characters by Quaternius (CC0); made into Sharda by Dead Signal",
+      "sourceUrl": "https://quaternius.com/packs/universalbasecharacters.html",
+      "preset": "prop",
+      "category": "creatures",
+      "group": "world-core",
+      "notes": "Sharda Negi on air, Shravan Amavasya 1986: seated at the studio table, head bowed over the register, the right hand flat on its pages, the left by the microphone. Quaternius's pack is on itch.io only, so the glTF comes from a public mirror, slopwarefactory/terra at commit a842468 (art/characters/quaternius/universal-base-characters; the bin and albedo through GitHub's LFS media host), pinned by the fetch lock; the Source kit's licence there is CC0. scripts/blender/sharda.py scales her to 1.6 m, bakes warm brown skin into vertex colours, paints hair gathered in a low bun, a bindi, a steel wristwatch and an indigo cotton sari with an ochre border (maroon blouse, the skirt lofted round her seated legs, the pallu over her left shoulder), poses and applies the rig. One mesh, one material (`wood`, as the relay's props); no rig; origin the floor under her seat (0.46 m), facing +Z. Seen through the studio glass (GDD §4 Night 4's memory)."
+    },
+    {
+      "id": "mdl/sharda-hush-01",
+      "type": "model",
+      "title": "Regular Female (Universal Base Characters), made into Sharda behind the glass",
+      "source": "quaternius",
+      "urls": [
+        "https://raw.githubusercontent.com/slopwarefactory/terra/a8424688b4b009fdb4dfe57f8ac8346e805deba0/art/characters/quaternius/universal-base-characters/Regular_Female_FullBody.gltf",
+        "https://media.githubusercontent.com/media/slopwarefactory/terra/a8424688b4b009fdb4dfe57f8ac8346e805deba0/art/characters/quaternius/universal-base-characters/Regular_Female_FullBody.bin",
+        "https://media.githubusercontent.com/media/slopwarefactory/terra/a8424688b4b009fdb4dfe57f8ac8346e805deba0/art/characters/quaternius/universal-base-characters/T_Regular_Female_Dark_BaseColor_png.png"
+      ],
+      "script": "scripts/blender/sharda.py",
+      "args": ["--pose", "hush"],
+      "license": "CC0",
+      "author": "Quaternius",
+      "attribution": "Universal Base Characters by Quaternius (CC0); made into Sharda by Dead Signal",
+      "sourceUrl": "https://quaternius.com/packs/universalbasecharacters.html",
+      "preset": "prop",
+      "category": "creatures",
+      "group": "world-core",
+      "notes": "Sharda Negi looking up through the studio glass at her son, the right index finger raised to her lips, the left hand on the table (GDD §3: the fever-dream image). Quaternius's pack is on itch.io only, so the glTF comes from a public mirror, slopwarefactory/terra at commit a842468 (art/characters/quaternius/universal-base-characters; the bin and albedo through GitHub's LFS media host), pinned by the fetch lock; the Source kit's licence there is CC0. scripts/blender/sharda.py scales her to 1.6 m, bakes warm brown skin into vertex colours, paints hair gathered in a low bun, a bindi, a steel wristwatch and an indigo cotton sari with an ochre border (maroon blouse, the skirt lofted round her seated legs, the pallu over her left shoulder), poses and applies the rig. One mesh, one material (`wood`, as the relay's props); no rig; origin the floor under her seat (0.46 m), facing +Z. Seen through the studio glass (GDD §4 Night 4's memory)."
+    },
+    {
       "id": "mdl/temple-bell-01",
       "type": "model",
       "title": "Temple bell",

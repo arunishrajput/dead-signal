@@ -868,6 +868,64 @@
       }
     ]
   },
+  "mdl/sharda-hush-01": {
+    "key": "cf2191c5560231a4",
+    "files": [
+      {
+        "path": "in/Regular_Female_FullBody.bin",
+        "url": "https://media.githubusercontent.com/media/slopwarefactory/terra/a8424688b4b009fdb4dfe57f8ac8346e805deba0/art/characters/quaternius/universal-base-characters/Regular_Female_FullBody.bin",
+        "sha256": "6e839a8e274a649b8e8779cab4ccc0ddcdf04004ddcd2a8fd730b2a313c7d328",
+        "bytes": 676424
+      },
+      {
+        "path": "in/Regular_Female_FullBody.gltf",
+        "url": "https://raw.githubusercontent.com/slopwarefactory/terra/a8424688b4b009fdb4dfe57f8ac8346e805deba0/art/characters/quaternius/universal-base-characters/Regular_Female_FullBody.gltf",
+        "sha256": "d952b4e9d782533a837071ec23f25599232f033d3b01d257f280dbf6c917220a",
+        "bytes": 30959
+      },
+      {
+        "path": "in/T_Regular_Female_Dark_BaseColor_png.png",
+        "url": "https://media.githubusercontent.com/media/slopwarefactory/terra/a8424688b4b009fdb4dfe57f8ac8346e805deba0/art/characters/quaternius/universal-base-characters/T_Regular_Female_Dark_BaseColor_png.png",
+        "sha256": "3b6ab973f9f3d6f8961226a0dbd99cf6d1b72df3795a8a5c1620a55754c161c2",
+        "bytes": 1348542
+      },
+      {
+        "path": "sharda-hush-01.glb",
+        "url": "blender:scripts/blender/sharda.py",
+        "sha256": "e978798abff0ec6cf1d11d67ce161c4eb70a1e0cdff6b4e795a8a319aedfcec4",
+        "bytes": 617396
+      }
+    ]
+  },
+  "mdl/sharda-mic-01": {
+    "key": "634d580e2d6e76f1",
+    "files": [
+      {
+        "path": "in/Regular_Female_FullBody.bin",
+        "url": "https://media.githubusercontent.com/media/slopwarefactory/terra/a8424688b4b009fdb4dfe57f8ac8346e805deba0/art/characters/quaternius/universal-base-characters/Regular_Female_FullBody.bin",
+        "sha256": "6e839a8e274a649b8e8779cab4ccc0ddcdf04004ddcd2a8fd730b2a313c7d328",
+        "bytes": 676424
+      },
+      {
+        "path": "in/Regular_Female_FullBody.gltf",
+        "url": "https://raw.githubusercontent.com/slopwarefactory/terra/a8424688b4b009fdb4dfe57f8ac8346e805deba0/art/characters/quaternius/universal-base-characters/Regular_Female_FullBody.gltf",
+        "sha256": "d952b4e9d782533a837071ec23f25599232f033d3b01d257f280dbf6c917220a",
+        "bytes": 30959
+      },
+      {
+        "path": "in/T_Regular_Female_Dark_BaseColor_png.png",
+        "url": "https://media.githubusercontent.com/media/slopwarefactory/terra/a8424688b4b009fdb4dfe57f8ac8346e805deba0/art/characters/quaternius/universal-base-characters/T_Regular_Female_Dark_BaseColor_png.png",
+        "sha256": "3b6ab973f9f3d6f8961226a0dbd99cf6d1b72df3795a8a5c1620a55754c161c2",
+        "bytes": 1348542
+      },
+      {
+        "path": "sharda-mic-01.glb",
+        "url": "blender:scripts/blender/sharda.py",
+        "sha256": "bb350685ac9f58623b0a21667eeb964034e4142c684dcb0c0da2ab76648b05da",
+        "bytes": 618048
+      }
+    ]
+  },
   "mdl/shelf-wood-01": {
     "key": "1a5baf7b0d90cdce",
     "files": [

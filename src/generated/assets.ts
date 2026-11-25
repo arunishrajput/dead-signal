@@ -644,6 +644,26 @@ export const ASSETS = {
       416
     ]
   },
+  "mdl/sharda-hush-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 154692,
+    "gpuBytes": 0,
+    "url": "assets/models/creatures/sharda-hush-01.glb",
+    "lodTris": [
+      11799
+    ]
+  },
+  "mdl/sharda-mic-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 155720,
+    "gpuBytes": 0,
+    "url": "assets/models/creatures/sharda-mic-01.glb",
+    "lodTris": [
+      11800
+    ]
+  },
   "mdl/shelf-wood-01": {
     "type": "model",
     "group": "world-core",
