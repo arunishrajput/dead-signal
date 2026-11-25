@@ -1,6 +1,8 @@
 import { isFlagKey } from '@content/narrative/flags';
 import { NOTES } from '@content/narrative/notes';
 import { TRIGGERS } from '@content/narrative/triggers';
+import type { PoiPrefab } from '@content/pois';
+import { POI_PREFABS } from '@content/pois';
 import type { StoryAction, TriggerDef } from '@content/schemas/narrative.schema';
 import { TriggersSchema } from '@content/schemas/narrative.schema';
 import { KALAGHAT } from '@content/world/layout';
@@ -57,6 +59,42 @@ function step(
 }
 
 describe('placing triggers', () => {
+  it('places by a prefab marker turned with its POI, and drops a missing marker (P17)', () => {
+    // A POI turned 90°: its marker 2 m along local +x lies 2 m along world −z.
+    const markers = (poi: { readonly id: string }, id: string) =>
+      poi.id === 'poi:t' && id === 'door' ? ([0, 1.5, -2] as const) : null;
+    const { placed, missing } = placeTriggers(
+      TriggersSchema.parse([
+        {
+          id: 'trigger:t.marker',
+          when: { kind: 'enter', area: { poi: 'poi:t', marker: 'door', at: [1, 0], radiusM: 2 } },
+          actions: note,
+        },
+        {
+          id: 'trigger:t.look-marker',
+          when: {
+            kind: 'look-at',
+            target: { poi: 'poi:t', marker: 'door', at: [0, 0.5, 0] },
+            withinDeg: 5,
+            maxM: 50,
+          },
+          actions: note,
+        },
+        {
+          id: 'trigger:t.no-marker',
+          when: { kind: 'enter', area: { poi: 'poi:t', marker: 'nowhere', radiusM: 2 } },
+          actions: note,
+        },
+      ]),
+      [{ id: 'poi:t', position: [100, 200], yawDeg: 90 }],
+      () => 10,
+      markers,
+    );
+    expect(placed[0]?.area).toEqual({ x: 101, z: 198, r: 2 });
+    expect(placed[1]?.target).toEqual({ x: 100, y: 12, z: 198 });
+    expect(missing).toEqual(['trigger:t.no-marker']);
+  });
+
   it('moves POI areas and look targets to the POI and drops the ones whose POI is missing', () => {
     const { placed, missing } = placeTriggers(
       TriggersSchema.parse([
@@ -293,6 +331,7 @@ describe('the story’s triggers', () => {
   ];
 
   it('name declared flags, known notes, story events and POIs of the open world', () => {
+    const prefabs: Readonly<Record<string, PoiPrefab | undefined>> = POI_PREFABS;
     const kinds = new Set<string>();
     for (const t of TRIGGERS) {
       kinds.add(t.when.kind);
@@ -307,6 +346,18 @@ describe('the story’s triggers', () => {
             ? t.when.target.poi
             : undefined;
       if (poi) expect(pois.has(poi), `${t.id}: ${poi}`).toBe(true);
+      // A named marker (P17) must be its prefab's, once that prefab is built out (a worker's stub
+      // has no markers yet).
+      const marker =
+        t.when.kind === 'enter' || t.when.kind === 'exit'
+          ? t.when.area.marker
+          : t.when.kind === 'look-at'
+            ? t.when.target.marker
+            : undefined;
+      const markers = poi ? prefabs[poi]?.markers : undefined;
+      if (marker && markers && Object.keys(markers).length > 0) {
+        expect(Object.hasOwn(markers, marker), `${t.id}: ${poi} marker ${marker}`).toBe(true);
+      }
     }
     // Every kind but exit is exercised by content.
     expect([...kinds].sort()).toEqual(['enter', 'event', 'flag', 'look-at', 'time']);

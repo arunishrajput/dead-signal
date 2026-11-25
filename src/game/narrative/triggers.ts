@@ -2,6 +2,8 @@ import type { TriggerDef } from '@content/schemas/narrative.schema';
 import type { StoryContext } from './conditions';
 import { evalCondition, eventMatches, hhmmToMinutes, inTimeWindow } from './conditions';
 import type { StoryEvent } from './objectives';
+import type { MarkerLookup, PoiPlace } from './places';
+import { prefabMarker } from './places';
 
 /** A trigger placed in a level: its area's centre and its look target in world metres. */
 export type PlacedTrigger = {
@@ -17,35 +19,44 @@ export type PlacedTrigger = {
  */
 export function placeTriggers(
   defs: readonly TriggerDef[],
-  pois: readonly { readonly id: string; readonly position: readonly [number, number] }[],
+  pois: readonly PoiPlace[],
   ground: (x: number, z: number) => number,
+  markers: MarkerLookup = prefabMarker,
 ): { readonly placed: readonly PlacedTrigger[]; readonly missing: readonly string[] } {
   const placed: PlacedTrigger[] = [];
   const missing: string[] = [];
-  const origin = (poi: string | undefined): readonly [number, number] | null => {
-    if (!poi) return [0, 0];
-    return pois.find((p) => p.id === poi)?.position ?? null;
+  /** The POI's centre plus its marker's offset (x, height, z), or null when either is missing. */
+  const origin = (
+    poi: string | undefined,
+    marker: string | undefined,
+  ): readonly [number, number, number, number, number] | null => {
+    if (!poi) return [0, 0, 0, 0, 0];
+    const p = pois.find((q) => q.id === poi);
+    if (!p) return null;
+    if (!marker) return [p.position[0], p.position[1], 0, 0, 0];
+    const m = markers(p, marker);
+    return m ? [p.position[0], p.position[1], m[0], m[1], m[2]] : null;
   };
   for (const def of defs) {
     const w = def.when;
     if (w.kind === 'enter' || w.kind === 'exit') {
-      const o = origin(w.area.poi);
+      const o = origin(w.area.poi, w.area.marker);
       if (!o) {
         missing.push(def.id);
         continue;
       }
-      const x = o[0] + w.area.at[0];
-      const z = o[1] + w.area.at[1];
+      const x = o[0] + o[2] + w.area.at[0];
+      const z = o[1] + o[4] + w.area.at[1];
       placed.push({ def, area: { x, z, r: w.area.radiusM }, target: null });
     } else if (w.kind === 'look-at') {
-      const o = origin(w.target.poi);
+      const o = origin(w.target.poi, w.target.marker);
       if (!o) {
         missing.push(def.id);
         continue;
       }
-      const x = o[0] + w.target.at[0];
-      const z = o[1] + w.target.at[2];
-      const y = (w.target.poi ? ground(o[0], o[1]) : 0) + w.target.at[1];
+      const x = o[0] + o[2] + w.target.at[0];
+      const z = o[1] + o[4] + w.target.at[2];
+      const y = (w.target.poi ? ground(o[0], o[1]) : 0) + o[3] + w.target.at[1];
       placed.push({ def, area: null, target: { x, y, z } });
     } else {
       placed.push({ def, area: null, target: null });

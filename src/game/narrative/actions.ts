@@ -34,6 +34,8 @@ export type StoryPorts = {
   /** A POI-relative point in world metres (null: the POI isn't in this level). */
   point(target: {
     readonly poi?: string;
+    /** A prefab marker of the POI (P17): the point is relative to it. */
+    readonly marker?: string;
     readonly at: readonly [number, number, number];
   }): Point | null;
 };

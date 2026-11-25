@@ -181,23 +181,36 @@ export type NoteDef = z.output<typeof NoteDefSchema>;
 
 // --- triggers (P15.2) -------------------------------------------------------------------------
 
-/** A place: a POI's centre plus an offset (x, z, m), or a world point; a circle of `radiusM`. */
+/** A prefab marker's id (P17): the story places things by the POI builders' named spots. */
+const MarkerId = z.string().regex(/^[a-z0-9-]+$/);
+
+/**
+ * A place: a POI's centre (or, with `marker`, that marker of its prefab) plus an offset (x, z, m,
+ * on world axes), or a world point; a circle of `radiusM`.
+ */
 export const AreaSchema = z
   .object({
     poi: z.string().regex(/^poi:/).optional(),
+    marker: MarkerId.optional(),
     at: z.tuple([z.number(), z.number()]).default([0, 0]),
     radiusM: z.number().positive(),
   })
-  .strict();
+  .strict()
+  .refine((a) => !a.marker || a.poi, { message: 'a marker belongs to a POI' });
 export type Area = z.output<typeof AreaSchema>;
 
-/** A point to look at: a POI's centre plus an offset (x, y, z, m; y above the POI's ground). */
+/**
+ * A point: a POI's centre plus an offset (x, y, z, m on world axes; y above the POI's ground), or
+ * with `marker` that marker of its prefab (its height above the POI's origin) plus the offset.
+ */
 export const LookTargetSchema = z
   .object({
     poi: z.string().regex(/^poi:/).optional(),
-    at: z.tuple([z.number(), z.number(), z.number()]),
+    marker: MarkerId.optional(),
+    at: z.tuple([z.number(), z.number(), z.number()]).default([0, 0, 0]),
   })
-  .strict();
+  .strict()
+  .refine((t) => !t.marker || t.poi, { message: 'a marker belongs to a POI' });
 
 /**
  * When a trigger fires (P15.2): on entering or leaving an area, after looking at a point (within

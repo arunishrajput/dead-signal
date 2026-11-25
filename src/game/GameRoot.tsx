@@ -98,6 +98,7 @@ import { evalCondition, hhmmToMinutes, inTimeWindow } from './narrative/conditio
 import { registerEndings } from './narrative/endings.system';
 import { attachLocks } from './narrative/locks';
 import { createNarrative, registerNarrative } from './narrative/narrative';
+import { prefabMarker } from './narrative/places';
 import { createRiddler } from './narrative/riddler';
 import { registerRiddles } from './narrative/riddles.system';
 import type { SequencePorts, SequenceRunner } from './narrative/sequences';
@@ -685,12 +686,18 @@ export function GameRoot(props: GameRootProps): ReactElement {
       },
       view: () => pose,
       point: (target) => {
-        const o: readonly [number, number] | undefined = target.poi
-          ? pois.find((p) => p.id === target.poi)?.position
-          : [0, 0];
-        if (!o) return null;
-        const y = (target.poi ? ground(o[0], o[1]) : 0) + target.at[1];
-        return { x: o[0] + target.at[0], y, z: o[1] + target.at[2] };
+        const poi = target.poi ? pois.find((p) => p.id === target.poi) : undefined;
+        if (target.poi && !poi) return null;
+        const o: readonly [number, number] = poi ? poi.position : [0, 0];
+        // A prefab marker (P17): its offset on world axes and its height above the POI's origin.
+        const m = poi && target.marker ? prefabMarker(poi, target.marker) : null;
+        if (target.marker && !m) return null;
+        const y = (poi ? ground(o[0], o[1]) : 0) + (m?.[1] ?? 0) + target.at[1];
+        return {
+          x: o[0] + (m?.[0] ?? 0) + target.at[0],
+          y,
+          z: o[1] + (m?.[2] ?? 0) + target.at[2],
+        };
       },
     };
   }, [
