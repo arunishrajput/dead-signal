@@ -37,7 +37,208 @@ const n2Phone = (
   ],
 });
 
+/** A spot used (`<poi>/interactable:<id>`): a trigger's event. */
+const used = (poi: string, spot: string) => ({
+  kind: 'event',
+  match: { event: 'interactable:used', where: { id: `${poi}/interactable:${spot}` } },
+});
+/** A marker of a POI's prefab (P17): voices and areas by the POI builders' contract ids. */
+const at = (poi: string, marker: string, dy = 1.4) => ({ poi, marker, at: [0, dy, 0] });
+
+/**
+ * Night 3 (P17.1, GDD §4 "Kothi"): Dinesh behind his door, the locked room and its ledger, the
+ * Thakur's reels, the tapes, the baoli's valves and Kamini, the lullaby's rule, the payal, the
+ * broadcast that reads Dinesh. Places are brief P17-T1's markers.
+ */
+const NIGHT3 = [
+  {
+    id: 'trigger:n3.dusk',
+    when: { kind: 'event', match: { event: 'chapter:started', where: { id: 'n3' } } },
+    actions: [{ do: 'note', note: 'note:n3.dusk' }],
+  },
+  {
+    id: 'trigger:n3.arrive',
+    when: { kind: 'enter', area: { poi: 'poi:haveli', radiusM: 32 } },
+    conditions: { chapter: 'n3' },
+    actions: [
+      { do: 'setFlag', flag: 'flag:n3.arrived' },
+      { do: 'sequence', sequence: 'sequence:n3.arrive' },
+    ],
+  },
+  // At his door: he hears someone and pleads; after his tape, he asks Sharda's forgiveness.
+  {
+    id: 'trigger:n3.dinesh-door',
+    when: { kind: 'enter', area: { poi: 'poi:haveli', marker: 'dinesh-door', radiusM: 3 } },
+    conditions: { all: [{ chapter: 'n3' }, { not: { flag: 'flag:n3.dinesh-gone' } }] },
+    once: false,
+    cooldownS: 60,
+    actions: [
+      {
+        do: 'voice',
+        line: 'line:n3-dinesh-wall-2',
+        radio: false,
+        from: at('poi:haveli', 'dinesh-voice-2'),
+      },
+    ],
+  },
+  {
+    id: 'trigger:n3.dinesh-sorry',
+    when: { kind: 'enter', area: { poi: 'poi:haveli', marker: 'dinesh-door', radiusM: 3 } },
+    conditions: {
+      all: [
+        { chapter: 'n3' },
+        { flag: 'flag:n3.dinesh-tape' },
+        { not: { flag: 'flag:n3.dinesh-gone' } },
+      ],
+    },
+    actions: [
+      {
+        do: 'voice',
+        line: 'line:n3-dinesh-wall-4',
+        radio: false,
+        from: at('poi:haveli', 'dinesh-voice-2'),
+      },
+    ],
+  },
+  // Late, the radio somewhere in the house: he begs it off; near midnight he goes calm.
+  {
+    id: 'trigger:n3.dinesh-late',
+    when: { kind: 'time', from: '22:00', until: '23:25' },
+    conditions: {
+      all: [
+        { chapter: 'n3' },
+        { flag: 'flag:n3.arrived' },
+        { not: { flag: 'flag:n3.dinesh-gone' } },
+      ],
+    },
+    actions: [
+      {
+        do: 'voice',
+        line: 'line:n3-dinesh-wall-3',
+        radio: false,
+        from: at('poi:haveli', 'dinesh-voice-3'),
+      },
+    ],
+  },
+  {
+    id: 'trigger:n3.dinesh-calm',
+    when: { kind: 'time', from: '23:30', until: '23:55' },
+    conditions: { all: [{ chapter: 'n3' }, { not: { flag: 'flag:n3.dinesh-gone' } }] },
+    actions: [
+      {
+        do: 'voice',
+        line: 'line:n3-dinesh-wall-5',
+        radio: false,
+        from: at('poi:haveli', 'dinesh-voice-2'),
+      },
+    ],
+  },
+  // The baithak's plaque: the famine year (the combination's clue).
+  {
+    id: 'trigger:n3.plaque',
+    when: { kind: 'enter', area: { poi: 'poi:haveli', marker: 'plaque', radiusM: 1.6 } },
+    actions: [{ do: 'note', note: 'note:n3.plaque' }],
+  },
+  {
+    id: 'trigger:n3.prayer-open',
+    when: { kind: 'flag', condition: { flag: 'flag:n3.prayer-open' } },
+    actions: [{ do: 'note', note: 'note:n3.prayer-open' }],
+  },
+  // The ledger on its lectern, read where it lies (tale 13).
+  {
+    id: 'trigger:n3.ledger',
+    when: used('poi:haveli', 'ledger'),
+    once: false,
+    cooldownS: 2,
+    actions: [{ do: 'read', document: 'doc:pact-ledger' }],
+  },
+  {
+    id: 'trigger:n3.ledger-read',
+    when: { kind: 'flag', condition: { flag: 'flag:n3.ledger-read' } },
+    actions: [{ do: 'note', note: 'note:n3.ledger' }],
+  },
+  {
+    id: 'trigger:n3.reels',
+    when: used('poi:haveli', 'reel-player'),
+    actions: [{ do: 'sequence', sequence: 'sequence:n3.reels' }],
+  },
+  {
+    id: 'trigger:n3.cook-tape',
+    when: used('poi:haveli', 'kitchen-tape'),
+    actions: [{ do: 'sequence', sequence: 'sequence:any.cook-tape' }],
+  },
+  {
+    id: 'trigger:n3.dinesh-tape',
+    when: used('poi:haveli', 'dinesh-tape'),
+    actions: [{ do: 'sequence', sequence: 'sequence:n3.dinesh-tape' }],
+  },
+  // The payal, found beside the ledger: Kamini's girl's.
+  {
+    id: 'trigger:n3.payal-found',
+    when: { kind: 'event', match: { event: 'item:picked', where: { itemId: 'item:payal' } } },
+    actions: [
+      { do: 'voice', line: 'line:n3-vikram-payal', radio: false },
+      { do: 'note', note: 'note:n3.payal' },
+    ],
+  },
+  // The baoli: the valves, a landing at a time; the steps under the water are too deep.
+  {
+    id: 'trigger:n3.baoli-top',
+    when: { kind: 'enter', area: { poi: 'poi:baoli', marker: 'top', radiusM: 3 } },
+    actions: [{ do: 'note', note: 'note:n3.valves' }],
+  },
+  {
+    id: 'trigger:n3.too-deep',
+    when: { kind: 'enter', area: { poi: 'poi:baoli', marker: 'flight-1', radiusM: 1.2 } },
+    conditions: { not: { flag: 'flag:n3.valve-1' } },
+    actions: [{ do: 'note', note: 'note:n3.too-deep' }],
+  },
+  ...([1, 2, 3] as const).map((n) => ({
+    id: `trigger:n3.valve-${n}`,
+    when: used('poi:baoli', `valve-${n}`),
+    conditions: { not: { flag: `flag:n3.valve-${n}` } },
+    actions: [{ do: 'sequence', sequence: `sequence:n3.valve-${n}` }],
+  })),
+  // The floor drained at night: Kamini rises, unless she has her daughter's payal back.
+  {
+    id: 'trigger:n3.kamini-rise',
+    when: { kind: 'flag', condition: { flag: 'flag:n3.valve-3' } },
+    conditions: {
+      all: [
+        { not: { flag: 'flag:n3.kamini-pacified' } },
+        { time: { from: '19:30', until: '04:30' } },
+      ],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:n3.kamini-rise' }],
+  },
+  {
+    id: 'trigger:n3.third-call',
+    when: { kind: 'flag', condition: { flag: 'flag:n3.lullaby-heard' } },
+    actions: [{ do: 'sequence', sequence: 'sequence:n3.third-call' }],
+  },
+  {
+    id: 'trigger:n3.offering',
+    when: used('poi:baoli', 'offering'),
+    conditions: {
+      all: [
+        { item: 'item:payal' },
+        { item: 'item:diya-filled' },
+        { item: 'item:matches' },
+        { not: { flag: 'flag:n3.kamini-pacified' } },
+      ],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:n3.pacify' }],
+  },
+  // The broadcast reads Dinesh: his scream upstairs; his door stands open after.
+  {
+    id: 'trigger:n3.dinesh-taken',
+    when: { kind: 'event', match: { event: 'broadcast:started', where: { night: 3 } } },
+    actions: [{ do: 'sequence', sequence: 'sequence:n3.dinesh-taken' }],
+  },
+];
+
 export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
+  ...NIGHT3,
   n2Phone('dhaba', 'poi:dhaba', 'line:n2-phones-3', [13.17, 1.2, 20.58]),
   n2Phone('talkies', 'poi:talkies', 'line:n2-phones-1', [8.65, 1.2, -15]),
   n2Phone(

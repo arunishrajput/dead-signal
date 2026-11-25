@@ -130,6 +130,29 @@ export const STATIONS: readonly Station[] = StationsSchema.parse([
     when: { all: [{ night: { min: 2 } }, { time: { from: '20:30', until: '04:00' } }] },
     tale: 'tale:09',
   },
+  // Night 3's (P17.1): the washerwoman at the baoli (tale 14), and at the baoli's floor, once the
+  // water is out, Sharda's lullaby with its rule (GDD §2.4 rule 3; its frequency scratched in the
+  // stone there). Heard through, the lullaby sets `flag:n3.lullaby-heard`.
+  {
+    id: 'station:ghost-washerwoman',
+    freqKhz: 1251,
+    poi: 'poi:baoli',
+    clearM: 14,
+    rangeM: 60,
+    programme: { lines: ['line:n3-tale-washerwoman-1', 'line:n3-tale-washerwoman-2'], gapS: 1 },
+    when: { all: [{ night: { min: 3 } }, { time: { from: '20:00', until: '04:00' } }] },
+    tale: 'tale:14',
+  },
+  {
+    id: 'station:lullaby',
+    freqKhz: 1170,
+    poi: 'poi:baoli',
+    clearM: 3,
+    rangeM: 8,
+    programme: { lines: ['line:n3-lullaby-1', 'line:n3-lullaby-2'], gapS: 2 },
+    when: { flag: 'flag:n3.valve-3' },
+    flag: 'flag:n3.lullaby-heard',
+  },
   // A beacon for the triangulation test (P15.6): on the air only with its test flag.
   {
     id: 'station:test-beacon',

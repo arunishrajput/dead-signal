@@ -35,6 +35,9 @@ const PHC = (at: readonly [number, number, number]) => ({ poi: 'poi:phc-hostel',
 // The exchange (upstairs at 3.4 m): the board's headset, the desk's phone.
 const BOARD = { poi: 'poi:post-exchange', at: [-12.3, 4.9, 8.5] } as const;
 const EXCHANGE_PHONE = { poi: 'poi:post-exchange', at: [-7.7, 4.3, 5.55] } as const;
+// Night 3's places (P17.1): brief P17-T1's markers, `dy` above each (a voice at head height).
+const HAVELI = (marker: string, dy = 1.4) => ({ poi: 'poi:haveli', marker, at: [0, dy, 0] });
+const BAOLI = (marker: string, dy = 0) => ({ poi: 'poi:baoli', marker, at: [0, dy, 0] });
 /** Bhola on the CB, through the set: `[at, line]`. */
 const cb = (lines: readonly (readonly [number, string])[]) =>
   lines.map(([at, line]) => ({ at, do: 'voice', line, radio: true }));
@@ -283,6 +286,130 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
       ]),
       { at: 7.5, do: 'hint', actions: ['coverEars'] },
       { at: 35, do: 'setFlag', flag: 'flag:prologue.nishi-survived' },
+    ],
+  },
+
+  // Night 3 (P17.1, GDD §4 "Kothi"): the haveli and the baoli, by brief P17-T1's markers.
+  {
+    // Into the haveli: a voice upstairs, behind a closed door.
+    id: 'sequence:n3.arrive',
+    lengthS: 8,
+    steps: [
+      {
+        at: 2,
+        do: 'voice',
+        line: 'line:n3-dinesh-wall-1',
+        radio: false,
+        from: HAVELI('dinesh-voice-1'),
+      },
+      { at: 6.5, do: 'note', note: 'note:n3.dinesh' },
+    ],
+  },
+  {
+    // The old Thakur's reels, on the prayer room's reel-to-reel: the pact, its arithmetic, and the
+    // rule he passed on to his heir (GDD §2.4 rule 3, from the pact's side).
+    id: 'sequence:n3.reels',
+    lengthS: 20,
+    steps: [
+      { at: 0, do: 'sound', sound: 'sfx/click-metal-01', from: HAVELI('prayer-room'), gain: 0.6 },
+      { at: 0.8, do: 'voice', line: 'line:n3-bhairav-1', radio: false },
+      { at: 6.5, do: 'voice', line: 'line:n3-bhairav-2', radio: false },
+      { at: 12.5, do: 'voice', line: 'line:n3-bhairav-3', radio: false },
+      { at: 19, do: 'setFlag', flag: 'flag:n3.reels-heard' },
+      { at: 19.5, do: 'note', note: 'note:n3.reels' },
+    ],
+  },
+  {
+    // The cook's kitchen tape (tale 11): her gossip off the cassette, then the Vetala's question.
+    id: 'sequence:any.cook-tape',
+    lengthS: 15,
+    steps: [
+      { at: 0, do: 'voice', line: 'line:n3-tale-cook-1', radio: false },
+      { at: 7, do: 'voice', line: 'line:n3-tale-cook-2', radio: true },
+      { at: 14.5, do: 'tale', tale: 'tale:11', via: 'tape' },
+    ],
+  },
+  {
+    // Dinesh's office tape of 26 August 1986, left outside his door.
+    id: 'sequence:n3.dinesh-tape',
+    lengthS: 25,
+    steps: [
+      { at: 0.5, do: 'voice', line: 'line:n3-dinesh-tape-1', radio: false },
+      { at: 6.5, do: 'voice', line: 'line:n3-dinesh-tape-2', radio: false },
+      { at: 12, do: 'voice', line: 'line:n3-dinesh-tape-3', radio: false },
+      { at: 18, do: 'voice', line: 'line:n3-dinesh-tape-4', radio: false },
+      { at: 24.5, do: 'setFlag', flag: 'flag:n3.dinesh-tape' },
+    ],
+  },
+  // The baoli's sluice valves: the iron wheel squeals round, the water goes out a landing at a time
+  // (`content/world/pools.ts`); turning them is loud, and this is her lair.
+  ...([1, 2, 3] as const).map((n) => ({
+    id: `sequence:n3.valve-${n}`,
+    lengthS: 4,
+    steps: [
+      { at: 0, do: 'sound', sound: 'sfx/latch-metal-01', from: BAOLI(`landing-${n}`), gain: 1 },
+      { at: 0.4, do: 'sound', sound: 'sfx/creak-wood-03', from: BAOLI(`landing-${n}`), gain: 1.2 },
+      { at: 1.6, do: 'setFlag', flag: `flag:n3.valve-${n}` },
+      { at: 2.2, do: 'sound', sound: 'sfx/creak-wood-01', from: BAOLI('bottom'), gain: 0.8 },
+    ],
+  })),
+  {
+    // The floor drained (the water takes ~19 s to go): her lullaby from the far corner, her
+    // questions, then her, out of the silt: Night 3's peak (GDD §4: "Chudail (lair, peak
+    // hostility)"). Hide, or run for the steps.
+    id: 'sequence:n3.kamini-rise',
+    lengthS: 32,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 18, do: 'voice', line: 'line:n3-kamini-3', radio: false, from: BAOLI('kamini', 1.2) },
+      { at: 22, do: 'voice', line: 'line:n3-kamini-1', radio: false, from: BAOLI('kamini', 1.5) },
+      { at: 26, do: 'spawn', creature: 'chudail', target: BAOLI('kamini') },
+      { at: 26.5, do: 'setFlag', flag: 'flag:n3.kamini-rose' },
+      { at: 27, do: 'hint', actions: ['crouch', 'interact'] },
+      { at: 31, do: 'director', lock: false },
+    ],
+  },
+  {
+    // At the floor, on 1170: Sharda's lullaby, its rule; he knows the words.
+    id: 'sequence:n3.third-call',
+    lengthS: 6,
+    steps: [
+      { at: 1, do: 'voice', line: 'line:n3-vikram-third', radio: false },
+      { at: 5, do: 'note', note: 'note:n3.third-call' },
+    ],
+  },
+  {
+    // The payal and a lit diya left on her steps: her daughter's anklet back. She grieves, she
+    // sings, she goes; from now on her catch only frightens (GDD §8.1).
+    id: 'sequence:n3.pacify',
+    lengthS: 20,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0, do: 'setFlag', flag: 'flag:n3.kamini-pacified' },
+      { at: 0.1, do: 'take', item: 'item:payal' },
+      { at: 0.1, do: 'take', item: 'item:diya-filled' },
+      { at: 0.4, do: 'sound', sound: 'sfx/cloth-02', from: BAOLI('steps'), gain: 0.6 },
+      { at: 3, do: 'voice', line: 'line:n3-kamini-2', radio: false, from: BAOLI('kamini', 1.5) },
+      { at: 9, do: 'voice', line: 'line:n3-kamini-3', radio: false, from: BAOLI('steps', 1) },
+      { at: 15, do: 'despawn', creature: 'chudail' },
+      { at: 16, do: 'note', note: 'note:n3.pacified' },
+      { at: 19, do: 'director', lock: false },
+    ],
+  },
+  {
+    // The broadcast reads Dinesh last (32 s in): his scream somewhere upstairs, then nothing.
+    id: 'sequence:n3.dinesh-taken',
+    lengthS: 40,
+    steps: [
+      {
+        at: 33,
+        do: 'voice',
+        line: 'line:n3-dinesh-scream',
+        radio: false,
+        from: HAVELI('dinesh-voice-2'),
+      },
+      { at: 36, do: 'setFlag', flag: 'flag:n3.dinesh-gone' },
+      { at: 39, do: 'note', note: 'note:n3.dinesh-gone' },
     ],
   },
 

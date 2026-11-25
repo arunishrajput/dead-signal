@@ -2,6 +2,7 @@ import type { DocumentDef, DocumentId } from '../schemas/document.schema';
 import { DocumentDefsSchema } from '../schemas/document.schema';
 import { LETTERS } from './letters';
 import { NIGHT2_PAPERS } from './night2';
+import { NIGHT3_PAPERS } from './night3';
 import { PRESS } from './press';
 import { STATION } from './station';
 import { TOWN_PAPERS } from './town';
@@ -9,7 +10,7 @@ import { TOWN_PAPERS } from './town';
 /**
  * Every document (P11.6, GDD §10: letters, ledger pages, PHC files, telegrams, diaries, posters),
  * by kind of paper: `letters.ts` (by hand), `station.ts` (Jan Vani's typed papers), `press.ts`
- * (printed); P16's by night: `town.ts` (the Prologue's and Night 1's), `night2.ts`. Parsed once at load: a malformed page fails loudly.
+ * (printed); P16's by night: `town.ts` (the Prologue's and Night 1's), `night2.ts`, `night3.ts` (P17.1). Parsed once at load: a malformed page fails loudly.
  */
 const DEFS: readonly DocumentDef[] = DocumentDefsSchema.parse([
   ...LETTERS,
@@ -17,6 +18,7 @@ const DEFS: readonly DocumentDef[] = DocumentDefsSchema.parse([
   ...PRESS,
   ...TOWN_PAPERS,
   ...NIGHT2_PAPERS,
+  ...NIGHT3_PAPERS,
 ]);
 
 export const DOCUMENTS: ReadonlyMap<DocumentId, DocumentDef> = new Map(DEFS.map((d) => [d.id, d]));

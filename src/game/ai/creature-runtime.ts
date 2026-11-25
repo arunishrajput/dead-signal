@@ -88,6 +88,11 @@ export type CreatureRuntimeDeps = {
   readonly wound?: { readonly wounded: boolean; wound(by: string): void };
   /** The roads' waypoint graph for Far creatures (open world), or null (they go straight). */
   readonly roads?: WaypointGraph | null;
+  /**
+   * A kind whose catch lets the player go now (P17.1, GDD §8.1: Kamini pacified "catches, screams,
+   * and releases you"): it screams, then withdraws instead of killing.
+   */
+  readonly spares?: (kind: CreatureKind) => boolean;
 };
 
 /** What the runtime needs of a creature kind (P14.2b; built by `kinds.ts`). */
@@ -235,6 +240,7 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
   let nowS = 0;
   let next = 1;
   let caughtAtS = -1;
+  let spared = false;
   const candidates: LodCandidate[] = [];
   /** Reused each tick: the creatures to step (a despawn mid-loop leaves the map, not this). */
   const stepping: Creature[] = [];
@@ -301,11 +307,13 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
       const t = kinds[sim.kind].tuning;
       caughtAtS = nowS + t.catch.screamS;
       catcher = sim;
+      spared = deps.spares?.(sim.kind) ?? false;
       const m = sim.mover;
       events.emit('creature:caught', {
         id: sim.id,
         kind: sim.kind,
         pos: { x: m.x, y: m.y + t.eyeM, z: m.z },
+        ...(spared ? { spared: true } : {}),
       });
       events.emit('scare:triggered', { scareId: `${sim.kind}:catch` });
     },
@@ -551,7 +559,14 @@ export function createCreatureRuntime(deps: CreatureRuntimeDeps): CreatureRuntim
       update: (_ctx, dtS) => {
         nowS += dtS;
         refreshPlayer();
-        if (caughtAtS >= 0 && nowS >= caughtAtS) {
+        if (caughtAtS >= 0 && nowS >= caughtAtS && spared) {
+          // Spared (P17.1): she screamed in his face; now she's gone and he lives.
+          caughtAtS = -1;
+          spared = false;
+          player.alive = true;
+          if (catcher) despawn(catcher.id, 'repelled');
+          catcher = null;
+        } else if (caughtAtS >= 0 && nowS >= caughtAtS) {
           caughtAtS = -1;
           const cause = catcher?.kind ?? 'creature';
           const m = catcher?.mover;

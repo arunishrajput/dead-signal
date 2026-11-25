@@ -30,6 +30,7 @@ const LASTING = new Set<SequenceStep['do']>([
   'setFlag',
   'note',
   'tale',
+  'take',
   'time',
   'weather',
   'spawn',

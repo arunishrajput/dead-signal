@@ -301,6 +301,19 @@ const HintAction = z.object({
   actions: z.array(z.enum(HINT_ACTIONS)).min(1).max(3),
 });
 
+/** Takes items from what he carries (P17.1: the payal and a diya left at the baoli's steps). */
+const TakeAction = z.object({
+  do: z.literal('take'),
+  item: z.string().regex(/^item:[a-z0-9-]+$/),
+  count: z.number().int().min(1).default(1),
+});
+
+/** Opens a paper in the reader and files it, as if picked up (P17.1: the ledger on its lectern). */
+const ReadAction = z.object({
+  do: z.literal('read'),
+  document: z.string().regex(/^doc:[a-z0-9-]+$/),
+});
+
 export const StoryActionSchema = z.discriminatedUnion('do', [
   SetFlagAction.strict(),
   NoteAction.strict(),
@@ -311,6 +324,8 @@ export const StoryActionSchema = z.discriminatedUnion('do', [
   TaleAction.strict(),
   HintAction.strict(),
   SoundAction.strict(),
+  TakeAction.strict(),
+  ReadAction.strict(),
 ]);
 export type StoryAction = z.output<typeof StoryActionSchema>;
 
@@ -419,6 +434,8 @@ export const SequenceStepSchema = z.discriminatedUnion('do', [
   TaleAction.extend(at).strict(),
   HintAction.extend(at).strict(),
   SoundAction.extend(at).strict(),
+  TakeAction.extend(at).strict(),
+  ReadAction.extend(at).strict(),
   z
     .object({
       ...at,

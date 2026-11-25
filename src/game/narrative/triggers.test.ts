@@ -1,3 +1,4 @@
+import { isDocumentId } from '@content/documents';
 import { isFlagKey } from '@content/narrative/flags';
 import { NOTES } from '@content/narrative/notes';
 import { TRIGGERS } from '@content/narrative/triggers';
@@ -293,6 +294,8 @@ describe('story actions', () => {
       collectTale: vi.fn(),
       showHint: vi.fn(),
       playSound: vi.fn(),
+      takeItem: vi.fn(),
+      readDocument: vi.fn(),
     };
     const actions: StoryAction[] = [
       { do: 'setFlag', flag: 'flag:n1.riddle-done', value: true },
@@ -337,6 +340,9 @@ describe('the story’s triggers', () => {
       kinds.add(t.when.kind);
       for (const f of flagsOf(t)) expect(isFlagKey(f), `${t.id}: ${f}`).toBe(true);
       for (const a of t.actions) if (a.do === 'note') expect(notes.has(a.note), a.note).toBe(true);
+      for (const a of t.actions) {
+        if (a.do === 'read') expect(isDocumentId(a.document), a.document).toBe(true);
+      }
       if (t.when.kind === 'event')
         expect(STORY_EVENTS as readonly string[]).toContain(t.when.match.event);
       const poi =

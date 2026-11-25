@@ -39,4 +39,6 @@ export const SPOT_INTERACTIONS: Readonly<Record<string, SpotInteraction>> =
     mic: { kind: 'use', verb: 'speak', holdS: 2 },
     transmitter: { kind: 'use', verb: 'pull', holdS: 3 },
     'height-marks': { kind: 'examine', verb: 'examine' },
+    // A book or a wall to read where it lies (P17: the pact ledger on its lectern).
+    ledger: { kind: 'read', verb: 'read' },
   });

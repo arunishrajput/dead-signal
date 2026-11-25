@@ -92,6 +92,28 @@ export const enJournal = {
       title: 'Answer the riddle',
       detail: 'The voices say words on the dial. One of them is the answer.',
     },
+    'objective:n3.haveli': {
+      title: 'Find Dinesh Rawat',
+      detail:
+        'She said Dinesh-ji gave her an envelope. The Rawat haveli is up the drive past the post office.',
+    },
+    'objective:n3.prayer-room': {
+      title: 'Open the locked room',
+      detail:
+        'A brass lock with four wheels, off the inner court. The Thakurs kept something there.',
+    },
+    'objective:n3.ledger': {
+      title: 'Read what they kept',
+      detail: 'Whatever the Rawats locked away, it has dates in it.',
+    },
+    'objective:n3.baoli': {
+      title: 'Go down into the baoli',
+      detail: 'The stepwell below the terrace, where Kamini drowned. The valves let the water out.',
+    },
+    'objective:n3.payal': {
+      title: 'Give the payal back',
+      detail: 'Her daughter’s anklet. Leave it on the baoli’s steps, with a lit lamp.',
+    },
     'objective:n3.midnight': {
       title: 'Be at the haveli by midnight',
       detail: 'Dinesh Rawat is hiding in the haveli. Tonight it reads his name.',
@@ -163,6 +185,23 @@ export const enJournal = {
       'The station’s line was 1. Bhola’s dhaba, 23. She called him every night.',
     'note:n2.bhola-gone': 'Bhola’s line: his chair creaking, then the dial tone. Kaka is gone.',
     'note:n1.power-back': 'Power’s back in the bazaar. Not up at the station. Not that way.',
+    'note:n3.dusk':
+      'Her last call: “Dinesh-ji gave me an envelope.” Dinesh Rawat. The haveli, past the post office.',
+    'note:n3.dinesh':
+      'Someone is alive in the haveli. Upstairs, behind a door he won’t open. Dinesh.',
+    'note:n3.plaque': 'Thakur Hari Singh Rawat. The famine, सन् १९०२. The year the hill was saved.',
+    'note:n3.prayer-open': 'The locked room’s wheels: १९०२. It opened.',
+    'note:n3.ledger':
+      'A ledger. One name every year since 1902. 1979: Kamini’s daughter. 1981: Mohan Negi. My father.',
+    'note:n3.reels': 'The old Thakur on tape: it calls twice. A third call is beyond it.',
+    'note:n3.valves': 'The baoli’s valves let the water out, a landing at a time.',
+    'note:n3.too-deep': 'The steps go on under black water. Too deep. The valves.',
+    'note:n3.third-call':
+      'Her lullaby, down at the bottom: the third time, it will be your mother. Not it. Her.',
+    'note:n3.payal': 'A child’s payal. लाडो, 1979. Kamini’s girl. It belongs at the baoli.',
+    'note:n3.pacified':
+      'I left the payal and a lamp on her steps. She sang. She won’t hurt me now.',
+    'note:n3.dinesh-gone': 'It read his name. His door stands open. His radio is still on.',
     'note:any.ears': 'When it reads names: cover your ears (V). Don’t hear yours.',
     'note:any.second-call': 'If it calls twice, don’t answer. Don’t turn around.',
   },

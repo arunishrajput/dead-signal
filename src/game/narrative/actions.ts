@@ -31,6 +31,10 @@ export type StoryPorts = {
   playSound(sound: string, options: { readonly at: Point | null; readonly gain: number }): void;
   /** Runs a scripted sequence (P15.3). */
   runSequence(id: string): void;
+  /** Takes up to `count` of an item from what he carries (P17.1). */
+  takeItem(id: string, count: number): void;
+  /** Files a paper and opens it in the reader, as a picked-up paper is (P17.1). */
+  readDocument(id: string): void;
   /** A POI-relative point in world metres (null: the POI isn't in this level). */
   point(target: {
     readonly poi?: string;
@@ -79,6 +83,12 @@ export function runStoryAction(action: StoryAction, ports: StoryPorts): void {
         at: action.from ? ports.point(action.from) : null,
         gain: action.gain,
       });
+      return;
+    case 'take':
+      ports.takeItem(action.item, action.count);
+      return;
+    case 'read':
+      ports.readDocument(action.document);
       return;
   }
 }

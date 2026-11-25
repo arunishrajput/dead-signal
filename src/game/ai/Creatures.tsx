@@ -63,6 +63,8 @@ export type CreaturesProps = {
   readonly mercyChaseScale?: () => number;
   /** A wound (P14.2b): the Pishach's first blow wounds, a second kills. */
   readonly wound?: Wound;
+  /** A kind whose catch lets the player go now (P17.1: Kamini pacified). */
+  readonly spares?: (kind: CreatureKind) => boolean;
 };
 
 /**
@@ -73,7 +75,7 @@ export type CreaturesProps = {
  */
 export function Creatures(props: CreaturesProps): ReactElement | null {
   const { events, pose, torch, time, weather, quality, habits, hideSpots, wards, settings } = props;
-  const { seed, port, mercyChaseScale, wound } = props;
+  const { seed, port, mercyChaseScale, wound, spares } = props;
   const kinds = useMemo(createCreatureKinds, []);
   // Every body's materials, shared for the session: a despawn doesn't free their programs, so the
   // warm-up's are there for each spawn (WebGL rebuilt them at every spawn otherwise, ~0.9 s).
@@ -151,6 +153,7 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
       tuning: CREATURES_TUNING,
       kinds,
       ...(wound ? { wound } : {}),
+      ...(spares ? { spares } : {}),
       roads: env.world ? buildRoadGraph(env.world.layout) : null,
     });
     port.current = rt;
@@ -244,6 +247,7 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
     takeRestored,
     mercyChaseScale,
     wound,
+    spares,
     kinds,
   ]);
 

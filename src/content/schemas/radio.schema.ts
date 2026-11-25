@@ -31,6 +31,11 @@ export const StationSchema = z
     when: ConditionSchema.optional(),
     /** Heard through once, its programme gives this tale (P15.6, GDD §10). */
     tale: TaleIdSchema.optional(),
+    /** A story flag hearing it through sets (P17.1: the lullaby's rule heard at the baoli's floor). */
+    flag: z
+      .string()
+      .regex(/^flag:[a-z0-9.-]+$/)
+      .optional(),
   })
   .refine((s) => s.rangeM > s.clearM, { message: 'rangeM must exceed clearM' });
 export type Station = z.output<typeof StationSchema>;

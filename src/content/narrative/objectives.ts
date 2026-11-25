@@ -92,6 +92,39 @@ export const OBJECTIVES: readonly ObjectiveDef[] = ObjectivesSchema.parse([
     completeWhen: { flag: 'flag:n2.file-read' },
   },
   ...perNight(2),
+  // Night 3 (P17.1, GDD §4 "Kothi"): Dinesh, the locked room and its ledger, the baoli; the payal
+  // if he carries it.
+  {
+    id: 'objective:n3.haveli',
+    chapter: 'n3',
+    activeWhen: { chapter: 'n3' },
+    completeWhen: { flag: 'flag:n3.arrived' },
+  },
+  {
+    id: 'objective:n3.prayer-room',
+    chapter: 'n3',
+    requires: ['objective:n3.haveli'],
+    completeWhen: { flag: 'flag:n3.prayer-open' },
+  },
+  {
+    id: 'objective:n3.ledger',
+    chapter: 'n3',
+    requires: ['objective:n3.prayer-room'],
+    completeWhen: { flag: 'flag:n3.ledger-read' },
+  },
+  {
+    id: 'objective:n3.baoli',
+    chapter: 'n3',
+    requires: ['objective:n3.haveli'],
+    completeWhen: { flag: 'flag:n3.lullaby-heard' },
+  },
+  {
+    id: 'objective:n3.payal',
+    chapter: 'n3',
+    optional: true,
+    activeWhen: { all: [{ chapter: 'n3' }, { item: 'item:payal' }] },
+    completeWhen: { flag: 'flag:n3.kamini-pacified' },
+  },
   ...perNight(3),
   ...perNight(4),
   {

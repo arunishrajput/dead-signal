@@ -351,7 +351,13 @@ export type GameEvents = {
   /** The Listeners woke for the broadcast (`active`), or went still again (P14.6). */
   'listeners:changed': { readonly active: boolean };
   /** A creature caught the player (`pos` its own): the scream, then `player:died` (P13.7). */
-  'creature:caught': { readonly id: string; readonly kind: string; readonly pos: Vec3 };
+  /** A creature caught the player; `spared` (P17.1: Kamini pacified) screams and lets go. */
+  'creature:caught': {
+    readonly id: string;
+    readonly kind: string;
+    readonly pos: Vec3;
+    readonly spared?: boolean;
+  };
   /** The lure (GDD §8.1): a baby's crying from `pos`, where she waits nearby. */
   'creature:lured': { readonly id: string; readonly pos: Vec3 };
   /** The player got into a hide spot (P13.7; P14.7's full hiding adds peeking, held breath). */

@@ -34,6 +34,8 @@ function harness() {
     collectTale: (id) => calls.push(`tale ${id}`),
     showHint: (a) => calls.push(`hint ${a.join(',')}`),
     playSound: (s) => calls.push(`sound ${s}`),
+    takeItem: (id, n) => calls.push(`take ${id} ${n}`),
+    readDocument: (id) => calls.push(`read ${id}`),
     setTime: (hhmm) => calls.push(`time ${hhmm}`),
     setWeather: (s) => calls.push(`weather ${s}`),
     spawn: (c) => calls.push(`spawn ${c}`),

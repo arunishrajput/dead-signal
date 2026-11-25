@@ -1,5 +1,6 @@
 import { SOUND_LOOPS } from '@content/audio/loops';
-import { DOCUMENTS } from '@content/documents';
+import { DOCUMENTS, isDocumentId } from '@content/documents';
+import { isItemId } from '@content/items/items';
 import { BROADCASTS } from '@content/narrative/broadcasts';
 import { CHAPTERS } from '@content/narrative/chapters';
 import { DOOR_BARS, DOOR_OPENINGS } from '@content/narrative/doors';
@@ -13,6 +14,7 @@ import { STATIONS } from '@content/radio/stations';
 import { SCARES } from '@content/scares/library';
 import type { DocumentId } from '@content/schemas/document.schema';
 import type { PoolDef } from '@content/schemas/pool.schema';
+import { TALES } from '@content/tales/tales';
 import { AI_TUNING } from '@content/tuning/ai';
 import { DIRECTOR_TUNING } from '@content/tuning/director';
 import { FEAR_TUNING } from '@content/tuning/fear';
@@ -507,6 +509,11 @@ export function GameRoot(props: GameRootProps): ReactElement {
       chapter: () => chapterNow(time.night, (k) => play.flags.getState()[k]),
     }),
   );
+  // Kamini pacified (P17.1, GDD §8.1): her catch screams and lets go.
+  const spares = useCallback(
+    (kind: string) => kind === 'chudail' && narrative.flag('flag:n3.kamini-pacified') === true,
+    [narrative],
+  );
   // A story game (P16.1): the bars and gates that only the story's own start sets apply.
   useEffect(() => {
     if (storyStart && resolved.world) narrative.setFlag('flag:story.begun');
@@ -518,7 +525,9 @@ export function GameRoot(props: GameRootProps): ReactElement {
         const def = DOCUMENTS.get(e.documentId as DocumentId);
         if (def?.tale && !play.inventory.getState().tales.includes(def.tale)) {
           inventory.addTale(def.tale);
-          events.emit('tale:collected', { taleId: def.tale, via: 'letter' });
+          // A reading in the world (P17: the ledger, the envelope, the height marks) or a letter.
+          const via = TALES.find((t) => t.id === def.tale)?.source === 'world' ? 'world' : 'letter';
+          events.emit('tale:collected', { taleId: def.tale, via });
         }
         if (def?.flag && isFlagKey(def.flag)) narrative.setFlag(def.flag);
       }),
@@ -658,6 +667,14 @@ export function GameRoot(props: GameRootProps): ReactElement {
       },
       runSequence: (id) => {
         if (!sequenceRef.current?.start(id)) storyLog.warn(`sequence ${id} didn't start`);
+      },
+      takeItem: (id, count) => {
+        if (isItemId(id)) inventory.remove(id, count);
+      },
+      readDocument: (id) => {
+        if (!isDocumentId(id)) return;
+        inventory.addLetter(id);
+        events.emit('document:found', { documentId: id, entityId: `story:${id}` });
       },
       setTime: (hhmm) => time.setTimeOfDay(parseHhmm(hhmm)),
       setWeather: (state, blendS) => {
@@ -1066,6 +1083,9 @@ export function GameRoot(props: GameRootProps): ReactElement {
         // Ghost broadcasts on the air in their hours; heard through, a tale (P15.6).
         onAir: (station) => !station.when || evalCondition(station.when, narrative.context()),
         onHeard: (station) => {
+          if (station.flag && isFlagKey(station.flag) && narrative.flag(station.flag) !== true) {
+            narrative.setFlag(station.flag);
+          }
           if (!station.tale || play.inventory.getState().tales.includes(station.tale)) return;
           inventory.addTale(station.tale);
           events.emit('tale:collected', { taleId: station.tale, via: 'radio' });
@@ -1348,6 +1368,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
               port={creaturePort}
               roster={roster}
               mercyChaseScale={mercyChaseScale}
+              spares={spares}
               wound={wound}
             />
             <FearSystem

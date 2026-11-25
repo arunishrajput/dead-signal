@@ -17,6 +17,7 @@ describe('the stations (P15.6 content)', () => {
       if (s.poi) expect(pois.has(s.poi), s.poi).toBe(true);
       if (s.when) for (const f of conditionFlags(s.when)) expect(isFlagKey(f), f).toBe(true);
       if (s.tale) expect(tales.has(s.tale), s.tale).toBe(true);
+      if (s.flag) expect(isFlagKey(s.flag), s.flag).toBe(true);
       expect(freqs.has(s.freqKhz), String(s.freqKhz)).toBe(false);
       freqs.add(s.freqKhz);
     }

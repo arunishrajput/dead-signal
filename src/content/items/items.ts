@@ -153,6 +153,12 @@ const DEFS: readonly ItemDef[] = ItemDefsSchema.parse([
 
 export const ITEMS: ReadonlyMap<ItemId, ItemDef> = new Map(DEFS.map((d) => [d.id, d]));
 
+/** Whether `id` names an item (story content names items as plain strings). */
+export function isItemId(id: string): id is ItemId {
+  // The cast only widens the key Map.has takes; the lookup is the check.
+  return ITEMS.has(id as ItemId);
+}
+
 /** The item, or throws (content ids are checked by tests; a typo should fail loudly). */
 export function itemDef(id: ItemId): ItemDef {
   const def = ITEMS.get(id);
