@@ -805,6 +805,26 @@ export const ASSETS = {
       1268
     ]
   },
+  "mdl/vetala-cling-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 78112,
+    "gpuBytes": 0,
+    "url": "assets/models/creatures/vetala-cling-01.glb",
+    "lodTris": [
+      8720
+    ]
+  },
+  "mdl/vetala-hang-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 78128,
+    "gpuBytes": 0,
+    "url": "assets/models/creatures/vetala-hang-01.glb",
+    "lodTris": [
+      8720
+    ]
+  },
   "mdl/water-tank-01": {
     "type": "model",
     "group": "world-core",

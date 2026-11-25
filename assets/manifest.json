@@ -2308,6 +2308,46 @@
       "notes": "The Chudail's body (GDD §8.1, P13.5). Quaternius's pack is on itch.io only, so the glTF comes from a public mirror, ryanfitzpatrickio/threejs-playground at commit bec6cda (assets-source/universal-base-characters/gltf), pinned by the fetch lock. scripts/blender/chudail.py prunes the rig to 23 bones, makes her taller with long thin arms and a long neck, drains the skin pale into vertex colours and adds a dirty off-white sari (skirt, blouse, pallu) and long black hair over her face. Two meshes: Body, Drape (double-sided)."
     },
     {
+      "id": "mdl/vetala-hang-01",
+      "type": "model",
+      "title": "Superhero Male (Universal Base Characters), made into the Vetala hanging",
+      "source": "quaternius",
+      "urls": [
+        "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Male_FullBody.gltf",
+        "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Male_FullBody.bin"
+      ],
+      "script": "scripts/blender/vetala.py",
+      "args": ["--pose", "hang"],
+      "license": "CC0",
+      "author": "Quaternius",
+      "attribution": "Universal Base Characters by Quaternius (CC0); made into the Vetala by Dead Signal",
+      "sourceUrl": "https://quaternius.com/packs/universalbasecharacters.html",
+      "preset": "prop",
+      "category": "creatures",
+      "group": "world-core",
+      "notes": "The Vetala hanging in the bargad (GDD §3, §8.5; P17.2): a still pose, posed and applied (no rig). Quaternius's Superhero_Male_FullBody from the same pinned mirror as mdl/chudail-01; scripts/blender/vetala.py makes it 2.3 m long and emaciated (ribs, spine, a sunken belly), ash-grey-blue with a damp sheen, limbs too long with an extra joint in each forearm and shin, long hooked fingers and toes, a scrap of grey cloth at the hips, no hair, and a smooth featureless oval for a face. Upside down, hanging by its hooked feet (the origin) along −y, arms folded over its chest, the head lifted toward its front (+z). Two meshes: materials vetala-skin and vetala-face (the runtime paints static on the face)."
+    },
+    {
+      "id": "mdl/vetala-cling-01",
+      "type": "model",
+      "title": "Superhero Male (Universal Base Characters), made into the Vetala clinging",
+      "source": "quaternius",
+      "urls": [
+        "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Male_FullBody.gltf",
+        "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Male_FullBody.bin"
+      ],
+      "script": "scripts/blender/vetala.py",
+      "args": ["--pose", "cling"],
+      "license": "CC0",
+      "author": "Quaternius",
+      "attribution": "Universal Base Characters by Quaternius (CC0); made into the Vetala by Dead Signal",
+      "sourceUrl": "https://quaternius.com/packs/universalbasecharacters.html",
+      "preset": "prop",
+      "category": "creatures",
+      "group": "world-core",
+      "notes": "The Vetala clinging to the relay mast's lattice (GDD §4 Night 5, §8.5; P17.2): the same body as mdl/vetala-hang-01 in a second still pose, splayed like a spider on a vertical face (+z out from it), fingers and toes hooked round its members, the head turned ~120° to look back over its shoulder along +z; the origin at its chest's contact with the face. Two meshes: materials vetala-skin and vetala-face."
+    },
+    {
       "id": "sfx/chudail-lure-cry-01",
       "type": "audio",
       "title": "Baby Sound Effect",

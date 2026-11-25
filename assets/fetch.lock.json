@@ -1068,6 +1068,52 @@
       }
     ]
   },
+  "mdl/vetala-cling-01": {
+    "key": "01d28825ca07a6ba",
+    "files": [
+      {
+        "path": "in/Superhero_Male_FullBody.bin",
+        "url": "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Male_FullBody.bin",
+        "sha256": "459003f9745853ae562a85506a2b94dd56515c1f37728f9fa3d2ce1a3e4cd92f",
+        "bytes": 720076
+      },
+      {
+        "path": "in/Superhero_Male_FullBody.gltf",
+        "url": "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Male_FullBody.gltf",
+        "sha256": "e7fcea214ecf8855afbf910b50de6f9c7d1decfb71ca28bad8a4481452dafeb4",
+        "bytes": 30989
+      },
+      {
+        "path": "vetala-cling-01.glb",
+        "url": "blender:scripts/blender/vetala.py",
+        "sha256": "4682d7c8d4e6977f7725e80b4351ae53b5b08f819203a0bb7aee641814901e19",
+        "bytes": 246596
+      }
+    ]
+  },
+  "mdl/vetala-hang-01": {
+    "key": "5911351839653253",
+    "files": [
+      {
+        "path": "in/Superhero_Male_FullBody.bin",
+        "url": "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Male_FullBody.bin",
+        "sha256": "459003f9745853ae562a85506a2b94dd56515c1f37728f9fa3d2ce1a3e4cd92f",
+        "bytes": 720076
+      },
+      {
+        "path": "in/Superhero_Male_FullBody.gltf",
+        "url": "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Male_FullBody.gltf",
+        "sha256": "e7fcea214ecf8855afbf910b50de6f9c7d1decfb71ca28bad8a4481452dafeb4",
+        "bytes": 30989
+      },
+      {
+        "path": "vetala-hang-01.glb",
+        "url": "blender:scripts/blender/vetala.py",
+        "sha256": "f7dfa18b87db3dfa4633d09801fede5cbbca70095dec601fe0442bd000ab6673",
+        "bytes": 246600
+      }
+    ]
+  },
   "mdl/water-tank-01": {
     "key": "1c5051b81e43a2c9",
     "files": [
