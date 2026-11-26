@@ -270,6 +270,28 @@
       }
     ]
   },
+  "mdl/cassette-recorder-01": {
+    "key": "d9f92488639d5692",
+    "files": [
+      {
+        "path": "cassette-recorder-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "13f85dfa5aa2da7eb6760315e71d5390dffd00586401cc4833993bda1082f2c1",
+        "bytes": 16192
+      }
+    ]
+  },
+  "mdl/chair-wood-01": {
+    "key": "fd32e816e2ad16b8",
+    "files": [
+      {
+        "path": "chair-wood-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "9d446554cc2222bfd41f6781747fc1640fc383d64e0198cba68abd25006378d8",
+        "bytes": 11484
+      }
+    ]
+  },
   "mdl/charpai-01": {
     "key": "b201e29180b3950e",
     "files": [
@@ -278,6 +300,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "475aae174e3902c4e8f17f8a93c54819a218102b8d465a85f4faa4fd25f744c5",
         "bytes": 118616
+      }
+    ]
+  },
+  "mdl/charpai-relay-01": {
+    "key": "9ab3a0206e7a48d5",
+    "files": [
+      {
+        "path": "charpai-relay-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "c8b49e83ab7a45d951c24592d6c2eb136c1436d11af29109fd4e50ba47502880",
+        "bytes": 117736
       }
     ]
   },
@@ -318,6 +351,28 @@
         "url": "blender:scripts/blender/props-town.py",
         "sha256": "47702fb996d93614f1345167e72923239b9a9b25df292f9e699fd8e727d760d0",
         "bytes": 28256
+      }
+    ]
+  },
+  "mdl/clothesline-01": {
+    "key": "367bf3e03657e359",
+    "files": [
+      {
+        "path": "clothesline-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "e1f8f33ee0c3839ad65a7daed5b71ffc76d2ce1893d180911e79c4041022aad7",
+        "bytes": 27456
+      }
+    ]
+  },
+  "mdl/diesel-drum-01": {
+    "key": "a5f4d7cfc3d48eb5",
+    "files": [
+      {
+        "path": "diesel-drum-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "28b74a492542fdec07a2cd5be80db68685b52be5446cbaccd55124bf38073c78",
+        "bytes": 40032
       }
     ]
   },
@@ -365,6 +420,17 @@
       }
     ]
   },
+  "mdl/exhaust-pipe-01": {
+    "key": "4968f637d66ad5be",
+    "files": [
+      {
+        "path": "exhaust-pipe-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "fefd5dfe307a68f8299463d928eab335d310d1781c43b5cdd0ef4ee4695120b0",
+        "bytes": 9140
+      }
+    ]
+  },
   "mdl/file-rack-01": {
     "key": "1d1d4d66af270dfc",
     "files": [
@@ -384,6 +450,17 @@
         "url": "blender:scripts/blender/props-town.py",
         "sha256": "046a290337222d5841fe0e5c5ec6578dfa45d3ec9e05c55f2f4afc85ccb7a8b5",
         "bytes": 39476
+      }
+    ]
+  },
+  "mdl/floodlight-pole-01": {
+    "key": "450796c656058ee8",
+    "files": [
+      {
+        "path": "floodlight-pole-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "3e389e2947e8680c59ab5e04ec66223f3fb1dbc93afe33b5b990b233f556e12e",
+        "bytes": 9512
       }
     ]
   },
@@ -420,6 +497,17 @@
       }
     ]
   },
+  "mdl/generator-diesel-01": {
+    "key": "59f444527b3d807b",
+    "files": [
+      {
+        "path": "generator-diesel-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "d26648bffb3d2bf4c24a07b82edd5e3caed779ac35e1df73251c3bcf07066e8e",
+        "bytes": 88520
+      }
+    ]
+  },
   "mdl/glass-tray-01": {
     "key": "ad166ebd018d198b",
     "files": [
@@ -442,6 +530,34 @@
       }
     ]
   },
+  "mdl/hand-pump-relay-01": {
+    "key": "ed4fd26e6e6e7d13",
+    "files": [
+      {
+        "path": "hand-pump-relay-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "bd18b9b9bdb3e427d34c3a8e47a4add7cf4bfb066bca7b54308b8ccf427ae27a",
+        "bytes": 22044
+      }
+    ]
+  },
+  "mdl/height-marks-01": {
+    "key": "4ebcd9cef4e77b12",
+    "files": [
+      {
+        "path": "height-marks-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "0b302783de2852eadb330d5e0067898410ceeceb25061a0cff54771d608830fb",
+        "bytes": 71228
+      },
+      {
+        "path": "in/Kalam-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/fe561d9c7f9c635d086bd13ac9ee6557e3375cca/ofl/kalam/Kalam-Regular.ttf",
+        "sha256": "57cecb63d4608019371954274ae1d8c397764debd5b19d4a33c1efa4dc923c0b",
+        "bytes": 427360
+      }
+    ]
+  },
   "mdl/hospital-bed-01": {
     "key": "096a663468352581",
     "files": [
@@ -450,6 +566,17 @@
         "url": "blender:scripts/blender/props-phc.py",
         "sha256": "6ca88f43ae934f286824d639ee30e3da24f81c5327444e623209fed89d33f99e",
         "bytes": 37516
+      }
+    ]
+  },
+  "mdl/ht-switch-01": {
+    "key": "ff264af0de45b238",
+    "files": [
+      {
+        "path": "ht-switch-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "531abd6dc63fc474fbbd7bd64cc66d57a4bad715adc619bcfce9060a7af82b13",
+        "bytes": 25528
       }
     ]
   },
@@ -475,6 +602,17 @@
       }
     ]
   },
+  "mdl/key-shelf-01": {
+    "key": "a5824c614a7e5ba8",
+    "files": [
+      {
+        "path": "key-shelf-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "a906f0621275704267bdb2561dc5cbbaf90ac61b4430f3049c8fe00921c86462",
+        "bytes": 6140
+      }
+    ]
+  },
   "mdl/lantern-hurricane-01": {
     "key": "c1470e70728cdc7c",
     "files": [
@@ -486,6 +624,17 @@
       }
     ]
   },
+  "mdl/ledger-open-01": {
+    "key": "4acd2490c633f080",
+    "files": [
+      {
+        "path": "ledger-open-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "389a830857d88ecd3fdeb36de320a001142a703b5bf283b629e04c7d0bc067c5",
+        "bytes": 26012
+      }
+    ]
+  },
   "mdl/letter-sacks-01": {
     "key": "56f0863d9b2bd665",
     "files": [
@@ -494,6 +643,17 @@
         "url": "blender:scripts/blender/props-post.py",
         "sha256": "a8f2d58a6f08f6944060a941c3c70df4917c1bcf98d96b754974015145aa4556",
         "bytes": 107452
+      }
+    ]
+  },
+  "mdl/lineman-tools-01": {
+    "key": "e628b7db556cb3f4",
+    "files": [
+      {
+        "path": "lineman-tools-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "6b0fd096c289e034cbc9f980ae325a0fae147c2a190c135fc5da2422eeaf81b6",
+        "bytes": 52296
       }
     ]
   },
@@ -543,6 +703,17 @@
       }
     ]
   },
+  "mdl/mast-fence-01": {
+    "key": "9147c6d75e842827",
+    "files": [
+      {
+        "path": "mast-fence-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "091c5c82a575efefe31a5ab64172916fd84bf5ce0a9a043b22f3d53af79c1d9f",
+        "bytes": 226752
+      }
+    ]
+  },
   "mdl/medicine-bottles-01": {
     "key": "7dfd9c96cd66a406",
     "files": [
@@ -551,6 +722,28 @@
         "url": "blender:scripts/blender/props-phc.py",
         "sha256": "96ea7c5c20ced937be11f30f2133fa55cce2428995a5404e39d3be0415929f6b",
         "bytes": 64088
+      }
+    ]
+  },
+  "mdl/microphone-01": {
+    "key": "c1f61df6d7a08193",
+    "files": [
+      {
+        "path": "microphone-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "23985222611e67525c6f08c1b77ddb1c999468e87070416ba1c48cd70019f670",
+        "bytes": 16316
+      }
+    ]
+  },
+  "mdl/mixing-desk-01": {
+    "key": "c8579469a4737e11",
+    "files": [
+      {
+        "path": "mixing-desk-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "79978c23b4143eb8fb4f6e4d5a153fb4d32f3a8525dcc236e1a699cb2188da61",
+        "bytes": 90700
       }
     ]
   },
@@ -600,6 +793,17 @@
       }
     ]
   },
+  "mdl/on-air-lamp-01": {
+    "key": "33004a91a1b9e9eb",
+    "files": [
+      {
+        "path": "on-air-lamp-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "bc1081841ade5cee811ef60cec94d0ac1215696e1d505cda90deec2d5a6c7ef7",
+        "bytes": 3972
+      }
+    ]
+  },
   "mdl/parcel-scale-01": {
     "key": "e2528782b915f55e",
     "files": [
@@ -641,6 +845,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "f00574107f37ba4445fb0477e0f5e4a35463f4521d0613f33a54a10577fcf6b0",
         "bytes": 43012
+      }
+    ]
+  },
+  "mdl/photo-frame-01": {
+    "key": "1bffc91037c1f874",
+    "files": [
+      {
+        "path": "photo-frame-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "413d55b4f16752c332b4b8d519ce0a83a979495c73f53e39232711e53ff142e1",
+        "bytes": 74540
       }
     ]
   },
@@ -696,6 +911,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "e5ea8223b3a2aa6b79156569fcddaad63790321055276c5ec484a0d644e2dd07",
         "bytes": 87200
+      }
+    ]
+  },
+  "mdl/radio-relay-01": {
+    "key": "628e386e13cd5bd7",
+    "files": [
+      {
+        "path": "radio-relay-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "da1e7d021f91c4834c21979cad0aeb542a6ddaf5705a5b763902c9aa005dcb7b",
+        "bytes": 28252
       }
     ]
   },
@@ -821,6 +1047,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "636375ab0528a021dfcc4a238f297afb1c49658bc19e54b420460e233bec16cf",
         "bytes": 37368
+      }
+    ]
+  },
+  "mdl/sacks-relay-01": {
+    "key": "3317413619454fc0",
+    "files": [
+      {
+        "path": "sacks-relay-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "2921a339d5663413e06679a6c38aa1da34daf98971bf5a1edb25b9762c38a923",
+        "bytes": 37388
       }
     ]
   },
@@ -992,6 +1229,17 @@
       }
     ]
   },
+  "mdl/studio-glass-01": {
+    "key": "abeb79979f4b1736",
+    "files": [
+      {
+        "path": "studio-glass-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "359906bfe427310d624b9e6b25f8e531d664755e0ad33a4f2d1500f8e23cd47c",
+        "bytes": 14624
+      }
+    ]
+  },
   "mdl/stump-01": {
     "key": "f37220b7ca40b1d0",
     "files": [
@@ -1046,6 +1294,28 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "ab9a3ef251caccd17097ffa38c4732005b576417eb3f59988bf40a6df06d72e6",
         "bytes": 15180
+      }
+    ]
+  },
+  "mdl/tape-machine-01": {
+    "key": "67d3bb27af909a45",
+    "files": [
+      {
+        "path": "tape-machine-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "d1431f781c22e6005434394999b164c9ad1a46fa7a4cb890d5033c1f362b1298",
+        "bytes": 33528
+      }
+    ]
+  },
+  "mdl/tape-rack-01": {
+    "key": "09c30e961b143c88",
+    "files": [
+      {
+        "path": "tape-rack-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "a68f1c9f1681b6e1edb07ca81b4f27e193ce267bc83b0185cd047913b6f02002",
+        "bytes": 135932
       }
     ]
   },
@@ -1104,6 +1374,17 @@
       }
     ]
   },
+  "mdl/tin-trunk-relay-01": {
+    "key": "b7e5de4e54d94b3e",
+    "files": [
+      {
+        "path": "tin-trunk-relay-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "6809869bca953dc09e292e67c03c5af87d554b1ac668eddda3eab50f2920b318",
+        "bytes": 26580
+      }
+    ]
+  },
   "mdl/transformer-01": {
     "key": "3741f627f8c99128",
     "files": [
@@ -1112,6 +1393,28 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "b4616e3341b7799c6183cd6fcfd91cf66dcc0468cdd545c81ca9b4e3c0cf0ed1",
         "bytes": 175396
+      }
+    ]
+  },
+  "mdl/transmitter-01": {
+    "key": "938a23b59f48faf0",
+    "files": [
+      {
+        "path": "transmitter-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "a8c2e3ae4b2a8196ba43453163882a753b207cca67f529360fbb0c60e02e178b",
+        "bytes": 61660
+      }
+    ]
+  },
+  "mdl/trench-cover-01": {
+    "key": "e371fff0e995ec90",
+    "files": [
+      {
+        "path": "trench-cover-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "3bd8fbbdb6f78da3303f26665d0e0e37ba2f8368c4b205e4caed1fec0df7dcb9",
+        "bytes": 3948
       }
     ]
   },
@@ -1126,6 +1429,50 @@
       }
     ]
   },
+  "mdl/two-in-one-01": {
+    "key": "5ce4951d5b36b0d6",
+    "files": [
+      {
+        "path": "two-in-one-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "35d41a263912ec1884676821be81c98784f8bebc262040d3db3618cffe6b27c9",
+        "bytes": 16916
+      }
+    ]
+  },
+  "mdl/wall-clock-01": {
+    "key": "f4eb4772e96437cd",
+    "files": [
+      {
+        "path": "wall-clock-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "bc2e5f81f2ba4d0f2b44db020ed035da0bdd87d8c85c5b4cd8aa7585a4a610ce",
+        "bytes": 21964
+      }
+    ]
+  },
+  "mdl/wall-map-01": {
+    "key": "e4d38c1a934b1283",
+    "files": [
+      {
+        "path": "wall-map-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "e61ed3764a4b73f21c148d12bd97f500c0bc33807562ff094839512433b1f085",
+        "bytes": 58076
+      }
+    ]
+  },
+  "mdl/wall-shelf-01": {
+    "key": "bbd16a6bc245b966",
+    "files": [
+      {
+        "path": "wall-shelf-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "9426df9af9bcf098fd37f43cc7964fef2cab3c94498e27725e8b9bb9226610c9",
+        "bytes": 8944
+      }
+    ]
+  },
   "mdl/water-tank-01": {
     "key": "1c5051b81e43a2c9",
     "files": [
@@ -1137,6 +1484,17 @@
       }
     ]
   },
+  "mdl/water-tank-relay-01": {
+    "key": "5d5c3ed769f4dcc1",
+    "files": [
+      {
+        "path": "water-tank-relay-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "2fb33d2783e6a4f988e032442b043a2d57ae97356101c0a1f20a4d879b2f7ad4",
+        "bytes": 48496
+      }
+    ]
+  },
   "mdl/woodpile-01": {
     "key": "39766ce4d4b04d4e",
     "files": [
@@ -1145,6 +1503,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "28d5c748be895a3147d00f03c1025f82f668fb0b0769381591ef2ec1dc2a701b",
         "bytes": 44440
+      }
+    ]
+  },
+  "mdl/workbench-01": {
+    "key": "94b5c5b2253113f0",
+    "files": [
+      {
+        "path": "workbench-01.glb",
+        "url": "blender:scripts/blender/props-relay.py",
+        "sha256": "77eedf53e17a5a251655efb144bc529d4f063edff7c5d700cd4ed879a9811a31",
+        "bytes": 33192
       }
     ]
   },
