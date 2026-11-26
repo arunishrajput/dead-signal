@@ -16,7 +16,8 @@ export type WardShape =
 /** A protection in force. */
 export type Ward = {
   readonly id: string;
-  readonly source: 'diya' | 'nail' | 'salt';
+  /** P17.2: a lit mashaal's circle moves with the player. */
+  readonly source: 'diya' | 'nail' | 'salt' | 'mashaal';
   readonly shape: WardShape;
   readonly against: readonly Warded[];
   /** Sim time it ends (s); a diya's ends early if it goes out. */

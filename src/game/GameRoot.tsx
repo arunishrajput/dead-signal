@@ -120,6 +120,7 @@ import { createPlayerFx } from './player/player-fx';
 import { createPlayerPose } from './player/pose';
 import { createWound, registerWound } from './player/wound';
 import { registerBells } from './protections/bells';
+import { Mashaal } from './protections/Mashaal';
 import { Protections } from './protections/Protections';
 import { createWards } from './protections/wards';
 import { createRadioItemState } from './radio/radio-item';
@@ -1342,6 +1343,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
               fx={playerFx}
             />
             <Interaction registry={interactables} input={input} store={play.interaction} />
+            <Mashaal events={events} inventory={inventory} wards={wards} pose={pose} />
             <Protections
               registry={interactables}
               inventory={inventory}

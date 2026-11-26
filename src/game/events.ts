@@ -246,7 +246,7 @@ export type GameEvents = {
   /** A protection stopped holding: its time ran out, or rain put a diya out or wore salt away. */
   'protection:ended': {
     readonly id: string;
-    readonly source: 'diya' | 'nail' | 'salt';
+    readonly source: 'diya' | 'nail' | 'salt' | 'mashaal';
     readonly cause: 'expired' | 'rain' | 'burnt';
   };
   /** A placed diya was lit (its safe circle and lamp begin). */
@@ -256,6 +256,10 @@ export type GameEvents = {
   'door:unlocked': { readonly id: string; readonly pos: Vec3; readonly itemId: ItemId | null };
   /** The story switched a POI lamp (P17, `content/narrative/lamps.ts`): `<poi>/light:<id>`. */
   'lamp:switch': { readonly id: string; readonly on: boolean };
+  /** A mashaal was lit at a pyre (P17.2): it burns `burnS`. */
+  'mashaal:lit': { readonly burnS: number };
+  /** The mashaal burnt down and is spent (P17.2). */
+  'mashaal:burnt': Record<string, never>;
   /** A combination lock's wheels read its code (P17.1): it springs open. */
   'lock:opened': { readonly id: string; readonly pos: Vec3 };
   /** A pickup was taken whole (P11.10's world deltas: it won't lie there again). */

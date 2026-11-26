@@ -81,6 +81,22 @@ describe('light manager', () => {
     expect(m.stats()).toEqual({ lamps: 1, lit: 1, shadowed: 0 });
   });
 
+  it('moves a moving lamp’s slot with it every frame; a fixed one stays (P17)', () => {
+    const m = createLightManager(SETTINGS);
+    const at: [number, number, number] = [0, 2, 0];
+    m.add(lamp(0, { position: at, moving: true }));
+    m.add(lamp(5));
+    m.update(0, 0, 0, 0, 1 / 60);
+    const lit = () =>
+      (m.group.children as unknown as SpotLight[]).filter((o) => o.intensity > 0 || o.visible);
+    at[0] = 3;
+    at[2] = -4;
+    m.update(0, 0, 0, 1 / 60, 1 / 60);
+    const xs = lit().map((o) => [o.position.x, o.position.z]);
+    expect(xs).toContainEqual([3, -4]);
+    expect(xs).toContainEqual([5, 0]);
+  });
+
   it('dims a lamp smoothly with distance before the cut-off', () => {
     const m = createLightManager(SETTINGS);
     m.add(lamp(0));

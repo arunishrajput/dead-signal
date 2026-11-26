@@ -47,6 +47,11 @@ export type LocalLightDef = {
   readonly flicker: FlickerProfile;
   /** Per-lamp variation of its flicker. */
   readonly seed: number;
+  /**
+   * It moves (P17: a carried flame): its slot follows `position` every frame (the owner writes
+   * the array in place). Others are placed once, when they take a slot.
+   */
+  readonly moving?: boolean;
 };
 
 export type LocalLight = {
@@ -422,6 +427,14 @@ export function createLightManager(
         if (l.presence === 0 && !keep) {
           release(l);
           continue;
+        }
+        if (l.def.moving) {
+          const [px, py, pz] = l.def.position;
+          const [dx, dy, dz] = l.def.direction ?? [0, -1, 0];
+          l.slot.position.set(px, py, pz);
+          l.slot.target.position.set(px + dx, py + dy, pz + dz);
+          l.slot.updateMatrixWorld();
+          l.slot.target.updateMatrixWorld();
         }
         const far = smooth((pool.maxDistanceM - l.distanceM) / pool.fadeM);
         l.slot.intensity = l.def.intensity * l.level * l.presence * far;
