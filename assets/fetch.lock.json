@@ -169,6 +169,28 @@
       }
     ]
   },
+  "mdl/bargad-01": {
+    "key": "9355773d9de4faf8",
+    "files": [
+      {
+        "path": "bargad-01.glb",
+        "url": "blender:scripts/blender/bargad.py",
+        "sha256": "3be86a3fc2f2f7f722e62010ef676567fea9b3d88c426817cedfcc12fabf710c",
+        "bytes": 444272
+      }
+    ]
+  },
+  "mdl/bargad-leaves-01": {
+    "key": "bb973060a1a6c0ab",
+    "files": [
+      {
+        "path": "bargad-leaves-01.glb",
+        "url": "blender:scripts/blender/bargad.py",
+        "sha256": "9a346ef5fca6a07d7ca602b2b8f7e4322f60d3a157c14ab4bf273c3ce59a918b",
+        "bytes": 654856
+      }
+    ]
+  },
   "mdl/barricade-01": {
     "key": "d49a345466bdbb3b",
     "files": [
@@ -259,6 +281,17 @@
       }
     ]
   },
+  "mdl/bridge-abutment-01": {
+    "key": "4c59030718888c9a",
+    "files": [
+      {
+        "path": "bridge-abutment-01.glb",
+        "url": "blender:scripts/blender/props-ghat.py",
+        "sha256": "b6b6deaba64cee284cb6d3c118edda12edb8e4c8d7c32bd06a121d65df684083",
+        "bytes": 160324
+      }
+    ]
+  },
   "mdl/bus-01": {
     "key": "2582142a2b3fbd84",
     "files": [
@@ -318,6 +351,17 @@
         "url": "blender:scripts/blender/props-town.py",
         "sha256": "47702fb996d93614f1345167e72923239b9a9b25df292f9e699fd8e727d760d0",
         "bytes": 28256
+      }
+    ]
+  },
+  "mdl/clay-pots-broken-01": {
+    "key": "0feafa0fc42fdb2a",
+    "files": [
+      {
+        "path": "clay-pots-broken-01.glb",
+        "url": "blender:scripts/blender/props-ghat.py",
+        "sha256": "dcf97db1b5294bdd8706bb0f2859cd0952b2aeb4a7ee4e1da4da2c263ffa1279",
+        "bytes": 21168
       }
     ]
   },
@@ -417,6 +461,17 @@
         "url": "blender:scripts/blender/props-prologue.py",
         "sha256": "2edc9a903ebd0848bb123bce82e7b7f980abed77ed573c119b9897b1e88b2b4e",
         "bytes": 46132
+      }
+    ]
+  },
+  "mdl/ghat-bell-01": {
+    "key": "bbbf7a2a686fdc90",
+    "files": [
+      {
+        "path": "ghat-bell-01.glb",
+        "url": "blender:scripts/blender/props-ghat.py",
+        "sha256": "4c4fac08e08d2155739e510d5da30f9d5f475f1d8d8e5b03835de65e7155cc74",
+        "bytes": 16524
       }
     ]
   },
@@ -685,6 +740,28 @@
         "url": "blender:scripts/blender/props-town.py",
         "sha256": "766643ade2df1313ad831bf0d52e86e004640e76ce52210924adab95b3396dc1",
         "bytes": 51512
+      }
+    ]
+  },
+  "mdl/pyre-01": {
+    "key": "92fb1e3a34a65a7d",
+    "files": [
+      {
+        "path": "pyre-01.glb",
+        "url": "blender:scripts/blender/props-ghat.py",
+        "sha256": "c6906ec95a197f6a6cdce3f5ba40187ce6170dc4be99f7a78d9f6780107b142d",
+        "bytes": 44680
+      }
+    ]
+  },
+  "mdl/pyre-embers-01": {
+    "key": "bae92cc106912600",
+    "files": [
+      {
+        "path": "pyre-embers-01.glb",
+        "url": "blender:scripts/blender/props-ghat.py",
+        "sha256": "bee601b8aeb2cc0640173ad209308c069a4b85ee75e317f03b0d6ca0684a4741",
+        "bytes": 112332
       }
     ]
   },
@@ -1065,6 +1142,17 @@
         "url": "blender:scripts/blender/vehicle.py",
         "sha256": "f9975b8f9c84e71a5ba3c7bc5f86b9d04a11ac13212e2e534126bdc089c1ad24",
         "bytes": 89180
+      }
+    ]
+  },
+  "mdl/truss-bridge-01": {
+    "key": "6584d0dcb2780e07",
+    "files": [
+      {
+        "path": "truss-bridge-01.glb",
+        "url": "blender:scripts/blender/props-ghat.py",
+        "sha256": "fdea1c997b528a5b5cb8c5346d3d53779e4d16f69b67bf3060264b47ce668570",
+        "bytes": 181744
       }
     ]
   },
