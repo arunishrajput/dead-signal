@@ -331,6 +331,14 @@ const PROPS: Props = [
     box: { center: [0, 0.45, 0], half: [0.6, 0.45, 0.95] },
   },
   { asset: 'mdl/sacks-01', position: [8.0, 0.03, 8.3], yawDeg: 15 },
+  // Ramdeen's transistor on the shed's floor by its front post (the Listeners' heads turn to it).
+  {
+    id: 'radio',
+    asset: 'mdl/radio-transistor-01',
+    position: [7.4, 0.03, 8.45],
+    yawDeg: -100,
+    collider: 'none',
+  },
   {
     asset: 'mdl/garland-01',
     position: [SHED.x0 - 0.05, r3(SHED_HIGH - 0.1), 7.5],
