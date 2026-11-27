@@ -312,9 +312,84 @@ const NIGHT4 = [
   },
 ];
 
+/**
+ * Night 5 (P17.4, GDD §4 "Aadhi Raat"): home and its keepsakes, the station's keys and the wicket,
+ * the generator, the climb and its top, the studio. Places are brief P17-T3's markers.
+ */
+const NIGHT5 = [
+  {
+    id: 'trigger:n5.dusk',
+    when: { kind: 'event', match: { event: 'chapter:started', where: { id: 'n5' } } },
+    actions: [{ do: 'note', note: 'note:n5.dusk' }],
+  },
+  {
+    id: 'trigger:n5.home',
+    when: { kind: 'enter', area: { poi: 'poi:staff-quarters', marker: 'negi-home', radiusM: 2.5 } },
+    conditions: { night: { min: 5 } },
+    actions: [{ do: 'sequence', sequence: 'sequence:n5.home' }],
+  },
+  {
+    id: 'trigger:n5.keys',
+    when: {
+      kind: 'event',
+      match: { event: 'item:picked', where: { itemId: 'item:key-relay-gate' } },
+    },
+    actions: [{ do: 'note', note: 'note:n5.keys' }],
+  },
+  {
+    id: 'trigger:n5.marks',
+    when: used('poi:staff-quarters', 'height-marks'),
+    once: false,
+    cooldownS: 6,
+    actions: [{ do: 'sequence', sequence: 'sequence:n5.marks' }],
+  },
+  {
+    id: 'trigger:n5.birthday-tape',
+    when: used('poi:staff-quarters', 'birthday-tape'),
+    actions: [{ do: 'sequence', sequence: 'sequence:n5.birthday-tape' }],
+  },
+  {
+    id: 'trigger:n5.engineer-tape',
+    when: used('poi:relay-station', 'engineer-tape'),
+    actions: [{ do: 'sequence', sequence: 'sequence:any.engineer-tape' }],
+  },
+  {
+    id: 'trigger:n5.wicket',
+    when: {
+      kind: 'event',
+      match: { event: 'door:unlocked', where: { id: 'poi:relay-station/door:wicket' } },
+    },
+    actions: [{ do: 'setFlag', flag: 'flag:n5.inside' }],
+  },
+  {
+    id: 'trigger:n5.fuel',
+    when: used('poi:relay-station', 'fuel-tank'),
+    conditions: { all: [{ item: 'item:diesel' }, { not: { flag: 'flag:n5.fuel' } }] },
+    actions: [{ do: 'sequence', sequence: 'sequence:n5.fuel' }],
+  },
+  {
+    id: 'trigger:n5.power',
+    when: { kind: 'flag', condition: { flag: 'flag:n5.power' } },
+    actions: [{ do: 'sequence', sequence: 'sequence:n5.generator' }],
+  },
+  {
+    id: 'trigger:n5.climb',
+    when: { kind: 'event', match: { event: 'ladder:entered' } },
+    conditions: { all: [{ chapter: 'n5' }, { not: { flag: 'flag:n5.climbed' } }] },
+    actions: [{ do: 'sequence', sequence: 'sequence:n5.climb' }],
+  },
+  {
+    id: 'trigger:n5.mast-top',
+    when: { kind: 'event', match: { event: 'ladder:top' } },
+    conditions: { chapter: 'n5' },
+    actions: [{ do: 'sequence', sequence: 'sequence:n5.mast-top' }],
+  },
+];
+
 export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
   ...NIGHT3,
   ...NIGHT4,
+  ...NIGHT5,
   n2Phone('dhaba', 'poi:dhaba', 'line:n2-phones-3', [13.17, 1.2, 20.58]),
   n2Phone('talkies', 'poi:talkies', 'line:n2-phones-1', [8.65, 1.2, -15]),
   n2Phone(

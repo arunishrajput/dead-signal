@@ -196,6 +196,19 @@ export const STATIONS: readonly Station[] = StationsSchema.parse([
     when: { flag: 'flag:n4.memory-done' },
     tale: 'tale:19',
   },
+  // Night 5's (P17.4): in the studio, Sharda on Aadhi Raat in 1985 telling the whole town a
+  // children's story: the king who did not answer (tale 25, the silence's rule, GDD §2.4 rule 5).
+  {
+    id: 'station:ghost-king',
+    freqKhz: 1386,
+    poi: 'poi:relay-station',
+    offsetM: [12, -6],
+    clearM: 10,
+    rangeM: 45,
+    programme: { lines: ['line:n5-tale-king-1', 'line:n5-tale-king-2'], gapS: 1.5 },
+    when: { all: [{ night: { min: 5 } }, { time: { from: '19:00', until: '04:00' } }] },
+    tale: 'tale:25',
+  },
   // A beacon for the triangulation test (P15.6): on the air only with its test flag.
   {
     id: 'station:test-beacon',

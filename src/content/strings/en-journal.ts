@@ -143,9 +143,21 @@ export const enJournal = {
       title: 'Answer the riddle',
       detail: 'It cannot lie. It must ask.',
     },
+    'objective:n5.home': {
+      title: 'Go home',
+      detail: 'The staff quarters below the station. We lived there, she and I.',
+    },
+    'objective:n5.power': {
+      title: 'Start the generator',
+      detail: 'The station’s diesel. It needs fuel, its starting handle, and the knack.',
+    },
+    'objective:n5.climb': {
+      title: 'Climb the mast',
+      detail: 'Up to the feeder. If I can cut the tower off, it ends.',
+    },
     'objective:n5.midnight': {
-      title: 'Climb the mast before midnight',
-      detail: 'The relay station. The last broadcast.',
+      title: 'Be in the studio at midnight',
+      detail: 'The last broadcast. Her microphone.',
     },
     'objective:n5.answer': {
       title: 'Answer it, or don’t',
@@ -227,6 +239,17 @@ export const enJournal = {
     'note:n4.memory':
       'I was there. Nine, burning with fever. Everyone sat by their radios. She saw me through the glass.',
     'note:n4.gap': 'The register: Neelam Negi… Vimla Pant. Between them, me. She skipped one name.',
+    'note:n5.dusk':
+      'The last night. The relay station on the ridge, and the quarters below it where we lived.',
+    'note:n5.home': 'The Negis’ quarter. Our home. I don’t remember any of it.',
+    'note:n5.keys': 'Father’s station keys, on their nail by the door. One is for the wicket.',
+    'note:n5.no-fuel': 'The generator’s day-tank is dry. There’ll be diesel somewhere.',
+    'note:n5.no-crank': 'A diesel with no starting handle. It hangs somewhere near.',
+    'note:n5.crank': 'Crank it, and wait for the cough. Crank on the cough.',
+    'note:n5.power': 'The generator caught. The station has power for the first time since ’86.',
+    'note:n5.feeder':
+      'The feeder up the mast was cut. Cut in ’86. The tower speaks with no power at all.',
+    'note:n5.studio': 'The studio. Her chair. The microphone is live.',
     'note:any.ears': 'When it reads names: cover your ears (V). Don’t hear yours.',
     'note:any.second-call': 'If it calls twice, don’t answer. Don’t turn around.',
   },

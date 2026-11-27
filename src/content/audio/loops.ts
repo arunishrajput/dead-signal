@@ -16,6 +16,15 @@ const N2_PHONES = [
 ] as const;
 
 export const SOUND_LOOPS: readonly SoundLoop[] = SoundLoopsSchema.parse([
+  // P17.4: the station's diesel running once it has caught (brief P17-T3's `generator` marker).
+  {
+    id: 'loop:generator',
+    sound: 'synth:engine-idle',
+    at: { poi: 'poi:relay-station', marker: 'generator', at: [0, 1, 0] },
+    gain: 1,
+    falloff: 'voice',
+    when: { flag: 'flag:n5.power' },
+  },
   ...N2_PHONES.map(([place, poi, at]) => ({
     id: `loop:n2-phone-${place}`,
     sound: 'synth:phone-ring',

@@ -3,6 +3,7 @@ import { LETTERS } from '@content/documents/letters';
 import { NIGHT2_PAPERS } from '@content/documents/night2';
 import { NIGHT3_PAPERS } from '@content/documents/night3';
 import { NIGHT4_PAPERS } from '@content/documents/night4';
+import { NIGHT5_PAPERS } from '@content/documents/night5';
 import { PRESS } from '@content/documents/press';
 import { STATION } from '@content/documents/station';
 import { TOWN_PAPERS } from '@content/documents/town';
@@ -24,6 +25,7 @@ const RAW: readonly DocumentInput[] = [
   ...NIGHT2_PAPERS,
   ...NIGHT3_PAPERS,
   ...NIGHT4_PAPERS,
+  ...NIGHT5_PAPERS,
 ];
 const DEVANAGARI = /[ऀ-ॿ]/;
 

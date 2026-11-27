@@ -39,6 +39,12 @@ const EXCHANGE_PHONE = { poi: 'poi:post-exchange', at: [-7.7, 4.3, 5.55] } as co
 const GHAT = (marker: string, dy = 0) => ({ poi: 'poi:kaal-ghat', marker, at: [0, dy, 0] });
 const BAZAAR = (marker: string, dy = 1.3) => ({ poi: 'poi:bazaar', marker, at: [0, dy, 0] });
 const STATION = (marker: string, dy = 0) => ({ poi: 'poi:relay-station', marker, at: [0, dy, 0] });
+// The mast's south face at height `h` (its foot the relay station's (0, 14), its section tapering
+// from 7 m to 1.4 m over 120 m: `content/tuning/mast.ts`), `dx` across it, a little out from it.
+const MAST = (h: number, dx: number) => ({
+  poi: 'poi:relay-station',
+  at: [dx, h, 14 - (7 - (5.6 * h) / 120) / 2 - 0.25],
+});
 // Night 3's places (P17.1): brief P17-T1's markers, `dy` above each (a voice at head height).
 const HAVELI = (marker: string, dy = 1.4) => ({ poi: 'poi:haveli', marker, at: [0, dy, 0] });
 const BAOLI = (marker: string, dy = 0) => ({ poi: 'poi:baoli', marker, at: [0, dy, 0] });
@@ -541,6 +547,112 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
       { at: 1.5, do: 'voice', line: 'line:n4-vikram-gap', radio: false },
       { at: 5, do: 'setFlag', flag: 'flag:n4.gap-heard' },
       { at: 5.5, do: 'note', note: 'note:n4.gap' },
+    ],
+  },
+
+  // Night 5 (P17.4, GDD §4 "Aadhi Raat"), by brief P17-T3's markers.
+  {
+    id: 'sequence:n5.home',
+    lengthS: 6,
+    steps: [
+      { at: 0.8, do: 'voice', line: 'line:n5-vikram-home', radio: false },
+      { at: 4, do: 'setFlag', flag: 'flag:n5.home' },
+      { at: 4.5, do: 'note', note: 'note:n5.home' },
+    ],
+  },
+  {
+    // The doorframe: he counts the marks, then reads what's pencilled beside them (tale 24).
+    id: 'sequence:n5.marks',
+    lengthS: 5,
+    steps: [
+      { at: 0.3, do: 'voice', line: 'line:n5-vikram-marks', radio: false },
+      { at: 4.5, do: 'read', document: 'doc:height-marks' },
+    ],
+  },
+  {
+    // Her birthday tape for him, 1985: laughing, a kettle somewhere, utterly alive.
+    id: 'sequence:n5.birthday-tape',
+    lengthS: 19,
+    steps: [
+      { at: 0.5, do: 'voice', line: 'line:n5-sharda-tape-1', radio: false },
+      { at: 6.5, do: 'voice', line: 'line:n5-sharda-tape-2', radio: false },
+      { at: 12, do: 'voice', line: 'line:n5-sharda-tape-3', radio: false },
+      { at: 18.5, do: 'setFlag', flag: 'flag:n5.birthday-tape' },
+    ],
+  },
+  {
+    // The night engineer's logging cassette (tale 21).
+    id: 'sequence:any.engineer-tape',
+    lengthS: 16,
+    steps: [
+      { at: 0, do: 'voice', line: 'line:n5-tale-engineer-1', radio: false },
+      { at: 6.5, do: 'voice', line: 'line:n5-tale-engineer-2', radio: true },
+      { at: 15.5, do: 'tale', tale: 'tale:21', via: 'tape' },
+    ],
+  },
+  {
+    id: 'sequence:n5.fuel',
+    lengthS: 3,
+    steps: [
+      { at: 0, do: 'take', item: 'item:diesel' },
+      { at: 0.2, do: 'sound', sound: 'sfx/cloth-03', from: STATION('fuel-tank', 1.2), gain: 0.8 },
+      { at: 2.5, do: 'setFlag', flag: 'flag:n5.fuel' },
+    ],
+  },
+  {
+    // It caught: his line over the engine; the station's lamps come up (`content/narrative/lamps.ts`).
+    id: 'sequence:n5.generator',
+    lengthS: 6,
+    steps: [
+      { at: 0.4, do: 'voice', line: 'line:n5-vikram-generator', radio: false },
+      { at: 5, do: 'note', note: 'note:n5.power' },
+    ],
+  },
+  {
+    // The climb in the storm: it is on the lattice too, above him, below him, beside him, seen only
+    // when the lightning flashes (GDD §8.5: "it crawls the lattice above and below you").
+    id: 'sequence:n5.climb',
+    lengthS: 36,
+    steps: [
+      { at: 0, do: 'weather', state: 'storm', blendS: 3 },
+      ...(
+        [
+          [3, 14, 1.4],
+          [12, 4, -1.2],
+          [22, 25, -1.6],
+          [31, 29.2, 0.7],
+        ] as const
+      ).flatMap(([at, h, dx]) => [
+        { at, do: 'scare', scare: 'scare:lightning-near' },
+        {
+          at: at + 0.1,
+          do: 'figure',
+          figure: 'vetala-cling',
+          show: true,
+          target: MAST(h, dx),
+          yawDeg: 180,
+        },
+        { at: at + 0.8, do: 'figure', figure: 'vetala-cling', show: false },
+      ]),
+      { at: 5, do: 'voice', line: 'line:n5-vetala-mast-1', radio: false, from: MAST(14, 1.4) },
+      { at: 14, do: 'voice', line: 'line:n5-vetala-mast-2', radio: false, from: MAST(5, -1) },
+      { at: 25, do: 'voice', line: 'line:n5-vetala-mast-3', radio: false, from: MAST(25, -1.2) },
+    ],
+  },
+  {
+    // The top: the feeder's box, its cable cut through in 1986: the tower speaks with no power.
+    // Its appointment kept, it sends him down to the studio.
+    id: 'sequence:n5.mast-top',
+    lengthS: 12,
+    steps: [
+      { at: 0, do: 'setFlag', flag: 'flag:n5.climbed' },
+      { at: 0.5, do: 'note', note: 'note:n5.feeder' },
+      { at: 1.5, do: 'voice', line: 'line:n5-vetala-mast-4', radio: false, from: MAST(31, 0) },
+      { at: 6.5, do: 'fade', to: 1, s: 2 },
+      { at: 8.6, do: 'teleport', target: STATION('studio'), yawDeg: 0 },
+      { at: 8.7, do: 'setFlag', flag: 'flag:n5.studio' },
+      { at: 9, do: 'fade', to: 0, s: 2 },
+      { at: 11, do: 'note', note: 'note:n5.studio' },
     ],
   },
 

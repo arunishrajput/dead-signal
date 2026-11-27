@@ -100,6 +100,7 @@ import type { ChapterManager } from './narrative/chapters.system';
 import { createChapterManager, registerChapters } from './narrative/chapters.system';
 import { evalCondition, hhmmToMinutes, inTimeWindow } from './narrative/conditions';
 import { registerEndings } from './narrative/endings.system';
+import { attachGenerator } from './narrative/generator-attach';
 import { attachLocks } from './narrative/locks';
 import { createNarrative, registerNarrative } from './narrative/narrative';
 import { prefabMarker } from './narrative/places';
@@ -1123,6 +1124,11 @@ export function GameRoot(props: GameRootProps): ReactElement {
       },
     });
   }, [world, interactables, playerFx, narrative, events, placePort]);
+  // The station's generator (P17.4): fuel, the starting handle, cranks on the cough's beat.
+  useEffect(
+    () => attachGenerator({ scheduler, events, narrative, inventory }),
+    [scheduler, events, narrative, inventory],
+  );
   // Combination locks (P17.1): a lock's spot opens the lock overlay; the port turns its wheels.
   useEffect(() => {
     const locks = attachLocks({ events, overlay: play.overlay, narrative });

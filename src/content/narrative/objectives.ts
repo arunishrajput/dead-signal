@@ -147,6 +147,25 @@ export const OBJECTIVES: readonly ObjectiveDef[] = ObjectivesSchema.parse([
     completeWhen: { flag: 'flag:n4.mashaal-lit' },
   },
   ...perNight(4),
+  // Night 5 (P17.4, GDD §4 "Aadhi Raat"): home, the generator, the climb; the studio at midnight.
+  {
+    id: 'objective:n5.home',
+    chapter: 'n5',
+    activeWhen: { chapter: 'n5' },
+    completeWhen: { flag: 'flag:n5.home' },
+  },
+  {
+    id: 'objective:n5.power',
+    chapter: 'n5',
+    requires: ['objective:n5.home'],
+    completeWhen: { flag: 'flag:n5.power' },
+  },
+  {
+    id: 'objective:n5.climb',
+    chapter: 'n5',
+    requires: ['objective:n5.power'],
+    completeWhen: { flag: 'flag:n5.climbed' },
+  },
   {
     id: 'objective:n5.midnight',
     chapter: 'n5',

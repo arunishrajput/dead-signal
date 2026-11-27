@@ -37,6 +37,16 @@ export const NOTES: readonly NoteDef[] = NoteDefSchema.array().parse([
   { id: 'note:n4.vetala', chapter: 'n4' },
   { id: 'note:n4.memory', chapter: 'n4' },
   { id: 'note:n4.gap', chapter: 'n4' },
+  // Night 5 (P17.4).
+  { id: 'note:n5.dusk', chapter: 'n5' },
+  { id: 'note:n5.home', chapter: 'n5' },
+  { id: 'note:n5.keys', chapter: 'n5' },
+  { id: 'note:n5.no-fuel', chapter: 'n5' },
+  { id: 'note:n5.no-crank', chapter: 'n5' },
+  { id: 'note:n5.crank', chapter: 'n5' },
+  { id: 'note:n5.power', chapter: 'n5' },
+  { id: 'note:n5.feeder', chapter: 'n5' },
+  { id: 'note:n5.studio', chapter: 'n5' },
   { id: 'note:any.ears', chapter: 'n1' },
   { id: 'note:any.second-call', chapter: 'prologue' },
 ]);

@@ -172,6 +172,31 @@ export function renderEngineStall(rng: AudioRng, sr: number): Float32Array {
 }
 
 /**
+ * A diesel engine coughing on the crank (P17.4: the station's generator): one heavy firing, a
+ * thump through its block and a rattle of its tappets, the flywheel's whirr dying away. 0.7 s.
+ */
+export function renderEngineCough(rng: AudioRng, sr: number): Float32Array {
+  const out = new Float32Array(Math.round(0.7 * sr));
+  const block = [mode(48, 0.09, sr, 1.2), mode(96, 0.05, sr, 0.7), mode(210, 0.03, sr, 0.35)];
+  const tappet = [mode(1900, 0.006, sr, 0.4), mode(2900, 0.004, sr, 0.25)];
+  const noise = createNoiseState(Math.floor(nextUnit(rng) * 1e9));
+  for (let i = 0; i < out.length; i++) {
+    const s = i / sr;
+    const env = s < 0.03 ? Math.exp(-s / 0.008) : 0;
+    const x = env * (0.6 + 0.4 * nextWhite(noise.rng));
+    let y = 0;
+    for (const m of block) y += ring(m, x);
+    const tick = s > 0.05 && s < 0.4 && Math.sin(s * 2 * Math.PI * 22) > 0.97 ? 0.25 : 0;
+    for (const m of tappet) y += ring(m, tick * nextWhite(noise.rng));
+    // The flywheel's whirr, falling.
+    y +=
+      0.04 * Math.exp(-s / 0.35) * Math.sin(2 * Math.PI * (30 - 12 * s) * s) * nextWhite(noise.rng);
+    out[i] = y;
+  }
+  return normalize(out);
+}
+
+/**
  * A transformer's hum (P16.3): magnetostriction at twice the mains' 50 Hz with its overtones and a
  * little rattle of the tank; 2 s, exactly periodic (an integral number of cycles).
  */
