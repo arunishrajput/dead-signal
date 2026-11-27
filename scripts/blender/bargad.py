@@ -37,14 +37,14 @@ from props import Hash, Kit, circle, leaf_card, sweep  # noqa: E402
 
 import bpy  # noqa: E402
 
-BARK = (0.075, 0.068, 0.058)
-BARK_DARK = (0.05, 0.046, 0.04)
-ROOT = (0.105, 0.095, 0.08)
-ROOT_PALE = (0.14, 0.13, 0.11)
+BARK = (0.042, 0.038, 0.032)
+BARK_DARK = (0.028, 0.025, 0.021)
+ROOT = (0.06, 0.054, 0.045)
+ROOT_PALE = (0.08, 0.073, 0.062)
 KALAVA = ((0.5, 0.02, 0.012), (0.62, 0.38, 0.02))
 STRIPS = ((0.38, 0.05, 0.03), (0.52, 0.24, 0.03), (0.42, 0.4, 0.35), (0.3, 0.04, 0.03))
-GREENS = ((0.022, 0.052, 0.014), (0.03, 0.065, 0.017), (0.018, 0.045, 0.012), (0.036, 0.07, 0.02))
-YELLOWED = (0.11, 0.09, 0.025)
+GREENS = ((0.014, 0.034, 0.009), (0.019, 0.042, 0.011), (0.011, 0.029, 0.008), (0.023, 0.046, 0.013))
+YELLOWED = (0.06, 0.05, 0.014)
 
 # Where the Vetala hangs (Blender coords): under the hanging limb, 4.8 m out to +X, its underside
 # 5.5 m up. The limb runs along X there.
@@ -305,7 +305,7 @@ def build_leaves(k):
             up = (out * 0.5 + Vector((h.range(-0.5, 0.5), h.range(-0.5, 0.5), -0.5))).normalized()
             nrm = Vector((h.range(-0.4, 0.4), h.range(-0.4, 0.4), 1.0))
             nrm = (nrm - up * nrm.dot(up)).normalized()
-            leaf_card(p, up, nrm, h.range(1.0, 1.25), h.range(0.62, 0.78), bm)
+            leaf_card(p, up, nrm, h.range(0.85, 1.05), h.range(0.52, 0.66), bm)
         k.add(bm, "leaf", col)
 
 

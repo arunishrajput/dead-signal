@@ -170,23 +170,23 @@
     ]
   },
   "mdl/bargad-01": {
-    "key": "9355773d9de4faf8",
+    "key": "b3ce8f90ac1c8c76",
     "files": [
       {
         "path": "bargad-01.glb",
         "url": "blender:scripts/blender/bargad.py",
-        "sha256": "3be86a3fc2f2f7f722e62010ef676567fea9b3d88c426817cedfcc12fabf710c",
+        "sha256": "32bf671eb7eaf0577fb5b2d19f8171a4c0f9dd267924bbdef89724159449ed17",
         "bytes": 444272
       }
     ]
   },
   "mdl/bargad-leaves-01": {
-    "key": "bb973060a1a6c0ab",
+    "key": "2cf9c1ac8b38a942",
     "files": [
       {
         "path": "bargad-leaves-01.glb",
         "url": "blender:scripts/blender/bargad.py",
-        "sha256": "9a346ef5fca6a07d7ca602b2b8f7e4322f60d3a157c14ab4bf273c3ce59a918b",
+        "sha256": "64f43df129839f376b806f38b4f664e2dba46bee802a0eae48481b01443b5196",
         "bytes": 654856
       }
     ]
@@ -355,7 +355,7 @@
     ]
   },
   "mdl/clay-pots-broken-01": {
-    "key": "0feafa0fc42fdb2a",
+    "key": "e846a65a6c8b45db",
     "files": [
       {
         "path": "clay-pots-broken-01.glb",
@@ -744,24 +744,24 @@
     ]
   },
   "mdl/pyre-01": {
-    "key": "92fb1e3a34a65a7d",
+    "key": "55aca4a45392d0de",
     "files": [
       {
         "path": "pyre-01.glb",
         "url": "blender:scripts/blender/props-ghat.py",
-        "sha256": "c6906ec95a197f6a6cdce3f5ba40187ce6170dc4be99f7a78d9f6780107b142d",
+        "sha256": "9927db93be17e6fe47a9973ab4299e9061611855d5845d3da86b1c2cfc68f2ef",
         "bytes": 44680
       }
     ]
   },
   "mdl/pyre-embers-01": {
-    "key": "bae92cc106912600",
+    "key": "013eac2f816026ff",
     "files": [
       {
         "path": "pyre-embers-01.glb",
         "url": "blender:scripts/blender/props-ghat.py",
-        "sha256": "bee601b8aeb2cc0640173ad209308c069a4b85ee75e317f03b0d6ca0684a4741",
-        "bytes": 112332
+        "sha256": "b3584c7cb529836091bad7806e4052325bb13860f2fc9b235a905de784d002e4",
+        "bytes": 86048
       }
     ]
   },

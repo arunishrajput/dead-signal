@@ -143,7 +143,7 @@ export const ASSETS = {
   "mdl/bargad-leaves-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 149284,
+    "bytes": 149060,
     "gpuBytes": 0,
     "url": "assets/models/trees/bargad-leaves-01.glb",
     "lodTris": [
@@ -575,7 +575,7 @@ export const ASSETS = {
   "mdl/pyre-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 14000,
+    "bytes": 13996,
     "gpuBytes": 0,
     "url": "assets/models/props/pyre-01.glb",
     "lodTris": [
@@ -585,11 +585,11 @@ export const ASSETS = {
   "mdl/pyre-embers-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 40096,
+    "bytes": 29792,
     "gpuBytes": 0,
     "url": "assets/models/props/pyre-embers-01.glb",
     "lodTris": [
-      1668
+      1320
     ]
   },
   "mdl/radio-parts-01": {

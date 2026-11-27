@@ -235,7 +235,13 @@ const PIECES: Pieces = [
   flags('ghat-apron', APRON.x0, APRON.x1, STEPS.z0, STEPS.z1, APRON.top, 0.5),
   ...bastion('bastion-n', BASTION_N.z0, BASTION_N.z1),
   ...bastion('bastion-s', BASTION_S.z0, BASTION_S.z1),
-  // The wood shed: four posts, a tin back wall, a tin lean-to low over the back (east).
+  // The wood shed: a cement floor (dry wood; no grass through it), four posts, a tin back wall, a
+  // tin lean-to low over the back (east).
+  {
+    id: 'shed-floor',
+    spec: { kind: 'slab', width: 5.0, depth: 3.0, thickness: 0.12, top: 'concrete', outdoor: true },
+    position: [7.0, 0.03, 6.0],
+  },
   post('shed-post-sw', SHED.x0, SHED.z0, SHED_HIGH),
   post('shed-post-nw', SHED.x0, SHED.z1, SHED_HIGH),
   post('shed-post-se', SHED.x1, SHED.z0, SHED.low),
@@ -315,7 +321,7 @@ const PROPS: Props = [
   {
     id: 'woodpile',
     asset: 'mdl/woodpile-01',
-    position: [11.4, 0, 7.5],
+    position: [11.4, 0.03, 7.5],
     box: { center: [0, 0.45, 0], half: [0.6, 0.45, 0.95] },
   },
   {
@@ -324,7 +330,7 @@ const PROPS: Props = [
     yawDeg: 90,
     box: { center: [0, 0.45, 0], half: [0.6, 0.45, 0.95] },
   },
-  { asset: 'mdl/sacks-01', position: [8.0, 0, 8.3], yawDeg: 15 },
+  { asset: 'mdl/sacks-01', position: [8.0, 0.03, 8.3], yawDeg: 15 },
   {
     asset: 'mdl/garland-01',
     position: [SHED.x0 - 0.05, r3(SHED_HIGH - 0.1), 7.5],
@@ -477,11 +483,11 @@ const input: PoiPrefabInput = {
   },
   items: [
     // An unlit mashaal lying in the wood shed.
-    { id: 'mashaal', item: 'item:mashaal', position: [9.3, 0.02, 6.7], yawDeg: 70 },
+    { id: 'mashaal', item: 'item:mashaal', position: [9.3, 0.03, 6.7], yawDeg: 70 },
   ],
   hideSpots: [
     // Crouched in front of the stack, inside the shed (its front faces west).
-    { id: 'woodpile', kind: 'woodpile', position: [11.4, 0, 7.5], yawDeg: -90 },
+    { id: 'woodpile', kind: 'woodpile', position: [11.4, 0.03, 7.5], yawDeg: -90 },
     { id: 'under-charpai', kind: 'under-charpai', position: [10.6, 0.02, 14.3], yawDeg: 180 },
   ],
   interactables: [

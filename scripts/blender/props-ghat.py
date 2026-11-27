@@ -32,13 +32,13 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(__file__))
 from props import Hash, Kit, at, beam, box, circle, lathe, rod, sweep  # noqa: E402
 
-STONE = (0.15, 0.145, 0.135)
-STONE_DARK = (0.1, 0.097, 0.09)
+STONE = (0.085, 0.082, 0.077)
+STONE_DARK = (0.055, 0.053, 0.05)
 SOOT = (0.035, 0.032, 0.03)
-ASH = (0.3, 0.295, 0.28)
-ASH_DARK = (0.17, 0.165, 0.155)
+ASH = (0.15, 0.148, 0.14)
+ASH_DARK = (0.085, 0.083, 0.078)
 CHAR = (0.018, 0.016, 0.014)
-CHAR_GREY = (0.06, 0.055, 0.05)
+CHAR_GREY = (0.035, 0.032, 0.03)
 WOOD_RAW = (0.16, 0.11, 0.07)
 CLAY = (0.3, 0.11, 0.05)
 CLAY_SOOT = (0.12, 0.05, 0.03)
@@ -138,17 +138,20 @@ def pyre_embers(k):
     ash_heap(k, h, 1.05, 0.85, 0.28, ASH_DARK)
     charred_logs(k, h, 3, 5, 1.7, 1.0)
     # Glowing coals: in the ash's hollow, under and between the fallen logs.
-    for i in range(46):
+    # Small coals, mostly sunk in the ash: only their tops glow through it.
+    for i in range(30):
         a = h.range(0, 2 * math.pi)
         rr = h.range(0.0, 0.7) ** 0.8
-        p = Vector((rr * math.cos(a) * 1.15, rr * math.sin(a) * 0.9, 0.56 + 0.2 * (1 - rr) + h.range(-0.04, 0.05)))
-        k.add(ember(h.range(0.035, 0.08)), "flame", matrix=at(p.x, p.y, p.z, rz=h.range(0, 3), rx=h.range(0, 3)))
-    # Logs still burning through at their middles: glowing lengths among the charcoal.
-    for i in range(3):
+        size = h.range(0.02, 0.045)
+        z = 0.45 + 0.28 * (1 - rr * rr) - 0.5 * size
+        p = Vector((rr * math.cos(a) * 1.0, rr * math.sin(a) * 0.8, z))
+        k.add(ember(size), "flame", matrix=at(p.x, p.y, p.z, rz=h.range(0, 3), rx=h.range(0, 3)))
+    # Two logs still burning through: a thin glowing crack along each one's underside.
+    for i in range(2):
         a = h.range(0, math.pi)
-        c = Vector((h.range(-0.4, 0.4), h.range(-0.3, 0.3), 0.68 + 0.05 * i))
-        d = Vector((math.cos(a), math.sin(a), 0.0)) * h.range(0.12, 0.22)
-        k.add(rod(c - d, c + d, 0.075, 6), "flame")
+        c = Vector((h.range(-0.35, 0.35), h.range(-0.25, 0.25), 0.66 + 0.06 * i))
+        d = Vector((math.cos(a), math.sin(a), 0.0)) * h.range(0.14, 0.24)
+        k.add(rod(c - d, c + d, 0.028, 5), "flame")
     # A grey skin of ash over half the coals.
     ash_heap(k, h, 0.6, 0.5, 0.08, ASH, -0.25, 0.2, 0.62)
     for i in range(3):
