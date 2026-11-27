@@ -34,7 +34,7 @@ const H = 2.9;
 const VERANDAH_TOP = 0.05;
 const POST_TOP = 2.45;
 
-const wash = (color: string) => ({ color, peel: 0.42, inside: '#d9d5c6' });
+const wash = (color: string) => ({ color, peel: 0.3, inside: '#d9d5c6' });
 const NEGI = wash('#8fb0bf');
 const PANDE = wash('#9fb49a');
 const RANA = wash('#a6bdc8');
