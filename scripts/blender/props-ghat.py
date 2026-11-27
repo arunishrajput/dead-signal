@@ -46,8 +46,9 @@ IRON = (0.04, 0.036, 0.032)
 RUST = (0.1, 0.045, 0.022)
 RUST_LIGHT = (0.16, 0.075, 0.035)
 OLD_PAINT = (0.1, 0.11, 0.095)  # what's left of the PWD's grey-green
-TIMBER = (0.11, 0.09, 0.07)
-TIMBER_DARK = (0.075, 0.062, 0.05)
+TIMBER = (0.085, 0.07, 0.055)
+TIMBER_DARK = (0.045, 0.037, 0.03)
+TIMBER_LIGHT = (0.13, 0.11, 0.085)
 STREAK = (0.15, 0.07, 0.03)
 
 Z = (0.0, 0.0, 1.0)
@@ -277,16 +278,44 @@ def truss_bridge(k):
         k.add(box((2 * TRUSS_X + 1.6, 0.22, 0.36), (0.0, ys[i], -0.53)), "paint", iron(h))
     for x in (-2.2, -0.75, 0.75, 2.2):
         k.add(box((0.18, 2 * SPAN, 0.24), (x, 0.0, -0.22)), "paint", iron(h))
-    # The deck: cross planking in bays (alternating weathering), the wheel runners over it; it runs
-    # on past the bearings over the abutments to the road.
-    bay = 1.72
-    n = int(round(2 * DECK_END / bay))
+    # The deck: cross planks 0.43 m wide, each its own weathered shade (a few rotten dark), with a
+    # dark 1.5 cm gap between them; the wheel runners over them. It runs on past the bearings over
+    # the abutments to the road.
+    under = box((2 * TRUSS_X - 0.5, 2 * DECK_END, 0.065), (0.0, 0.0, -0.0675))
+    k.add(under, "wood", TIMBER_DARK)
+    n = int(round(2 * DECK_END / 0.43))
+    pitch = 2 * DECK_END / n
+    half = TRUSS_X - 0.25
+    quads, cols = [], []
     for i in range(n):
-        y0 = -DECK_END + i * 2 * DECK_END / n
-        col = TIMBER if i % 2 else lerp3(TIMBER, TIMBER_DARK, 0.6 + 0.4 * h.next())
-        k.add(box((2 * TRUSS_X - 0.5, 2 * DECK_END / n - 0.015, 0.08), (0.0, y0 + DECK_END / n, -0.06)), "wood", col)
+        y0 = -DECK_END + i * pitch + 0.008
+        y1 = y0 + pitch - 0.016
+        ragged = (h.range(-0.06, 0.06), h.range(-0.06, 0.06))
+        quads.append([Vector((-half + ragged[0], y0, -0.02)), Vector((half + ragged[1], y0, -0.02)), Vector((half + ragged[1], y1, -0.02)), Vector((-half + ragged[0], y1, -0.02))])
+        t = h.next()
+        cols.append(lerp3(TIMBER, TIMBER_DARK, 0.85) if t < 0.12 else lerp3(TIMBER, TIMBER_LIGHT, h.next() * 0.8))
+    k.add_colored(colored_quads(quads, cols), "wood")
     for x in (-0.95, 0.95):
-        k.add(box((0.32, 2 * DECK_END, 0.03), (x, 0.0, -0.015)), "wood", TIMBER_DARK)
+        k.add(box((0.32, 2 * DECK_END, 0.03), (x, 0.0, -0.005)), "wood", TIMBER_DARK)
+
+
+def colored_quads(quads, cols):
+    """A bmesh of quads (each a list of 4 points, facing +Z when counter-clockwise from above),
+    each with its own colour in `Col`."""
+    bm = bmesh.new()
+    for q in quads:
+        bm.faces.new([bm.verts.new(v) for v in q])
+    tmp = bpy.data.meshes.new("tmp")
+    bm.to_mesh(tmp)
+    bm.free()
+    attr = tmp.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
+    for poly, col in zip(tmp.polygons, cols):
+        for li in poly.loop_indices:
+            attr.data[li].color = (*col, 1.0)
+    out = bmesh.new()
+    out.from_mesh(tmp)
+    bpy.data.meshes.remove(tmp)
+    return out
 
 
 def bridge_abutment(k):

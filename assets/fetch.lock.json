@@ -1146,13 +1146,13 @@
     ]
   },
   "mdl/truss-bridge-01": {
-    "key": "6584d0dcb2780e07",
+    "key": "52681fabd77bdec8",
     "files": [
       {
         "path": "truss-bridge-01.glb",
         "url": "blender:scripts/blender/props-ghat.py",
-        "sha256": "fdea1c997b528a5b5cb8c5346d3d53779e4d16f69b67bf3060264b47ce668570",
-        "bytes": 181744
+        "sha256": "27d29617278eeabdcca0da59ef16cdc0447a03258f173c6728b9306cd7b751f3",
+        "bytes": 174928
       }
     ]
   },

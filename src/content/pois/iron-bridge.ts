@@ -118,8 +118,8 @@ const input: PoiPrefabInput = {
     'east-end': { position: at(19.2, 0), yawDeg: FACE_WEST },
     // Mid-span, facing the ghat's side (east, along the road on to Kaal Ghat).
     middle: { position: at(0, 0), yawDeg: FACE_EAST },
-    // On the river's bed beneath the bridge, toward its east bank, looking up the gorge's wall.
-    under: { position: [at(7.5, 0)[0], 0.12, at(7.5, 0)[2]], yawDeg: FACE_WEST },
+    // On the river's bed beneath the bridge (0.26 m under the origin there), toward its east bank.
+    under: { position: [at(7.5, 0)[0], -0.26, at(7.5, 0)[2]], yawDeg: FACE_WEST },
     // On the downstream handrail's top at mid-span: a letter tied there.
     'collectible-1': { position: at(0, RAIL_C, RAIL_TOP), yawDeg: FACE_EAST },
   },

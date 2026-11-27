@@ -878,11 +878,11 @@ export const ASSETS = {
   "mdl/truss-bridge-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 34520,
+    "bytes": 32808,
     "gpuBytes": 0,
     "url": "assets/models/props/truss-bridge-01.glb",
     "lodTris": [
-      2304
+      2216
     ]
   },
   "mdl/vetala-cling-01": {
