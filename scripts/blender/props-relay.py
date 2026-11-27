@@ -90,6 +90,8 @@ from props import (  # noqa: E402
     sweep,
 )
 
+# The generator's day-tank (Blender x): over the alternator, clear of the exhaust (x −0.3).
+TANK_X = 0.45
 GREY = (0.13, 0.14, 0.135)  # battleship-grey enamel
 GREY_LIGHT = (0.19, 0.2, 0.19)
 GREY_DARK = (0.07, 0.075, 0.072)
@@ -209,7 +211,8 @@ def generator_diesel(k):
     crankcase, the crank boss proud of the left flywheel's hub (x −0.71, z 0.82: the prefab's
     `generator` spot), the alternator coupled on the right, the exhaust up from the head through a
     silencer to 3.55 m, and against the wall behind on a bracket the fuel day-tank, its filler cap
-    on top (x −0.2, y 0.62, z 2.12: the `fuel-tank` spot), a fuel line down to the pump."""
+    on top (x 0.45, y 0.62, z 2.135: the `fuel-tank` spot; clear of the exhaust), a fuel line down
+    to the pump."""
     pl = 0.35
     k.add(box((2.1, 0.9, pl), (0.0, 0.0, pl / 2)), "wood", CONCRETE)
     # Crankcase and the cylinder with its head and the rocker cover.
@@ -242,16 +245,16 @@ def generator_diesel(k):
     k.add(rod((-0.3, 0.4, 2.0), (-0.3, 0.4, 2.55), 0.1, 14), "wood", RUST, smooth=True)
     # Fuel day-tank on its bracket on the wall behind (y 0.62), the filler cap on top.
     ty, tz = 0.62, 1.95
-    k.add(lathe([(0.0, -0.3), (0.14, -0.3), (0.15, -0.28), (0.15, 0.28), (0.14, 0.3), (0.0, 0.3)], 16), "wood", (0.2, 0.045, 0.03), smooth=True, matrix=at(-0.2, ty, tz, ry=math.pi / 2))
-    for x in (-0.42, 0.02):
+    k.add(lathe([(0.0, -0.3), (0.14, -0.3), (0.15, -0.28), (0.15, 0.28), (0.14, 0.3), (0.0, 0.3)], 16), "wood", (0.2, 0.045, 0.03), smooth=True, matrix=at(TANK_X, ty, tz, ry=math.pi / 2))
+    for x in (TANK_X - 0.22, TANK_X + 0.22):
         k.add(box((0.04, 0.3, 0.04), (x, ty + 0.05, tz - 0.17)), "wood", GREY_DARK)
         k.add(box((0.04, 0.04, 0.5), (x, ty + 0.18, tz - 0.17)), "wood", GREY_DARK)
-    k.add(rod((-0.2, ty, tz + 0.14), (-0.2, ty, tz + 0.17), 0.04, 10), "wood", BRASS, smooth=True)
-    k.add(rod((-0.2, ty, tz + 0.17), (-0.2, ty, tz + 0.185), 0.05, 10), "wood", BRASS, smooth=True)
-    line = [(-0.05, ty, tz - 0.12), (0.0, ty - 0.05, 1.4), (-0.05, 0.25, 0.95), (-0.12, 0.22, pl + 0.5)]
+    k.add(rod((TANK_X, ty, tz + 0.14), (TANK_X, ty, tz + 0.17), 0.04, 10), "wood", BRASS, smooth=True)
+    k.add(rod((TANK_X, ty, tz + 0.17), (TANK_X, ty, tz + 0.185), 0.05, 10), "wood", BRASS, smooth=True)
+    line = [(TANK_X - 0.2, ty, tz - 0.12), (0.05, ty - 0.05, 1.4), (-0.05, 0.25, 0.95), (-0.12, 0.22, pl + 0.5)]
     k.add(sweep(spline(line, 3), circle(0.008, 5), caps=False), "wood", STEEL)
     # A glass sight gauge on the tank's end.
-    k.add(rod((0.12, ty - 0.12, tz - 0.08), (0.12, ty - 0.12, tz + 0.08), 0.012, 6), "wood", GLASS_DARK)
+    k.add(rod((TANK_X + 0.31, ty - 0.12, tz - 0.08), (TANK_X + 0.31, ty - 0.12, tz + 0.08), 0.012, 6), "wood", GLASS_DARK)
 
 
 def mixing_desk(k):

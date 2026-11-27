@@ -74,7 +74,7 @@ const atHut = (x: number, z: number, y = 0): V3 => [
 ];
 
 // ── The station (footprints on wall centrelines) ────────────────────────────────────────────
-const CREAM = { color: '#d9cdaa', peel: 0.45, inside: '#d6d1bd' } as const;
+const CREAM = { color: '#d9cdaa', peel: 0.28, inside: '#d6d1bd' } as const;
 const GREEN = '#506b4c';
 const HALL_H = 5;
 const LOW_H = 3.4;

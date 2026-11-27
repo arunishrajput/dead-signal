@@ -394,7 +394,7 @@ export const ASSETS = {
   "mdl/generator-diesel-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 19000,
+    "bytes": 19020,
     "gpuBytes": 0,
     "url": "assets/models/props/generator-diesel-01.glb",
     "lodTris": [
