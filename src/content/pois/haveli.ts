@@ -154,7 +154,8 @@ const win = (at: number, extra: Partial<Hole> = {}): Hole => ({
   shutters: 'open',
   ...extra,
 });
-const shut = (at: number, extra: Partial<Hole> = {}): Hole => win(at, { shutters: 'closed', ...extra });
+const shut = (at: number, extra: Partial<Hole> = {}): Hole =>
+  win(at, { shutters: 'closed', ...extra });
 /** A door with its leaf: closed and creaking unless said. */
 const door = (
   at: number,
@@ -202,7 +203,7 @@ const TERRACE = { x0: 24, x1: 44, z0: -9, z1: r4(KITCHEN.z0 - H), top: 0.05 } as
 const STAIR_GAP = { x0: 34.9, x1: 36.9 } as const;
 
 /** The upper floor's ochre over coursed stone; the rooms' old cream wash. */
-const OCHRE = { color: '#c08d54', peel: 0.55, inside: '#d2c5a8' } as const;
+const OCHRE = { color: '#c08d54', peel: 0.4, inside: '#d9cdb2' } as const;
 
 /** Inner boxes of every building (x0, z0, x1, z1, y top): what's inside draws with the interior. */
 const ROOMS: readonly (readonly [Plan, number])[] = [
@@ -677,12 +678,18 @@ const input: PoiPrefabInput = {
           outside: 'slate',
           holes: {
             north: [win(14.5), door(16.0, 'servants', 0.95, 'right'), win(20.0)],
-            south: [shut(15.0, { width: 0.7, sill: 1.6, height: 0.7 }), shut(20.0, { width: 0.7, sill: 1.6, height: 0.7 })],
+            south: [
+              shut(15.0, { width: 0.7, sill: 1.6, height: 0.7 }),
+              shut(20.0, { width: 0.7, sill: 1.6, height: 0.7 }),
+            ],
             west: [shut(-2.0, { width: 0.8, sill: 1.2, height: 1.0 })],
           },
         },
       ],
-      { roof: { style: 'slate', pitchDeg: 22, overhangM: 0.4 }, paint: { ...OCHRE, inside: '#c4b89f' } },
+      {
+        roof: { style: 'slate', pitchDeg: 22, overhangM: 0.4 },
+        paint: { ...OCHRE, inside: '#c4b89f' },
+      },
     ),
     // The north range, turned to face the courts: the baithak (and the room over it).
     building(
@@ -697,7 +704,11 @@ const input: PoiPrefabInput = {
           plinth: false,
           outside: 'slate',
           holes: {
-            south: [win(15.0, { sill: 0.8, height: 1.6 }), door(18.0, 'baithak', 1.2, 'left', 'closed', 2.4), win(21.0, { sill: 0.8, height: 1.6 })],
+            south: [
+              win(15.0, { sill: 0.8, height: 1.6 }),
+              door(18.0, 'baithak', 1.2, 'left', 'closed', 2.4),
+              win(21.0, { sill: 0.8, height: 1.6 }),
+            ],
             west: [shut(14.0, { sill: 0.9, height: 1.4 })],
           },
         },
@@ -706,7 +717,11 @@ const input: PoiPrefabInput = {
           enterable: true,
           floor: 'wood',
           holes: {
-            south: [shut(15.0, { sill: 0.8, height: 1.3 }), win(18.0, { sill: 0.8, height: 1.3 }), door(21.5, 'upper-room', 0.9, 'right')],
+            south: [
+              shut(15.0, { sill: 0.8, height: 1.3 }),
+              win(18.0, { sill: 0.8, height: 1.3 }),
+              door(21.5, 'upper-room', 0.9, 'right'),
+            ],
             north: [shut(16.0, { sill: 0.9, height: 1.2 }), shut(20.0, { sill: 0.9, height: 1.2 })],
             west: [shut(14.0, { sill: 0.9, height: 1.2 })],
           },
@@ -735,7 +750,10 @@ const input: PoiPrefabInput = {
           enterable: true,
           floor: 'wood',
           holes: {
-            south: [door(25.0, 'dinesh', 0.9, 'left', 'locked'), shut(27.8, { sill: 0.8, height: 1.3 })],
+            south: [
+              door(25.0, 'dinesh', 0.9, 'left', 'locked'),
+              shut(27.8, { sill: 0.8, height: 1.3 }),
+            ],
             north: [shut(26.3, { sill: 0.8, height: 1.3 })],
           },
         },
@@ -786,11 +804,16 @@ const input: PoiPrefabInput = {
           holes: {
             north: [door(25.2, 'kitchen', 0.95, 'left'), win(27.8, { sill: 0.9, height: 1.2 })],
             east: [gap(-2.5, 0.9, 2.1)],
-            south: [win(25.0, { width: 0.7, sill: 1.9, height: 0.7, shutters: 'none', frame: false })],
+            south: [
+              win(25.0, { width: 0.7, sill: 1.9, height: 0.7, shutters: 'none', frame: false }),
+            ],
           },
         },
       ],
-      { roof: { style: 'slate', pitchDeg: 22, overhangM: 0.4 }, paint: { ...OCHRE, inside: '#7f7466' } },
+      {
+        roof: { style: 'slate', pitchDeg: 22, overhangM: 0.4 },
+        paint: { ...OCHRE, inside: '#7f7466' },
+      },
     ),
     // The prayer room: windowless coursed stone inside and out, its door locked.
     building(
@@ -885,7 +908,9 @@ const input: PoiPrefabInput = {
   },
   // The payal on the lectern's bare third, beside the ledger (the lectern turned −90°: its local
   // x is north).
-  items: [{ id: 'payal', item: 'item:payal', position: [LECTERN[0], r4(FL + 0.926), 2.26], yawDeg: 20 }],
+  items: [
+    { id: 'payal', item: 'item:payal', position: [LECTERN[0], r4(FL + 0.926), 2.26], yawDeg: 20 },
+  ],
   hideSpots: [
     { id: 'almirah', kind: 'almirah', position: [30.05, FL, 14.5], yawDeg: 90 },
     { id: 'under-charpai', kind: 'under-charpai', position: [17.0, FL, -3.3] },
@@ -893,11 +918,31 @@ const input: PoiPrefabInput = {
     { id: 'woodpile', kind: 'woodpile', position: [31.2, 0, -2.4], yawDeg: -90 },
   ],
   interactables: [
-    { id: 'combination-lock', kind: 'combination-lock', position: [r4(LOCK[0] - 0.05), LOCK[1], LOCK[2]], yawDeg: -90 },
+    {
+      id: 'combination-lock',
+      kind: 'combination-lock',
+      position: [r4(LOCK[0] - 0.05), LOCK[1], LOCK[2]],
+      yawDeg: -90,
+    },
     { id: 'reel-player', kind: 'reel-player', position: [37.9, r4(FL + 0.6), 0.44] },
-    { id: 'kitchen-tape', kind: 'tape-player', position: [r4(SHELF[0] + 0.05), r4(FL + 1.43), -1.75], yawDeg: 90 },
-    { id: 'dinesh-tape', kind: 'tape-player', position: [RECORDER[0], r4(RECORDER[1] + 0.07), 10.6], yawDeg: 180 },
-    { id: 'radio', kind: 'radio', position: [RADIO[0], r4(RADIO[1] + 0.09), RADIO[2]], yawDeg: 180 },
+    {
+      id: 'kitchen-tape',
+      kind: 'tape-player',
+      position: [r4(SHELF[0] + 0.05), r4(FL + 1.43), -1.75],
+      yawDeg: 90,
+    },
+    {
+      id: 'dinesh-tape',
+      kind: 'tape-player',
+      position: [RECORDER[0], r4(RECORDER[1] + 0.07), 10.6],
+      yawDeg: 180,
+    },
+    {
+      id: 'radio',
+      kind: 'radio',
+      position: [RADIO[0], r4(RADIO[1] + 0.09), RADIO[2]],
+      yawDeg: 180,
+    },
   ],
   decals: [
     // Over the gate, outside: the house's name.
