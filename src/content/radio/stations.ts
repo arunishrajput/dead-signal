@@ -153,6 +153,49 @@ export const STATIONS: readonly Station[] = StationsSchema.parse([
     when: { flag: 'flag:n3.valve-3' },
     flag: 'flag:n3.lullaby-heard',
   },
+  // Night 4's (P17.2–P17.3): the pyre keeper at Kaal Ghat (tale 16), the bell-ringer at the
+  // Bhairav Mandir (tale 17), and, once he has walked 1986, the girl who counted the names, on the
+  // bazaar's street where the boy passed her house (tale 19).
+  {
+    id: 'station:ghost-pyre-keeper',
+    freqKhz: 1305,
+    poi: 'poi:kaal-ghat',
+    clearM: 18,
+    rangeM: 80,
+    programme: {
+      lines: ['line:n4-tale-pyre-keeper-1', 'line:n4-tale-pyre-keeper-2'],
+      gapS: 1,
+    },
+    when: { all: [{ night: { min: 4 } }, { time: { from: '20:00', until: '04:00' } }] },
+    tale: 'tale:16',
+  },
+  {
+    id: 'station:ghost-bell-ringer',
+    freqKhz: 1269,
+    poi: 'poi:mandir',
+    clearM: 16,
+    rangeM: 75,
+    programme: {
+      lines: ['line:n4-tale-bell-ringer-1', 'line:n4-tale-bell-ringer-2'],
+      gapS: 1,
+    },
+    when: { all: [{ night: { min: 4 } }, { time: { from: '20:00', until: '04:00' } }] },
+    tale: 'tale:17',
+  },
+  {
+    id: 'station:ghost-counting-girl',
+    freqKhz: 1440,
+    poi: 'poi:bazaar',
+    offsetM: [-8, 30],
+    clearM: 12,
+    rangeM: 60,
+    programme: {
+      lines: ['line:n4-tale-counting-girl-1', 'line:n4-tale-counting-girl-2'],
+      gapS: 1,
+    },
+    when: { flag: 'flag:n4.memory-done' },
+    tale: 'tale:19',
+  },
   // A beacon for the triangulation test (P15.6): on the air only with its test flag.
   {
     id: 'station:test-beacon',

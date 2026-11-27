@@ -122,6 +122,19 @@ export const enJournal = {
       title: 'Answer the riddle',
       detail: 'Tune to the word and hold it. A wrong word costs a tale.',
     },
+    'objective:n4.ghat': {
+      title: 'Go to Kaal Ghat',
+      detail:
+        'The cremation ground across the iron bridge, where the mast’s copper is buried. The bargad.',
+    },
+    'objective:n4.bargad': {
+      title: 'Face what hangs in the bargad',
+      detail: 'Under the great banyan at the ghat. Whatever speaks in her voice is there.',
+    },
+    'objective:n4.mashaal': {
+      title: 'Carry fire',
+      detail: 'The Pishach keep back from fire. One pyre at the ghat still smoulders.',
+    },
     'objective:n4.midnight': {
       title: 'Be at Kaal Ghat by midnight',
       detail: 'Across the iron bridge, under the bargad.',
@@ -202,6 +215,18 @@ export const enJournal = {
     'note:n3.pacified':
       'I left the payal and a lamp on her steps. She sang. She won’t hurt me now.',
     'note:n3.dinesh-gone': 'It read his name. His door stands open. His radio is still on.',
+    'note:n4.dusk':
+      'The deed: the mast’s copper is buried at Kaal Ghat. Across the iron bridge, under the bargad.',
+    'note:n4.bridge': 'Someone tied a letter to the bridge’s railing. The river below, black.',
+    'note:n4.mashaal':
+      'A mashaal, lit at the pyre that never went out. The Pishach keep back from fire.',
+    'note:n4.mashaal-burnt': 'The mashaal has burnt down to the bamboo.',
+    'note:n4.pack': 'Kaal Ghat is theirs. The burned without rites. Fire, the beam, salt.',
+    'note:n4.vetala':
+      'It hangs in the bargad. It speaks in her voice, and it cannot lie. “Your mother gave me a town.”',
+    'note:n4.memory':
+      'I was there. Nine, burning with fever. Everyone sat by their radios. She saw me through the glass.',
+    'note:n4.gap': 'The register: Neelam Negi… Vimla Pant. Between them, me. She skipped one name.',
     'note:any.ears': 'When it reads names: cover your ears (V). Don’t hear yours.',
     'note:any.second-call': 'If it calls twice, don’t answer. Don’t turn around.',
   },

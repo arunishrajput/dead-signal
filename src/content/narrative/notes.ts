@@ -28,6 +28,15 @@ export const NOTES: readonly NoteDef[] = NoteDefSchema.array().parse([
   { id: 'note:n3.payal', chapter: 'n3' },
   { id: 'note:n3.pacified', chapter: 'n3' },
   { id: 'note:n3.dinesh-gone', chapter: 'n3' },
+  // Night 4 (P17.2–P17.3).
+  { id: 'note:n4.dusk', chapter: 'n4' },
+  { id: 'note:n4.bridge', chapter: 'n4' },
+  { id: 'note:n4.mashaal', chapter: 'n4' },
+  { id: 'note:n4.mashaal-burnt', chapter: 'n4' },
+  { id: 'note:n4.pack', chapter: 'n4' },
+  { id: 'note:n4.vetala', chapter: 'n4' },
+  { id: 'note:n4.memory', chapter: 'n4' },
+  { id: 'note:n4.gap', chapter: 'n4' },
   { id: 'note:any.ears', chapter: 'n1' },
   { id: 'note:any.second-call', chapter: 'prologue' },
 ]);

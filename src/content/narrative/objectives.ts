@@ -126,6 +126,26 @@ export const OBJECTIVES: readonly ObjectiveDef[] = ObjectivesSchema.parse([
     completeWhen: { flag: 'flag:n3.kamini-pacified' },
   },
   ...perNight(3),
+  // Night 4 (P17.2–P17.3, GDD §4 "Kaal Ghat"): the ghat, the bargad and the memory; fire if he can.
+  {
+    id: 'objective:n4.ghat',
+    chapter: 'n4',
+    activeWhen: { chapter: 'n4' },
+    completeWhen: { flag: 'flag:n4.arrived' },
+  },
+  {
+    id: 'objective:n4.bargad',
+    chapter: 'n4',
+    requires: ['objective:n4.ghat'],
+    completeWhen: { flag: 'flag:n4.memory-done' },
+  },
+  {
+    id: 'objective:n4.mashaal',
+    chapter: 'n4',
+    optional: true,
+    activeWhen: { all: [{ chapter: 'n4' }, { flag: 'flag:n4.arrived' }] },
+    completeWhen: { flag: 'flag:n4.mashaal-lit' },
+  },
   ...perNight(4),
   {
     id: 'objective:n5.midnight',

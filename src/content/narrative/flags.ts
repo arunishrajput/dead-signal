@@ -114,6 +114,24 @@ export const FLAG_DEFS = {
   },
   'flag:n3.riddle-done': { kind: 'boolean', note: 'Riddle 3 answered' },
   'flag:n3.riddle-right': { kind: 'boolean', note: 'Riddle 3 answered right (Saans)' },
+  // Night 4 (P17.2–P17.3, GDD §4 "Kaal Ghat"): the bridge, the ghat's fire and pack, the Vetala,
+  // the memory of 1986, the register's gap.
+  'flag:n4.bridge': { kind: 'boolean', note: 'crossed onto the iron bridge' },
+  'flag:n4.arrived': { kind: 'boolean', note: 'reached Kaal Ghat' },
+  'flag:n4.mashaal-lit': { kind: 'boolean', note: 'lit a mashaal at the ghat’s smouldering pyre' },
+  'flag:n4.pack-met': { kind: 'boolean', note: 'the pack came at him on the ghat' },
+  'flag:n4.vetala-seen': {
+    kind: 'boolean',
+    note: 'the Vetala showed itself in the bargad: “Your mother gave me a town”',
+  },
+  'flag:n4.memory-done': {
+    kind: 'boolean',
+    note: 'walked Shravan Amavasya 1986 as a boy and saw her behind the glass',
+  },
+  'flag:n4.gap-heard': {
+    kind: 'boolean',
+    note: 'heard the register loop’s gap after the memory: the missing name is his',
+  },
   'flag:n4.broadcast-done': { kind: 'boolean', note: "Night 4's broadcast is over" },
   'flag:n4.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 4' },
   'flag:n4.riddle-open': {
