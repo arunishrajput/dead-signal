@@ -36,6 +36,22 @@ export type PlayerFx = {
   deathShade01: number;
   /** Vikram at nine (P17.3, the memory of 1986): a child's height and pace, no sprint, no jump. */
   child: boolean;
+  /**
+   * On a ladder (P17.4: the mast's): forward climbs, back goes down, along `place`'s path from
+   * 0 to `topM` m; off at the foot. Null: on his feet.
+   */
+  climb: Climb | null;
+};
+
+export type Climb = {
+  /** How far up, m. */
+  h: number;
+  readonly topM: number;
+  readonly mps: number;
+  /** The feet's world point at height `h` up the ladder. */
+  readonly place: (h: number, out: { x: number; y: number; z: number }) => void;
+  /** At the top already (its event is sent once). */
+  top: boolean;
 };
 
 export function createPlayerFx(): PlayerFx {
@@ -55,5 +71,6 @@ export function createPlayerFx(): PlayerFx {
     deathPose: createDeathPose(),
     deathShade01: 0,
     child: false,
+    climb: null,
   };
 }

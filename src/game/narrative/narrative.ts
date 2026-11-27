@@ -53,6 +53,9 @@ export const STORY_EVENTS = [
   'lock:opened',
   'mashaal:lit',
   'mashaal:burnt',
+  'ladder:entered',
+  'ladder:top',
+  'ladder:left',
 ] as const satisfies readonly (keyof GameEvents)[];
 export type StoryEventName = (typeof STORY_EVENTS)[number];
 

@@ -29,6 +29,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three/webgpu';
+import { ladderPoint, rungHeights } from './mast-ladder';
 
 export type MastTuning = typeof MAST_TUNING;
 
@@ -88,6 +89,19 @@ export function createMastMeshes(t: MastTuning, foot: Vector3, fog?: FogUniforms
       parts.push(member(b0, a1, t.braceM));
       parts.push(member(a1, b1, t.braceM));
     }
+  }
+  // The ladder up the south face (P17.4): two rails and the rungs, merged into the lattice.
+  const L = t.ladder;
+  const at = (h: number, dx: number): Vector3 => {
+    const p = ladderPoint(t, foot, h, { x: 0, y: 0, z: 0 });
+    return new Vector3(p.x + dx, p.y, p.z);
+  };
+  for (const side of [-1, 1]) {
+    const dx = (side * L.widthM) / 2;
+    parts.push(member(at(0, dx), at(L.topM + 1, dx), L.railM));
+  }
+  for (const h of rungHeights(t)) {
+    parts.push(member(at(h, -L.widthM / 2), at(h, L.widthM / 2), L.railM * 0.7));
   }
   const geometry = mergeGeometries(parts);
   for (const p of parts) p.dispose();

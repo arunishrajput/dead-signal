@@ -7,6 +7,7 @@ import { DOOR_BARS, DOOR_OPENINGS } from '@content/narrative/doors';
 import type { FlagKey } from '@content/narrative/flags';
 import { isFlagKey } from '@content/narrative/flags';
 import { LAMP_RULES } from '@content/narrative/lamps';
+import { MAST_LADDER_OPEN } from '@content/narrative/mast';
 import { RIDDLES } from '@content/narrative/riddles';
 import { SEQUENCES } from '@content/narrative/sequences';
 import { TRIGGERS } from '@content/narrative/triggers';
@@ -22,6 +23,7 @@ import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
 import { HIDING_TUNING } from '@content/tuning/hiding';
 import { INTERACTION_TUNING } from '@content/tuning/interaction';
 import { MAP_TUNING } from '@content/tuning/map';
+import { MAST_TUNING } from '@content/tuning/mast';
 import { OTHER_TUNING } from '@content/tuning/other';
 import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
 import type { SaveSlotId } from '@content/tuning/save';
@@ -147,6 +149,7 @@ import { recordWorldDeltas } from './stores/world-deltas.store';
 import { discover } from './world/discovery';
 import { createGroundGate } from './world/ground-gate';
 import { registerMapAndWatch } from './world/map-watch.system';
+import { ladderPoint } from './world/mast-ladder';
 import { poolTargetY } from './world/pools';
 import { createSurfaceMap } from './world/surface-map';
 
@@ -718,7 +721,14 @@ export function GameRoot(props: GameRootProps): ReactElement {
       setSlow: (scale) => {
         playerFx.storySlow = scale;
       },
-      teleport: (at, yawDeg) => placePort.current?.(at.x, at.y, at.z, yawDeg),
+      teleport: (at, yawDeg) => {
+        // A climb ends with a story's move (the mast's top to the studio, P17.4).
+        if (playerFx.climb) {
+          playerFx.climb = null;
+          events.emit('ladder:left', { at: 'story' });
+        }
+        placePort.current?.(at.x, at.y, at.z, yawDeg);
+      },
       setChild: (on) => {
         playerFx.child = on;
       },
@@ -1082,6 +1092,37 @@ export function GameRoot(props: GameRootProps): ReactElement {
       removeDebug();
     };
   }, [world, scheduler, narrative, events, play]);
+  // The mast's ladder (P17.4): its foot's spot puts him on it (open on Night 5 with the power).
+  useEffect(() => {
+    if (!world) return;
+    const t = MAST_TUNING;
+    const poi = world.layout.pois.find((p) => p.id === t.poi);
+    if (!poi) return;
+    const fx = poi.position[0] + t.offsetM[0];
+    const fz = poi.position[1] + t.offsetM[1];
+    const foot = { x: fx, y: world.terrain.height(fx, fz), z: fz };
+    const base = ladderPoint(t, foot, 0, { x: 0, y: 0, z: 0 });
+    return interactables.add({
+      id: 'mast:ladder',
+      kind: 'use',
+      point: { x: base.x, y: base.y + t.ladder.spotM, z: base.z },
+      verb: () => 'climb',
+      holdS: () => 0,
+      available: () => !playerFx.climb && evalCondition(MAST_LADDER_OPEN, narrative.context()),
+      hint: null,
+      interact: () => {
+        placePort.current?.(base.x, base.y, base.z, 180);
+        playerFx.climb = {
+          h: 0.05,
+          topM: t.ladder.topM,
+          mps: t.ladder.climbMps,
+          place: (h, out) => ladderPoint(t, foot, h, out),
+          top: false,
+        };
+        events.emit('ladder:entered', {});
+      },
+    });
+  }, [world, interactables, playerFx, narrative, events, placePort]);
   // Combination locks (P17.1): a lock's spot opens the lock overlay; the port turns its wheels.
   useEffect(() => {
     const locks = attachLocks({ events, overlay: play.overlay, narrative });

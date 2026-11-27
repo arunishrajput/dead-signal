@@ -18,6 +18,25 @@ export const MAST_TUNING = {
   braceM: 0.09,
   /** Galvanized steel gone dark. */
   color: '#5a5c5e',
+  /**
+   * The ladder up its south face (P17.4, GDD §4 Night 5: "the mast climb in a storm"), on the
+   * face's outside following its taper, from the foot to the feeder's junction box below the
+   * first lights, where the line was cut in 1986: the tower speaks with no power.
+   */
+  ladder: {
+    /** Out from the south face, m. */
+    outM: 0.42,
+    /** Between its rails, its rungs' spacing, its members' size, m. */
+    widthM: 0.5,
+    rungM: 0.3,
+    railM: 0.05,
+    /** Where it ends up the mast (the junction box's platform), m. */
+    topM: 30,
+    /** Climbing, up or down, m/s. */
+    climbMps: 0.9,
+    /** The foot's spot: its height above the ground, m. */
+    spotM: 1.2,
+  },
   /** Drawn while the eye is within this of its foot (m): the camera's far plane clips it beyond. */
   latticeM: 500,
   /** The aviation lights: heights (m), the halo card's size and the red. */

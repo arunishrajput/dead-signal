@@ -61,6 +61,7 @@ export function createControllerSystem(deps: ControllerDeps): System {
   const wish: Vec2 = { x: 0, y: 0 };
   const step: FallStep = { dy: 0, vy: 0 };
   const desired = { x: 0, y: 0, z: 0 };
+  const rung = { x: 0, y: 0, z: 0 };
   let collision: Collision | undefined;
   const { controller, collider } = body;
 
@@ -76,6 +77,30 @@ export function createControllerSystem(deps: ControllerDeps): System {
       sim.prevStepPhase = sim.stepPhase;
       sim.landedSpeedMps = 0;
       sim.jumped = false;
+
+      // On a ladder (P17.4): forward climbs, back goes down; no gravity, no KCC move. Off at the
+      // foot; the top's event once (the story takes it from there).
+      const climb = fx?.climb;
+      if (climb) {
+        climb.h = Math.min(climb.topM, climb.h + sim.move.y * climb.mps * dtS);
+        if (climb.h >= climb.topM && !climb.top) {
+          climb.top = true;
+          events.emit('ladder:top', {});
+        }
+        const off = climb.h <= 0;
+        climb.place(Math.max(0, climb.h), rung);
+        sim.feet.set(rung.x, rung.y, rung.z);
+        body.teleport(sim.feet);
+        sim.velocity.x = 0;
+        sim.velocity.y = 0;
+        sim.vy = 0;
+        sim.groundSpeedMps = 0;
+        if (off && fx) {
+          fx.climb = null;
+          events.emit('ladder:left', { at: 'foot' });
+        }
+        return;
+      }
 
       // Safety hold: nothing to stand on yet (a spawn or teleport into a chunk whose collider is
       // still streaming). Stay put, at rest, until it exists.

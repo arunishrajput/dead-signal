@@ -140,6 +140,15 @@ export const FLAG_DEFS = {
   },
   'flag:n4.riddle-done': { kind: 'boolean', note: 'Riddle 4 answered' },
   'flag:n4.riddle-right': { kind: 'boolean', note: 'Riddle 4 answered right (Raaz)' },
+  // Night 5 (P17.4, GDD §4 "Aadhi Raat"): home, the generator, the climb, the studio.
+  'flag:n5.home': { kind: 'boolean', note: 'stood in the Negis’ staff quarter: his home' },
+  'flag:n5.marks': { kind: 'boolean', note: 'read his height marks on the doorframe (tale 24)' },
+  'flag:n5.birthday-tape': { kind: 'boolean', note: 'played his mother’s birthday tape' },
+  'flag:n5.inside': { kind: 'boolean', note: 'through the wicket into the station' },
+  'flag:n5.fuel': { kind: 'boolean', note: 'poured the diesel into the generator’s tank' },
+  'flag:n5.power': { kind: 'boolean', note: 'the generator caught: the station has power' },
+  'flag:n5.climbed': { kind: 'boolean', note: 'climbed the mast to the feeder: cut since 1986' },
+  'flag:n5.studio': { kind: 'boolean', note: 'came down to the studio: the mic is live' },
   'flag:n5.broadcast-done': { kind: 'boolean', note: "Night 5's broadcast is over" },
   'flag:n5.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 5' },
   'flag:n5.riddle-open': {

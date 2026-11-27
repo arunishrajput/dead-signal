@@ -256,6 +256,10 @@ export type GameEvents = {
   'door:unlocked': { readonly id: string; readonly pos: Vec3; readonly itemId: ItemId | null };
   /** The story switched a POI lamp (P17, `content/narrative/lamps.ts`): `<poi>/light:<id>`. */
   'lamp:switch': { readonly id: string; readonly on: boolean };
+  /** On the mast's ladder (P17.4): he got on, reached its top, or stepped off at its foot. */
+  'ladder:entered': Record<string, never>;
+  'ladder:top': Record<string, never>;
+  'ladder:left': { readonly at: 'foot' | 'story' };
   /** The memory of 1986 began or ended (P17.3): every POI lamp lit, or back as it was. */
   'world:memory': { readonly on: boolean };
   /** A mashaal was lit at a pyre (P17.2): it burns `burnS`. */
