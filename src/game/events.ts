@@ -256,6 +256,8 @@ export type GameEvents = {
   'door:unlocked': { readonly id: string; readonly pos: Vec3; readonly itemId: ItemId | null };
   /** The story switched a POI lamp (P17, `content/narrative/lamps.ts`): `<poi>/light:<id>`. */
   'lamp:switch': { readonly id: string; readonly on: boolean };
+  /** The memory of 1986 began or ended (P17.3): every POI lamp lit, or back as it was. */
+  'world:memory': { readonly on: boolean };
   /** A mashaal was lit at a pyre (P17.2): it burns `burnS`. */
   'mashaal:lit': { readonly burnS: number };
   /** The mashaal burnt down and is spent (P17.2). */

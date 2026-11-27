@@ -107,6 +107,7 @@ import type { SequencePorts, SequenceRunner } from './narrative/sequences';
 import { createSequenceRunner } from './narrative/sequences';
 import { registerSequences } from './narrative/sequences.system';
 import { createSoundLoops } from './narrative/sound-loops';
+import type { StoryFiguresApi } from './narrative/story-figures-api';
 import { placeTriggers } from './narrative/triggers';
 import { registerTriggers } from './narrative/triggers.system';
 import { createWorldRules } from './narrative/world-rules';
@@ -326,6 +327,25 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const [wards] = useState(createWards);
   // Hide spots (P13.7): built POIs add theirs; hiding places the player through the port.
   const [placePort] = useState<{ current: PlaceFn | null }>(() => ({ current: null }));
+  // The memory of 1986 (P17.3): on, how long it's run and over how long its people fade.
+  const [memory] = useState(() => ({ on: false, t: 0, fadeS: 60 }));
+  // The story's still figures (P17.2–P17.5: the Vetala, Sharda), published by `StoryFigures`.
+  const [figuresPort] = useState<{ current: StoryFiguresApi | null }>(() => ({ current: null }));
+  useEffect(
+    () =>
+      scheduler.register({
+        id: 'narrative.memory',
+        phase: 'update',
+        order: 86,
+        enabled: true,
+        update: (_ctx, dt) => {
+          if (!memory.on) return;
+          memory.t += dt;
+          listenersPort.current?.setMemory(1, Math.min(1, memory.t / memory.fadeS));
+        },
+      }),
+    [scheduler, memory, listenersPort],
+  );
   // Moves the player from game code (the Listeners' grab, P14.6).
   const placePlayer = useCallback(
     (x: number, y: number, z: number, yawDeg: number) => placePort.current?.(x, y, z, yawDeg),
@@ -698,6 +718,22 @@ export function GameRoot(props: GameRootProps): ReactElement {
       setSlow: (scale) => {
         playerFx.storySlow = scale;
       },
+      teleport: (at, yawDeg) => placePort.current?.(at.x, at.y, at.z, yawDeg),
+      setChild: (on) => {
+        playerFx.child = on;
+      },
+      setMemory: (on, fadeS) => {
+        memory.on = on;
+        memory.t = 0;
+        memory.fadeS = fadeS;
+        if (!on) listenersPort.current?.setMemory(0, 0);
+        events.emit('world:memory', { on });
+      },
+      figure: (id, at, yawDeg) => {
+        const figures = figuresPort.current;
+        if (figures) figures.set(id, at, yawDeg);
+        else storyLog.warn(`figure ${id}: no figures in this level`);
+      },
       nudge: (yawRad, pitchRad) => {
         playerFx.jerkYawRad += yawRad;
         playerFx.nudgePitchRad += pitchRad;
@@ -733,6 +769,10 @@ export function GameRoot(props: GameRootProps): ReactElement {
     playerFx,
     pose,
     lockStory,
+    placePort,
+    memory,
+    listenersPort,
+    figuresPort,
   ]);
   // Scripted sequences (P15.3): any level (the sample needs only the dhaba's point to look at).
   useEffect(() => {

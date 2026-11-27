@@ -25,6 +25,8 @@ export type ListenersApi = {
   /** Wakes them for the broadcast (they move while unobserved) or stills them. */
   setActive(on: boolean): void;
   readonly active: boolean;
+  /** The memory of 1986 (P17.3): alive 0–1 (the town's people in colour) and how far faded 0–1. */
+  setMemory(living: number, fade: number): void;
 };
 
 export type ListenersProps = {
@@ -106,6 +108,7 @@ export function Listeners(props: ListenersProps): null {
       get active() {
         return behaviour.active;
       },
+      setMemory: (living, fade) => renderer.setMemory(living, fade),
     };
     port.current = api;
     const height = (x: number, z: number): number => world.terrain.height(x, z);

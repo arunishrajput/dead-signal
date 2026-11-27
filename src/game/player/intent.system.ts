@@ -39,6 +39,8 @@ export function createIntentSystem({
   hands,
   fx,
 }: IntentDeps): System {
+  // Child mode (P17.3) was on last frame: when it ends, he stands.
+  let wasChild = false;
   return {
     id: 'player.intent',
     phase: 'preUpdate',
@@ -96,6 +98,18 @@ export function createIntentSystem({
         }
       } else {
         sim.wantsCrouch = input.held('crouch');
+      }
+
+      // A child (P17.3): low, never running or jumping (the crouch's eye height and pace); grown
+      // again, he stands (a toggled crouch would otherwise stay).
+      if (fx?.child) {
+        sim.wantsCrouch = true;
+        sim.sprintRequested = false;
+        sim.sprintLatched = false;
+        wasChild = true;
+      } else if (wasChild) {
+        wasChild = false;
+        sim.wantsCrouch = false;
       }
 
       if (input.pressed('jump') && !sim.wantsCrouch && sim.stance === 'standing') {

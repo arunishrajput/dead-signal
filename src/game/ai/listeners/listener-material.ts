@@ -13,6 +13,7 @@ import {
   positionGeometry,
   positionView,
   pow,
+  screenCoordinate,
   select,
   smoothstep,
   vec3,
@@ -118,7 +119,21 @@ export type ListenerMaterialOptions = {
   /** The weather's surface wetness, 0–1. */
   readonly wetness: Node<'float'>;
   readonly tuning: ListenersTuning;
+  /**
+   * The memory of 1986 (P17.3): `living` 0 the shades … 1 the town's people alive in colour;
+   * `fade` 0–1, how far through their fading (each at its own moment, from its variant).
+   */
+  readonly memory?: { readonly living: Node<'float'>; readonly fade: Node<'float'> };
 };
+
+/** A colour from a palette by a hash in [0, 1), as a TSL node (a chain of selects). */
+function pick(palette: readonly string[], h: Node<'float'>): Node<'vec3'> {
+  let out: Node<'vec3'> = rgb(palette[0] ?? '#808080');
+  const n = palette.length;
+  for (let i = 1; i < n; i++)
+    out = select(h.greaterThanEqual(i / n), rgb(palette[i] ?? '#808080'), out);
+  return out;
+}
 
 export function createListenerMaterial(o: ListenerMaterialOptions): MeshStandardNodeMaterial {
   const m = o.tuning.material;
@@ -131,16 +146,44 @@ export function createListenerMaterial(o: ListenerMaterialOptions): MeshStandard
   // Per shade a touch lighter or darker.
   const variant = attribute('instanceB', 'vec4').w;
   const tone = fract(variant.mul(13.7)).mul(0.5).add(0.75);
-  material.colorNode = vec4(rgb(m.color).mul(tone), 1);
-  material.roughnessNode = float(m.roughness);
-  wetMaterial(material, { wetness: o.wetness, porosity: m.porosity, film: m.film });
+  const living = o.memory?.living ?? float(0);
+  const live = o.tuning.living;
+  const part = attribute('part', 'float');
+  const alive = select(
+    is(part, PART.head),
+    pick(live.skin, fract(variant.mul(5.31))),
+    pick(live.cloth, fract(variant.mul(17.9))).mul(
+      select(is(part, PART.body), float(1), float(0.7)),
+    ),
+  );
+  material.colorNode = vec4(mix(rgb(m.color).mul(tone), alive, living), 1);
+  material.roughnessNode = mix(float(m.roughness), float(live.roughness), living);
+  // The living are dry (a shade's wet film is the broadcast's).
+  wetMaterial(material, {
+    wetness: o.wetness.mul(float(1).sub(living)),
+    porosity: m.porosity,
+    film: m.film,
+  });
   // The cold rim: edges seen side-on glow faintly (fresnel), unlit, so the shape reads in the
   // dark and against the torch's pool.
   const toEye = positionView.negate().normalize();
   const facing = posing.normalView.dot(toEye).clamp(0, 1);
   material.emissiveNode = rgb(m.rimColor)
     .mul(pow(float(1).sub(facing), m.rimPower))
-    .mul(m.rimStrength);
-  material.maskNode = lodMask(o.band, o.lods, perInstance().distance);
+    .mul(m.rimStrength)
+    .mul(float(1).sub(living))
+    .add(alive.mul(live.glow).mul(living));
+  const lod = lodMask(o.band, o.lods, perInstance().distance);
+  if (!o.memory) {
+    material.maskNode = lod;
+    return material;
+  }
+  // Each fades at its own moment (a hash of its variant) over `fadeShare` of the memory: a dither.
+  const at = fract(variant.mul(31.7)).mul(float(1).sub(live.fadeShare));
+  const left = float(1).sub(smoothstep(at, at.add(live.fadeShare), o.memory.fade));
+  const dither = fract(
+    screenCoordinate.x.mul(0.0671).add(screenCoordinate.y.mul(0.5833)).mul(52.98),
+  );
+  material.maskNode = lod.and(left.greaterThan(dither));
   return material;
 }

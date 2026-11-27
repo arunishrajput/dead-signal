@@ -20,6 +20,14 @@ export type SequencePorts = StoryPorts & {
   nudge(yawRad: number, pitchRad: number): void;
   /** Where the eye is and looks. */
   view(): TriggerView;
+  /** Puts the player's feet at `at`, facing `yawDeg` (P17.3). */
+  teleport(at: Point, yawDeg: number): void;
+  /** Vikram at nine, or himself again (P17.3). */
+  setChild(on: boolean): void;
+  /** The memory of 1986 on (its people fading over `fadeS`) or off (P17.3). */
+  setMemory(on: boolean, fadeS: number): void;
+  /** Shows a still figure at a point facing `yawDeg`, or hides it (null) (P17.2–P17.5). */
+  figure(figure: string, at: Point | null, yawDeg: number): void;
 };
 
 /** Seconds a fade left over after a sequence takes to clear. */
@@ -35,6 +43,10 @@ const LASTING = new Set<SequenceStep['do']>([
   'weather',
   'spawn',
   'despawn',
+  'teleport',
+  'child',
+  'memory',
+  'figure',
 ]);
 
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
@@ -137,6 +149,24 @@ export function createSequenceRunner(
         if (!run) return;
         run.locked = step.lock;
         ports.lockDirector(step.lock);
+        return;
+      case 'teleport': {
+        const to = ports.point(step.target);
+        if (to) ports.teleport(to, step.yawDeg);
+        return;
+      }
+      case 'child':
+        ports.setChild(step.on);
+        return;
+      case 'memory':
+        ports.setMemory(step.on, step.fadeS);
+        return;
+      case 'figure':
+        ports.figure(
+          step.figure,
+          step.show && step.target ? ports.point(step.target) : null,
+          step.yawDeg,
+        );
         return;
       default:
         runStoryAction(step, ports);

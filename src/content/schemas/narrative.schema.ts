@@ -446,6 +446,45 @@ export const SequenceStepSchema = z.discriminatedUnion('do', [
     })
     .strict(),
   z.object({ ...at, do: z.literal('slow'), scale: z.number().min(0.1).max(1) }).strict(),
+  // P17.3–P17.5: the memory and the endings move the player and change what he is.
+  z
+    .object({
+      ...at,
+      do: z.literal('teleport'),
+      target: LookTargetSchema,
+      /** The facing after (degrees, 0 = −z, + turning left). */
+      yawDeg: z.number().default(0),
+    })
+    .strict(),
+  /** Vikram at nine (P17.3): a child's eye height and pace, no sprint, no jump. */
+  z.object({ ...at, do: z.literal('child'), on: z.boolean() }).strict(),
+  /**
+   * The memory of 1986 (P17.3): the town's lamps lit, its people alive at their radios, each fading
+   * at its own moment over `fadeS` from now; off puts 1997 back.
+   */
+  z
+    .object({
+      ...at,
+      do: z.literal('memory'),
+      on: z.boolean(),
+      fadeS: z.number().positive().default(60),
+    })
+    .strict(),
+  /**
+   * A still figure the story shows or hides (P17.2–P17.5): the Vetala hanging or clinging, Sharda
+   * at her microphone or with a finger to her lips. Shown at `target` facing `yawDeg`.
+   */
+  z
+    .object({
+      ...at,
+      do: z.literal('figure'),
+      figure: z.enum(['vetala-hang', 'vetala-cling', 'sharda-mic', 'sharda-hush']),
+      show: z.boolean(),
+      target: LookTargetSchema.optional(),
+      yawDeg: z.number().default(0),
+    })
+    .strict()
+    .refine((s) => !s.show || s.target, { message: 'a figure shown needs a target' }),
   z
     .object({
       ...at,

@@ -120,6 +120,19 @@ export const LISTENERS_TUNING = {
     rimStrength: 0.03,
     rimPower: 4,
   },
+  /**
+   * The memory of 1986 (P17.3, GDD §4 Night 4): the same people alive, sitting by their radios in
+   * colour, dry; each fades (a dither, over `fadeShare` of the memory) at its own moment as the
+   * names are read.
+   */
+  living: {
+    skin: ['#8a5a3c', '#a26b46', '#6f4630', '#b07a52'],
+    cloth: ['#7a2430', '#b08a2e', '#2f3f6e', '#d8cfb8', '#3d5a3a', '#8c4a2a'],
+    roughness: 0.9,
+    fadeShare: 0.12,
+    /** A faint warm self-light (their radios' glow, the lamps of a lived-in night): they read. */
+    glow: 0.14,
+  },
 } as const;
 export type ListenersTuning = typeof LISTENERS_TUNING;
 export type ListenerTier = keyof ListenersTuning['render']['tiers'];

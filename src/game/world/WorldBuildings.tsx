@@ -338,6 +338,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     const entries: Entry[] = [];
     // The story's lamps (P17): `<poi>/light:<id>` → on, as the world rules last said.
     const storyLamps = new Map<string, boolean>();
+    // The memory of 1986 (P17.3): every POI's lamps lit while it lasts.
+    let memoryOn = false;
     // The layout's ids are plain strings; most POIs have no prefab yet.
     const prefabs: Readonly<Record<string, PoiPrefab | undefined>> = POI_PREFABS;
     for (const poi of world.layout.pois) {
@@ -666,6 +668,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       e.view = view;
       // A Deep Sthaan lit before (this session or a loaded save's) burns from the start (P12.4).
       if (deltas.getState().lit.includes(e.poi)) view.switchLamps(true);
+      // The memory of 1986 (P17.3): every lamp lit.
+      if (memoryOn) view.switchLamps(true);
       // The story's lamps (P17), as the rules last said.
       for (const [id, on] of storyLamps) {
         if (id.startsWith(`${e.poi}/light:`)) view.setLamp(id.slice(e.poi.length + 7), on);
@@ -808,6 +812,11 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         const slash = id.indexOf('/light:');
         const poi = id.slice(0, slash);
         entries.find((x) => x.poi === poi)?.view?.setLamp(id.slice(slash + 7), on, T.storyLampS);
+      }),
+      // The memory of 1986 (P17.3): the town lit as it was that night, then as it is.
+      events.on('world:memory', ({ on }) => {
+        memoryOn = on;
+        for (const e of entries) e.view?.switchLamps(on ? true : null, T.storyLampS);
       }),
       // A door the story opened (P17: no key): its leaf unlocks now if it's built.
       events.on('door:unlocked', ({ id, itemId }) => {

@@ -34,6 +34,8 @@ export type PlayerFx = {
   readonly deathPose: DeathPose;
   /** The death sequence's dark, 0–1 (the screen closes in by this). */
   deathShade01: number;
+  /** Vikram at nine (P17.3, the memory of 1986): a child's height and pace, no sprint, no jump. */
+  child: boolean;
 };
 
 export function createPlayerFx(): PlayerFx {
@@ -52,5 +54,6 @@ export function createPlayerFx(): PlayerFx {
     deathActive: false,
     deathPose: createDeathPose(),
     deathShade01: 0,
+    child: false,
   };
 }

@@ -35,6 +35,10 @@ const PHC = (at: readonly [number, number, number]) => ({ poi: 'poi:phc-hostel',
 // The exchange (upstairs at 3.4 m): the board's headset, the desk's phone.
 const BOARD = { poi: 'poi:post-exchange', at: [-12.3, 4.9, 8.5] } as const;
 const EXCHANGE_PHONE = { poi: 'poi:post-exchange', at: [-7.7, 4.3, 5.55] } as const;
+// Night 4's places (P17.2–P17.3): briefs P17-T2's and P17-T3's markers, the bazaar's own.
+const GHAT = (marker: string, dy = 0) => ({ poi: 'poi:kaal-ghat', marker, at: [0, dy, 0] });
+const BAZAAR = (marker: string, dy = 1.3) => ({ poi: 'poi:bazaar', marker, at: [0, dy, 0] });
+const STATION = (marker: string, dy = 0) => ({ poi: 'poi:relay-station', marker, at: [0, dy, 0] });
 // Night 3's places (P17.1): brief P17-T1's markers, `dy` above each (a voice at head height).
 const HAVELI = (marker: string, dy = 1.4) => ({ poi: 'poi:haveli', marker, at: [0, dy, 0] });
 const BAOLI = (marker: string, dy = 0) => ({ poi: 'poi:baoli', marker, at: [0, dy, 0] });
@@ -410,6 +414,133 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
       },
       { at: 36, do: 'setFlag', flag: 'flag:n3.dinesh-gone' },
       { at: 39, do: 'note', note: 'note:n3.dinesh-gone' },
+    ],
+  },
+
+  // Night 4 (P17.2–P17.3, GDD §4 "Kaal Ghat"), by brief P17-T2's and P17-T3's markers.
+  {
+    // On the ghat after dark: the pack comes from the trees on three sides (GDD §4: peak Pishach).
+    id: 'sequence:n4.pack',
+    lengthS: 8,
+    steps: [
+      { at: 0, do: 'sound', sound: 'sfx/pishach-screech-01', from: GHAT('pack-1', 1), gain: 1 },
+      { at: 1.5, do: 'spawn', creature: 'pishach', target: GHAT('pack-1') },
+      { at: 2, do: 'spawn', creature: 'pishach', target: GHAT('pack-2') },
+      { at: 2.5, do: 'spawn', creature: 'pishach', target: GHAT('pack-3') },
+      { at: 3, do: 'spawn', creature: 'pishach', target: GHAT('pack-4') },
+      { at: 3.5, do: 'hint', actions: ['flashlight', 'focusBeam'] },
+      { at: 4, do: 'setFlag', flag: 'flag:n4.pack-met' },
+      { at: 6, do: 'note', note: 'note:n4.pack' },
+    ],
+  },
+  {
+    // Under the bargad: it hangs in the roots, bat-still, and speaks in her voice; it cannot lie.
+    // The pack withdraws for it. "Go. See. See that night": the memory follows (queued).
+    id: 'sequence:n4.reveal',
+    lengthS: 44,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0, do: 'despawn', creature: 'pishach' },
+      { at: 0, do: 'slow', scale: 0.5 },
+      { at: 0.2, do: 'figure', figure: 'vetala-hang', show: true, target: GHAT('vetala-hang', 0) },
+      { at: 0.5, do: 'look', target: GHAT('vetala-hang', -1.4), s: 2.5, strength: 0.7 },
+      ...(
+        [
+          [3, 'line:n4-vetala-1'],
+          [9, 'line:n4-vetala-2'],
+          [14, 'line:n4-vetala-3'],
+          [20.5, 'line:n4-vetala-4'],
+          [27, 'line:n4-vetala-5'],
+          [35, 'line:n4-vetala-6'],
+        ] as const
+      ).map(([at, line]) => ({
+        at,
+        do: 'voice',
+        line,
+        radio: false,
+        from: GHAT('vetala-hang', -1.6),
+      })),
+      { at: 12, do: 'setFlag', flag: 'flag:n4.vetala-seen' },
+      { at: 12.5, do: 'note', note: 'note:n4.vetala' },
+      { at: 40, do: 'sequence', sequence: 'sequence:n4.memory' },
+    ],
+  },
+  {
+    // The memory (P17.3): Shravan Amavasya 1986, the boy at nine with the fever, the bazaar's street
+    // alive at its radios and Sharda reading the register on every set; people fade as their names
+    // are read. Then the fever's dark, and the studio's glass: she sees him, a finger to her lips.
+    // Back under the bargad in 1997, an hour on.
+    id: 'sequence:n4.memory',
+    lengthS: 80,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0, do: 'fade', to: 1, s: 1.5 },
+      { at: 1.6, do: 'figure', figure: 'vetala-hang', show: false },
+      { at: 1.6, do: 'memory', on: true, fadeS: 58 },
+      { at: 1.6, do: 'child', on: true },
+      { at: 1.6, do: 'time', hhmm: '23:40' },
+      { at: 1.6, do: 'weather', state: 'drizzle', blendS: 0 },
+      {
+        at: 1.7,
+        do: 'teleport',
+        target: { poi: 'poi:bazaar', marker: 'chowk', at: [0, 0, 0] },
+        yawDeg: 180,
+      },
+      { at: 2.5, do: 'fade', to: 0, s: 2 },
+      { at: 3.5, do: 'voice', line: 'line:n4-child-throat', radio: false },
+      { at: 6, do: 'voice', line: 'line:n4-sharda-1986-1', radio: true },
+      {
+        at: 12,
+        do: 'voice',
+        line: 'line:n4-ghost-turn-up',
+        radio: false,
+        from: BAZAAR('tea-stall'),
+      },
+      { at: 16, do: 'voice', line: 'line:n4-sharda-1986-2', radio: true },
+      { at: 22, do: 'voice', line: 'line:n4-child-radios', radio: false },
+      { at: 27, do: 'voice', line: 'line:n4-ghost-my-name', radio: false, from: BAZAAR('street') },
+      { at: 33, do: 'voice', line: 'line:n4-sharda-1986-3', radio: true },
+      { at: 40, do: 'voice', line: 'line:n4-child-auntie', radio: false },
+      { at: 47, do: 'voice', line: 'line:n4-sharda-1986-4', radio: true },
+      { at: 55, do: 'fade', to: 1, s: 3 },
+      {
+        at: 58.5,
+        do: 'teleport',
+        target: { poi: 'poi:relay-station', marker: 'glass', at: [0, 0, 0] },
+        yawDeg: 0,
+      },
+      { at: 58.5, do: 'figure', figure: 'sharda-mic', show: true, target: STATION('sharda') },
+      { at: 59.5, do: 'fade', to: 0, s: 1.5 },
+      { at: 63.5, do: 'figure', figure: 'sharda-mic', show: false },
+      { at: 63.5, do: 'figure', figure: 'sharda-hush', show: true, target: STATION('sharda') },
+      { at: 64, do: 'voice', line: 'line:n4-child-ma', radio: false },
+      { at: 68, do: 'fade', to: 1, s: 2.5 },
+      { at: 71, do: 'figure', figure: 'sharda-hush', show: false },
+      { at: 71, do: 'memory', on: false },
+      { at: 71, do: 'child', on: false },
+      { at: 71, do: 'time', hhmm: '23:20' },
+      { at: 71, do: 'weather', state: 'release', blendS: 0 },
+      {
+        at: 71.1,
+        do: 'teleport',
+        target: { poi: 'poi:kaal-ghat', marker: 'bargad', at: [0, 0, 0] },
+        yawDeg: 0,
+      },
+      { at: 72, do: 'fade', to: 0, s: 2.5 },
+      { at: 75, do: 'voice', line: 'line:n4-vikram-left-out', radio: false },
+      { at: 78, do: 'setFlag', flag: 'flag:n4.memory-done' },
+      { at: 78.5, do: 'note', note: 'note:n4.memory' },
+      { at: 79, do: 'director', lock: false },
+    ],
+  },
+  {
+    // After the memory, on the register loop: Neelam Negi… Vimla Pant. Between them, him.
+    id: 'sequence:n4.gap',
+    lengthS: 6,
+    steps: [
+      { at: 1.5, do: 'voice', line: 'line:n4-vikram-gap', radio: false },
+      { at: 5, do: 'setFlag', flag: 'flag:n4.gap-heard' },
+      { at: 5.5, do: 'note', note: 'note:n4.gap' },
     ],
   },
 

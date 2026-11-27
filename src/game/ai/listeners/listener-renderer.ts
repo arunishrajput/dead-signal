@@ -1,6 +1,7 @@
 import type { ListenersTuning, ListenerTier } from '@content/tuning/listeners';
 import type { LodUniforms } from '@game/world/instanced-material';
 import { createLodUniforms, setViewer } from '@game/world/instanced-material';
+import { uniform } from 'three/tsl';
 import type { BufferAttribute, Camera, MeshStandardNodeMaterial, Node } from 'three/webgpu';
 import {
   Frustum,
@@ -56,6 +57,8 @@ export type ListenerRenderer = {
    * built behind the loading screen (`warmInPlace`) rather than on first sight.
    */
   warming: boolean;
+  /** The memory of 1986 (P17.3): alive 0–1, and how far through their fading 0–1. */
+  setMemory(living: number, fade: number): void;
   stats(): ListenerRendererStats;
   dispose(): void;
 };
@@ -178,8 +181,10 @@ export function createListenerRenderer(
     g.setIndex(source.index);
     return g;
   };
-  const nearMaterial = createListenerMaterial({ band: 'lod0', lods, wetness, tuning });
-  const farMaterial = createListenerMaterial({ band: 'lod1', lods, wetness, tuning });
+  // The memory of 1986 (P17.3): the same people alive, fading as the names are read.
+  const memory = { living: uniform(0), fade: uniform(0) };
+  const nearMaterial = createListenerMaterial({ band: 'lod0', lods, wetness, tuning, memory });
+  const farMaterial = createListenerMaterial({ band: 'lod1', lods, wetness, tuning, memory });
   const near = createBucket(
     group,
     'listeners near',
@@ -198,6 +203,10 @@ export function createListenerRenderer(
   const totals: ListenerRendererStats = { shown: 0, near: 0, far: 0, drawCalls: 0, triangles: 0 };
 
   const renderer: ListenerRenderer = {
+    setMemory(living, fade) {
+      memory.living.value = living;
+      memory.fade.value = fade;
+    },
     group,
     warming: true,
     setTier(next) {

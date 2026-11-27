@@ -237,8 +237,84 @@ const NIGHT3 = [
   },
 ];
 
+/**
+ * Night 4 (P17.2–P17.3, GDD §4 "Kaal Ghat"): the iron bridge, the ghat's pack and fire, the Vetala
+ * in the bargad and the memory it shows him, the register loop's gap after it. Places are brief
+ * P17-T2's markers.
+ */
+const NIGHT4 = [
+  {
+    id: 'trigger:n4.dusk',
+    when: { kind: 'event', match: { event: 'chapter:started', where: { id: 'n4' } } },
+    actions: [{ do: 'note', note: 'note:n4.dusk' }],
+  },
+  {
+    id: 'trigger:n4.bridge',
+    when: { kind: 'enter', area: { poi: 'poi:iron-bridge', radiusM: 10 } },
+    conditions: { night: { min: 4 } },
+    actions: [
+      { do: 'setFlag', flag: 'flag:n4.bridge' },
+      { do: 'note', note: 'note:n4.bridge' },
+    ],
+  },
+  {
+    id: 'trigger:n4.arrive',
+    when: { kind: 'enter', area: { poi: 'poi:kaal-ghat', radiusM: 34 } },
+    conditions: { chapter: 'n4' },
+    actions: [{ do: 'setFlag', flag: 'flag:n4.arrived' }],
+  },
+  // On the terrace after dark: the pack (once; the Director's own packs come after).
+  {
+    id: 'trigger:n4.pack',
+    when: { kind: 'enter', area: { poi: 'poi:kaal-ghat', marker: 'terrace', radiusM: 12 } },
+    conditions: {
+      all: [
+        { chapter: 'n4' },
+        { time: { from: '20:00', until: '04:30' } },
+        { not: { flag: 'flag:n4.memory-done' } },
+      ],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:n4.pack' }],
+  },
+  {
+    id: 'trigger:n4.mashaal',
+    when: { kind: 'event', match: { event: 'mashaal:lit' } },
+    actions: [
+      { do: 'setFlag', flag: 'flag:n4.mashaal-lit' },
+      { do: 'note', note: 'note:n4.mashaal' },
+    ],
+  },
+  {
+    id: 'trigger:n4.mashaal-burnt',
+    when: { kind: 'event', match: { event: 'mashaal:burnt' } },
+    actions: [{ do: 'note', note: 'note:n4.mashaal-burnt' }],
+  },
+  {
+    id: 'trigger:n4.reveal',
+    when: { kind: 'enter', area: { poi: 'poi:kaal-ghat', marker: 'bargad', radiusM: 3 } },
+    conditions: {
+      all: [
+        { chapter: 'n4' },
+        { time: { from: '19:30', until: '23:50' } },
+        { not: { flag: 'flag:n4.vetala-seen' } },
+      ],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:n4.reveal' }],
+  },
+  {
+    id: 'trigger:n4.gap',
+    when: {
+      kind: 'event',
+      match: { event: 'radio:tuned', where: { stationId: 'station:register' } },
+    },
+    conditions: { all: [{ flag: 'flag:n4.memory-done' }, { not: { flag: 'flag:n4.gap-heard' } }] },
+    actions: [{ do: 'sequence', sequence: 'sequence:n4.gap' }],
+  },
+];
+
 export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
   ...NIGHT3,
+  ...NIGHT4,
   n2Phone('dhaba', 'poi:dhaba', 'line:n2-phones-3', [13.17, 1.2, 20.58]),
   n2Phone('talkies', 'poi:talkies', 'line:n2-phones-1', [8.65, 1.2, -15]),
   n2Phone(
