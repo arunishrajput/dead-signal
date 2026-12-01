@@ -368,7 +368,7 @@ const input: PoiPrefabInput = {
     // On the floor at flight-3's foot, facing the offering.
     steps: { position: [-1.7, FLOOR, 4.4], yawDeg: -90 },
     // The floor's far corner from the steps, facing them: where she rises.
-    kamini: { position: [2.9, FLOOR, -2.9], yawDeg: 148 },
+    kamini: { position: [2.55, FLOOR, -2.55], yawDeg: 149 },
     // Before the scratched numbers (1.8 m), facing them.
     lullaby: { position: [0, FLOOR, -1.4], yawDeg: 0 },
     // Resting spots: the niche over landing-1, flight-3's second step.

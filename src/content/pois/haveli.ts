@@ -334,19 +334,19 @@ const PIECES: Pieces = [
   // The screen wall between the courts, under the gallery, with its doorway.
   wall('screen-wall', 'z', SCREEN_X, H, r4(BAITHAK.z0 - H), 'east', {
     height: r4(UP - 0.15),
-    holes: [gap(4.5, 1.0, 2.2)],
+    holes: [gap(4.5, 1.6, 2.4)],
   }),
   // The inner court's east side north of the prayer room; its south side over the yard.
   wall('inner-east', 'z', 35.9, r4(PRAYER.z1 + H), r4(BAITHAK.z0 - H), 'west', { height: G }),
   wall('yard-north', 'x', 0, r4(KITCHEN.x1 + H), INNER.x1, 'north', {
     height: G,
-    holes: [gap(32.5, 1.0, 2.2)],
+    holes: [gap(32.5, 1.6, 2.4)],
   }),
   // The kitchen yard's east and south walls, its back gate onto the terrace.
   wall('yard-east', 'z', PRAYER.x1, r4(-5 + H), -H, 'west', { height: 2.8 }),
   wall('yard-south', 'x', -5, r4(KITCHEN.x1 + H), r4(PRAYER.x1 + H), 'south', {
     height: 2.8,
-    holes: [gap(35.9, 1.1, 2.2)],
+    holes: [gap(35.9, 1.6, 2.4)],
   }),
   // The terrace's parapet over the bank, open where the stair goes down; and its east end.
   wall('parapet-west', 'x', r4(TERRACE.z0 + 0.175), TERRACE.x0, STAIR_GAP.x0, 'south', {
