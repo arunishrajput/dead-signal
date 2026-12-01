@@ -56,9 +56,11 @@ const IN_WALL = 0.3;
 const OUT_WALL = 0.7;
 const S = r4(INNER - STRIP); // 3.2
 /** The pavilion's platform over the NW corner, its four posts and roof. */
-const PAV = { x0: -6, x1: -2.2, z0: 6, z1: 9.5, postH: 2.6 } as const;
+const PAV = { x0: -6, x1: -2.2, z0: 6, z1: 9.5, postH: 3.0 } as const;
 /** The haveli's stair: its foot on the pavilion's north edge, its top at the landing. */
 const STAIR = { x0: -5, z0: PAV.z1, z1: 27.5, landingZ1: 31 } as const;
+/** The haveli's stair's stepped flanks: their thickness, their height over its line. */
+const PARAPET = { thicknessM: 0.25, overM: 0.75 } as const;
 
 type Side = 'south' | 'north' | 'east' | 'west';
 
@@ -142,8 +144,9 @@ function flight(
   rise: number,
   run: number,
   steps: number,
-  blockBase = base,
+  o: { readonly blockBase?: number; readonly parapets?: boolean } = {},
 ): Pieces {
+  const blockBase = o.blockBase ?? base;
   const a = (yawDeg * Math.PI) / 180;
   const sin = Math.sin(a);
   const cos = Math.cos(a);
@@ -187,6 +190,34 @@ function flight(
       position: [r4(foot[0] + mid * sin), r4(blockBase), r4(foot[1] + mid * cos)],
       yawDeg,
     });
+    if (!o.parapets) continue;
+    // Stepped stone flanks each side, from the block's base to 0.75 m over the stair's line at the
+    // segment's high end (no ledge either side: the navmesh keeps the flight's full width).
+    const flank = r4(base + (z1 * rise) / run + PARAPET.overM - blockBase);
+    for (const [side, x] of [
+      ['l', -PARAPET.thicknessM / 2],
+      ['r', width + PARAPET.thicknessM / 2],
+    ] as const) {
+      out.push({
+        id: `${id}-flank-${side}-${k}`,
+        spec: {
+          kind: 'wall',
+          width: r4(z1 - z0),
+          height: flank,
+          thickness: PARAPET.thicknessM,
+          plinth: false,
+          outside: 'slate',
+          inside: 'slate',
+        },
+        // Along the flight (the wall's local x is the flight's local z: turned −90° from it).
+        position: [
+          r4(foot[0] + x * cos + z0 * sin),
+          r4(blockBase),
+          r4(foot[1] - x * sin + z0 * cos),
+        ],
+        yawDeg: yawDeg - 90,
+      });
+    }
   }
   return out;
 }
@@ -257,7 +288,7 @@ const PIECES: Pieces = [
       width: 3.65,
       depth: 4.1,
       pitchDeg: 30,
-      overhang: 0.4,
+      overhang: 0.3,
       infill: 'none',
       wall: 0.35,
     },
@@ -273,7 +304,7 @@ const PIECES: Pieces = [
     TERRACE_Y - RIM,
     STAIR.z1 - STAIR.z0,
     70,
-    0,
+    { blockBase: 0, parapets: true },
   ),
   slab('landing', -5.1, STAIR.z1, -3.1, STAIR.landingZ1, TERRACE_Y, 0.3),
   stone(
