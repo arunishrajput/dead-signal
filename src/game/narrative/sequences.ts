@@ -24,8 +24,11 @@ export type SequencePorts = StoryPorts & {
   teleport(at: Point, yawDeg: number): void;
   /** Vikram at nine, or himself again (P17.3). */
   setChild(on: boolean): void;
-  /** The memory of 1986 on (its people fading over `fadeS`) or off (P17.3). */
-  setMemory(on: boolean, fadeS: number): void;
+  /**
+   * The memory of 1986 on (its people fading over `fadeS`) or off (P17.3); `living` false keeps
+   * them shades (fading: freed, P17.5), `lamps` false leaves the lamps as they are.
+   */
+  setMemory(on: boolean, fadeS: number, living?: boolean, lamps?: boolean): void;
   /** Shows a still figure at a point facing `yawDeg`, or hides it (null) (P17.2–P17.5). */
   figure(figure: string, at: Point | null, yawDeg: number): void;
 };
@@ -159,7 +162,7 @@ export function createSequenceRunner(
         ports.setChild(step.on);
         return;
       case 'memory':
-        ports.setMemory(step.on, step.fadeS);
+        ports.setMemory(step.on, step.fadeS, step.living, step.lamps);
         return;
       case 'figure':
         ports.figure(

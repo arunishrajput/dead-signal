@@ -172,6 +172,12 @@ export const FLAG_DEFS = {
   },
   'flag:story.tales-burned': { kind: 'number', note: 'tales the Vetala burned for wrong answers' },
   'flag:ending.reached': { kind: 'string', note: "the ending: 'a', 'b', 'c' or 'secret'" },
+  // P17.5: the preludes' own ends (A: the transmitter broken mid-word; B: the new names read).
+  'flag:ending.a-sabotaged': {
+    kind: 'boolean',
+    note: 'pulled the transmitter’s switch as it read',
+  },
+  'flag:ending.b-read': { kind: 'boolean', note: 'read the new names into her microphone' },
   'flag:story.real-midnight': {
     kind: 'boolean',
     note: 'a broadcast heard at real midnight (00:00–00:30 on the browser clock, GDD §5)',

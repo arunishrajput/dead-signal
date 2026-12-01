@@ -77,7 +77,6 @@ export const RIDDLES: readonly RiddleDef[] = RiddleDefSchema.array().parse([
       empty: 'line:n5-empty',
       hint: 'line:n5-silence-hint',
       thirdCall: ['line:third-call-1', 'line:third-call-2', 'line:third-call-3'],
-      mainHoon: 'line:sharda-main-hoon',
       tales: 25,
     },
   },

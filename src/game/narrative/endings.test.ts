@@ -90,15 +90,67 @@ describe('the endings', () => {
     events.emit('riddle:answered', { night: 4, outcome: 'right' });
     expect(play.flags.getState()['flag:ending.reached']).toBeUndefined();
     events.emit('riddle:answered', { night: 5, outcome: 'third' });
+    // P17.5: her giving herself plays first; the ending is reached as it ends.
+    expect(started).toEqual(['sequence:ending.c-prelude']);
+    expect(play.flags.getState()['flag:ending.reached']).toBeUndefined();
+    events.emit('sequence:ended', { id: 'sequence:ending.c-prelude', skipped: false });
+    expect(flow.getState().state).toBe('playing');
     expect(play.flags.getState()['flag:ending.reached']).toBe('c');
     expect(play.story.getState().ending).toBe('c');
     events.emit('chapter:started', { id: 'epilogue', night: 5, first: false });
-    expect(started).toEqual(['sequence:ending.c']);
+    expect(started).toEqual(['sequence:ending.c-prelude', 'sequence:ending.c']);
     expect(flow.getState().state).toBe('playing');
     events.emit('sequence:ended', { id: 'sequence:ending.c', skipped: false });
     expect(flow.getState().state).toBe('ending');
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect((await loadProgress(storage)).endings).toEqual(['c']);
+    off();
+  });
+
+  const setup = () => {
+    const events = createGameEvents();
+    const play = createPlayStores();
+    const flow = createFlowStore();
+    for (const a of ['bootComplete', 'newGame', 'loadComplete'] as const) flow.getState().send(a);
+    const narrative = createNarrative({
+      events,
+      flags: play.flags,
+      inventory: play.inventory,
+      journal: play.journal,
+      clock: { night: 5, minuteOfDay: 30 },
+      chapter: () => 'n5',
+    });
+    const started: string[] = [];
+    const runner = { start: (id: string) => (started.push(id), true) } as unknown as SequenceRunner;
+    const off = registerEndings({
+      events,
+      narrative,
+      story: play.story,
+      flow,
+      sequences: () => runner,
+      storage: memoryStorage(),
+    });
+    return { events, play, flow, narrative, started, off };
+  };
+
+  it('A waits for the transmitter’s sabotage, whatever its prelude does (P17.5)', () => {
+    const { events, play, narrative, started, off } = setup();
+    events.emit('riddle:answered', { night: 5, outcome: 'meri' });
+    expect(started).toEqual(['sequence:ending.a-prelude']);
+    events.emit('sequence:ended', { id: 'sequence:ending.a-prelude', skipped: false });
+    expect(play.flags.getState()['flag:ending.reached']).toBeUndefined();
+    narrative.setFlag('flag:ending.a-sabotaged');
+    expect(play.flags.getState()['flag:ending.reached']).toBe('a');
+    off();
+  });
+
+  it('the secret has no dawn: its card follows its sequence (P17.5)', () => {
+    const { events, play, flow, started, off } = setup();
+    events.emit('riddle:answered', { night: 5, outcome: 'haan' });
+    expect(started).toEqual(['sequence:ending.secret']);
+    events.emit('sequence:ended', { id: 'sequence:ending.secret', skipped: false });
+    expect(play.flags.getState()['flag:ending.reached']).toBe('secret');
+    expect(flow.getState().state).toBe('ending');
     off();
   });
 });

@@ -159,6 +159,14 @@ export const enJournal = {
       title: 'Be in the studio at midnight',
       detail: 'The last broadcast. Her microphone.',
     },
+    'objective:n5.sabotage': {
+      title: 'Break its throat',
+      detail: 'The tower is its throat. The transmitter’s switch, while it still speaks.',
+    },
+    'objective:n5.names': {
+      title: 'Read the new names',
+      detail: 'Her microphone. Names of the living, read into it, and I live.',
+    },
     'objective:n5.answer': {
       title: 'Answer it, or don’t',
       detail: 'Some questions are answered by the stories you carry.',

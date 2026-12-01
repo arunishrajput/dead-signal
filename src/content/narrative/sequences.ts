@@ -6,17 +6,6 @@ import { SequencesSchema } from '../schemas/narrative.schema';
  * The skeleton's sample walks every kind of step but the creatures; P15.5 adds the broadcast's,
  * P16–P17 the nights'.
  */
-/** An ending's skeleton (P15.9): its lines through the radio at dawn, then the screen to black. */
-const ending = (id: string, lines: readonly string[], gapS: number) => ({
-  id: `sequence:ending.${id}`,
-  lengthS: 2 + lines.length * gapS + 3,
-  steps: [
-    { at: 0, do: 'director', lock: true },
-    { at: 0, do: 'slow', scale: 0.35 },
-    ...lines.map((line, i) => ({ at: 1 + i * gapS, do: 'voice', line, radio: true })),
-    { at: 1 + lines.length * gapS, do: 'fade', to: 1, s: 2.5 },
-  ],
-});
 
 // The Prologue's places (P16.1): POI-relative on world axes (the dhaba's frame is turned 180°).
 const BHOLA_DOOR = { poi: 'poi:dhaba', at: [7.4, 1.5, 26.43] } as const;
@@ -45,6 +34,8 @@ const MAST = (h: number, dx: number) => ({
   poi: 'poi:relay-station',
   at: [dx, h, 14 - (7 - (5.6 * h) / 120) / 2 - 0.25],
 });
+// Ending A's dawn: beside the highway's milestone at the bus stand, facing the road.
+const MILESTONE = { poi: 'poi:bus-stand', at: [-6.24, 0, 2.98] };
 // Night 3's places (P17.1): brief P17-T1's markers, `dy` above each (a voice at head height).
 const HAVELI = (marker: string, dy = 1.4) => ({ poi: 'poi:haveli', marker, at: [0, dy, 0] });
 const BAOLI = (marker: string, dy = 0) => ({ poi: 'poi:baoli', marker, at: [0, dy, 0] });
@@ -656,11 +647,137 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
     ],
   },
 
-  // The endings (P15.9, GDD §5): P17 gives each its full sequence.
-  ending('a', ['line:ending-a-1', 'line:ending-a-2', 'line:ending-a-3'], 6),
-  ending('b', ['line:ending-b-1', 'line:ending-b-2', 'line:ending-b-3'], 6),
-  ending('c', ['line:ending-c-1', 'line:ending-c-2', 'line:ending-c-3', 'line:ending-c-4'], 6),
-  ending('secret', ['line:ending-secret-1', 'line:ending-secret-2'], 4),
+  // The endings (P15.9 skeletons; P17.5 in full, GDD §5). Each has a prelude after the final
+  // answer (`content/narrative/endings.ts`) and, but the secret, an Epilogue at the night's dawn.
+  // A, "Bujh Gaya": "Meri". The tower reads his name on and on until he pulls the transmitter's
+  // switch; its throat breaks and everyone it held goes to ash. At dawn he sits at the highway's
+  // milestone, the radio in his lap, and the lender calls the loan home.
+  {
+    id: 'sequence:ending.a-prelude',
+    lengthS: 64,
+    steps: [
+      ...[1, 13, 25, 37, 49, 61].map((at) => ({
+        at,
+        do: 'voice',
+        line: 'line:broadcast-name-vikram',
+        radio: true,
+      })),
+      { at: 4, do: 'hint', actions: ['interact'] },
+    ],
+  },
+  {
+    id: 'sequence:ending.a-throat',
+    lengthS: 16,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0, do: 'sound', sound: 'synth:engine-stall', gain: 1 },
+      { at: 0.6, do: 'voice', line: 'line:ending-a-1', radio: true },
+      // Everyone it held, freed: the shades crumble.
+      { at: 2, do: 'memory', on: true, living: false, lamps: false, fadeS: 9 },
+      { at: 7.5, do: 'voice', line: 'line:ending-a-2', radio: true },
+      { at: 14, do: 'setFlag', flag: 'flag:ending.a-sabotaged' },
+    ],
+  },
+  {
+    id: 'sequence:ending.a',
+    lengthS: 24,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0, do: 'fade', to: 1, s: 0 },
+      { at: 0.1, do: 'memory', on: false },
+      { at: 0.1, do: 'weather', state: 'clear', blendS: 0 },
+      { at: 0.1, do: 'time', hhmm: '05:40' },
+      { at: 0.2, do: 'teleport', target: MILESTONE, yawDeg: -53.13 },
+      // Sitting down by it (a child's height), not getting up.
+      { at: 0.2, do: 'child', on: true },
+      { at: 0.3, do: 'slow', scale: 0.2 },
+      { at: 1, do: 'fade', to: 0, s: 4 },
+      { at: 7, do: 'voice', line: 'line:ending-a-3', radio: true },
+      { at: 16, do: 'fade', to: 1, s: 7 },
+    ],
+  },
+  // B, "Nayi Awaaz": "Uski". It offers him her microphone; he reads new names into it (Jaiswal-ji
+  // first). Epilogue: a night shift at a small relay somewhere else, his voice warm and wry as hers.
+  {
+    id: 'sequence:ending.b-prelude',
+    lengthS: 9,
+    steps: [
+      { at: 0.5, do: 'voice', line: 'line:ending-b-1', radio: true },
+      { at: 6, do: 'hint', actions: ['interact'] },
+    ],
+  },
+  {
+    id: 'sequence:ending.b-read',
+    lengthS: 9,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0.3, do: 'voice', line: 'line:ending-b-2', radio: true },
+      { at: 8, do: 'setFlag', flag: 'flag:ending.b-read' },
+    ],
+  },
+  {
+    id: 'sequence:ending.b',
+    lengthS: 22,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0, do: 'fade', to: 1, s: 0 },
+      { at: 0.1, do: 'time', hhmm: '23:59' },
+      { at: 0.1, do: 'weather', state: 'drizzle', blendS: 0 },
+      { at: 0.2, do: 'teleport', target: STATION('mic'), yawDeg: 0 },
+      { at: 0.3, do: 'slow', scale: 0.3 },
+      { at: 1, do: 'fade', to: 0, s: 3 },
+      { at: 5, do: 'voice', line: 'line:ending-b-3', radio: true },
+      { at: 14, do: 'fade', to: 1, s: 6 },
+    ],
+  },
+  // C, "Teesri Pukaar": silence with all 25 tales; the third call answered. He answers her; she
+  // gives herself in his place ("Main hoon"). At dawn she reads every name as a memorial, his last,
+  // as a blessing; everyone it held goes free and the rain lifts.
+  {
+    id: 'sequence:ending.c-prelude',
+    lengthS: 17,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0.5, do: 'voice', line: 'line:ending-c-1', radio: false },
+      { at: 4.5, do: 'voice', line: 'line:ending-c-2', radio: false },
+      { at: 11, do: 'voice', line: 'line:sharda-main-hoon', radio: false },
+      { at: 16, do: 'fade', to: 1, s: 1 },
+    ],
+  },
+  {
+    id: 'sequence:ending.c',
+    lengthS: 54,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0, do: 'weather', state: 'clear', blendS: 30 },
+      { at: 0.5, do: 'voice', line: 'line:ending-c-3', radio: true },
+      { at: 4, do: 'memory', on: true, living: false, lamps: false, fadeS: 36 },
+      ...[
+        'line:register-1',
+        'line:register-2',
+        'line:register-3',
+        'line:register-4',
+        'line:register-5',
+        'line:register-6',
+        'line:register-7',
+        'line:register-8',
+      ].map((line, i) => ({ at: 7 + i * 3.6, do: 'voice', line, radio: true })),
+      { at: 39, do: 'voice', line: 'line:ending-c-4', radio: true },
+      { at: 48, do: 'fade', to: 1, s: 5 },
+    ],
+  },
+  // The secret, "Haan": he answered the Nishi in the silence. Short and horrible; no dawn.
+  {
+    id: 'sequence:ending.secret',
+    lengthS: 9,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0.2, do: 'voice', line: 'line:ending-secret-1', radio: false },
+      { at: 1.6, do: 'sound', sound: 'synth:stinger-hit', gain: 1.2 },
+      { at: 2, do: 'voice', line: 'line:ending-secret-2', radio: false },
+      { at: 2.2, do: 'fade', to: 1, s: 4 },
+    ],
+  },
   {
     id: 'sequence:test.sample',
     lengthS: 5,

@@ -172,6 +172,19 @@ export const OBJECTIVES: readonly ObjectiveDef[] = ObjectivesSchema.parse([
     activeWhen: { chapter: 'n5' },
     completeWhen: { flag: 'flag:n5.broadcast-done' },
   },
+  // The endings' hands (P17.5): what the answer leaves him to do.
+  {
+    id: 'objective:n5.sabotage',
+    chapter: 'n5',
+    activeWhen: { flag: 'flag:n5.final-answer', is: 'meri' },
+    completeWhen: { flag: 'flag:ending.a-sabotaged' },
+  },
+  {
+    id: 'objective:n5.names',
+    chapter: 'n5',
+    activeWhen: { flag: 'flag:n5.final-answer', is: 'uski' },
+    completeWhen: { flag: 'flag:ending.b-read' },
+  },
   {
     id: 'objective:n5.answer',
     chapter: 'n5',

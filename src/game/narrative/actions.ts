@@ -29,8 +29,8 @@ export type StoryPorts = {
   showHint(actions: readonly HintAction[]): void;
   /** A one-shot sound (recorded `sfx/…` or `synth:…`), from a point or at the listener. */
   playSound(sound: string, options: { readonly at: Point | null; readonly gain: number }): void;
-  /** Runs a scripted sequence (P15.3). */
-  runSequence(id: string): void;
+  /** Runs a scripted sequence (P15.3); `interrupt` skips one running instead of queueing (P17.5). */
+  runSequence(id: string, interrupt?: boolean): void;
   /** Takes up to `count` of an item from what he carries (P17.1). */
   takeItem(id: string, count: number): void;
   /** Files a paper and opens it in the reader, as a picked-up paper is (P17.1). */
@@ -70,7 +70,7 @@ export function runStoryAction(action: StoryAction, ports: StoryPorts): void {
       });
       return;
     case 'sequence':
-      ports.runSequence(action.sequence);
+      ports.runSequence(action.sequence, action.interrupt);
       return;
     case 'tale':
       ports.collectTale(action.tale, action.via);

@@ -265,6 +265,8 @@ const NishiAction = z.object({
 const SequenceAction = z.object({
   do: z.literal('sequence'),
   sequence: z.string().regex(/^sequence:/),
+  /** Skips one running (its lasting steps applied) instead of queueing after it (P17.5). */
+  interrupt: z.boolean().default(false),
 });
 const SoundAction = z.object({
   do: z.literal('sound'),
@@ -468,6 +470,10 @@ export const SequenceStepSchema = z.discriminatedUnion('do', [
       do: z.literal('memory'),
       on: z.boolean(),
       fadeS: z.number().positive().default(60),
+      /** The people alive in colour (the memory) or still shades fading (P17.5: freed). */
+      living: z.boolean().default(true),
+      /** Every POI lamp lit (the memory) or left as it is. */
+      lamps: z.boolean().default(true),
     })
     .strict(),
   /**
@@ -648,7 +654,11 @@ export const RiddleDefSchema = z
         empty: z.string().regex(/^line:/),
         hint: z.string().regex(/^line:/),
         thirdCall: z.array(z.string().regex(/^line:/)).length(3),
-        mainHoon: z.string().regex(/^line:/),
+        /** Played as he turns to the third call (P17.5: C's prelude plays it instead). */
+        mainHoon: z
+          .string()
+          .regex(/^line:/)
+          .optional(),
         tales: z.number().int().min(1).max(25),
       })
       .strict()

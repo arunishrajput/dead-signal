@@ -35,11 +35,31 @@ export function registerEndings(deps: {
     narrative.setFlag('flag:ending.reached', id);
     void recordEnding(storage, id);
   };
+  /** An ending whose prelude is playing (P17.5): reached on its flag, or the prelude's end. */
+  let pending: EndingId | null = null;
+  const reachPending = (): void => {
+    const id = pending;
+    if (!id) return;
+    pending = null;
+    reach(id);
+    // No dawn, no Epilogue (the secret): its card follows at once.
+    if (!ENDINGS[id].epilogue) flow.getState().send('reachEnding');
+  };
   const removers = [
     events.on('riddle:answered', (e) => {
       if (e.night !== 5) return;
       const id = endingFor(e.outcome);
-      if (id) reach(id);
+      if (!id) return;
+      const def = ENDINGS[id];
+      if (!def.prelude) {
+        reach(id);
+        return;
+      }
+      pending = id;
+      if (!sequences()?.start(def.prelude)) reachPending();
+    }),
+    events.on('flag:set', (e) => {
+      if (pending && ENDINGS[pending].reachOn === e.key) reachPending();
     }),
     // The Epilogue's dawn: the ending's sequence.
     events.on('chapter:started', (e) => {
@@ -59,6 +79,11 @@ export function registerEndings(deps: {
     }),
     events.on('sequence:ended', (e) => {
       if (!e.id.startsWith('sequence:ending.') || aborting) return;
+      // A prelude's end (no flag to wait for) reaches its ending; the Epilogue's ends the game.
+      if (pending && ENDINGS[pending].prelude === e.id) {
+        if (!ENDINGS[pending].reachOn) reachPending();
+        return;
+      }
       flow.getState().send('reachEnding');
     }),
     exposeDebug('ending', {

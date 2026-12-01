@@ -5,16 +5,53 @@
 export const ENDING_IDS = ['a', 'b', 'c', 'secret'] as const;
 export type EndingId = (typeof ENDING_IDS)[number];
 
-export const ENDINGS: Readonly<
-  Record<
-    EndingId,
-    { readonly outcome: string; readonly sequence: string; readonly postCredits: boolean }
-  >
-> = {
-  a: { outcome: 'meri', sequence: 'sequence:ending.a', postCredits: false },
-  b: { outcome: 'uski', sequence: 'sequence:ending.b', postCredits: false },
-  c: { outcome: 'third', sequence: 'sequence:ending.c', postCredits: true },
-  secret: { outcome: 'haan', sequence: 'sequence:ending.secret', postCredits: false },
+export type EndingDef = {
+  readonly outcome: string;
+  /** The Epilogue's sequence (at the night's dawn). */
+  readonly sequence: string;
+  readonly postCredits: boolean;
+  /**
+   * P17.5: played at once after the final answer, before the ending is reached: A's tower reading
+   * on until he breaks its throat, B's microphone offered, C's mother giving herself, the secret's
+   * whole horror. The ending is reached when `reachOn` is set (else when the prelude ends).
+   */
+  readonly prelude?: string;
+  readonly reachOn?: string;
+  /** False: no dawn and no Epilogue; the ending's card follows the prelude (the secret). */
+  readonly epilogue: boolean;
+};
+
+export const ENDINGS: Readonly<Record<EndingId, EndingDef>> = {
+  a: {
+    outcome: 'meri',
+    sequence: 'sequence:ending.a',
+    postCredits: false,
+    prelude: 'sequence:ending.a-prelude',
+    reachOn: 'flag:ending.a-sabotaged',
+    epilogue: true,
+  },
+  b: {
+    outcome: 'uski',
+    sequence: 'sequence:ending.b',
+    postCredits: false,
+    prelude: 'sequence:ending.b-prelude',
+    reachOn: 'flag:ending.b-read',
+    epilogue: true,
+  },
+  c: {
+    outcome: 'third',
+    sequence: 'sequence:ending.c',
+    postCredits: true,
+    prelude: 'sequence:ending.c-prelude',
+    epilogue: true,
+  },
+  secret: {
+    outcome: 'haan',
+    sequence: 'sequence:ending.secret',
+    postCredits: false,
+    prelude: 'sequence:ending.secret',
+    epilogue: false,
+  },
 };
 
 /** The ending a final-riddle outcome reaches, or null (emptiness: death, no ending). */

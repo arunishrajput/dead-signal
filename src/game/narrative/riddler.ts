@@ -194,7 +194,7 @@ export function createRiddler(
           }
           // Answered: he turns to the third call.
           if (run.next >= s.thirdCall.length && facing(ports.view(), at, t.thirdFaceDeg)) {
-            ports.playLine(s.mainHoon, at);
+            if (s.mainHoon) ports.playLine(s.mainHoon, at);
             done('third', 'silence');
           }
           return;

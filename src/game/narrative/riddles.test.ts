@@ -108,7 +108,8 @@ describe('the answer logic', () => {
       ];
       if (r.silence) {
         const s = r.silence;
-        all.push(s.empty, s.hint, s.mainHoon, ...s.thirdCall, ...s.goads.map((g) => g.line));
+        all.push(s.empty, s.hint, ...s.thirdCall, ...s.goads.map((g) => g.line));
+        if (s.mainHoon) all.push(s.mainHoon);
       }
       for (const l of all) expect(ids.has(l), l).toBe(true);
       expect(new Set(r.words.map((w) => w.khz)).size).toBe(r.words.length);
@@ -181,7 +182,8 @@ describe('the riddles’ outcomes', () => {
     expect(h.outcomes).toEqual([]);
     h.state.view = { ...h.state.view, yawRad: Math.PI };
     h.run(0.2);
-    expect(h.lines).toContain('line:sharda-main-hoon');
+    // "Main hoon" is ending C's prelude's now (P17.5), not the riddler's.
+    expect(h.lines).not.toContain('line:sharda-main-hoon');
     expect(h.outcomes).toEqual(['third']);
     expect(h.flags['flag:n5.final-answer']).toBe('silence');
   });

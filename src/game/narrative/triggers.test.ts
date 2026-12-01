@@ -304,7 +304,7 @@ describe('story actions', () => {
       { do: 'scare', scare: 'scare:door-slam' },
       { do: 'nishi', voice: 'sharda', third: true, spare: false },
       { do: 'nishi', third: false, spare: true },
-      { do: 'sequence', sequence: 'sequence:test' },
+      { do: 'sequence', sequence: 'sequence:test', interrupt: false },
       { do: 'tale', tale: 'tale:01', via: 'tape' },
       { do: 'hint', actions: ['flashlight', 'radio'] },
     ];
@@ -318,7 +318,7 @@ describe('story actions', () => {
     expect(ports.queueScare).toHaveBeenCalledWith('scare:door-slam');
     expect(ports.callNishi).toHaveBeenCalledWith({ voice: 'sharda', third: true });
     expect(ports.callNishi).toHaveBeenCalledWith({ third: false, spare: true });
-    expect(ports.runSequence).toHaveBeenCalledWith('sequence:test');
+    expect(ports.runSequence).toHaveBeenCalledWith('sequence:test', false);
     expect(ports.collectTale).toHaveBeenCalledWith('tale:01', 'tape');
     expect(ports.showHint).toHaveBeenCalledWith(['flashlight', 'radio']);
   });

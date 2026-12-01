@@ -332,7 +332,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
   // Hide spots (P13.7): built POIs add theirs; hiding places the player through the port.
   const [placePort] = useState<{ current: PlaceFn | null }>(() => ({ current: null }));
   // The memory of 1986 (P17.3): on, how long it's run and over how long its people fade.
-  const [memory] = useState(() => ({ on: false, t: 0, fadeS: 60 }));
+  const [memory] = useState(() => ({ on: false, t: 0, fadeS: 60, living: true }));
   // The story's still figures (P17.2–P17.5: the Vetala, Sharda), published by `StoryFigures`.
   const [figuresPort] = useState<{ current: StoryFiguresApi | null }>(() => ({ current: null }));
   useEffect(
@@ -345,7 +345,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
         update: (_ctx, dt) => {
           if (!memory.on) return;
           memory.t += dt;
-          listenersPort.current?.setMemory(1, Math.min(1, memory.t / memory.fadeS));
+          const fade = Math.min(1, memory.t / memory.fadeS);
+          listenersPort.current?.setMemory(memory.living ? 1 : 0, fade);
         },
       }),
     [scheduler, memory, listenersPort],
@@ -690,8 +691,10 @@ export function GameRoot(props: GameRootProps): ReactElement {
         const seq = (play.story.getState().hint?.seq ?? 0) + 1;
         play.story.setState({ hint: { actions, seq } });
       },
-      runSequence: (id) => {
-        if (!sequenceRef.current?.start(id)) storyLog.warn(`sequence ${id} didn't start`);
+      runSequence: (id, interrupt) => {
+        const runner = sequenceRef.current;
+        if (interrupt && runner?.running) runner.skip();
+        if (!runner?.start(id)) storyLog.warn(`sequence ${id} didn't start`);
       },
       takeItem: (id, count) => {
         if (isItemId(id)) inventory.remove(id, count);
@@ -733,12 +736,13 @@ export function GameRoot(props: GameRootProps): ReactElement {
       setChild: (on) => {
         playerFx.child = on;
       },
-      setMemory: (on, fadeS) => {
+      setMemory: (on, fadeS, living = true, lamps = true) => {
         memory.on = on;
         memory.t = 0;
         memory.fadeS = fadeS;
+        memory.living = living;
         if (!on) listenersPort.current?.setMemory(0, 0);
-        events.emit('world:memory', { on });
+        if (lamps || !on) events.emit('world:memory', { on: on && lamps });
       },
       figure: (id, at, yawDeg) => {
         const figures = figuresPort.current;

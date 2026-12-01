@@ -386,10 +386,37 @@ const NIGHT5 = [
   },
 ];
 
+/**
+ * The endings' own hands (P17.5): A, "Meri", is reached by pulling the transmitter's switch while
+ * it reads; B, "Uski", by reading the new names into her microphone. Each cuts its prelude short.
+ */
+const ENDING_HANDS = [
+  {
+    id: 'trigger:end.a-sabotage',
+    when: used('poi:relay-station', 'transmitter'),
+    conditions: {
+      all: [
+        { flag: 'flag:n5.final-answer', is: 'meri' },
+        { not: { flag: 'flag:ending.a-sabotaged' } },
+      ],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:ending.a-throat', interrupt: true }],
+  },
+  {
+    id: 'trigger:end.b-read',
+    when: used('poi:relay-station', 'mic'),
+    conditions: {
+      all: [{ flag: 'flag:n5.final-answer', is: 'uski' }, { not: { flag: 'flag:ending.b-read' } }],
+    },
+    actions: [{ do: 'sequence', sequence: 'sequence:ending.b-read', interrupt: true }],
+  },
+];
+
 export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
   ...NIGHT3,
   ...NIGHT4,
   ...NIGHT5,
+  ...ENDING_HANDS,
   n2Phone('dhaba', 'poi:dhaba', 'line:n2-phones-3', [13.17, 1.2, 20.58]),
   n2Phone('talkies', 'poi:talkies', 'line:n2-phones-1', [8.65, 1.2, -15]),
   n2Phone(
