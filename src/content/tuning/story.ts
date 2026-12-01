@@ -26,9 +26,20 @@ export const STORY_TUNING = {
     signalKhz: 1008,
     /**
      * Played at real midnight (GDD §5's easter egg: the browser clock between these), an extra
-     * line this far in: the Vetala remarks on the late hour where you are.
+     * line this far in: the Vetala remarks on the late hour where you are. P17.5: and the
+     * broadcast runs `extendS` longer, with tale fragments after its outro (`afterS` past its end).
      */
-    realMidnight: { from: '00:00', until: '00:30', line: 'line:real-midnight-1', at: 4 },
+    realMidnight: {
+      from: '00:00',
+      until: '00:30',
+      line: 'line:real-midnight-1',
+      at: 4,
+      extendS: 18,
+      extras: [
+        { line: 'line:n4-tale-counting-girl-1', afterS: 2 },
+        { line: 'line:n3-tale-washerwoman-1', afterS: 9 },
+      ],
+    },
   },
   /** The riddles (P15.7, GDD §4.1). */
   riddle: {

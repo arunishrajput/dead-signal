@@ -64,6 +64,8 @@ export function createBroadcaster(
   let run: {
     def: BroadcastDef;
     lines: readonly Line[];
+    /** Its length: the night's, or longer at real midnight (P17.5). */
+    lengthS: number;
     t: number;
     next: number;
     heard: boolean;
@@ -91,11 +93,18 @@ export function createBroadcaster(
       const def = byNight.get(night);
       if (!def || run) return false;
       // At real midnight the Vetala has a word for the hour where you are (GDD §5).
-      const late = ports.realMidnight()
-        ? [{ at: t.realMidnight.at, line: t.realMidnight.line, ownName: false }]
+      const isLate = ports.realMidnight();
+      const m = t.realMidnight;
+      const late = isLate
+        ? [
+            { at: m.at, line: m.line, ownName: false },
+            // An extended broadcast: tale fragments after its outro (P17.5).
+            ...m.extras.map((x) => ({ at: def.lengthS + x.afterS, line: x.line, ownName: false })),
+          ]
         : [];
       const lines = [...def.lines, ...late].sort((a, b) => a.at - b.at);
-      run = { def, lines, t: 0, next: 0, heard: false, checked: false };
+      const lengthS = def.lengthS + (isLate ? m.extendS : 0);
+      run = { def, lines, lengthS, t: 0, next: 0, heard: false, checked: false };
       ports.lockDirector(true);
       ports.radioToSignal(t.signalKhz);
       ports.setLamps(false);
@@ -125,7 +134,7 @@ export function createBroadcaster(
           ports.nameHeard(run.def.night);
         }
       }
-      if (run.t >= run.def.lengthS) end();
+      if (run.t >= run.lengthS) end();
     },
     finish: () => end(),
     abort() {

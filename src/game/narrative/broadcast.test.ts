@@ -2,6 +2,7 @@ import { VOICE_LINES } from '@content/audio/voice-lines';
 import { BROADCASTS } from '@content/narrative/broadcasts';
 import { BroadcastDefSchema } from '@content/schemas/narrative.schema';
 import { OTHER_TUNING } from '@content/tuning/other';
+import { STORY_TUNING } from '@content/tuning/story';
 import { createAtmosphere } from '@game/atmosphere/atmosphere';
 import { blendOther, createOtherWorld, stepOther } from '@game/atmosphere/other-world';
 import { describe, expect, it } from 'vitest';
@@ -103,6 +104,13 @@ describe('the Midnight Broadcast', () => {
     h.b.start(1);
     run(h.b, 5);
     expect(h.log).toContain('line line:real-midnight-1');
+    // P17.5: longer (the harness's night is 10 s), tale fragments after its outro.
+    const m = STORY_TUNING.broadcast.realMidnight;
+    run(h.b, 6);
+    expect(h.log).not.toContain('ended 1');
+    run(h.b, m.extendS);
+    for (const x of m.extras) expect(h.log).toContain(`line ${x.line}`);
+    expect(h.log).toContain('ended 1');
   });
 
   it('a skip stops it with nothing finished; a night without one does nothing', () => {
