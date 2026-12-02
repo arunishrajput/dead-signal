@@ -626,9 +626,10 @@ def trench_cover(k):
 def height_marks(k, inputs):
     """A doorframe's casing (for a 0.9 m opening: jambs 0.12 m wide, the head over 2.1 m, 25 mm
     proud of the wall on y = 0) painted pale green, and on its right jamb (seen from the front,
-    +X) a child's height marked in pencil: a line across the jamb from its inner edge and his age
-    and the year written over it, `७ · १९८४` at 1.15 m, `८ · १९८५` at 1.22, `९ · १९८६` at 1.30, in
-    Kalam (OFL), the font `--in` holds."""
+    +X) a child's height marked in pencil: a line across the jamb from its inner edge at 1.15,
+    1.22 and 1.30 m, and on the wall just beyond the jamb his age and the year written beside each,
+    `७ · १९८४`, `८ · १९८५`, `९ · १९८६`, in Kalam (OFL, the font `--in` holds), 50 mm letters: read
+    by torchlight from a metre."""
     half, jw, t, top = 0.45, 0.12, 0.025, 2.1
     for s in (-1, 1):
         k.add(box((jw, t, top), (s * (half + jw / 2), -t / 2, top / 2)), "wood", JAMB)
@@ -636,8 +637,9 @@ def height_marks(k, inputs):
     font = bpy.data.fonts.load(os.path.join(inputs, "Kalam-Regular.ttf"))
     face = -t - 0.0008
     for z, label in ((1.15, "७ · १९८४"), (1.22, "८ · १९८५"), (1.30, "९ · १९८६")):
-        k.add(box((0.075, 0.0012, 0.0018), (half + 0.004 + 0.0375, face, z)), "wood", GRAPHITE)
-        k.add(text_mesh(label, font, 0.026), "wood", GRAPHITE, matrix=at(half + 0.012, face - 0.0002, z + 0.006, rx=math.pi / 2))
+        k.add(box((jw - 0.008, 0.0012, 0.002), (half + 0.004 + (jw - 0.008) / 2, face, z)), "wood", GRAPHITE)
+        k.add(box((0.02, 0.0012, 0.002), (half + jw + 0.012, -0.0008, z)), "wood", GRAPHITE)
+        k.add(text_mesh(label, font, 0.05), "wood", GRAPHITE, matrix=at(half + jw + 0.026, -0.0012, z - 0.006, rx=math.pi / 2))
 
 
 def text_mesh(body, font, size):

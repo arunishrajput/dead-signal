@@ -434,11 +434,11 @@ export const ASSETS = {
   "mdl/height-marks-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 7728,
+    "bytes": 8228,
     "gpuBytes": 0,
     "url": "assets/models/props/height-marks-01.glb",
     "lodTris": [
-      1283
+      1319
     ]
   },
   "mdl/hospital-bed-01": {
