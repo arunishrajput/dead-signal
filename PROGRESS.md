@@ -66,9 +66,9 @@ Phase 17: Content, Nights 3–5 + endings (GDD §2.4, §4 N3–N5 and the Epilog
 | `P16-T2-talkies-bus` | P16.2 | parallel (worktree) | merged at 00dd0a2, worktree removed | done |
 | `P16-T4-post-exchange` | P16.4 | parallel (worktree) | merged at 3fe812d, worktree removed | done (one Low view 3 over: P18) |
 | `P16-T5-phc-hostel` | P16.5 | parallel (worktree) | merged at 89b2a26, worktree removed | done |
-| `P17-T1-haveli-baoli` | P17.1 | parallel (worktree) | `worktree-agent-a71f0a4924435194c` (`.claude/worktrees/`) | running from s1 |
-| `P17-T2-kaal-ghat` | P17.2 | parallel (worktree) | `worktree-agent-a4f4807482cd2dbb0` (`.claude/worktrees/`) | running from s1 |
-| `P17-T3-relay-station` | P17.4 | parallel (worktree) | `worktree-agent-a1622b674182c6839` (`.claude/worktrees/`) | running from s1 |
+| `P17-T1-haveli-baoli` | P17.1 | parallel (worktree) | `worktree-agent-a71f0a4924435194c` (`.claude/worktrees/`) | at s8 (runtime check, as built), usage limits resumed by SendMessage many times |
+| `P17-T2-kaal-ghat` | P17.2 | parallel (worktree) | `worktree-agent-a4f4807482cd2dbb0` (`.claude/worktrees/`) | at s8 (runtime check, as built), usage limits resumed by SendMessage many times |
+| `P17-T3-relay-station` | P17.4 | parallel (worktree) | `worktree-agent-a1622b674182c6839` (`.claude/worktrees/`) | at s8 (runtime check, as built), usage limits resumed by SendMessage many times |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
