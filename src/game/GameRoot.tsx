@@ -106,6 +106,7 @@ import { createNarrative, registerNarrative } from './narrative/narrative';
 import { prefabMarker } from './narrative/places';
 import { createRiddler } from './narrative/riddler';
 import { registerRiddles } from './narrative/riddles.system';
+import { StoryFigures } from './narrative/StoryFigures';
 import type { SequencePorts, SequenceRunner } from './narrative/sequences';
 import { createSequenceRunner } from './narrative/sequences';
 import { registerSequences } from './narrative/sequences.system';
@@ -1435,6 +1436,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             />
             <Interaction registry={interactables} input={input} store={play.interaction} />
             <Mashaal events={events} inventory={inventory} wards={wards} pose={pose} />
+            <StoryFigures port={figuresPort} />
             <Protections
               registry={interactables}
               inventory={inventory}
