@@ -169,6 +169,17 @@
       }
     ]
   },
+  "mdl/baoli-silt-01": {
+    "key": "c3fc35563ddbed0e",
+    "files": [
+      {
+        "path": "baoli-silt-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "afee6d6091dc13a98a208fb4ea6e38be9a27a7c86fc29046ca95f622017898f4",
+        "bytes": 95908
+      }
+    ]
+  },
   "mdl/barricade-01": {
     "key": "d49a345466bdbb3b",
     "files": [
@@ -248,6 +259,17 @@
       }
     ]
   },
+  "mdl/brass-lamps-01": {
+    "key": "d0e610fb3149d97e",
+    "files": [
+      {
+        "path": "brass-lamps-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "f6707f9af57089ef453814ab86b1b1db9cba4c8b26a8c3f77ae9a6a949b0035f",
+        "bytes": 41976
+      }
+    ]
+  },
   "mdl/brass-vessels-01": {
     "key": "e324b15e5f5ab3ee",
     "files": [
@@ -267,6 +289,17 @@
         "url": "blender:scripts/blender/vehicle.py",
         "sha256": "6f4384526e1b091a74711018b93d104846ad86f1d85c8990e4f179b3bf1dadaa",
         "bytes": 207052
+      }
+    ]
+  },
+  "mdl/chair-wood-01": {
+    "key": "10f6b3f8c246d122",
+    "files": [
+      {
+        "path": "chair-wood-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "65e4c5d7ae95594fbd7b9157d524f67b7ba13245a75e432d258edbc30527dc2b",
+        "bytes": 13324
       }
     ]
   },
@@ -310,6 +343,28 @@
       }
     ]
   },
+  "mdl/chulha-01": {
+    "key": "964a158926cb9b77",
+    "files": [
+      {
+        "path": "chulha-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "9a0b88e7840dc7db868e35f7a1b0f922b82222b1c948338863a869ba83e03fe8",
+        "bytes": 42244
+      }
+    ]
+  },
+  "mdl/chunni-01": {
+    "key": "15df9b5941adbfe9",
+    "files": [
+      {
+        "path": "chunni-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "6cd0d75d3c9e7b8dfc482f943b4cc43e36fa5db9505d73f98303313cd8746d41",
+        "bytes": 35632
+      }
+    ]
+  },
   "mdl/cinema-seats-01": {
     "key": "12450c3799b18305",
     "files": [
@@ -318,6 +373,39 @@
         "url": "blender:scripts/blender/props-town.py",
         "sha256": "47702fb996d93614f1345167e72923239b9a9b25df292f9e699fd8e727d760d0",
         "bytes": 28256
+      }
+    ]
+  },
+  "mdl/combination-lock-01": {
+    "key": "20286b2051a57967",
+    "files": [
+      {
+        "path": "combination-lock-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "42d5391b0a2809cece915a8f9da4c610d49e512042d1c685e73ec1fa6e001419",
+        "bytes": 42080
+      }
+    ]
+  },
+  "mdl/cradle-01": {
+    "key": "f73b7209e3d11664",
+    "files": [
+      {
+        "path": "cradle-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "f43e4e899f01b8c3fa853eff15626faa4bb1ef9611152e0caac90e438f263788",
+        "bytes": 47792
+      }
+    ]
+  },
+  "mdl/debris-01": {
+    "key": "8ffeab14ca7d3453",
+    "files": [
+      {
+        "path": "debris-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "017b7e1bbc88b43dc12683b5bec01e01abfe4a48c547fc82de1f3dc3a1e1c1a5",
+        "bytes": 53292
       }
     ]
   },
@@ -340,6 +428,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "beaf9a07b439322cdd0c0ed9e15445b510ea0863af9f28f7eb91c3000da53588",
         "bytes": 17368
+      }
+    ]
+  },
+  "mdl/dressing-table-01": {
+    "key": "b76456c884baa56d",
+    "files": [
+      {
+        "path": "dressing-table-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "e7b675528c6c0827f1690ede1eb3c763408f270a450e78696689430110cadec6",
+        "bytes": 58040
       }
     ]
   },
@@ -442,6 +541,17 @@
       }
     ]
   },
+  "mdl/hookah-01": {
+    "key": "07ef7405eeeccfe0",
+    "files": [
+      {
+        "path": "hookah-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "6ef64a8ab60674f28be3a66ac4aeecc5bce99d14d49d46892cb4c11c678f7143",
+        "bytes": 28540
+      }
+    ]
+  },
   "mdl/hospital-bed-01": {
     "key": "096a663468352581",
     "files": [
@@ -483,6 +593,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "7b6d2b469c583374112adc6a0619099307a054c997e56b92c840adf4f71ee932",
         "bytes": 37860
+      }
+    ]
+  },
+  "mdl/ledger-01": {
+    "key": "51acbd8f6ba4099c",
+    "files": [
+      {
+        "path": "ledger-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "8ecf04cd0ae1e8b18bc063252b334fae74cf7dccd6bdd99529426fb2c020cd28",
+        "bytes": 81456
       }
     ]
   },
@@ -600,6 +721,17 @@
       }
     ]
   },
+  "mdl/palang-01": {
+    "key": "3abc0590f757014f",
+    "files": [
+      {
+        "path": "palang-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "9390c36e93abb3f7009d329e722d887b471821c9f775684ae27a1565c29d99f5",
+        "bytes": 51328
+      }
+    ]
+  },
   "mdl/parcel-scale-01": {
     "key": "e2528782b915f55e",
     "files": [
@@ -652,6 +784,17 @@
         "url": "blender:scripts/blender/props-post.py",
         "sha256": "44f21b5d415d3a7638f6976b56ff7832c151f700508ffbe647c9179c2feb4f44",
         "bytes": 59212
+      }
+    ]
+  },
+  "mdl/portrait-frame-01": {
+    "key": "1d74194c8a0a41c3",
+    "files": [
+      {
+        "path": "portrait-frame-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "d96646f376610ad5163e068da1c0f7b8b877e5cbcc64a553707a328c5c0362f4",
+        "bytes": 25340
       }
     ]
   },
@@ -718,6 +861,17 @@
         "url": "blender:scripts/blender/props.py",
         "sha256": "3e237fa8737c942d6c51b490a4556fe150d59d0a00eabe5e68ad939517fc511a",
         "bytes": 18660
+      }
+    ]
+  },
+  "mdl/reel-recorder-01": {
+    "key": "5689661cc5bd0e6a",
+    "files": [
+      {
+        "path": "reel-recorder-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "d799e321ca0d8b9598c1252a0fc313b4546ab60543bff80d8064a3d45ecae6bd",
+        "bytes": 93328
       }
     ]
   },
@@ -824,6 +978,17 @@
       }
     ]
   },
+  "mdl/safe-01": {
+    "key": "3fe3caf2c35ece88",
+    "files": [
+      {
+        "path": "safe-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "e091e0bf715b8010c4c2ebd4899e9e47f31c1c8e76dffdf87436af7454fed528",
+        "bytes": 17988
+      }
+    ]
+  },
   "mdl/saline-crate-01": {
     "key": "49234821432d1ff9",
     "files": [
@@ -912,6 +1077,17 @@
       }
     ]
   },
+  "mdl/sluice-valve-01": {
+    "key": "d08d480b003f8d74",
+    "files": [
+      {
+        "path": "sluice-valve-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "60bd5f1cf59d23db5ed29e84193022cd19448f7bc371d398a3c3b069e9d0f00d",
+        "bytes": 75064
+      }
+    ]
+  },
   "mdl/stool-wood-01": {
     "key": "5f2f136655583e86",
     "files": [
@@ -991,6 +1167,17 @@
       }
     ]
   },
+  "mdl/takht-01": {
+    "key": "df3ae2a9134521a6",
+    "files": [
+      {
+        "path": "takht-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "6aad4fe61752c2dae2f1d0bc11c80bd462f7457a57c6fd7c97bc520096fd8e64",
+        "bytes": 69372
+      }
+    ]
+  },
   "mdl/tea-counter-01": {
     "key": "4bc351d162353aa5",
     "files": [
@@ -1035,6 +1222,28 @@
       }
     ]
   },
+  "mdl/thali-place-01": {
+    "key": "01f1d8c4b2ae076c",
+    "files": [
+      {
+        "path": "thali-place-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "6743a94f1a20d6984d38055676fb0c9762af1b408efdceecc98da78ce4d8295a",
+        "bytes": 23436
+      }
+    ]
+  },
+  "mdl/thalis-01": {
+    "key": "b83fd72c06f8e5bc",
+    "files": [
+      {
+        "path": "thalis-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "32ee7c3a13d4f3fbf5167e1547b0f60d85c67e32f634786bc19ec84fc55ee78e",
+        "bytes": 66052
+      }
+    ]
+  },
   "mdl/tin-trunk-01": {
     "key": "131626f1b19029d6",
     "files": [
@@ -1065,6 +1274,17 @@
         "url": "blender:scripts/blender/vehicle.py",
         "sha256": "f9975b8f9c84e71a5ba3c7bc5f86b9d04a11ac13212e2e534126bdc089c1ad24",
         "bytes": 89180
+      }
+    ]
+  },
+  "mdl/two-in-one-01": {
+    "key": "48c4c41d0ae87fd1",
+    "files": [
+      {
+        "path": "two-in-one-01.glb",
+        "url": "blender:scripts/blender/props-haveli.py",
+        "sha256": "443461e3236f0d44c7799a0f1f43c4b24d2c6edb36a60c868ae72d4d0e98a22b",
+        "bytes": 23268
       }
     ]
   },
