@@ -541,6 +541,26 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
     ],
   },
 
+  {
+    // The bride's wedding songs at the half-decorated mandap (tale 15): her voice, then the question.
+    id: 'sequence:any.bride-tape',
+    lengthS: 16,
+    steps: [
+      { at: 0, do: 'voice', line: 'line:n3-tale-bride-1', radio: false },
+      { at: 7, do: 'voice', line: 'line:n3-tale-bride-2', radio: true },
+      { at: 15.5, do: 'tale', tale: 'tale:15', via: 'tape' },
+    ],
+  },
+  {
+    // The Talkies' projector (P16.8 polish 7): it clatters a moment; the projectionist, defiant.
+    id: 'sequence:any.projector',
+    lengthS: 8,
+    steps: [
+      { at: 0, do: 'sound', sound: 'sfx/latch-metal-01', gain: 0.8 },
+      { at: 0.3, do: 'sound', sound: 'synth:engine-idle', gain: 0.5 },
+      { at: 1.5, do: 'voice', line: 'line:n1-tale-projectionist-1', radio: false },
+    ],
+  },
   // Night 5 (P17.4, GDD §4 "Aadhi Raat"), by brief P17-T3's markers.
   {
     id: 'sequence:n5.home',

@@ -413,6 +413,19 @@ const ENDING_HANDS = [
 ];
 
 export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
+  // P17.6: the bride's tape at the mandap (tale 15); the Talkies' projector.
+  {
+    id: 'trigger:any.bride-tape',
+    when: used('poi:bazaar', 'bride-tape'),
+    actions: [{ do: 'sequence', sequence: 'sequence:any.bride-tape' }],
+  },
+  {
+    id: 'trigger:any.projector',
+    when: used('poi:talkies', 'projector'),
+    once: false,
+    cooldownS: 30,
+    actions: [{ do: 'sequence', sequence: 'sequence:any.projector' }],
+  },
   ...NIGHT3,
   ...NIGHT4,
   ...NIGHT5,

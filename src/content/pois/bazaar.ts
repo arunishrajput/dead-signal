@@ -86,6 +86,9 @@ const SWEETS = lot(-90, 9.8, 17.23, 5, 6);
 const TAILOR = lot(-90, 9.5, 22.46, 4, 5);
 const HARDWARE = lot(-90, 9.9, 28, 6, 6);
 
+/** P17.6: the half-decorated mandap's middle, behind the east row (through the alley). */
+const MANDAP = { x: 18.5, z: 27.2 } as const;
+
 /** The transformer's frame: on the chowk's south side, its fuse box turned to the chowk. */
 const TX = { x: -5, z: -9, yaw: 29 } as const;
 const inTx = (lx: number, y: number, lz: number): V3 => turned(TX.x, TX.z, TX.yaw, lx, y, lz);
@@ -445,8 +448,53 @@ export const BAZAAR_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
       spec: { kind: 'pillar', height: 2.7, size: 0.1, slot: 'metal' },
       position: [-11, 0, 3.1],
     },
+    // P17.6: behind the east row, through the alley, the half-decorated mandap (GDD §10): four
+    // bamboo posts for a wedding after Shravan, marigolds strung on two sides only (tale 15).
+    ...(
+      [
+        [MANDAP.x - 1.2, MANDAP.z - 1.2],
+        [MANDAP.x + 1.2, MANDAP.z - 1.2],
+        [MANDAP.x - 1.2, MANDAP.z + 1.2],
+        [MANDAP.x + 1.2, MANDAP.z + 1.2],
+      ] as const
+    ).map(([x, z], i) => ({
+      id: `mandap-post-${i + 1}`,
+      spec: { kind: 'pillar' as const, height: 2.4, size: 0.08, slot: 'wood' as const },
+      position: [x, 0, z] as V3,
+    })),
+    // Its marigold strings on the front and one side (the others still bare): thin strips in the
+    // paint slot the shops already draw (a garland prop would be a draw of its own in every pass).
+    ...(
+      [
+        ['mandap-marigolds-front', MANDAP.x, MANDAP.z - 1.2, 0],
+        ['mandap-marigolds-side', MANDAP.x - 1.2, MANDAP.z, 90],
+      ] as const
+    ).map(([id, x, z, yawDeg]) => ({
+      id,
+      spec: {
+        kind: 'wall' as const,
+        width: 2.3,
+        height: 0.12,
+        thickness: 0.06,
+        plinth: false,
+        outside: 'paint' as const,
+        inside: 'paint' as const,
+      },
+      position: [x, 2.05, z] as V3,
+      yawDeg,
+      paint: { color: '#d9822b', peel: 0 },
+    })),
   ],
   props: [
+    // ── The mandap (P17.6): the bride's two-in-one on a stool, her wedding songs in it. ──
+    { asset: 'mdl/bench-wood-01', position: [MANDAP.x + 0.6, 0, MANDAP.z + 0.5], yawDeg: 0 },
+    {
+      id: 'bride-two-in-one',
+      asset: 'mdl/radio-transistor-01',
+      position: [MANDAP.x + 0.6, 0.45, MANDAP.z + 0.5],
+      yawDeg: -20,
+      collider: 'none',
+    },
     // ── The tea stall ──
     // The counter behind the half-up shutter (its painted front to the chowk): stove, kettle,
     // glasses, the lantern; a stool for Mohan.
@@ -620,6 +668,8 @@ export const BAZAAR_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     'radio-shop': { position: inLot(RADIO, 2.2, 0.02, 3.2), yawDeg: 0 },
     // Before the fuse box, facing it.
     transformer: { position: inTx(1.3, 0, 1.15), yawDeg: TX.yaw },
+    // P17.6: under the mandap, facing the stool.
+    mandap: { position: [MANDAP.x, 0, MANDAP.z - 0.4], yawDeg: 180 },
   },
   hideSpots: [
     { id: 'charpai', kind: 'under-charpai', position: inLot(TEA, 1.6, 0.02, 0.7) },
@@ -631,6 +681,8 @@ export const BAZAAR_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
     // P16.7: the shop's two-in-one on the counter, Bisht's own cassette still in it (tale 10).
     { id: 'tape-deck', kind: 'tape-player', position: inLot(RADIO, 2.7, 1.02, 5.2) },
     { id: 'kettle', kind: 'kettle', position: inLot(TEA, 3.55, 1.25, 4.2) },
+    // P17.6: the bride's wedding songs (tale 15), on the two-in-one at the mandap.
+    { id: 'bride-tape', kind: 'tape-player', position: [MANDAP.x + 0.6, 0.6, MANDAP.z + 0.5] },
   ],
   // P16.3: fuse wire on Bisht's workbench, beside the opened sets (Night 1's transformer).
   items: [
