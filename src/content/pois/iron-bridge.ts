@@ -122,6 +122,9 @@ const input: PoiPrefabInput = {
     under: { position: [at(7.5, 0)[0], -0.26, at(7.5, 0)[2]], yawDeg: FACE_WEST },
     // On the downstream handrail's top at mid-span: a letter tied there.
     'collectible-1': { position: at(0, RAIL_C, RAIL_TOP), yawDeg: FACE_EAST },
+    // Where `?spawn=iron-bridge` stands (the world's POI marker takes it, on the ground): on the
+    // west road 1 m short of the deck, facing the bridge (not on the river's bed under it).
+    approach: { position: [at(-22.5, 0)[0], 8.7, at(-22.5, 0)[2]], yawDeg: FACE_EAST },
   },
   decals: [
     // The cast plaque on the west abutment's downstream parapet, facing the roadway.
