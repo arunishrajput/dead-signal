@@ -15,7 +15,7 @@ import {
 // near when play starts, its props loaded and its board painted; the keeper's hut is a room
 // (standing at `hut` puts the player in it, the terrace in none); every marker, spot, hide spot,
 // light, door and item the orchestrator scripts against exists; the pack's spawns are 15–30 m from
-// the terrace's middle; the mashaal lying in the wood shed is a pickup. At `?spawn=iron-bridge`: the
+// the terrace's middle; the mashaal lying in the wood shed is a pickup (into the jhola's pouch). At `?spawn=iron-bridge`: the
 // bridge is built and near, and a player put on `west-end` and walking (held input) reaches
 // `east-end` without ever dropping below the deck. State only (no pixel reads), so it runs on CI's
 // software GL too.
@@ -217,22 +217,18 @@ test('Kaal Ghat: built at ?spawn=kaal-ghat; the hut, its markers, spots, hide sp
       { timeout: STATE_MS },
     )
     .toBe(true);
+  // A story item: it goes in the jhola's pouch.
   await expect
     .poll(
-      async () =>
-        (
-          await page.evaluate(
-            () =>
-              (
-                window.__DS__?.state() as unknown as
-                  | { inventory?: { slots: (string | null)[] } }
-                  | undefined
-              )?.inventory?.slots ?? [],
-          )
-        ).some((s) => s?.startsWith('item:mashaal')),
+      () =>
+        page.evaluate(
+          () =>
+            (window.__DS__?.state() as unknown as { inventory?: { pouch: string[] } } | undefined)
+              ?.inventory?.pouch ?? [],
+        ),
       { timeout: STATE_MS },
     )
-    .toBe(true);
+    .toContain('item:mashaal');
 
   test.info().annotations.push({
     type: 'kaal-ghat',
