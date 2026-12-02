@@ -910,6 +910,28 @@ const input: PoiPrefabInput = {
   // x is north).
   items: [
     { id: 'payal', item: 'item:payal', position: [LECTERN[0], r4(FL + 0.926), 2.26], yawDeg: 20 },
+    // P17.1 (orchestrator): Night 3's papers at the resting spots (`content/documents/night3.ts`):
+    // the 1952 deed on the takht, Kamini's diary on her dressing table, the Thakur's letter on the
+    // safe, Dinesh's note on the stool by his tape.
+    { id: 'station-deed', document: 'doc:station-deed', position: [15.1, 0.48, 15.4], yawDeg: 12 },
+    {
+      id: 'kamini-diary',
+      document: 'doc:kamini-diary',
+      position: [28.75, 0.77, 12.72],
+      yawDeg: -8,
+    },
+    {
+      id: 'bhairav-letter',
+      document: 'doc:bhairav-letter',
+      position: [39.15, r4(FL + 0.712), 3.35],
+      yawDeg: 25,
+    },
+    {
+      id: 'dinesh-note',
+      document: 'doc:dinesh-note',
+      position: [r4(GALLERY_STOOL[0] - 0.12), r4(UP + 0.45), 10.47],
+      yawDeg: 90,
+    },
   ],
   hideSpots: [
     { id: 'almirah', kind: 'almirah', position: [30.05, FL, 14.5], yawDeg: 90 },
@@ -925,6 +947,8 @@ const input: PoiPrefabInput = {
       yawDeg: -90,
     },
     { id: 'reel-player', kind: 'reel-player', position: [37.9, r4(FL + 0.6), 0.44] },
+    // P17.1 (orchestrator): the ledger's open pages, read where it lies (`doc:pact-ledger`).
+    { id: 'ledger', kind: 'ledger', position: [LECTERN[0], r4(FL + 0.98), 1.85], yawDeg: -90 },
     {
       id: 'kitchen-tape',
       kind: 'tape-player',

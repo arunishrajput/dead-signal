@@ -19,7 +19,14 @@ export const POOLS: readonly PoolDef[] = PoolsSchema.parse([
       { y: 0.1, when: { flag: 'flag:n3.valve-3' } },
     ],
     drainMPerS: 0.09,
-    barriers: [],
+    // Across each flight's top step (brief P17-T1's flights, 1.8 m wide), standing while the
+    // water is over its foot: flight-1 down the south strip (east), flight-2 the east (north),
+    // flight-3 the north (west).
+    barriers: [
+      { at: [-3.05, 5.2, -4.1], yawDeg: 90, widthM: 1.9, footY: 3.6 },
+      { at: [4.1, 3.6, -3.05], yawDeg: 0, widthM: 1.9, footY: 2.0 },
+      { at: [3.05, 2.0, 4.1], yawDeg: 90, widthM: 1.9, footY: 0.02 },
+    ],
     color: '#0c1410',
     roughness: 0.06,
   },

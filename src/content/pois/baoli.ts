@@ -375,6 +375,15 @@ const input: PoiPrefabInput = {
     'collectible-1': { position: [r4(-INNER - IN_WALL / 2), 5.75, -1.2], yawDeg: 90 },
     'collectible-2': { position: [0.35, r4(FLOOR + (2 * (L3 - FLOOR)) / 11), 4.6], yawDeg: 0 },
   },
+  // P17.1 (orchestrator): the PHC's notice of August 1986, left in the top landing's niche.
+  items: [
+    {
+      id: 'baoli-notice',
+      document: 'doc:baoli-notice',
+      position: [r4(-INNER - IN_WALL / 2), 5.75, -1.2],
+      yawDeg: 90,
+    },
+  ],
   interactables: [
     ...VALVES.map((v) => ({
       id: v.id,
