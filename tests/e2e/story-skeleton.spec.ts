@@ -13,7 +13,8 @@ import {
 // the night slept off), then each night the real way: the watch stops at 23:55, the night's
 // broadcast place lets it go (a teleport stands in for the walk), the Midnight Broadcast (ears
 // covered; finished early), the riddle answered right on the dial, its dawn into the next chapter;
-// Night 5's broadcast ends with the autosave, and from it every ending: Meri (A), Uski (B), the
+// Night 5's broadcast ends with the autosave, and from it every ending: Meri (A, then the
+// transmitter's switch), Uski (B, then the microphone; P17.5), the
 // silence with every tale and the Third Call (C), Haan (the secret); each through its card and
 // the credits to the title. Placeholder voices; zero console errors. On CI only the run to ending A
 // (each ending alone is `endings.spec`).
@@ -208,14 +209,26 @@ test('the story skeleton: the Prologue, five nights, every ending', async ({
     )
     .toContain('auto');
 
-  // Ending A: Meri.
+  // Ending A: Meri; then (P17.5) the transmitter's switch while the tower reads his name.
   await answer(page, 666);
+  await expect
+    .poll(async () => (await state(page)).narrative?.objectives['objective:n5.sabotage'], {
+      timeout: STATE_MS,
+    })
+    .toBe('active');
+  await ds(page, (h) => h.interaction.use('poi:relay-station/interactable:transmitter'));
   await throughEnding(page, 'a');
   if (CI) return;
 
-  // Ending B: Uski, from the autosave.
+  // Ending B: Uski, from the autosave; then (P17.5) the new names read into her microphone.
   await loadAuto(page);
   await answer(page, 1224);
+  await expect
+    .poll(async () => (await state(page)).narrative?.objectives['objective:n5.names'], {
+      timeout: STATE_MS,
+    })
+    .toBe('active');
+  await ds(page, (h) => h.interaction.use('poi:relay-station/interactable:mic'));
   await throughEnding(page, 'b');
 
   // Ending C: the silence (every tale in the save), the Third Call answered.
