@@ -393,7 +393,7 @@ const input: PoiPrefabInput = {
       kind: 'poster',
       position: [0, 1.52, -S],
       sizeM: [0.9, 0.9],
-      paint: '#5e5c56',
+      paint: '#46453f',
       lines: [
         { text: '·', size: 0.06 },
         { text: '११७०', size: 0.78 },

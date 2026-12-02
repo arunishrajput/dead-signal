@@ -203,7 +203,7 @@ const TERRACE = { x0: 24, x1: 44, z0: -9, z1: r4(KITCHEN.z0 - H), top: 0.05 } as
 const STAIR_GAP = { x0: 34.9, x1: 36.9 } as const;
 
 /** The upper floor's ochre over coursed stone; the rooms' old cream wash. */
-const OCHRE = { color: '#c08d54', peel: 0.4, inside: '#d9cdb2' } as const;
+const OCHRE = { color: '#c08d54', peel: 0.28, inside: '#dccfb2' } as const;
 
 /** Inner boxes of every building (x0, z0, x1, z1, y top): what's inside draws with the interior. */
 const ROOMS: readonly (readonly [Plan, number])[] = [
@@ -962,10 +962,10 @@ const input: PoiPrefabInput = {
     {
       id: 'plaque',
       kind: 'board',
-      position: [18.0, 1.24, r4(BAITHAK.z1 - H)],
+      position: [18.0, 1.22, r4(BAITHAK.z1 - H)],
       yawDeg: 180,
-      sizeM: [1.0, 0.34],
-      paint: '#a8873c',
+      sizeM: [1.2, 0.42],
+      paint: '#1f1a10',
       lines: [
         { text: 'ठाकुर हरि सिंह रावत', size: 0.48 },
         { text: 'अकाल · सन् १९०२', size: 0.34 },
