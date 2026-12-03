@@ -734,10 +734,12 @@ export const TRIGGERS: readonly TriggerDef[] = TriggersSchema.parse([
     when: { kind: 'event', match: { event: 'chapter:started', where: { id: 'n1' } } },
     actions: [{ do: 'sequence', sequence: 'sequence:n1.dusk' }],
   },
-  // The relay station's gate, chained (at the service road's end).
+  // The relay station's gate, chained (at the service road's end). Night 1's only: Bhola is on
+  // the CB in it (read away on Night 2), and on Night 5 the gate is his to open (P17.4).
   {
     id: 'trigger:n1.relay-gate',
     when: { kind: 'enter', area: { poi: 'poi:relay-station', at: [-40, -14], radiusM: 10 } },
+    conditions: { chapter: 'n1' },
     actions: [
       { do: 'note', note: 'note:n1.gate-chained' },
       { do: 'setFlag', flag: 'flag:n1.gate-seen' },

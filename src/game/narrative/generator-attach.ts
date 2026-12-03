@@ -1,6 +1,7 @@
 import { isFlagKey } from '@content/narrative/flags';
 import { GENERATOR_TUNING } from '@content/tuning/generator';
 import type { Scheduler } from '@engine/core/scheduler';
+import { exposeDebugState } from '@engine/debug/ds';
 import type { GameEventBus, Vec3 } from '@game/events';
 import type { InventoryService } from '@game/items/inventory-service';
 import { crank, createCranking, startCranking, tickCranking } from './generator';
@@ -14,6 +15,7 @@ const T = GENERATOR_TUNING;
  * turning and it coughs on a beat (`synth:engine-cough` from the engine), and each crank answers a
  * cough or misses (`generator` spot presses); caught, `flag:n5.power` (the story takes it: the
  * lamps, the engine's loop, Vikram's line). `narrative.generator` (update) keeps the beat.
+ * Debug: `__DS__.state().generator` (on, hits, s since the last cough, its crank taken).
  */
 export function attachGenerator(deps: {
   readonly scheduler: Scheduler;
@@ -66,6 +68,14 @@ export function attachGenerator(deps: {
       },
     }),
   ];
+  removers.push(
+    exposeDebugState('generator', () => ({
+      on: c.on,
+      hits: c.hits,
+      sinceCoughS: Math.round((nowS - c.coughAtS) * 1000) / 1000,
+      answered: c.answered,
+    })),
+  );
   return () => {
     for (const remove of removers) remove();
   };

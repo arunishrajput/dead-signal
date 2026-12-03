@@ -16,6 +16,7 @@ const STATION_LAMPS = [
   'office-1',
   'corridor-1',
   'yard-1',
+  'library-1',
 ] as const;
 
 export const LAMP_RULES: readonly LampRule[] = LampRulesSchema.parse([
