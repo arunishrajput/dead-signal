@@ -33,7 +33,7 @@ z = 0). The station:
   wall-map        Jan Vani's coverage map: the valley, the river, the roads, rings round the mast
   trench-cover    one 1 m chequer plate of a cable trench's cover
 The quarters:
-  height-marks    a doorframe's casing with a child's height marks in pencil (`७ · १९८४`,
+  height-marks    a doorframe's casing with a child's height marks scratched in it (`७ · १९८४`,
                   `८ · १९८५`, `९ · १९८६` at 1.15, 1.22 and 1.30 m, in Kalam: `--in` holds the font)
   photo-frame     a framed photograph with a marigold garland over it (a man who died)
   lineman-tools   a lineman's belt, climbing irons, pliers and a coil of rope on a hook
@@ -108,7 +108,8 @@ RUST = (0.16, 0.065, 0.03)
 BAKELITE = (0.018, 0.014, 0.012)
 TAPE = (0.06, 0.035, 0.02)
 GRAPHITE = (0.04, 0.04, 0.045)
-JAMB = (0.36, 0.42, 0.34)  # pale green enamel on the doorframe
+JAMB = (0.022, 0.05, 0.03)  # dark green enamel on the doorframe
+SCRATCH = (0.62, 0.55, 0.42)  # the pale wood under it, where the marks were scratched
 SEPIA = (0.42, 0.32, 0.2)
 SEPIA_DARK = (0.16, 0.11, 0.07)
 CLOTH_WHITE = (0.68, 0.66, 0.6)
@@ -624,22 +625,21 @@ def trench_cover(k):
 
 
 def height_marks(k, inputs):
-    """A doorframe's casing (for a 0.9 m opening: jambs 0.12 m wide, the head over 2.1 m, 25 mm
-    proud of the wall on y = 0) painted pale green, and on its right jamb (seen from the front,
-    +X) a child's height marked in pencil: a line across the jamb from its inner edge at 1.15,
-    1.22 and 1.30 m, and on the wall just beyond the jamb his age and the year written beside each,
-    `७ · १९८४`, `८ · १९८५`, `९ · १९८६`, in Kalam (OFL, the font `--in` holds), 50 mm letters: read
-    by torchlight from a metre."""
-    half, jw, t, top = 0.45, 0.12, 0.025, 2.1
+    """A doorframe's casing (for a 0.9 m opening: jambs 0.17 m wide, the head over 2.1 m, 25 mm
+    proud of the wall on y = 0) in dark green enamel, and on its right jamb (seen from the front,
+    +X) a child's height scratched through the paint to the pale wood: a line across the jamb from
+    its inner edge at 1.15, 1.22 and 1.30 m, his age and the year scratched over each, `७ · १९८४`,
+    `८ · १९८५`, `९ · १९८६`, in Kalam (OFL, the font `--in` holds), 45 mm letters. Pale on dark:
+    the torch at a metre blows a lime-washed wall out to white, not the enamel."""
+    half, jw, t, top = 0.45, 0.17, 0.025, 2.1
     for s in (-1, 1):
         k.add(box((jw, t, top), (s * (half + jw / 2), -t / 2, top / 2)), "wood", JAMB)
-    k.add(box((2 * (half + jw), t, jw), (0.0, -t / 2, top + jw / 2)), "wood", JAMB)
+    k.add(box((2 * (half + jw), t, 0.12), (0.0, -t / 2, top + 0.06)), "wood", JAMB)
     font = bpy.data.fonts.load(os.path.join(inputs, "Kalam-Regular.ttf"))
     face = -t - 0.0008
     for z, label in ((1.15, "७ · १९८४"), (1.22, "८ · १९८५"), (1.30, "९ · १९८६")):
-        k.add(box((jw - 0.008, 0.0012, 0.002), (half + 0.004 + (jw - 0.008) / 2, face, z)), "wood", GRAPHITE)
-        k.add(box((0.02, 0.0012, 0.002), (half + jw + 0.012, -0.0008, z)), "wood", GRAPHITE)
-        k.add(text_mesh(label, font, 0.05), "wood", GRAPHITE, matrix=at(half + jw + 0.026, -0.0012, z - 0.006, rx=math.pi / 2))
+        k.add(box((jw - 0.01, 0.0012, 0.0025), (half + 0.004 + (jw - 0.01) / 2, face, z)), "wood", SCRATCH)
+        k.add(text_mesh(label, font, 0.045), "wood", SCRATCH, matrix=at(half + 0.014, face - 0.0002, z + 0.007, rx=math.pi / 2))
 
 
 def text_mesh(body, font, size):

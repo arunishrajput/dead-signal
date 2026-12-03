@@ -271,7 +271,7 @@
     ]
   },
   "mdl/cassette-recorder-01": {
-    "key": "c679ab3e874ce29b",
+    "key": "627327012dd41c1a",
     "files": [
       {
         "path": "cassette-recorder-01.glb",
@@ -282,7 +282,7 @@
     ]
   },
   "mdl/chair-wood-01": {
-    "key": "7500621a6d015a9e",
+    "key": "1d7a0d7952bb3420",
     "files": [
       {
         "path": "chair-wood-01.glb",
@@ -304,7 +304,7 @@
     ]
   },
   "mdl/charpai-relay-01": {
-    "key": "526070b634e23de5",
+    "key": "11185f997fd3ba66",
     "files": [
       {
         "path": "charpai-relay-01.glb",
@@ -355,7 +355,7 @@
     ]
   },
   "mdl/clothesline-01": {
-    "key": "7fc21046c4c7e343",
+    "key": "e94f519dcf1b2731",
     "files": [
       {
         "path": "clothesline-01.glb",
@@ -366,7 +366,7 @@
     ]
   },
   "mdl/diesel-drum-01": {
-    "key": "c47ca378e3b5b12f",
+    "key": "9067c44119fbcc34",
     "files": [
       {
         "path": "diesel-drum-01.glb",
@@ -421,7 +421,7 @@
     ]
   },
   "mdl/exhaust-pipe-01": {
-    "key": "ea28676a10ac4ff4",
+    "key": "cfa0ed921c7296ca",
     "files": [
       {
         "path": "exhaust-pipe-01.glb",
@@ -454,7 +454,7 @@
     ]
   },
   "mdl/floodlight-pole-01": {
-    "key": "939cbfbe2e0592ba",
+    "key": "92972e4b1a98f4f0",
     "files": [
       {
         "path": "floodlight-pole-01.glb",
@@ -498,7 +498,7 @@
     ]
   },
   "mdl/generator-diesel-01": {
-    "key": "9539032f199a18f5",
+    "key": "12caac317ce57c44",
     "files": [
       {
         "path": "generator-diesel-01.glb",
@@ -531,7 +531,7 @@
     ]
   },
   "mdl/hand-pump-relay-01": {
-    "key": "8746f699bcf596c9",
+    "key": "bc9686013f9f844d",
     "files": [
       {
         "path": "hand-pump-relay-01.glb",
@@ -542,13 +542,13 @@
     ]
   },
   "mdl/height-marks-01": {
-    "key": "4f1c77dbdea46e94",
+    "key": "bbfaae3d1a5d5735",
     "files": [
       {
         "path": "height-marks-01.glb",
         "url": "blender:scripts/blender/props-relay.py",
-        "sha256": "3dd8e7a955c0cf47a35c59a719fa63eba89c46a248771bc018f717b1811abd19",
-        "bytes": 72808
+        "sha256": "65872cd736450b118f519f533cbc356392e8f6a6b8a4cb68d4ee37236fe655c1",
+        "bytes": 69908
       },
       {
         "path": "in/Kalam-Regular.ttf",
@@ -570,7 +570,7 @@
     ]
   },
   "mdl/ht-switch-01": {
-    "key": "b81fad35c2dfc80a",
+    "key": "0233bc9c8a5a05e4",
     "files": [
       {
         "path": "ht-switch-01.glb",
@@ -603,7 +603,7 @@
     ]
   },
   "mdl/key-shelf-01": {
-    "key": "4221db3fa97e3db2",
+    "key": "88c11a13ffbe4c33",
     "files": [
       {
         "path": "key-shelf-01.glb",
@@ -625,7 +625,7 @@
     ]
   },
   "mdl/ledger-open-01": {
-    "key": "d27db29813bb2f6d",
+    "key": "25a991b23050dc3b",
     "files": [
       {
         "path": "ledger-open-01.glb",
@@ -647,7 +647,7 @@
     ]
   },
   "mdl/lineman-tools-01": {
-    "key": "4a8c04aee92d4416",
+    "key": "57bc33e1814b7d99",
     "files": [
       {
         "path": "lineman-tools-01.glb",
@@ -704,7 +704,7 @@
     ]
   },
   "mdl/mast-fence-01": {
-    "key": "bfd520983c1e9d37",
+    "key": "082659de6a4f8154",
     "files": [
       {
         "path": "mast-fence-01.glb",
@@ -726,7 +726,7 @@
     ]
   },
   "mdl/microphone-01": {
-    "key": "4c850ef478d89f94",
+    "key": "48aedb2e81e7ff51",
     "files": [
       {
         "path": "microphone-01.glb",
@@ -737,7 +737,7 @@
     ]
   },
   "mdl/mixing-desk-01": {
-    "key": "5f0d96d4da1d8a99",
+    "key": "6be3a5d7a3c14b7f",
     "files": [
       {
         "path": "mixing-desk-01.glb",
@@ -794,7 +794,7 @@
     ]
   },
   "mdl/on-air-lamp-01": {
-    "key": "79c386f70eaf33ce",
+    "key": "379875cc2fac0fc1",
     "files": [
       {
         "path": "on-air-lamp-01.glb",
@@ -849,7 +849,7 @@
     ]
   },
   "mdl/photo-frame-01": {
-    "key": "18c534bd4d49c68f",
+    "key": "b265e295f2662d65",
     "files": [
       {
         "path": "photo-frame-01.glb",
@@ -915,7 +915,7 @@
     ]
   },
   "mdl/radio-relay-01": {
-    "key": "a1c13e43ac2eb677",
+    "key": "51bb132c1cfe0c61",
     "files": [
       {
         "path": "radio-relay-01.glb",
@@ -1051,7 +1051,7 @@
     ]
   },
   "mdl/sacks-relay-01": {
-    "key": "4891095116095cd7",
+    "key": "dc1bf92dd7428e91",
     "files": [
       {
         "path": "sacks-relay-01.glb",
@@ -1230,7 +1230,7 @@
     ]
   },
   "mdl/studio-glass-01": {
-    "key": "0a4d5dbebfbff27e",
+    "key": "e029a211a09f2fe9",
     "files": [
       {
         "path": "studio-glass-01.glb",
@@ -1298,7 +1298,7 @@
     ]
   },
   "mdl/tape-machine-01": {
-    "key": "1cc8a8c5bfb3b7e6",
+    "key": "a94d02e0952e20ef",
     "files": [
       {
         "path": "tape-machine-01.glb",
@@ -1309,7 +1309,7 @@
     ]
   },
   "mdl/tape-rack-01": {
-    "key": "f7ee30fdd8f59213",
+    "key": "56b97a820fb014d7",
     "files": [
       {
         "path": "tape-rack-01.glb",
@@ -1375,7 +1375,7 @@
     ]
   },
   "mdl/tin-trunk-relay-01": {
-    "key": "3ceaac5ca4277a57",
+    "key": "34abe5090e3a0b19",
     "files": [
       {
         "path": "tin-trunk-relay-01.glb",
@@ -1397,7 +1397,7 @@
     ]
   },
   "mdl/transmitter-01": {
-    "key": "df38e584a980f6a0",
+    "key": "2a1a4898a107c754",
     "files": [
       {
         "path": "transmitter-01.glb",
@@ -1408,7 +1408,7 @@
     ]
   },
   "mdl/trench-cover-01": {
-    "key": "853b512ecc794acd",
+    "key": "d2121d160d6b415a",
     "files": [
       {
         "path": "trench-cover-01.glb",
@@ -1430,7 +1430,7 @@
     ]
   },
   "mdl/two-in-one-01": {
-    "key": "061ec83df5c9acc0",
+    "key": "20fed3f848e8fb28",
     "files": [
       {
         "path": "two-in-one-01.glb",
@@ -1441,7 +1441,7 @@
     ]
   },
   "mdl/wall-clock-01": {
-    "key": "87a98f8b15d165d4",
+    "key": "8c10f7cd35a337a8",
     "files": [
       {
         "path": "wall-clock-01.glb",
@@ -1452,7 +1452,7 @@
     ]
   },
   "mdl/wall-map-01": {
-    "key": "7eb07d3413a29bf1",
+    "key": "202deee1dfaf5623",
     "files": [
       {
         "path": "wall-map-01.glb",
@@ -1463,7 +1463,7 @@
     ]
   },
   "mdl/wall-shelf-01": {
-    "key": "54792bba4ab9b61a",
+    "key": "751c9209ef40d205",
     "files": [
       {
         "path": "wall-shelf-01.glb",
@@ -1485,7 +1485,7 @@
     ]
   },
   "mdl/water-tank-relay-01": {
-    "key": "3bdbe7dd13563433",
+    "key": "f921d4244a1d04d5",
     "files": [
       {
         "path": "water-tank-relay-01.glb",
@@ -1507,7 +1507,7 @@
     ]
   },
   "mdl/workbench-01": {
-    "key": "5c7f7594aad094ec",
+    "key": "7ff4bf730369111e",
     "files": [
       {
         "path": "workbench-01.glb",

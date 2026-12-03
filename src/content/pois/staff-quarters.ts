@@ -376,8 +376,8 @@ const input: PoiPrefabInput = {
     // On their verandah before the door, facing it.
     'negi-door': { position: [-14.72, VERANDAH_TOP, 12.9], yawDeg: 180 },
     'negi-home': { position: [-14.0, F, 14.6], yawDeg: 180 },
-    // A metre before the marks (the west jamb and the wall beside it), facing them.
-    'height-marks': { position: [-15.4, F, 16.68], yawDeg: 180 },
+    // A metre before the marks on the west jamb, facing them.
+    'height-marks': { position: [-15.33, F, 16.68], yawDeg: 180 },
     'negi-inner': { position: [-14.8, F, 19.1], yawDeg: 0 },
     'negi-kitchen': { position: [-11.6, F, 15.8], yawDeg: -90 },
     'pande-home': { position: [-5.4, F, 12.4], yawDeg: 180 },
@@ -400,8 +400,8 @@ const input: PoiPrefabInput = {
     { id: 'woodpile', kind: 'woodpile', position: [-4.5, F, 20.85], yawDeg: 180 },
   ],
   interactables: [
-    // At the marks: the lines across the west jamb, the labels on the wall beside it.
-    { id: 'height-marks', kind: 'height-marks', position: [-15.38, 1.22, 17.67], yawDeg: 180 },
+    // At the marks scratched across the west jamb (its face 26 mm off the wall).
+    { id: 'height-marks', kind: 'height-marks', position: [-15.33, 1.22, 17.655], yawDeg: 180 },
     { id: 'birthday-tape', kind: 'tape-player', position: [-9.765, 1.42, 15.4], yawDeg: -90 },
     { id: 'radio', kind: 'radio', position: [-6.5, 1.42, 16.17], yawDeg: 180 },
   ],
