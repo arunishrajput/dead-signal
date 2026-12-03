@@ -202,7 +202,8 @@ export const STATIONS: readonly Station[] = StationsSchema.parse([
     id: 'station:ghost-king',
     freqKhz: 1386,
     poi: 'poi:relay-station',
-    offsetM: [12, -6],
+    // The studio (brief P17-T3's `studio` marker; the station unturned).
+    offsetM: [11, 4],
     clearM: 10,
     rangeM: 45,
     programme: { lines: ['line:n5-tale-king-1', 'line:n5-tale-king-2'], gapS: 1.5 },

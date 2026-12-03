@@ -9,7 +9,7 @@ import type { DocumentInput } from '../schemas/document.schema';
  */
 export const NIGHT5_PAPERS: readonly DocumentInput[] = [
   {
-    // In the Negis' front room, in the almirah's drawer or on its shelf.
+    // On the shelf in the Negis' front room.
     id: 'doc:mohan-letter',
     style: 'handwritten',
     original: 'hi',
@@ -73,7 +73,7 @@ export const NIGHT5_PAPERS: readonly DocumentInput[] = [
     },
   },
   {
-    // In Dinesh's desk at the station: the envelope of 1986, opened (a reading).
+    // On the studio table where she read it: the envelope of 1986, opened.
     id: 'doc:envelope-1986',
     style: 'handwritten',
     original: 'hi',

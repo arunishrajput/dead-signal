@@ -393,6 +393,8 @@ const input: PoiPrefabInput = {
     // Their father's station keys on the shelf by the door; a jerrycan of diesel in the shed.
     { id: 'gate-key', item: 'item:key-relay-gate', position: [-12.935, 1.45, 14.12], yawDeg: -90 },
     { id: 'diesel', item: 'item:diesel', position: [-4.3, F, 19.45], yawDeg: 30 },
+    // P17.4 (orchestrator): Mohan's last letter on the Negis' shelf (tale 20).
+    { id: 'mohan-letter', document: 'doc:mohan-letter', position: [-16.0, 1.4, 17.6], yawDeg: 180 },
   ],
   hideSpots: [
     { id: 'almirah-home', kind: 'almirah', position: [-13.135, F, 16.9], yawDeg: -90 },

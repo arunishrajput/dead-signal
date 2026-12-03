@@ -384,6 +384,19 @@ const NIGHT5 = [
     conditions: { chapter: 'n5' },
     actions: [{ do: 'sequence', sequence: 'sequence:n5.mast-top' }],
   },
+  // Into the studio with the power on, however he came (the mast's top sends him there; a
+  // player who walks in first finds it too): the mic is live, ON AIR lit.
+  {
+    id: 'trigger:n5.studio',
+    when: { kind: 'enter', area: { poi: 'poi:relay-station', marker: 'studio', radiusM: 2.5 } },
+    conditions: {
+      all: [{ chapter: 'n5' }, { flag: 'flag:n5.power' }, { not: { flag: 'flag:n5.studio' } }],
+    },
+    actions: [
+      { do: 'setFlag', flag: 'flag:n5.studio' },
+      { do: 'note', note: 'note:n5.studio' },
+    ],
+  },
 ];
 
 /**

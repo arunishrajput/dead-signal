@@ -874,7 +874,30 @@ const input: PoiPrefabInput = {
     'collectible-6': { position: [24.0, 1.2, 5.32], yawDeg: 185 },
   },
   // The starting handle, on the bench under its empty hook.
-  items: [{ id: 'crank', item: 'item:crank-handle', position: [14.25, 0.88, 16.85], yawDeg: 90 }],
+  items: [
+    { id: 'crank', item: 'item:crank-handle', position: [14.25, 0.88, 16.85], yawDeg: 90 },
+    // P17.4 (orchestrator): Night 5's papers at the resting spots (`content/documents/night5.ts`):
+    // the night's log on the engineer's desk, the announcer's resignation on the manager's, and
+    // the 1986 envelope on the studio table where she read it.
+    {
+      id: 'transmitter-log',
+      document: 'doc:transmitter-log',
+      position: [12.45, 0.77, 8.85],
+      yawDeg: 10,
+    },
+    {
+      id: 'announcer-letter',
+      document: 'doc:announcer-letter',
+      position: [18.95, 0.77, 2.95],
+      yawDeg: 170,
+    },
+    {
+      id: 'envelope-1986',
+      document: 'doc:envelope-1986',
+      position: [12.25, 0.77, 2.95],
+      yawDeg: 95,
+    },
+  ],
   hideSpots: [
     { id: 'almirah', kind: 'almirah', position: [21.075, F, 4.3], yawDeg: -90 },
     { id: 'water-tank', kind: 'water-tank', position: [-11, 0, 15], yawDeg: 180 },
