@@ -251,6 +251,26 @@ export const ASSETS = {
       2932
     ]
   },
+  "mdl/cassette-recorder-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 4868,
+    "gpuBytes": 0,
+    "url": "assets/models/props/cassette-recorder-01.glb",
+    "lodTris": [
+      196
+    ]
+  },
+  "mdl/chair-office-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 4080,
+    "gpuBytes": 0,
+    "url": "assets/models/props/chair-office-01.glb",
+    "lodTris": [
+      132
+    ]
+  },
   "mdl/chair-wood-01": {
     "type": "model",
     "group": "world-core",
@@ -267,6 +287,16 @@ export const ASSETS = {
     "bytes": 26036,
     "gpuBytes": 0,
     "url": "assets/models/props/charpai-01.glb",
+    "lodTris": [
+      1880
+    ]
+  },
+  "mdl/charpai-relay-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 24300,
+    "gpuBytes": 0,
+    "url": "assets/models/props/charpai-relay-01.glb",
     "lodTris": [
       1880
     ]
@@ -321,6 +351,16 @@ export const ASSETS = {
       540
     ]
   },
+  "mdl/clothesline-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 6732,
+    "gpuBytes": 0,
+    "url": "assets/models/props/clothesline-01.glb",
+    "lodTris": [
+      348
+    ]
+  },
   "mdl/combination-lock-01": {
     "type": "model",
     "group": "world-core",
@@ -349,6 +389,16 @@ export const ASSETS = {
     "url": "assets/models/props/debris-01.glb",
     "lodTris": [
       1120
+    ]
+  },
+  "mdl/diesel-drum-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 10696,
+    "gpuBytes": 0,
+    "url": "assets/models/props/diesel-drum-01.glb",
+    "lodTris": [
+      920
     ]
   },
   "mdl/diya-01": {
@@ -401,6 +451,16 @@ export const ASSETS = {
       592
     ]
   },
+  "mdl/exhaust-pipe-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 4204,
+    "gpuBytes": 0,
+    "url": "assets/models/props/exhaust-pipe-01.glb",
+    "lodTris": [
+      176
+    ]
+  },
   "mdl/file-rack-01": {
     "type": "model",
     "group": "world-core",
@@ -419,6 +479,16 @@ export const ASSETS = {
     "url": "assets/models/props/film-cans-01.glb",
     "lodTris": [
       1140
+    ]
+  },
+  "mdl/floodlight-pole-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 3996,
+    "gpuBytes": 0,
+    "url": "assets/models/props/floodlight-pole-01.glb",
+    "lodTris": [
+      140
     ]
   },
   "mdl/garland-01": {
@@ -451,6 +521,16 @@ export const ASSETS = {
       576
     ]
   },
+  "mdl/generator-diesel-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 19020,
+    "gpuBytes": 0,
+    "url": "assets/models/props/generator-diesel-01.glb",
+    "lodTris": [
+      1858
+    ]
+  },
   "mdl/ghat-bell-01": {
     "type": "model",
     "group": "world-core",
@@ -481,6 +561,26 @@ export const ASSETS = {
       428
     ]
   },
+  "mdl/hand-pump-relay-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 6788,
+    "gpuBytes": 0,
+    "url": "assets/models/props/hand-pump-relay-01.glb",
+    "lodTris": [
+      428
+    ]
+  },
+  "mdl/height-marks-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 7784,
+    "gpuBytes": 0,
+    "url": "assets/models/props/height-marks-01.glb",
+    "lodTris": [
+      1283
+    ]
+  },
   "mdl/hookah-01": {
     "type": "model",
     "group": "world-core",
@@ -499,6 +599,16 @@ export const ASSETS = {
     "url": "assets/models/props/hospital-bed-01.glb",
     "lodTris": [
       502
+    ]
+  },
+  "mdl/ht-switch-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 7224,
+    "gpuBytes": 0,
+    "url": "assets/models/props/ht-switch-01.glb",
+    "lodTris": [
+      484
     ]
   },
   "mdl/jeep-01": {
@@ -521,6 +631,16 @@ export const ASSETS = {
       532
     ]
   },
+  "mdl/key-shelf-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 3248,
+    "gpuBytes": 0,
+    "url": "assets/models/props/key-shelf-01.glb",
+    "lodTris": [
+      64
+    ]
+  },
   "mdl/lantern-hurricane-01": {
     "type": "model",
     "group": "world-core",
@@ -541,6 +661,16 @@ export const ASSETS = {
       1320
     ]
   },
+  "mdl/ledger-open-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 6148,
+    "gpuBytes": 0,
+    "url": "assets/models/props/ledger-open-01.glb",
+    "lodTris": [
+      320
+    ]
+  },
   "mdl/letter-sacks-01": {
     "type": "model",
     "group": "world-core",
@@ -549,6 +679,16 @@ export const ASSETS = {
     "url": "assets/models/props/letter-sacks-01.glb",
     "lodTris": [
       2468
+    ]
+  },
+  "mdl/lineman-tools-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 13736,
+    "gpuBytes": 0,
+    "url": "assets/models/props/lineman-tools-01.glb",
+    "lodTris": [
+      658
     ]
   },
   "mdl/log-01": {
@@ -572,6 +712,16 @@ export const ASSETS = {
       156
     ]
   },
+  "mdl/mast-fence-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 33680,
+    "gpuBytes": 0,
+    "url": "assets/models/props/mast-fence-01.glb",
+    "lodTris": [
+      2892
+    ]
+  },
   "mdl/medicine-bottles-01": {
     "type": "model",
     "group": "world-core",
@@ -580,6 +730,26 @@ export const ASSETS = {
     "url": "assets/models/props/medicine-bottles-01.glb",
     "lodTris": [
       1216
+    ]
+  },
+  "mdl/microphone-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 5712,
+    "gpuBytes": 0,
+    "url": "assets/models/props/microphone-01.glb",
+    "lodTris": [
+      316
+    ]
+  },
+  "mdl/mixing-desk-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 20400,
+    "gpuBytes": 0,
+    "url": "assets/models/props/mixing-desk-01.glb",
+    "lodTris": [
+      1240
     ]
   },
   "mdl/morgue-slab-01": {
@@ -600,6 +770,16 @@ export const ASSETS = {
     "url": "assets/models/props/oil-drum-01.glb",
     "lodTris": [
       1473
+    ]
+  },
+  "mdl/on-air-lamp-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 2716,
+    "gpuBytes": 0,
+    "url": "assets/models/props/on-air-lamp-01.glb",
+    "lodTris": [
+      36
     ]
   },
   "mdl/palang-01": {
@@ -650,6 +830,16 @@ export const ASSETS = {
     "url": "assets/models/props/phone-rotary-01.glb",
     "lodTris": [
       624
+    ]
+  },
+  "mdl/photo-frame-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 18108,
+    "gpuBytes": 0,
+    "url": "assets/models/props/photo-frame-01.glb",
+    "lodTris": [
+      778
     ]
   },
   "mdl/pigeonholes-01": {
@@ -730,6 +920,16 @@ export const ASSETS = {
     "url": "assets/models/props/radio-parts-01.glb",
     "lodTris": [
       1538
+    ]
+  },
+  "mdl/radio-relay-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 7208,
+    "gpuBytes": 0,
+    "url": "assets/models/props/radio-relay-01.glb",
+    "lodTris": [
+      408
     ]
   },
   "mdl/radio-transistor-01": {
@@ -814,6 +1014,16 @@ export const ASSETS = {
       1296
     ]
   },
+  "mdl/sacks-relay-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 11672,
+    "gpuBytes": 0,
+    "url": "assets/models/props/sacks-relay-01.glb",
+    "lodTris": [
+      1296
+    ]
+  },
   "mdl/safe-01": {
     "type": "model",
     "group": "world-core",
@@ -862,6 +1072,26 @@ export const ASSETS = {
     "url": "assets/models/props/sedan-01.glb",
     "lodTris": [
       416
+    ]
+  },
+  "mdl/sharda-hush-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 154692,
+    "gpuBytes": 0,
+    "url": "assets/models/creatures/sharda-hush-01.glb",
+    "lodTris": [
+      11799
+    ]
+  },
+  "mdl/sharda-mic-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 155720,
+    "gpuBytes": 0,
+    "url": "assets/models/creatures/sharda-mic-01.glb",
+    "lodTris": [
+      11800
     ]
   },
   "mdl/shelf-wood-01": {
@@ -934,6 +1164,16 @@ export const ASSETS = {
       514
     ]
   },
+  "mdl/studio-glass-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 5248,
+    "gpuBytes": 0,
+    "url": "assets/models/props/studio-glass-01.glb",
+    "lodTris": [
+      168
+    ]
+  },
   "mdl/stump-01": {
     "type": "model",
     "group": "world-core",
@@ -973,6 +1213,26 @@ export const ASSETS = {
     "url": "assets/models/props/takht-01.glb",
     "lodTris": [
       1356
+    ]
+  },
+  "mdl/tape-machine-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 8848,
+    "gpuBytes": 0,
+    "url": "assets/models/props/tape-machine-01.glb",
+    "lodTris": [
+      544
+    ]
+  },
+  "mdl/tape-rack-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 28184,
+    "gpuBytes": 0,
+    "url": "assets/models/props/tape-rack-01.glb",
+    "lodTris": [
+      1728
     ]
   },
   "mdl/tea-counter-01": {
@@ -1045,6 +1305,16 @@ export const ASSETS = {
       344
     ]
   },
+  "mdl/tin-trunk-relay-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 7036,
+    "gpuBytes": 0,
+    "url": "assets/models/props/tin-trunk-relay-01.glb",
+    "lodTris": [
+      344
+    ]
+  },
   "mdl/transformer-01": {
     "type": "model",
     "group": "world-core",
@@ -1053,6 +1323,26 @@ export const ASSETS = {
     "url": "assets/models/props/transformer-01.glb",
     "lodTris": [
       2666
+    ]
+  },
+  "mdl/transmitter-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 13232,
+    "gpuBytes": 0,
+    "url": "assets/models/props/transmitter-01.glb",
+    "lodTris": [
+      996
+    ]
+  },
+  "mdl/trench-cover-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 2668,
+    "gpuBytes": 0,
+    "url": "assets/models/props/trench-cover-01.glb",
+    "lodTris": [
+      36
     ]
   },
   "mdl/truck-01": {
@@ -1085,6 +1375,16 @@ export const ASSETS = {
       340
     ]
   },
+  "mdl/two-in-one-02": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 5012,
+    "gpuBytes": 0,
+    "url": "assets/models/props/two-in-one-02.glb",
+    "lodTris": [
+      224
+    ]
+  },
   "mdl/vetala-cling-01": {
     "type": "model",
     "group": "world-core",
@@ -1105,12 +1405,52 @@ export const ASSETS = {
       8720
     ]
   },
+  "mdl/wall-clock-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 6268,
+    "gpuBytes": 0,
+    "url": "assets/models/props/wall-clock-01.glb",
+    "lodTris": [
+      354
+    ]
+  },
+  "mdl/wall-map-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 11192,
+    "gpuBytes": 0,
+    "url": "assets/models/props/wall-map-01.glb",
+    "lodTris": [
+      928
+    ]
+  },
+  "mdl/wall-shelf-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 3588,
+    "gpuBytes": 0,
+    "url": "assets/models/props/wall-shelf-01.glb",
+    "lodTris": [
+      108
+    ]
+  },
   "mdl/water-tank-01": {
     "type": "model",
     "group": "world-core",
     "bytes": 14680,
     "gpuBytes": 0,
     "url": "assets/models/props/water-tank-01.glb",
+    "lodTris": [
+      1628
+    ]
+  },
+  "mdl/water-tank-relay-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 13280,
+    "gpuBytes": 0,
+    "url": "assets/models/props/water-tank-relay-01.glb",
     "lodTris": [
       1628
     ]
@@ -1123,6 +1463,16 @@ export const ASSETS = {
     "url": "assets/models/props/woodpile-01.glb",
     "lodTris": [
       624
+    ]
+  },
+  "mdl/workbench-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 8036,
+    "gpuBytes": 0,
+    "url": "assets/models/props/workbench-01.glb",
+    "lodTris": [
+      454
     ]
   },
   "sfx/chudail-lure-cry-01": {
