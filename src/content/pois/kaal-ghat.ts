@@ -492,6 +492,13 @@ const input: PoiPrefabInput = {
   items: [
     // An unlit mashaal lying in the wood shed.
     { id: 'mashaal', item: 'item:mashaal', position: [9.3, 0.03, 6.7], yawDeg: 70 },
+    // P17.2 (orchestrator): the keeper's register of the burned, on the hut's shelf.
+    {
+      id: 'pyre-register',
+      document: 'doc:pyre-register',
+      position: [10.6, 0.941, 12.34],
+      yawDeg: 0,
+    },
   ],
   hideSpots: [
     // Crouched in front of the stack, inside the shed (its front faces west).

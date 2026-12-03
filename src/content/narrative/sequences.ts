@@ -421,10 +421,21 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
     lengthS: 8,
     steps: [
       { at: 0, do: 'sound', sound: 'sfx/pishach-screech-01', from: GHAT('pack-1', 1), gain: 1 },
-      { at: 1.5, do: 'spawn', creature: 'pishach', target: GHAT('pack-1') },
-      { at: 2, do: 'spawn', creature: 'pishach', target: GHAT('pack-2') },
-      { at: 2.5, do: 'spawn', creature: 'pishach', target: GHAT('pack-3') },
-      { at: 3, do: 'spawn', creature: 'pishach', target: GHAT('pack-4') },
+      // One pack (a lone spawn joins a pack within 20 m: brief P17-T2's note), out of the north
+      // treeline at pack-1; it fans round him by itself.
+      ...(
+        [
+          [1.5, 0, 0],
+          [2, -3, 1],
+          [2.5, 3, 1],
+          [3, 0, 3],
+        ] as const
+      ).map(([at, dx, dz]) => ({
+        at,
+        do: 'spawn',
+        creature: 'pishach',
+        target: { poi: 'poi:kaal-ghat', marker: 'pack-1', at: [dx, 0, dz] },
+      })),
       { at: 3.5, do: 'hint', actions: ['flashlight', 'focusBeam'] },
       { at: 4, do: 'setFlag', flag: 'flag:n4.pack-met' },
       { at: 6, do: 'note', note: 'note:n4.pack' },
@@ -439,7 +450,15 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
       { at: 0, do: 'director', lock: true },
       { at: 0, do: 'despawn', creature: 'pishach' },
       { at: 0, do: 'slow', scale: 0.5 },
-      { at: 0.2, do: 'figure', figure: 'vetala-hang', show: true, target: GHAT('vetala-hang', 0) },
+      // The pose faces its marker's yaw + 180° (brief P17-T2: 110 + 180), the ghat unturned.
+      {
+        at: 0.2,
+        do: 'figure',
+        figure: 'vetala-hang',
+        show: true,
+        target: GHAT('vetala-hang', 0),
+        yawDeg: 290,
+      },
       { at: 0.5, do: 'look', target: GHAT('vetala-hang', -1.4), s: 2.5, strength: 0.7 },
       ...(
         [

@@ -126,6 +126,15 @@ const input: PoiPrefabInput = {
     // west road 1 m short of the deck, facing the bridge (not on the river's bed under it).
     approach: { position: [at(-22.5, 0)[0], 8.7, at(-22.5, 0)[2]], yawDeg: FACE_EAST },
   },
+  // P17.2 (orchestrator): the boatman's letter, tied to the handrail at mid-span (tale 18).
+  items: [
+    {
+      id: 'boatman-letter',
+      document: 'doc:boatman-letter',
+      position: at(0, RAIL_C, RAIL_TOP),
+      yawDeg: FACE_EAST,
+    },
+  ],
   decals: [
     // The cast plaque on the west abutment's downstream parapet, facing the roadway.
     {
