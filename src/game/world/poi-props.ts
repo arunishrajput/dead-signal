@@ -1,6 +1,7 @@
 import type { PoiPrefab } from '@content/schemas/prefab.schema';
 import type { BuildingsTuning } from '@content/tuning/buildings';
 import type { LoadedModel } from '@engine/assets';
+import { boundingSphereFromBox } from '@engine/render/bounds';
 import { wetMaterial } from '@engine/render/tsl/wetness';
 import type { PlacedCollider } from '@game/buildings/kit-colliders';
 import { objectFadeMask } from '@game/buildings/kit-materials';
@@ -262,8 +263,7 @@ function* mergeGroup(
   geometry.setIndex(new BufferAttribute(index, 1));
   yield;
   geometry.computeBoundingBox();
-  yield;
-  geometry.computeBoundingSphere();
+  boundingSphereFromBox(geometry);
   return geometry;
 }
 

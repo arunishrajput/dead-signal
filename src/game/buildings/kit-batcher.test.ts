@@ -70,6 +70,28 @@ describe('createKitBatcher', () => {
     expect(() => batcher.add(placed[0] as PlacedPiece)).toThrow(/finished/);
   });
 
+  it('finishes a slot in steps of a few vertices as it does in one (P17)', () => {
+    const whole = batchKit(placed);
+    const batcher = createKitBatcher();
+    for (const p of placed) batcher.add(p);
+    const slot = batcher.slots()[0];
+    if (!slot) throw new Error('no slot');
+    const steps = batcher.finishSlotSteps(slot, 1);
+    let yields = 0;
+    let r = steps.next();
+    while (!r.done) {
+      yields++;
+      r = steps.next();
+    }
+    // One step per piece in the slot, less the last.
+    expect(yields).toBeGreaterThan(0);
+    expect(arrays(r.value), slot).toEqual(arrays(whole[slot]));
+    expect(r.value?.boundingSphere?.radius).toBeCloseTo(
+      whole[slot]?.boundingSphere?.radius ?? 0,
+      6,
+    );
+  });
+
   it('is spent once finished', () => {
     const batcher = createKitBatcher();
     batcher.add(placed[0] as PlacedPiece);

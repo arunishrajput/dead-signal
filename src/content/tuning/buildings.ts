@@ -68,6 +68,11 @@ export const BuildingsTuningSchema = z.object({
    * one step) and behind the loading screen (like the terrain's 12 ms).
    */
   budgetMs: z.object({ play: Positive, loading: Positive }),
+  /**
+   * Finishing a POI's kit (one slot's pieces concatenated) pauses after this many vertices (a
+   * slice can stop there; P17: the relay station's paint slot took 2.3 ms in one step).
+   */
+  finishVerticesPerStep: Positive,
   /** Parked colliders (a POI gone out of `nearM`) wait this far below their place. */
   parkDropM: Positive,
   /** In play a POI's colliders come into place this many a frame (P10.8: all at once, 2.3 ms). */
@@ -171,6 +176,7 @@ export const BUILDINGS_TUNING: BuildingsTuning = BuildingsTuningSchema.parse({
   shrineLightS: 1.5,
   storyLampS: 0.6,
   budgetMs: { play: 1, loading: 12 },
+  finishVerticesPerStep: 6000,
   parkDropM: 10_000,
   collidersPerStep: 40,
   sunShadowM: 40,

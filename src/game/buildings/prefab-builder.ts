@@ -1,6 +1,7 @@
 import { KIT } from '@content/buildings/kit';
 import type { KitDef, KitPieceSpec } from '@content/schemas/kit.schema';
 import type { PoiPrefab } from '@content/schemas/prefab.schema';
+import { BUILDINGS_TUNING } from '@content/tuning/buildings';
 import type { ShelterBox } from '@engine/render/shelters';
 import { SHELTER_SIDE } from '@engine/render/shelters';
 import type { BufferGeometry, Matrix4 } from 'three/webgpu';
@@ -194,7 +195,8 @@ export function* buildPoi(
   }
   for (const c of e.colliders) colliders.push(c);
   stats.colliders = colliders.length;
-  // One slot's concatenation per step (the paint slot is the biggest).
+  // One slot's concatenation per step, itself in steps of `finishVerticesPerStep` (the paint slot
+  // is the biggest).
   const shellGeometry: Partial<Record<KitSlot, BufferGeometry>> = {};
   const interiorGeometry: Partial<Record<KitSlot, BufferGeometry>> = {};
   const finishes = [
@@ -202,7 +204,7 @@ export function* buildPoi(
     ...interior.slots().map((slot) => [interior, interiorGeometry, slot] as const),
   ];
   for (const [i, [batcher, out, slot]] of finishes.entries()) {
-    const geometry = batcher.finishSlot(slot);
+    const geometry = yield* batcher.finishSlotSteps(slot, BUILDINGS_TUNING.finishVerticesPerStep);
     if (geometry) out[slot] = geometry;
     if (i < finishes.length - 1) yield;
   }

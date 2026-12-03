@@ -1,5 +1,6 @@
 import { KIT } from '@content/buildings/kit';
 import { KIT_SLOTS } from '@content/schemas/kit.schema';
+import { boundingSphereFromBox } from '@engine/render/bounds';
 import type { Matrix4 } from 'three/webgpu';
 import { BufferAttribute, BufferGeometry, Color, Matrix3, Vector3 } from 'three/webgpu';
 import type { KitPiece, KitSlot } from './kit-types';
@@ -52,6 +53,14 @@ export type KitBatcher = {
    * chunks are released. A step of a sliced `finish`: no more `add`s after the first.
    */
   finishSlot(slot: KitSlot): BufferGeometry | undefined;
+  /**
+   * `finishSlot` as steps: it yields after copying about `verticesPerStep` vertices, so a big
+   * building's slot doesn't make one long step (P17: the relay station's paint slot was 2.3 ms).
+   */
+  finishSlotSteps(
+    slot: KitSlot,
+    verticesPerStep: number,
+  ): Generator<void, BufferGeometry | undefined, void>;
   /**
    * One geometry per slot that has triangles (in `KIT_SLOTS` order), pieces in the order added.
    * Once: the batcher is spent afterwards (its chunks are released).
@@ -141,7 +150,10 @@ export function createKitBatcher(): KitBatcher {
     }
   };
 
-  const finishSlot = (slot: KitSlot): BufferGeometry | undefined => {
+  function* finishSlotSteps(
+    slot: KitSlot,
+    verticesPerStep: number,
+  ): Generator<void, BufferGeometry | undefined, void> {
     spent = true;
     const list = chunks.get(slot);
     chunks.delete(slot);
@@ -162,6 +174,7 @@ export function createKitBatcher(): KitBatcher {
     const index = vertexCount > 65535 ? new Uint32Array(indexCount) : new Uint16Array(indexCount);
     let v = 0;
     let k = 0;
+    let sinceYield = 0;
     for (const c of list) {
       position.set(c.position, v * 3);
       normal.set(c.normal, v * 3);
@@ -173,6 +186,11 @@ export function createKitBatcher(): KitBatcher {
       for (let i = 0; i < src.length; i++) index[k + i] = (src[i] ?? 0) + v;
       v += c.count;
       k += src.length;
+      sinceYield += c.count;
+      if (sinceYield >= verticesPerStep && v < vertexCount) {
+        sinceYield = 0;
+        yield;
+      }
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(position, 3));
@@ -183,9 +201,15 @@ export function createKitBatcher(): KitBatcher {
     geometry.setAttribute('ground', new BufferAttribute(ground, KIT_ATTRIBUTES.ground));
     geometry.setIndex(new BufferAttribute(index, 1));
     geometry.computeBoundingBox();
-    geometry.computeBoundingSphere();
+    boundingSphereFromBox(geometry);
     geometry.name = `kit:${slot}`;
     return geometry;
+  }
+  const finishSlot = (slot: KitSlot): BufferGeometry | undefined => {
+    const steps = finishSlotSteps(slot, Number.POSITIVE_INFINITY);
+    let r = steps.next();
+    while (!r.done) r = steps.next();
+    return r.value;
   };
 
   const finish = (): Partial<Record<KitSlot, BufferGeometry>> => {
@@ -206,6 +230,7 @@ export function createKitBatcher(): KitBatcher {
     },
     slots: () => KIT_SLOTS.filter((slot) => chunks.has(slot)),
     finishSlot,
+    finishSlotSteps,
     finish,
   };
 }
