@@ -140,6 +140,26 @@ export const ASSETS = {
       1420
     ]
   },
+  "mdl/bargad-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 97780,
+    "gpuBytes": 0,
+    "url": "assets/models/trees/bargad-01.glb",
+    "lodTris": [
+      7222
+    ]
+  },
+  "mdl/bargad-leaves-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 149060,
+    "gpuBytes": 0,
+    "url": "assets/models/trees/bargad-leaves-01.glb",
+    "lodTris": [
+      7900
+    ]
+  },
   "mdl/barricade-01": {
     "type": "model",
     "group": "world-core",
@@ -211,6 +231,16 @@ export const ASSETS = {
       1524
     ]
   },
+  "mdl/bridge-abutment-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 21520,
+    "gpuBytes": 0,
+    "url": "assets/models/props/bridge-abutment-01.glb",
+    "lodTris": [
+      2040
+    ]
+  },
   "mdl/bus-01": {
     "type": "model",
     "group": "world-core",
@@ -279,6 +309,16 @@ export const ASSETS = {
     "url": "assets/models/props/cinema-seats-01.glb",
     "lodTris": [
       336
+    ]
+  },
+  "mdl/clay-pots-broken-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 7780,
+    "gpuBytes": 0,
+    "url": "assets/models/props/clay-pots-broken-01.glb",
+    "lodTris": [
+      540
     ]
   },
   "mdl/combination-lock-01": {
@@ -409,6 +449,16 @@ export const ASSETS = {
     "url": "assets/models/props/gate-iron-01.glb",
     "lodTris": [
       576
+    ]
+  },
+  "mdl/ghat-bell-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 7116,
+    "gpuBytes": 0,
+    "url": "assets/models/props/ghat-bell-01.glb",
+    "lodTris": [
+      288
     ]
   },
   "mdl/glass-tray-01": {
@@ -650,6 +700,26 @@ export const ASSETS = {
     "url": "assets/models/props/projector-01.glb",
     "lodTris": [
       936
+    ]
+  },
+  "mdl/pyre-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 13996,
+    "gpuBytes": 0,
+    "url": "assets/models/props/pyre-01.glb",
+    "lodTris": [
+      840
+    ]
+  },
+  "mdl/pyre-embers-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 29792,
+    "gpuBytes": 0,
+    "url": "assets/models/props/pyre-embers-01.glb",
+    "lodTris": [
+      1320
     ]
   },
   "mdl/radio-parts-01": {
@@ -995,6 +1065,16 @@ export const ASSETS = {
       1268
     ]
   },
+  "mdl/truss-bridge-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 32808,
+    "gpuBytes": 0,
+    "url": "assets/models/props/truss-bridge-01.glb",
+    "lodTris": [
+      2216
+    ]
+  },
   "mdl/two-in-one-01": {
     "type": "model",
     "group": "world-core",
@@ -1003,6 +1083,26 @@ export const ASSETS = {
     "url": "assets/models/props/two-in-one-01.glb",
     "lodTris": [
       340
+    ]
+  },
+  "mdl/vetala-cling-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 78112,
+    "gpuBytes": 0,
+    "url": "assets/models/creatures/vetala-cling-01.glb",
+    "lodTris": [
+      8720
+    ]
+  },
+  "mdl/vetala-hang-01": {
+    "type": "model",
+    "group": "world-core",
+    "bytes": 78128,
+    "gpuBytes": 0,
+    "url": "assets/models/creatures/vetala-hang-01.glb",
+    "lodTris": [
+      8720
     ]
   },
   "mdl/water-tank-01": {

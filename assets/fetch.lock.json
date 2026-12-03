@@ -180,6 +180,28 @@
       }
     ]
   },
+  "mdl/bargad-01": {
+    "key": "b3ce8f90ac1c8c76",
+    "files": [
+      {
+        "path": "bargad-01.glb",
+        "url": "blender:scripts/blender/bargad.py",
+        "sha256": "32bf671eb7eaf0577fb5b2d19f8171a4c0f9dd267924bbdef89724159449ed17",
+        "bytes": 444272
+      }
+    ]
+  },
+  "mdl/bargad-leaves-01": {
+    "key": "2cf9c1ac8b38a942",
+    "files": [
+      {
+        "path": "bargad-leaves-01.glb",
+        "url": "blender:scripts/blender/bargad.py",
+        "sha256": "64f43df129839f376b806f38b4f664e2dba46bee802a0eae48481b01443b5196",
+        "bytes": 654856
+      }
+    ]
+  },
   "mdl/barricade-01": {
     "key": "d49a345466bdbb3b",
     "files": [
@@ -281,6 +303,17 @@
       }
     ]
   },
+  "mdl/bridge-abutment-01": {
+    "key": "4c59030718888c9a",
+    "files": [
+      {
+        "path": "bridge-abutment-01.glb",
+        "url": "blender:scripts/blender/props-ghat.py",
+        "sha256": "b6b6deaba64cee284cb6d3c118edda12edb8e4c8d7c32bd06a121d65df684083",
+        "bytes": 160324
+      }
+    ]
+  },
   "mdl/bus-01": {
     "key": "2582142a2b3fbd84",
     "files": [
@@ -373,6 +406,17 @@
         "url": "blender:scripts/blender/props-town.py",
         "sha256": "47702fb996d93614f1345167e72923239b9a9b25df292f9e699fd8e727d760d0",
         "bytes": 28256
+      }
+    ]
+  },
+  "mdl/clay-pots-broken-01": {
+    "key": "e846a65a6c8b45db",
+    "files": [
+      {
+        "path": "clay-pots-broken-01.glb",
+        "url": "blender:scripts/blender/props-ghat.py",
+        "sha256": "dcf97db1b5294bdd8706bb0f2859cd0952b2aeb4a7ee4e1da4da2c263ffa1279",
+        "bytes": 21168
       }
     ]
   },
@@ -516,6 +560,17 @@
         "url": "blender:scripts/blender/props-prologue.py",
         "sha256": "2edc9a903ebd0848bb123bce82e7b7f980abed77ed573c119b9897b1e88b2b4e",
         "bytes": 46132
+      }
+    ]
+  },
+  "mdl/ghat-bell-01": {
+    "key": "bbbf7a2a686fdc90",
+    "files": [
+      {
+        "path": "ghat-bell-01.glb",
+        "url": "blender:scripts/blender/props-ghat.py",
+        "sha256": "4c4fac08e08d2155739e510d5da30f9d5f475f1d8d8e5b03835de65e7155cc74",
+        "bytes": 16524
       }
     ]
   },
@@ -828,6 +883,28 @@
         "url": "blender:scripts/blender/props-town.py",
         "sha256": "766643ade2df1313ad831bf0d52e86e004640e76ce52210924adab95b3396dc1",
         "bytes": 51512
+      }
+    ]
+  },
+  "mdl/pyre-01": {
+    "key": "55aca4a45392d0de",
+    "files": [
+      {
+        "path": "pyre-01.glb",
+        "url": "blender:scripts/blender/props-ghat.py",
+        "sha256": "9927db93be17e6fe47a9973ab4299e9061611855d5845d3da86b1c2cfc68f2ef",
+        "bytes": 44680
+      }
+    ]
+  },
+  "mdl/pyre-embers-01": {
+    "key": "013eac2f816026ff",
+    "files": [
+      {
+        "path": "pyre-embers-01.glb",
+        "url": "blender:scripts/blender/props-ghat.py",
+        "sha256": "b3584c7cb529836091bad7806e4052325bb13860f2fc9b235a905de784d002e4",
+        "bytes": 86048
       }
     ]
   },
@@ -1277,6 +1354,17 @@
       }
     ]
   },
+  "mdl/truss-bridge-01": {
+    "key": "52681fabd77bdec8",
+    "files": [
+      {
+        "path": "truss-bridge-01.glb",
+        "url": "blender:scripts/blender/props-ghat.py",
+        "sha256": "27d29617278eeabdcca0da59ef16cdc0447a03258f173c6728b9306cd7b751f3",
+        "bytes": 174928
+      }
+    ]
+  },
   "mdl/two-in-one-01": {
     "key": "48c4c41d0ae87fd1",
     "files": [
@@ -1285,6 +1373,52 @@
         "url": "blender:scripts/blender/props-haveli.py",
         "sha256": "443461e3236f0d44c7799a0f1f43c4b24d2c6edb36a60c868ae72d4d0e98a22b",
         "bytes": 23268
+      }
+    ]
+  },
+  "mdl/vetala-cling-01": {
+    "key": "01d28825ca07a6ba",
+    "files": [
+      {
+        "path": "in/Superhero_Male_FullBody.bin",
+        "url": "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Male_FullBody.bin",
+        "sha256": "459003f9745853ae562a85506a2b94dd56515c1f37728f9fa3d2ce1a3e4cd92f",
+        "bytes": 720076
+      },
+      {
+        "path": "in/Superhero_Male_FullBody.gltf",
+        "url": "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Male_FullBody.gltf",
+        "sha256": "e7fcea214ecf8855afbf910b50de6f9c7d1decfb71ca28bad8a4481452dafeb4",
+        "bytes": 30989
+      },
+      {
+        "path": "vetala-cling-01.glb",
+        "url": "blender:scripts/blender/vetala.py",
+        "sha256": "4682d7c8d4e6977f7725e80b4351ae53b5b08f819203a0bb7aee641814901e19",
+        "bytes": 246596
+      }
+    ]
+  },
+  "mdl/vetala-hang-01": {
+    "key": "5911351839653253",
+    "files": [
+      {
+        "path": "in/Superhero_Male_FullBody.bin",
+        "url": "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Male_FullBody.bin",
+        "sha256": "459003f9745853ae562a85506a2b94dd56515c1f37728f9fa3d2ce1a3e4cd92f",
+        "bytes": 720076
+      },
+      {
+        "path": "in/Superhero_Male_FullBody.gltf",
+        "url": "https://raw.githubusercontent.com/ryanfitzpatrickio/threejs-playground/bec6cda747d14ae757946f21f5bb76bc719f9c0d/assets-source/universal-base-characters/gltf/Superhero_Male_FullBody.gltf",
+        "sha256": "e7fcea214ecf8855afbf910b50de6f9c7d1decfb71ca28bad8a4481452dafeb4",
+        "bytes": 30989
+      },
+      {
+        "path": "vetala-hang-01.glb",
+        "url": "blender:scripts/blender/vetala.py",
+        "sha256": "f7dfa18b87db3dfa4633d09801fede5cbbca70095dec601fe0442bd000ab6673",
+        "bytes": 246600
       }
     ]
   },
