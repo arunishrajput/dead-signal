@@ -9,6 +9,27 @@ What was measured, how, and what changed because of it (ARCHITECTURE §20). Newe
 - **Not GPU timer queries** (P8.1): on Apple GPUs WebGPU sums each pass's begin-to-end timestamps, and Metal samples a pass's start before the pass it reads has finished; a chain of small post passes read 50 ms of "GPU" at a steady 100 fps. WebGL times one query at a time and lumps nested passes. `__DS__.gpuMs()` (stats-gl) is fine for one big pass, not for comparing post effects.
 - **Hitches** in `?debug`: `__DS__.hitches()` and the `[debug] hitch …` warnings name the phase, the slowest systems and the shaders compiled that frame (P8.5). Which shaders: diff `__DS__.renderer().programs` before and after (P16.8; a material compiling per instance shows as many `#<length>` entries under one name).
 
+## 2026-12-03 · Phase 17 (Nights 3–5, endings), Dev (M4 Pro), Chrome 1920×1080
+The perf route v4 in a **storm** at Low and High, both renderers (`PERF_TIERS=low,high PERF_WEATHER=storm pnpm test:perf`), three times: at 2777a0a with macOS's `mediaanalysisd` at ~170 % CPU, again at 9f7b4c5 once it had stopped, then WebGPU Low after the streaming fix (ff81aa5). With nothing of ours running the GPU still sampled 55–65 % busy now and then (`ioreg` Device Utilization). Phase 17's places (the haveli, the baoli, Kaal Ghat, the iron bridge, the relay station, the staff quarters) are off the route but for the relay station and its quarters, built as the route climbs to the relay meadow.
+
+| Run | Paired p95 | Max frame | Hitches | Systems p95 | Streaming max | Draw peak (where) / budget | P16 |
+|---|---|---|---|---|---|---|---|
+| WebGL Low, busy machine | 16.7 ms | 83.4 | 11 | 1.0 ms | 1.8 ms | 128 (bus stand), 128 (chowk) / 120 | 127, 126 |
+| WebGL High, busy machine | 16.7 ms | 100.1 | 80 (+3 at the start) | 1.2 ms | 1.7 ms | 301 (highway past the dhaba), 300 (dhaba hall) / 300 | 301, 300 |
+| WebGPU Low, busy machine | 16.7 ms | 83.4 | 34 | 1.0 ms | **2.5 ms** | 130 (bus stand) / 150 | 129 |
+| WebGPU High, busy machine | 16.7 ms | 91.7 | 43 | 1.1 ms | 1.8 ms | 302 (dhaba hall) / 400 | 312 |
+| WebGL Low | 16.7 ms | 75.0 | 9 | 1.1 ms | 2.3 ms | 128 (bus stand), 128 (chowk) / 120 | |
+| WebGL High | 16.7 ms | 16.8 | 0 | 1.1 ms | 1.3 ms | 301 (highway past the dhaba); single-frame max 306 / 300 | |
+| WebGPU Low | 16.7 ms | 16.8 | 0 | 1.0 ms | **2.4 ms** | 131 (bus stand) / 150 | |
+| WebGPU High | 16.7 ms | 16.8 | **0, passed** | 1.1 ms | 1.8 ms | 307 (highway past the dhaba) / 400 | |
+| WebGPU Low, after ff81aa5 | 16.7 ms | 74 | 2 (at 10 s) | 1.0 ms | 1.7 ms | 131 / 150 | |
+
+- **Hitches are the GPU-side kind** (Known Issues P6.8/P8.5, P16): every long frame had 0 ms of blocking script and 5–8 ms of ours; they came in bursts at different points of the route in each run (70, 94, 220, 253 s) and fell from 11–80 a run to 0–9 once `mediaanalysisd` stopped. None is at a Phase 17 place.
+- **Fixed: the relay station's build overran the streaming cap** (2 ms a frame): its slowest single step took 2.3–2.5 ms on WebGPU Low in both full runs, the props merge's last step (a full `computeBoundingSphere` pass over the biggest merged group, with its allocations). Merged props and kit slots now take the sphere round their bounding box (O(1), never smaller; `engine/render/bounds.ts`), and a kit slot's concatenation pauses every `finishVerticesPerStep` (6000) vertices. After: the station's slowest step 1.0 ms, streaming max 1.7 ms.
+- **Draws are unchanged from P16** within the route's ±3: Phase 17 adds nothing in view on the route but the relay station at the meadow (258 on WebGL High, under the peaks). WebGL Low over 120 at the bus stand and the chowk, and WebGL High at 301 (a single frame at 306), are P16's carried P18.1 items.
+- **Kaal Ghat with the pack and the fire** (P17.2's AC; the production build, `pnpm preview`, `?debug`, Night 4 22:00 in a storm, on the terrace facing the pack's treeline; the canvas 2268×1192 at DPR 1.5, more pixels than 1920×1080; vsync 120 Hz): the mashaal adds 3 draws (its lamp and flame), four Pishach in view 11–12 more. WebGL High 220 → 223 → 234 / 300, WebGPU High 224 → 227 → 238 / 400, WebGL Low 99 → 102 → 104 / 120; frame p95 9.1–9.9 ms throughout (8.3 ms mean at 120 Hz). Held 30 s with the pack circling at 5 m and fear 132–137 bpm: p95 9.4–9.7 ms, worst frame 25 ms. Fear alone (pinned 60, 100, 137, 160 bpm) changes nothing (p95 9.6–9.8 ms). One burst of ~96 ms frames (6 s, `programs +0`, 4–5 ms of script) after a measurement didn't come back when the scene was rebuilt and held for 30 s: GPU-side, as above.
+- **WebGL's cold shader cache** (P16's item 12, grown): on a fresh origin the first frames behind the loading screen compiled 196 programs in one 42.7 s frame, and Click to begin came at 68 s, over PRD §6.2's 60 s; the next load (warm cache) began at once. For P18.3.
+
 ## 2026-11-18 · Phase 16 (Prologue, Nights 1–2), Dev (M4 Pro), Chrome 1920×1080
 The perf route v4 in a **storm** at Low and High, both renderers (`PERF_TIERS=low,high PERF_WEATHER=storm pnpm test:perf`), at cc0792c (before) and after the fixes (f40dd00 all four, ffa0611 WebGL again). **The machine was not idle:** two VS Code renderer processes kept the GPU 41% busy with nothing of ours running (`ioreg` Device Utilization), so GPU-side long frames (50–70 ms, under 5 ms of script, no compiles) showed on every run, both renderers; hitch counts below are not comparable with P15's.
 
