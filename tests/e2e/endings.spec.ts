@@ -40,7 +40,8 @@ for (const ending of ['a', 'b', 'c', 'secret'] as const) {
       .poll(async () => (await state(page)).chapter?.started, { timeout: STATE_MS })
       .toBe('epilogue');
     const card = page.getByTestId('ending-card');
-    await expect(card).toBeVisible({ timeout: STATE_MS });
+    // C's memorial reads the register for 54 s (P17.5): longer than a state wait.
+    await expect(card).toBeVisible({ timeout: STATE_MS * 2 });
     await expect(card).toHaveAttribute('data-ending', ending);
     expect(await flowState(page)).toBe('ending');
     await card.getByRole('button').click();
