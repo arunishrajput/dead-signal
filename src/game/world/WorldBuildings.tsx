@@ -672,7 +672,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       if (memoryOn) view.switchLamps(true);
       // The story's lamps (P17), as the rules last said.
       for (const [id, on] of storyLamps) {
-        if (id.startsWith(`${e.poi}/light:`)) view.setLamp(id.slice(e.poi.length + 7), on);
+        if (id.startsWith(`${e.poi}/light:`)) view.setLamp(id, on);
       }
       if (view.glow) {
         const glow = new Mesh(view.glow, glowMaterial);
@@ -811,7 +811,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         storyLamps.set(id, on);
         const slash = id.indexOf('/light:');
         const poi = id.slice(0, slash);
-        entries.find((x) => x.poi === poi)?.view?.setLamp(id.slice(slash + 7), on, T.storyLampS);
+        entries.find((x) => x.poi === poi)?.view?.setLamp(id, on, T.storyLampS);
       }),
       // The memory of 1986 (P17.3): the town lit as it was that night, then as it is.
       events.on('world:memory', ({ on }) => {

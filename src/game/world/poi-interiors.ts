@@ -419,8 +419,9 @@ export type PoiInterior = {
   /** Switches every lamp on or off (null: as the prefab says), fading over `fadeS`. */
   switchLamps(on: boolean | null, fadeS?: number): void;
   /**
-   * Switches one lamp by its prefab id (null: as the prefab says), fading over `fadeS` (P17: the
-   * story's lamps). `switchLamps` still overrides every lamp while it's set.
+   * Switches one lamp by its entity id (`<poi>/light:<id>`, as the built POI names its lights;
+   * null: as the prefab says), fading over `fadeS` (P17: the story's lamps). `switchLamps` still
+   * overrides every lamp while it's set.
    */
   setLamp(id: string, on: boolean | null, fadeS?: number): void;
   stats(): InteriorStats;

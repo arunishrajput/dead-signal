@@ -432,6 +432,15 @@ describe('createPoiInterior', () => {
     interior.switchLamps(null);
     lights.update(2, 2, 2.5, 3, 1 / 60);
     expect(interior.stats().lit).toBe(1);
+    // One lamp by its entity id (P17: the story's lamps), then back to the prefab's.
+    const tubeId = BUILD.lights.find((l) => l.kind === 'tube')?.id ?? '';
+    expect(tubeId).toMatch(/\/light:/);
+    interior.setLamp(tubeId, true);
+    lights.update(2, 2, 2.5, 4, 1 / 60);
+    expect(interior.stats().lit).toBe(2);
+    interior.setLamp(tubeId, null);
+    lights.update(2, 2, 2.5, 5, 1 / 60);
+    expect(interior.stats().lit).toBe(1);
     interior.dispose();
   });
 
