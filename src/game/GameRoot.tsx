@@ -193,7 +193,10 @@ export type GameRootProps = {
   readonly weather: string | undefined;
   /** `?debug`: profiling and overlays. */
   readonly debug: boolean;
-  /** `?nocreatures`: no Horror Director (no spawns, no scares; `__DS__.spawn` still works). */
+  /**
+   * `?nocreatures`: no Horror Director and no story spawns (no spawns, no scares; `__DS__.spawn`
+   * still works).
+   */
   readonly nocreatures?: boolean;
   /** `?quality=` pins the tier: no first-run benchmark, no dynamic resolution (P8.4). */
   readonly qualityPinned: boolean;
@@ -648,7 +651,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
   const world = resolved.world;
   // The Horror Director haunts the open world (not the test levels, not the scripted slice, which
   // has its own director), unless `?nocreatures`.
-  const directed = world !== null && !resolved.level.script && props.nocreatures !== true;
+  const noCreatures = props.nocreatures === true;
+  const directed = world !== null && !resolved.level.script && !noCreatures;
   // Director locks the story holds (a sequence, the broadcast): once none holds one, the Director
   // goes back to how the story found it (test builds start it locked).
   const [storyLocks] = useState(() => ({ holders: new Set<string>(), before: false }));
@@ -712,6 +716,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
         else weather.release(blendS);
       },
       spawn: (creature, at) => {
+        // `?nocreatures` holds the story's spawns too (its scares already wait on a Director).
+        if (noCreatures) return;
         creaturePort.current?.spawn(creature as CreatureKind, at);
       },
       despawn: (creature) => {
@@ -789,6 +795,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
     memory,
     listenersPort,
     figuresPort,
+    noCreatures,
   ]);
   // Scripted sequences (P15.3): any level (the sample needs only the dhaba's point to look at).
   useEffect(() => {

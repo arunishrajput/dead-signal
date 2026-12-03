@@ -100,7 +100,8 @@ async function answer(page: Page, khz: number): Promise<void> {
 /** The ending's card, Continue, the credits (skipped), the title. */
 async function throughEnding(page: Page, id: string): Promise<void> {
   const card = page.getByTestId('ending-card');
-  await expect(card).toBeVisible({ timeout: STATE_MS });
+  // Up to the prelude, the dawn and the ending's scene (C: 17 s, the card, 54 s; P17.5).
+  await expect(card).toBeVisible({ timeout: STATE_MS * 3 });
   await expect(card).toHaveAttribute('data-ending', id);
   await card.getByRole('button').click();
   await expect.poll(() => flowState(page), { timeout: STATE_MS }).toBe('credits');
