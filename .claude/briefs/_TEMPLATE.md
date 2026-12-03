@@ -20,6 +20,7 @@ created: YYYY-MM-DD
 ## Files owned (ONLY these may be created or modified)
 - `src/...`
 - `src/.../*.test.ts`
+- New asset ids, if any: a prefix or list this brief alone may add to `assets/manifest.json` (parallel briefs reserve disjoint ones: P17's two workers both made `mdl/chair-wood-01`).
 
 ## Interfaces / contracts to honor
 <Types, function signatures, events, store shapes this work must use or expose. Paste exact TypeScript where possible.>
