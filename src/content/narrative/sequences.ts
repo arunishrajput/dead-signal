@@ -523,7 +523,8 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
         at: 58.5,
         do: 'teleport',
         target: { poi: 'poi:relay-station', marker: 'glass', at: [0, 0, 0] },
-        yawDeg: 0,
+        // Facing the studio through the glass (brief P17-T3's `glass` marker, toward her chair).
+        yawDeg: 76,
       },
       {
         at: 58.5,
