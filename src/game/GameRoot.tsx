@@ -1443,7 +1443,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             />
             <Interaction registry={interactables} input={input} store={play.interaction} />
             <Mashaal events={events} inventory={inventory} wards={wards} pose={pose} />
-            <StoryFigures port={figuresPort} />
+            {storied ? <StoryFigures port={figuresPort} /> : null}
             <Protections
               registry={interactables}
               inventory={inventory}

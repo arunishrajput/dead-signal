@@ -209,7 +209,8 @@ test('the Rawat Haveli: built at ?spawn=haveli; its rooms, doors, markers, spots
 
   // The spots by kind, where Night 3 looks for them: the lock outside the prayer room's door, the
   // reel-to-reel inside, the kitchen's cassette player, Dinesh's transistor in his room and his
-  // recorder on the gallery outside it; all registered (every kind has its verb).
+  // recorder on the gallery outside it, the pact ledger on the prayer room's lectern (P17.1); all
+  // registered (every kind has its verb).
   const spots = Object.fromEntries(HAVELI_PREFAB.interactables.map((i) => [i.id, i]));
   const kinds = Object.fromEntries(HAVELI_PREFAB.interactables.map((i) => [i.id, i.kind]));
   expect(kinds).toEqual({
@@ -218,9 +219,11 @@ test('the Rawat Haveli: built at ?spawn=haveli; its rooms, doors, markers, spots
     'kitchen-tape': 'tape-player',
     'dinesh-tape': 'tape-player',
     radio: 'radio',
+    ledger: 'ledger',
   });
   const at = (id: string): V3 => local(spots[id]?.position ?? [0, -99, 0]);
   expect(inBox(roomBox('prayer-0'), at('reel-player'))).toBe(true);
+  expect(inBox(roomBox('prayer-0'), at('ledger'))).toBe(true);
   expect(inBox(roomBox('prayer-0'), at('combination-lock'))).toBe(false);
   const door = built.markers['prayer-door'] ?? [0, 0, 0];
   expect(

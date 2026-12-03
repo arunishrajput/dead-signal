@@ -5,7 +5,8 @@ import { expect, openGame, simulateOnlyOnCI, startGame, test } from './fixtures.
 // (read: RECOVERED, his muttered line, the flag), and inside the morgue at night the Pishach come
 // round it from behind (three spawned, the beam's hint; gone when the sequence ends). Night 2 by a
 // skip; teleports for the walks, `interaction.use` for aiming; the sequence skipped once its pack
-// is in.
+// is in. Not `?nocreatures` (that holds the story's spawns too, P17.7): the test build's Director
+// starts locked, so only the story spawns.
 
 const CI = !!process.env.CI;
 const STATE_MS = CI ? 180_000 : 45_000;
@@ -53,7 +54,7 @@ test('Night 2 at the PHC: his file, and the Pishach at the morgue', async ({
   consoleErrors,
 }) => {
   test.setTimeout(CI ? 900_000 : 300_000);
-  await openGame(page, renderer, 'nocreatures&time=18:30');
+  await openGame(page, renderer, 'time=18:30');
   await startGame(page);
   await simulateOnlyOnCI(page);
   await ds(page, (h) => h.skipTo('n2', 'dusk'));

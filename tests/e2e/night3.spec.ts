@@ -128,7 +128,10 @@ test('Night 3: the lock, the ledger, the payal, the valves, the lullaby, Dinesh,
   await page.keyboard.press('ArrowUp');
   await until(page, 'flag:n3.prayer-open');
   await expect.poll(() => overlay(page), { timeout: STATE_MS }).toBeNull();
-  expect(await ds(page, (h) => h.doors.state('poi:haveli/door:prayer'))).not.toBe('locked');
+  // The world rules open it on their next tick (2 Hz, paused while the lock's overlay was up).
+  await expect
+    .poll(() => ds(page, (h) => h.doors.state('poi:haveli/door:prayer')), { timeout: STATE_MS })
+    .not.toBe('locked');
 
   // In the prayer room: the ledger read where it lies, the payal, the reels; the house's papers.
   await read(page, 'poi:haveli/interactable:ledger', 'doc:pact-ledger');
