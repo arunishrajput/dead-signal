@@ -36,8 +36,14 @@ export type SequencePorts = StoryPorts & {
 /** Seconds a fade left over after a sequence takes to clear. */
 export const FADE_RELEASE_S = 0.8;
 
-/** Steps that last when a sequence is skipped (the rest are moments: voices, looks, fades…). */
+/**
+ * Steps that last when a sequence is skipped (the rest are moments: voices, looks, fades…). A
+ * chained `sequence` lasts too (P17.3: the reveal's memory must still play after a load from
+ * mid-reveal): skipped mid-run it queues behind the one ending; skipped whole (a load) it starts
+ * after that one's end is reported.
+ */
 const LASTING = new Set<SequenceStep['do']>([
+  'sequence',
   'setFlag',
   'note',
   'tale',
@@ -214,8 +220,10 @@ export function createSequenceRunner(
       if (!run && id) {
         const def = byId.get(id);
         if (!def) return;
-        for (const step of def.steps) if (LASTING.has(step.do)) exec(step);
+        for (const step of def.steps)
+          if (LASTING.has(step.do) && step.do !== 'sequence') exec(step);
         callbacks.onEnd?.(id, true);
+        for (const step of def.steps) if (step.do === 'sequence') exec(step);
         return;
       }
       if (!run) return;

@@ -88,6 +88,16 @@ const DEFS = SequencesSchema.parse([
     lengthS: 1,
     steps: [{ at: 0, do: 'note', note: 'note:n1.mast-lights' }],
   },
+  {
+    // One that hands over to another at its end (the reveal's memory, P17.3).
+    id: 'sequence:t.chain',
+    lengthS: 2,
+    steps: [
+      { at: 0, do: 'director', lock: true },
+      { at: 0.5, do: 'voice', line: 'line:x' },
+      { at: 1.8, do: 'sequence', sequence: 'sequence:t.short' },
+    ],
+  },
 ]);
 
 const run = (r: ReturnType<typeof createSequenceRunner>, seconds: number, dt = 0.05): void => {
@@ -176,6 +186,26 @@ describe('the sequence runner', () => {
     ]);
     expect(ends).toEqual([['sequence:t.all', true]]);
     expect(h.state).toEqual({ fade: 0, slow: 1, locked: false });
+  });
+
+  it('a skip still hands over to the scene it chains (P17.3), after its own end', () => {
+    // Mid-run: asked for before the end (the system queues it behind the one ending).
+    const h = harness();
+    const r = createSequenceRunner(DEFS, h.ports, { onEnd: (id) => h.calls.push(`end ${id}`) });
+    r.start('sequence:t.chain');
+    run(r, 0.2);
+    r.skip();
+    expect(h.calls).toEqual([
+      'director true',
+      'sequence sequence:t.short',
+      'director false',
+      'end sequence:t.chain',
+    ]);
+    // Skipped whole (a load from mid-scene): the next starts after the end is reported.
+    const g = harness();
+    const s = createSequenceRunner(DEFS, g.ports, { onEnd: (id) => g.calls.push(`end ${id}`) });
+    s.skip('sequence:t.chain');
+    expect(g.calls).toEqual(['end sequence:t.chain', 'sequence sequence:t.short']);
   });
 
   it('an abort (the scene goes) puts everything back at once', () => {
