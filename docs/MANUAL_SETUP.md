@@ -66,7 +66,7 @@ Claude creates a **private** repo `arunishrajput/dead-signal`. If that name is t
 ### M3.1: (Optional) Quaternius or Mixamo downloads (Phase 3 / 13)
 Some character and animation packs need a browser download or an Adobe login. Claude will list the exact packs, where to click, and which folder to drop them in (`assets-src/manual/<id>/`).
 
-### M8.1: Safari / Firefox spot-check (Phase 8, 12, 18) ⏳ (optional, nothing waits on it)
+### M8.1: Safari / Firefox spot-check (Phase 8, 12) ⏭️ (folded into M18.1)
 Why: Claude checked Safari's engine (WebKit) automatically, but couldn't start Firefox here, and real Safari can differ from the test build. Five minutes.
 1. Open **Terminal**, go to the project folder (`cd ~/Developer/02Projects/Dead-Signal`) and run `pnpm dev`. Leave it running.
 2. **Safari:** open `http://localhost:5173/?level=slice&debug`. Click **Continue**, wait for **Click to begin**, click it. Walk forward with **W** for half a minute (hold **Shift** to run), press **F** for the torch.
@@ -94,7 +94,7 @@ Why: Claude can measure the sound but can't hear it, and couldn't start Firefox 
 5. Stop the server in Terminal with **Ctrl+C**.
 Claude verifies: your notes, recorded in PROGRESS and ADR-0004 (the format decision).
 
-### M12.1: Save and continue in Safari (Phase 12) ⏳ (asked by P12.8; nothing else waits on it)
+### M12.1: Save and continue in Safari (Phase 12) ⏭️ (folded into M18.1)
 Why: saves live in the browser's IndexedDB, and Safari's storage rules differ from Chrome's; Claude can run WebKit headless but not your real Safari. Ten minutes.
 1. Open **Terminal**, go to the project folder (`cd ~/Developer/02Projects/Dead-Signal`) and run `pnpm dev`. Leave it running.
 2. In **Safari**, open `http://localhost:5173/?spawn=sthaan-highway&time=21:00`. Click **Continue** on the warning. The title should show a radio on a rainy windowsill; turn its dial with the arrow keys or the mouse wheel and choose **नया खेल · New Game**.
@@ -141,6 +141,17 @@ Why: the voices are a creative decision. Claude has picked one ElevenLabs Voice 
 4. Reply to Claude with either **"Casting approved"**, or the changes you want, in plain words, for example: "Bhola older and rougher", "Sharda warmer; try the Kahani voice", "the Vetala should sound more wrong". To pick a voice yourself, browse https://elevenlabs.io/app/voice-library (filter Language: Hindi) and paste its name or link.
 You should see: 13 short clips and the sample, each a few seconds long.
 Claude then: changes `src/content/audio/voices.ts` for every voice you asked about, regenerates only those auditions (`pnpm vo:generate --audition --force`, a few hundred characters), and asks again. Once you approve, it generates the whole script (`pnpm vo:generate`, about 11.6k characters, checked with `--dry-run` first), processes it (`pnpm vo:process`) and wires the lines into the game (P15.8b). Mispronounced words are fixed by respelling them in the script and regenerating only those lines.
+
+### M18.1: The browser matrix: the full game in Chrome, Edge, Safari and Firefox (Phase 18) ⏳ (P18.4 waits on it; replaces M8.1 and M12.1)
+Why: PRD §4 promises the game in all four; Claude can drive their engines headless but not your real browsers, their GPU drivers or their storage. About 20 minutes; each browser is the same five steps.
+1. Open **Terminal**, go to the project folder (`cd ~/Developer/02Projects/Dead-Signal`), run `pnpm build`, then `pnpm preview`. Leave it running (it prints `http://localhost:4173`).
+2. In the browser, open `http://localhost:4173/?debug` (the `?debug` adds a small numbers panel at the top left). Click **Continue** on the warning, choose **नया खेल · New Game** on the radio, and when **Click to begin** appears, click it. Note roughly how long that took.
+3. Play two minutes of the Prologue: walk with **W A S D**, look with the mouse, press **F** for the torch. Read the panel's first line: the renderer (**WebGPU** or **WebGL**) and **fps**.
+4. Press **Esc**, choose **Settings**, set **Frame rate** to *Match the display*, press **Back**, **Resume**. Is it smoother or the same?
+5. Press **Esc** → **Quit to title**, then on the radio choose **जारी रखें · Continue**: you should be back where the last autosave was (the Prologue's start is fine).
+Do it in **Chrome**, **Edge** (Microsoft's, if installed: https://www.microsoft.com/edge), **Safari**, and **Firefox** (https://www.mozilla.org/firefox/). For each, tell Claude: did it start, how long to Click to begin, the renderer, the fps, did Continue work, and anything wrong (black screen, missing sound, flicker). A screenshot each is ideal (**Cmd+Shift+4**, then **Space**, then click the window).
+6. Stop the server in Terminal with **Ctrl+C**.
+Claude verifies: your notes, recorded in PERF_LOG's browser matrix and the PRD's table (§4), with a fix for anything a browser gets wrong.
 
 ### M19.1: Hosting account (Phase 19)
 Claude will walk you through creating a free **Cloudflare Pages** account and connecting the private GitHub repo (or creating an API token Claude can use with `wrangler`).
