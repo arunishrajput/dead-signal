@@ -115,15 +115,21 @@ export type DirectorTuning = {
 
 /**
  * The Director's profiles (P15.4): a chapter picks one. `scares`: the Director chooses scares of
- * its own (the story's always play); `story`: the story's intensity tag in its tension, 0–1.
- * Which creatures it may bring is the chapter's creature set.
+ * its own (the story's always play); `story`: the story's intensity tag in its tension, 0–1;
+ * `relaxScale`: how long its calm lasts (× `pacing.relax`). Which creatures it may bring is the
+ * chapter's creature set. `finale` (P18.7, the owner: the last night builds the pressure; a walk
+ * on `hostile` sat calm 84% of 8 minutes).
  */
 export const DIRECTOR_PROFILES = {
-  quiet: { scares: false, story: 0 },
-  gentle: { scares: true, story: 0 },
-  normal: { scares: true, story: 0.3 },
-  hostile: { scares: true, story: 0.7 },
-} as const satisfies Record<string, { readonly scares: boolean; readonly story: number }>;
+  quiet: { scares: false, story: 0, relaxScale: 1 },
+  gentle: { scares: true, story: 0, relaxScale: 1 },
+  normal: { scares: true, story: 0.3, relaxScale: 1 },
+  hostile: { scares: true, story: 0.7, relaxScale: 1 },
+  finale: { scares: true, story: 1, relaxScale: 0.5 },
+} as const satisfies Record<
+  string,
+  { readonly scares: boolean; readonly story: number; readonly relaxScale: number }
+>;
 export type DirectorProfileId = keyof typeof DIRECTOR_PROFILES;
 
 export const DIRECTOR_TUNING: DirectorTuning = {

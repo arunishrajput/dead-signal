@@ -568,7 +568,7 @@ export const ChapterDefSchema = z
     night: z.number().int().min(0).max(5),
     start: HhmmSchema,
     broadcast: AreaSchema.nullable(),
-    director: z.enum(['quiet', 'gentle', 'normal', 'hostile']),
+    director: z.enum(['quiet', 'gentle', 'normal', 'hostile', 'finale']),
     creatures: z.array(z.enum(['chudail', 'pishach', 'nishi'])),
     closed: z.array(z.string().regex(/^poi:/)).default([]),
     ends: ConditionSchema.nullable(),

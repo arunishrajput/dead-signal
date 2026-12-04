@@ -3,8 +3,8 @@ import { DIRECTOR_TUNING as T } from '@content/tuning/director';
 import { createRng } from '@engine/procgen/rng';
 import { describe, expect, it } from 'vitest';
 import { createDeathLog, createScareLog } from './deaths';
-import type { DirectorInputs, DirectorRequest, ScareOption } from './director';
-import { createDirector } from './director';
+import type { DirectorInputs, DirectorProfile, DirectorRequest, ScareOption } from './director';
+import { createDirector, OPEN_PROFILE } from './director';
 
 const option = (id: string, cls: ScareClass, o: Partial<ScareOption> = {}): ScareOption => ({
   id,
@@ -75,9 +75,10 @@ type Log = { atS: number; pacing: Pacing; req: DirectorRequest };
  * (the navmesh is ready a few seconds after it's wanted), roams far, and an exact hint in Peak
  * starts a 15 s chase; she leaves when the threat withdraws. A document is read 480–540 s.
  */
-function simulate(seconds: number, seed: number) {
+function simulate(seconds: number, seed: number, profile?: DirectorProfile) {
   const rng = createRng('director-test', seed);
   const d = createDirector({ tuning: T, scares: LIBRARY, rand: () => rng.next() });
+  if (profile) d.setProfile(profile);
   const dt = 1 / T.tickHz;
   const log: Log[] = [];
   const timeIn: Record<Pacing, number> = { relax: 0, build: 0, peak: 0, fade: 0 };
@@ -121,6 +122,18 @@ function simulate(seconds: number, seed: number) {
 }
 
 describe('the Horror Director (GDD §9)', () => {
+  it('a profile’s relaxScale shortens the calm (P18.7: the last night builds the pressure)', () => {
+    const total = 20 * 60;
+    const relax = (relaxScale: number) => {
+      let sum = 0;
+      for (const seed of [1, 2, 3, 4]) {
+        sum += simulate(total, seed, { ...OPEN_PROFILE, relaxScale }).timeIn.relax;
+      }
+      return sum;
+    };
+    expect(relax(0.5)).toBeLessThan(relax(1) * 0.8);
+  });
+
   for (const seed of [1, 2, 3, 4]) {
     it(`paces a 20-minute night in rhythm within its budgets (seed ${seed})`, () => {
       const total = 20 * 60;

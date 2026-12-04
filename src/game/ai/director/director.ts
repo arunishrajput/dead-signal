@@ -32,6 +32,8 @@ export type ScareOption = {
 export type DirectorProfile = {
   readonly scares: boolean;
   readonly story: number;
+  /** Its calm's length × this (P18.7: the last night's is half). */
+  readonly relaxScale?: number;
   readonly chudail: boolean;
   readonly pishach: boolean;
   readonly nishi: boolean;
@@ -237,7 +239,9 @@ export function createDirector(deps: {
     view.stateS = 0;
     const len = t.pacing[to];
     view.stateLenS =
-      uniform(len.minS, len.maxS) * (to === 'relax' && mercyNow ? t.mercy.relaxScale : 1);
+      uniform(len.minS, len.maxS) *
+      (to === 'relax' && mercyNow ? t.mercy.relaxScale : 1) *
+      (to === 'relax' ? (profile.relaxScale ?? 1) : 1);
     earlyPeakS = 0;
     peakEventDone = false;
     view.jumpsThisPeak = 0;

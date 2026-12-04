@@ -63,7 +63,8 @@ export const CHAPTERS: readonly ChapterDef[] = ChaptersSchema.parse([
     start: '18:30',
     broadcast: { poi: 'poi:kaal-ghat', radiusM: 35 },
     director: 'hostile',
-    creatures: ['pishach', 'nishi'],
+    // The Chudail roams the town too (P18.7, the owner); the pack keeps the river.
+    creatures: ['chudail', 'pishach', 'nishi'],
     ends: { flag: 'flag:n4.riddle-done' },
     skips: [{ flag: 'flag:n4.broadcast-done' }, { flag: 'flag:n4.riddle-done' }],
   },
@@ -72,7 +73,7 @@ export const CHAPTERS: readonly ChapterDef[] = ChaptersSchema.parse([
     night: 5,
     start: '18:30',
     broadcast: { poi: 'poi:relay-station', radiusM: 40 },
-    director: 'hostile',
+    director: 'finale',
     creatures: ['chudail', 'pishach', 'nishi'],
     ends: { flag: 'flag:ending.reached' },
     skips: [

@@ -156,7 +156,8 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
     // then the Nishi from behind in his voice (not spared: turning is the death).
     id: 'sequence:n2.jaiswal-nishi',
     lengthS: 8,
-    steps: [{ at: 5, do: 'nishi', voice: 'jaiswal' }],
+    // Spared (P18.7, the owner): the fright, not the punishment. The phone rings once a game.
+    steps: [{ at: 5, do: 'nishi', voice: 'jaiswal', spare: true }],
   },
   {
     // Night 2 (P16.5): the morgue. A snarl behind its back wall, then three of them round it;

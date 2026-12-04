@@ -71,13 +71,16 @@ describe('chapters', () => {
     expect(p('prologue')).toEqual({
       scares: false,
       story: 0,
+      relaxScale: 1,
       chudail: false,
       pishach: false,
       nishi: false,
     });
     expect(p('n1')).toMatchObject({ scares: true, chudail: true, pishach: false, nishi: false });
     expect(p('n2')).toMatchObject({ chudail: true, pishach: true, nishi: true });
-    expect(p('n4')).toMatchObject({ chudail: false, pishach: true, story: 0.7 });
+    // P18.7 (the owner): the Chudail roams the town on Night 4; the last night builds pressure.
+    expect(p('n4')).toMatchObject({ chudail: true, pishach: true, story: 0.7 });
+    expect(p('n5')).toMatchObject({ chudail: true, story: 1, relaxScale: 0.5 });
   });
 
   it('a skip sets what earlier chapters set and clears the rest', () => {

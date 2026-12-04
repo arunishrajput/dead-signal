@@ -18,6 +18,7 @@ export function profileFor(def: ChapterDef): DirectorProfile {
   return {
     scares: p.scares,
     story: p.story,
+    relaxScale: p.relaxScale,
     chudail: def.creatures.includes('chudail'),
     pishach: def.creatures.includes('pishach'),
     nishi: def.creatures.includes('nishi'),

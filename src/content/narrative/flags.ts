@@ -36,6 +36,10 @@ export const FLAG_DEFS = {
     note: 'rewired the transformer’s fuse: power in the bazaar',
   },
   'flag:n1.chudail-met': { kind: 'boolean', note: 'the first Chudail, on the forest shortcut' },
+  'flag:n1.spared': {
+    kind: 'boolean',
+    note: 'the Chudail caught him once on Night 1 and let go (P18.7: the first catch spares)',
+  },
   'flag:n1.broadcast-done': { kind: 'boolean', note: "Night 1's broadcast is over" },
   'flag:n1.name-heard': { kind: 'boolean', note: 'heard "Vikram Negi" on Night 1' },
   'flag:n1.riddle-open': {

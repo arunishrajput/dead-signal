@@ -73,6 +73,7 @@ import { Listeners } from './ai/listeners/Listeners';
 import type { NishiApi } from './ai/nishi/NishiSystem';
 import { NishiSystem } from './ai/nishi/NishiSystem';
 import { Scares } from './ai/scares/Scares';
+import { chudailSpares } from './ai/spares';
 import { AssetProvider } from './assets/AssetProvider';
 import { createLightning, registerLightning } from './atmosphere/lightning';
 import { createOtherWorld } from './atmosphere/other-world';
@@ -561,10 +562,19 @@ export function GameRoot(props: GameRootProps): ReactElement {
       chapter: () => chapterNow(time.night, (k) => play.flags.getState()[k]),
     }),
   );
-  // Kamini pacified (P17.1, GDD §8.1): her catch screams and lets go.
+  // Kamini pacified (P17.1, GDD §8.1): her catch screams and lets go. And Night 1's first catch
+  // (P18.7, the owner): she screams in his face and withdraws, teaching hiding without a death.
   const spares = useCallback(
-    (kind: string) => kind === 'chudail' && narrative.flag('flag:n3.kamini-pacified') === true,
-    [narrative],
+    (kind: string) => {
+      const r = chudailSpares(kind, {
+        kaminiPacified: narrative.flag('flag:n3.kamini-pacified') === true,
+        chapter: chapterNow(time.night, (k) => play.flags.getState()[k]),
+        night1Spared: narrative.flag('flag:n1.spared') === true,
+      });
+      if (r.spareNight1) narrative.setFlag('flag:n1.spared');
+      return r.spare;
+    },
+    [narrative, time, play],
   );
   // A story game (P16.1): the bars and gates that only the story's own start sets apply.
   useEffect(() => {
