@@ -189,6 +189,8 @@ for (const tier of TIERS) {
     await begin.click();
     await expect.poll(() => flowState(page)).toBe('playing');
     await expectPlayer(page, (p) => p.grounded && !p.held, 20_000);
+    // Uncapped: the game's own 60 fps cap (the frame rate setting, P18.5) off too.
+    if (process.env.PERF_UNCAPPED) await page.evaluate(() => window.__DS__?.frameLimit(null));
     await page.waitForTimeout(START_MS);
     const start = await page.evaluate(() => window.__DS__?.perfRecord.stop());
 

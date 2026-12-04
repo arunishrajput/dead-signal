@@ -8,7 +8,7 @@ import { ActionField } from './ActionField';
 import { RangeField } from './RangeField';
 import { SelectField } from './SelectField';
 import styles from './SettingsFields.module.css';
-import { fill, QUALITY_OPTIONS, RENDERER_OPTIONS } from './settings-model';
+import { FRAME_RATE_OPTIONS, fill, QUALITY_OPTIONS, RENDERER_OPTIONS } from './settings-model';
 import { ToggleField } from './ToggleField';
 import type { HeavyApply } from './useHeavyApply';
 
@@ -20,7 +20,8 @@ export type GraphicsSectionProps = {
 
 /**
  * Graphics (ARCHITECTURE §9.5): the quality tier (or Auto, and what Auto measured), the renderer
- * for the next start, motion blur, dynamic resolution, the benchmark and the field of view.
+ * for the next start, motion blur, dynamic resolution, the frame rate, the benchmark and the field
+ * of view.
  */
 export function GraphicsSection({ settings, heavy }: GraphicsSectionProps): ReactElement {
   const s = en.settings.graphics;
@@ -33,6 +34,7 @@ export function GraphicsSection({ settings, heavy }: GraphicsSectionProps): Reac
       motionBlur: st.motionBlur,
       reduceMotion: st.accessibility.reduceMotion,
       dynamicResolution: st.dynamicResolution,
+      frameRate: st.frameRate,
       fovDeg: st.fovDeg,
     })),
   );
@@ -79,6 +81,14 @@ export function GraphicsSection({ settings, heavy }: GraphicsSectionProps): Reac
         hint={s.dynamicResolutionHint}
         checked={g.dynamicResolution}
         onChange={(dynamicResolution) => update({ dynamicResolution })}
+      />
+      <SelectField
+        label={s.frameRate}
+        hint={s.frameRateHint}
+        value={g.frameRate}
+        options={FRAME_RATE_OPTIONS}
+        labels={s.frameRateOptions}
+        onChange={(frameRate) => update({ frameRate })}
       />
       <ActionField
         label={s.benchmark}

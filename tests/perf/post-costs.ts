@@ -61,6 +61,10 @@ try {
   await page.waitForFunction(() => window.__DS__?.state().flow === 'playing', null, {
     timeout: 30_000,
   });
+  // The game's own 60 fps cap (the frame rate setting, P18.5) off: frames as fast as they go.
+  await page.evaluate(() =>
+    (window.__DS__ as { frameLimit(fps: number | null): void } | undefined)?.frameLimit(null),
+  );
   const enable = (values.enable ?? '').split(',').filter(Boolean);
   const [x = 0, z = 0, yawDeg = 0, pitchDeg = 0] = (values.at ?? '').split(',').map(Number);
   await page.evaluate(

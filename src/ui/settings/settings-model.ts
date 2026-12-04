@@ -26,6 +26,7 @@ export const QUALITY_OPTIONS = allOf<Settings['quality']>()([
   'ultra',
 ]);
 export const RENDERER_OPTIONS = allOf<Settings['renderer']>()(['auto', 'webgpu', 'webgl']);
+export const FRAME_RATE_OPTIONS = allOf<Settings['frameRate']>()(['60', 'display']);
 export const SUBTITLE_SIZES = allOf<Settings['subtitles']['size']>()(['small', 'medium', 'large']);
 export const LANGUAGES = allOf<Settings['language']>()(['en', 'hi']);
 export const VOLUMES = allOf<keyof Settings['volume']>()([

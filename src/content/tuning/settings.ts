@@ -3,6 +3,8 @@
 export type Range = { readonly min: number; readonly max: number; readonly default: number };
 
 export const SETTINGS_TUNING = {
+  /** The frame rate setting's cap (P18.5; PRD §6.1's 60 fps target). */
+  frameRateCapFps: 60,
   /** Vertical field of view in degrees (GDD §7.1: 75°, 60–100). */
   fovDeg: { min: 60, max: 100, default: 75 },
   /** Multiplier on the base mouse look rate. */
@@ -13,6 +15,7 @@ export const SETTINGS_TUNING = {
     bus: { min: 0, max: 1, default: 1 },
   },
 } as const satisfies {
+  readonly frameRateCapFps: number;
   readonly fovDeg: Range;
   readonly mouseSensitivity: Range;
   readonly volume: { readonly master: Range; readonly bus: Range };

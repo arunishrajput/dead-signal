@@ -53,6 +53,12 @@ describe('settings store', () => {
     expect(parseSettings('{not json').fovDeg).toBe(75);
   });
 
+  it('caps the frame rate at 60 unless asked to match the display (P18.5)', () => {
+    expect(defaultSettings().frameRate).toBe('60');
+    expect(createSettingsStore({ frameRate: 'display' }).getState().frameRate).toBe('display');
+    expect(createSettingsStore({ frameRate: 144 }).getState().frameRate).toBe('60');
+  });
+
   it('defaults to toggle crouch and held sprint', () => {
     expect(defaultSettings().controls).toEqual({ toggleCrouch: true, toggleSprint: false });
     const store = createSettingsStore();

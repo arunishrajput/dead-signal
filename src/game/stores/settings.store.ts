@@ -90,6 +90,12 @@ export const SettingsSchema = z.object({
   benchmarkTier: z.enum(QUALITY_TIERS).nullable().catch(null),
   /** Dynamic resolution (P8.4): trims the render scale to hold 60 fps. */
   dynamicResolution: flag(true),
+  /**
+   * The frame rate (P18.5): `60` caps it there (a 120 Hz display otherwise draws twice the work
+   * the game is budgeted for, and a GPU that holds 60 but not 120 judders between the two);
+   * `display` follows the display's refresh.
+   */
+  frameRate: z.enum(['60', 'display']).catch('60'),
   fovDeg: bounded(SETTINGS_TUNING.fovDeg),
   mouseSensitivity: bounded(SETTINGS_TUNING.mouseSensitivity),
   invertY: flag(false),

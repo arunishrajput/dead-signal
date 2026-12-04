@@ -28,6 +28,7 @@ import { MAST_TUNING } from '@content/tuning/mast';
 import { OTHER_TUNING } from '@content/tuning/other';
 import { RADIO_ITEM_TUNING } from '@content/tuning/radio-item';
 import type { SaveSlotId } from '@content/tuning/save';
+import { SETTINGS_TUNING } from '@content/tuning/settings';
 import { STORY_TUNING } from '@content/tuning/story';
 import { WOUND_TUNING } from '@content/tuning/wound';
 import { parseHhmm } from '@engine/core/clock';
@@ -1235,27 +1236,38 @@ export function GameRoot(props: GameRootProps): ReactElement {
   );
 
   // Debug: simulate a slower machine to check the fixed step and interpolation.
+  // The frame rate setting (P18.5): capped at 60 by default. The debug limiter pins its own
+  // (`__DS__.frameLimit(null)`: the perf tools' uncapped runs), and the setting stops applying.
   const [limiter] = useState(createFrameLimiter);
   useEffect(() => {
+    let pinned = false;
+    const fromSettings = (): void => {
+      if (pinned) return;
+      limiter.fps = settings.getState().frameRate === '60' ? SETTINGS_TUNING.frameRateCapFps : null;
+    };
+    fromSettings();
+    const pin = (fps: number | null): void => {
+      pinned = true;
+      limiter.fps = fps;
+    };
     const removers = [
-      exposeDebug('frameLimit', (fps: number | null) => {
-        limiter.fps = fps;
+      settings.subscribe((state, previous) => {
+        if (state.frameRate !== previous.frameRate) fromSettings();
       }),
+      exposeDebug('frameLimit', pin),
       registerDebugFolder('Sim', {
         frameLimit: {
           kind: 'select',
           options: FRAME_LIMITS,
           get: () => (limiter.fps === null ? 'off' : String(limiter.fps)),
-          set: (value) => {
-            limiter.fps = value === 'off' ? null : Number(value);
-          },
+          set: (value) => pin(value === 'off' ? null : Number(value)),
         },
       }),
     ];
     return () => {
       for (const remove of removers) remove();
     };
-  }, [limiter]);
+  }, [limiter, settings]);
 
   // Only `playing` simulates; loading, pause and menus freeze the world but keep rendering, and
   // so do the jhola, examine and the documents reader (P11.3b; the map doesn't).
