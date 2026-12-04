@@ -58,7 +58,10 @@ export type GameSliceDeps = {
 
 /**
  * Registers every slice of a session. The clock and the player are required (a save without them
- * can't place you); the clock loads before the weather, whose state follows the time.
+ * can't place you), and so is what carries the story's progress: the inventory, the world's deltas,
+ * the narrative and the story (P18.6: a save whose story failed loaded as a fresh night, silently,
+ * and the next autosave overwrote the good slot). The clock loads before the weather, whose state
+ * follows the time.
  */
 export function registerGameSlices(manager: SaveManager, deps: GameSliceDeps): () => void {
   const { play } = deps;
@@ -66,10 +69,10 @@ export function registerGameSlices(manager: SaveManager, deps: GameSliceDeps): (
     manager.register(deps.time.saveSlice, { required: true, order: -2 }),
     manager.register(deps.weather.saveSlice, { order: -1 }),
     manager.register(createPlayerSlice(deps.pose, deps.torch), { required: true }),
-    manager.register(createInventorySlice(play.inventory)),
-    manager.register(createWorldSlice(play.world)),
-    manager.register(createNarrativeSlice(play.flags, play.map, play.journal)),
-    manager.register(createStorySlice(play.story)),
+    manager.register(createInventorySlice(play.inventory), { required: true }),
+    manager.register(createWorldSlice(play.world), { required: true }),
+    manager.register(createNarrativeSlice(play.flags, play.map, play.journal), { required: true }),
+    manager.register(createStorySlice(play.story), { required: true }),
     manager.register(createRadioSlice(deps.radio)),
     manager.register(createAiSlice(deps.habits, deps.roster)),
     manager.register(createFearSlice(deps.fear)),

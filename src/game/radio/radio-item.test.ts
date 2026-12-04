@@ -1,7 +1,7 @@
 import { RADIO_ITEM_TUNING as T } from '@content/tuning/radio-item';
 import { describe, expect, it } from 'vitest';
 import type { RadioItemInput } from './radio-item';
-import { createRadioItemState, stepRadioItem } from './radio-item';
+import { createRadioItemState, stepRadioItem, wakeForSignal } from './radio-item';
 
 const IDLE: RadioItemInput = {
   carried: true,
@@ -81,5 +81,20 @@ describe('radio item (GDD §7.3)', () => {
     const change = stepRadioItem(s, { ...IDLE, carried: false, coverEarsHeld: true }, DT, T);
     expect(change.power).toBe('off');
     expect(s).toMatchObject({ on: false, raised: false, earsCovered: true });
+  });
+
+  it('the Signal wakes a flat set: on, tuned, enough charge for the riddle (P18.6)', () => {
+    const s = createRadioItemState(T);
+    s.charge = 0;
+    s.on = false;
+    wakeForSignal(s, 1008, 0.25);
+    expect(s).toMatchObject({ on: true, freqKhz: 1008, charge: 0.25 });
+    // It stays on through a riddle's minutes, and a full set keeps its charge.
+    for (let i = 0; i < 60 * 60 * 3; i++) stepRadioItem(s, IDLE, DT, T);
+    expect(s.on).toBe(true);
+    const full = createRadioItemState(T);
+    full.charge = 1;
+    wakeForSignal(full, 1008, 0.25);
+    expect(full.charge).toBe(1);
   });
 });

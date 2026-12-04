@@ -258,8 +258,25 @@ describe('input gamepad', () => {
         return [];
       },
     });
+    // Once, at attach (pads already there), then not per poll.
+    expect(calls).toBe(1);
     input.poll(DT);
-    expect(calls).toBe(0);
+    expect(calls).toBe(1);
+  });
+
+  it('reads a pad connected before it attached, with no event (P18.6: the title, a retry)', () => {
+    const { input } = setup({ getGamepads: () => [pad({ a: 1 })] });
+    input.poll(DT);
+    expect(input.pressed('jump')).toBe(true);
+  });
+
+  it('still reads the pad after a detach and a new attach', () => {
+    const pads = [pad({ a: 1 })];
+    const { input, detach } = setup({ getGamepads: () => pads });
+    detach();
+    input.attach(new EventTarget() as unknown as InputEventTarget);
+    input.poll(DT);
+    expect(input.pressed('jump')).toBe(true);
   });
 
   it('maps standard buttons, with triggers pressed past the threshold', () => {

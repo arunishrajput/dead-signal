@@ -25,6 +25,12 @@ export const STORY_TUNING = {
     /** The player's set tunes here when the broadcast takes every radio (the Signal). */
     signalKhz: 1008,
     /**
+     * The Signal wakes a set whose cells are low to at least this charge (cells; 1 is
+     * `RADIO_ITEM_TUNING.cellS` of play): the broadcast and its riddle need the set on, and the
+     * world holds one pickup of cells (P18.6: a flat set at midnight soft-locked the night).
+     */
+    signalMinCharge: 0.25,
+    /**
      * Played at real midnight (GDD §5's easter egg: the browser clock between these), an extra
      * line this far in: the Vetala remarks on the late hour where you are. P17.5: and the
      * broadcast runs `extendS` longer, with tale fragments after its outro (`afterS` past its end).

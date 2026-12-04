@@ -21,7 +21,8 @@ export type SoundBank = {
 /**
  * Recorded sounds by asset id (P9.5): fetched from the generated registry's URLs and decoded
  * into `AudioBuffer`s for the engine (Opus in WebM, ADR-0004). Unknown ids and failures are
- * logged once and stay null: a missing sound is silence, never an error.
+ * logged and stay null: a missing sound is silence, never an error. A failed load is tried again
+ * by the next `load` (P18.6).
  */
 export function createSoundBank(context: BaseAudioContext): SoundBank {
   const registry = createAssetRegistry(ASSETS, import.meta.env.BASE_URL);
@@ -50,6 +51,8 @@ export function createSoundBank(context: BaseAudioContext): SoundBank {
         if (controller.signal.aborted) return;
         failed += 1;
         audioLog.warn(`sound ${id} unavailable`, error);
+        // A later load tries again (P18.6: a network blip lost a voice line for the session).
+        if (pending.get(id) === task) pending.delete(id);
       });
     pending.set(id, task);
     return task;

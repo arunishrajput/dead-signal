@@ -241,11 +241,16 @@ export function App(props: AppProps): ReactElement {
     flow.getState().send('resume');
   }, [flow, settings]);
 
-  const onDeviceLost = useCallback((loss: DeviceLoss) => {
+  const onDeviceLost = useCallback((loss: DeviceLoss, snapshot: SaveFile | null) => {
     losses.current += 1;
     renderLog.warn(`${loss.api} device lost (${losses.current}): ${loss.message}`);
-    if (losses.current <= MAX_RENDERER_RECREATES) setRendererGeneration((g) => g + 1);
-    else setDeviceLost(true);
+    if (losses.current > MAX_RENDERER_RECREATES) {
+      setDeviceLost(true);
+      return;
+    }
+    // The recreated scene goes on from the moment of the loss, not the session's save (P18.6).
+    if (snapshot) setRestore((r) => (r ? { ...r, file: snapshot } : r));
+    setRendererGeneration((g) => g + 1);
   }, []);
 
   if (deviceLost) return <DeviceLostScreen />;

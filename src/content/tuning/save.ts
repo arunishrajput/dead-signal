@@ -20,4 +20,11 @@ export const SAVE_TUNING = {
   format: 'dead-signal-save',
   /** The slot list's picture of the moment: a small JPEG of the frame (16:9). */
   thumbnail: { width: 256, height: 144, quality: 0.72 },
+  /**
+   * An autosave waits `settleMs` after its moment (a chapter's start, a broadcast's end), then
+   * until no scene runs, polling every `pollMs`, at most `giveUpMs` (P18.6: one taken as a scene
+   * began recorded it running, and a load skipped it; one taken at a broadcast's end missed the
+   * name's lost minutes, jumped at the 2.4 s blackout's midpoint).
+   */
+  autosave: { settleMs: 3000, pollMs: 500, giveUpMs: 120_000 },
 } as const;

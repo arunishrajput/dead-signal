@@ -98,7 +98,12 @@ export const BuildingsTuningSchema = z.object({
    * few pixels at most, and each is a draw (six more in a shadowed lamp's cube map).
    */
   pickupDrawM: Positive,
-  /** Give up waiting for the kit's texture sets and the props' models (what loaded shows). */
+  /**
+   * Give up waiting for the kit's texture sets and the props' models (what loaded shows). A
+   * failure settles at once; this caps only loads still in flight: a slow first visit waits on
+   * the loading screen rather than drawing the spawn's buildings flat for the session (P18.6:
+   * 15 / 20 s was under the world-core download at 17 Mbps).
+   */
   waitMs: z.object({ textures: Positive, models: Positive }),
   props: z.object({
     /** Merging a POI's props pauses after this many vertices (a slice can stop there). */
@@ -192,7 +197,7 @@ export const BUILDINGS_TUNING: BuildingsTuning = BuildingsTuningSchema.parse({
   leafShadowM: 10,
   leafMoverM: 1.5,
   pickupDrawM: 30,
-  waitMs: { textures: 15_000, models: 20_000 },
+  waitMs: { textures: 180_000, models: 180_000 },
   props: {
     mergeVerticesPerStep: 1500,
     // Porosities as WETNESS_TUNING's kinds (wood 0.6, paint 0.1, metal 0.03).

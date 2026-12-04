@@ -144,6 +144,21 @@ describe('the endings', () => {
     off();
   });
 
+  it('a scene that reaches A ends before the Epilogue does, without ending the game (P18.6)', () => {
+    const { events, play, flow, narrative, started, off } = setup();
+    events.emit('riddle:answered', { night: 5, outcome: 'meri' });
+    // The sabotage scene sets the flag before it ends; the Epilogue's dawn queues its scene.
+    narrative.setFlag('flag:ending.a-sabotaged');
+    events.emit('chapter:started', { id: 'epilogue', night: 5, first: false });
+    expect(started).toContain(ENDINGS.a.sequence);
+    events.emit('sequence:ended', { id: 'sequence:ending.a-throat', skipped: false });
+    expect(flow.getState().state).toBe('playing');
+    events.emit('sequence:ended', { id: ENDINGS.a.sequence, skipped: false });
+    expect(flow.getState().state).toBe('ending');
+    expect(play.story.getState().ending).toBe('a');
+    off();
+  });
+
   it('the secret has no dawn: its card follows its sequence (P17.5)', () => {
     const { events, play, flow, started, off } = setup();
     events.emit('riddle:answered', { night: 5, outcome: 'haan' });

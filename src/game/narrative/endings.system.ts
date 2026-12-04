@@ -84,7 +84,10 @@ export function registerEndings(deps: {
         if (!ENDINGS[pending].reachOn) reachPending();
         return;
       }
-      flow.getState().send('reachEnding');
+      // Only the reached ending's own Epilogue scene ends the game (P18.6): the scenes that reach
+      // A and B (the throat, the reading) end after their flag, with the Epilogue queued behind.
+      const id = story.getState().ending;
+      if (id && e.id === ENDINGS[id].sequence) flow.getState().send('reachEnding');
     }),
     exposeDebug('ending', {
       reach: (id: EndingId) => reach(id),

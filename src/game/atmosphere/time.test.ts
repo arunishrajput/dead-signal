@@ -95,6 +95,21 @@ describe('game time', () => {
     expect(log.filter(([type]) => type === 'time:held')).toHaveLength(2);
   });
 
+  it('sets a time of day within the night it is: after midnight, 23:40 is the same night (P18.6)', () => {
+    const { time } = setup('19:00');
+    time.set(at(5, '00:03'));
+    expect(time.night).toBe(4);
+    time.setTimeOfDay(parseHhmm('23:40'));
+    expect(time.clock.minutes).toBe(at(4, '23:40'));
+    expect(time.night).toBe(4);
+    time.setTimeOfDay(parseHhmm('01:00'));
+    expect(time.clock.minutes).toBe(at(5, '01:00'));
+    // By day, that day.
+    time.set(at(5, '14:00'));
+    time.setTimeOfDay(parseHhmm('16:00'));
+    expect(time.clock.minutes).toBe(at(5, '16:00'));
+  });
+
   it('reports a jump as time:set, without crossings, and holds when jumping onto 23:55', () => {
     const { time, log } = setup('19:00');
     time.setTimeOfDay(parseHhmm('23:55'));

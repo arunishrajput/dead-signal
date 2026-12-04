@@ -410,6 +410,16 @@ describe('a session’s slices', () => {
     expect(b.time.clock.minutes).toBe(a.time.clock.minutes);
   });
 
+  it('refuses a save whose story progress fails, rather than loading a fresh night (P18.6)', () => {
+    const a = session();
+    a.time.setTimeOfDay(21 * 60);
+    const saved = structuredClone(a.manager.capture('slot-1', { meta: {} }));
+    for (const key of ['narrative', 'story', 'inventory', 'world']) {
+      const file = { ...saved, slices: { ...saved.slices, [key]: { v: 1, data: { broken: 1 } } } };
+      expect(session().manager.apply(file).kind, key).toBe('failed');
+    }
+  });
+
   it('puts the play stores back to a new game’s', () => {
     const play = createPlayStores();
     const fresh = createPlayStores();

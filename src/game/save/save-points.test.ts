@@ -3,12 +3,18 @@ import { createGameEvents } from '@game/events';
 import { createFlowStore } from '@game/stores/flow.store';
 import { createOverlayStore } from '@game/stores/overlay.store';
 import { createWorldDeltasStore, recordWorldDeltas } from '@game/stores/world-deltas.store';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { registerSavePoints, saveMeta } from './save-points';
 
 const POS = { x: 1, y: 2, z: 3 };
 
-function setup(state: 'playing' | 'paused' = 'playing') {
+function setup(
+  state: 'playing' | 'paused' = 'playing',
+  extra: {
+    busy?: () => boolean;
+    timing?: { settleMs: number; pollMs: number; giveUpMs: number };
+  } = {},
+) {
   const events = createGameEvents();
   const overlay = createOverlayStore();
   const deltas = createWorldDeltasStore();
@@ -30,8 +36,10 @@ function setup(state: 'playing' | 'paused' = 'playing') {
       autosaves.push(autosaves.length);
       return { ok: false, error: 'test' };
     },
+    timing: extra.timing ?? { settleMs: 0, pollMs: 0, giveUpMs: 0 },
+    ...(extra.busy ? { busy: extra.busy } : {}),
   });
-  return { events, overlay, deltas, autosaves, lit, off };
+  return { events, overlay, deltas, autosaves, lit, off, flow };
 }
 
 const useShrine = (events: ReturnType<typeof createGameEvents>, id: string, tag = 'deep-sthaan') =>
@@ -70,6 +78,35 @@ describe('save points', () => {
     const paused = setup('paused');
     paused.events.emit('chapter:started', { id: 'n2', night: 2, first: false });
     expect(paused.autosaves).toHaveLength(0);
+  });
+
+  it('waits for the moment to settle and the scene to end before autosaving (P18.6)', () => {
+    vi.useFakeTimers();
+    try {
+      let scene = true;
+      const { events, autosaves, flow } = setup('playing', {
+        busy: () => scene,
+        timing: { settleMs: 3000, pollMs: 500, giveUpMs: 60_000 },
+      });
+      events.emit('chapter:started', { id: 'n2', night: 2, first: false });
+      vi.advanceTimersByTime(2999);
+      expect(autosaves).toHaveLength(0);
+      vi.advanceTimersByTime(5000);
+      expect(autosaves).toHaveLength(0);
+      // Paused meanwhile: still saves once the scene is over.
+      flow.getState().send('pause');
+      scene = false;
+      vi.advanceTimersByTime(500);
+      expect(autosaves).toHaveLength(1);
+      // A death drops a waiting autosave.
+      flow.getState().send('resume');
+      events.emit('broadcast:ended', { night: 2 });
+      flow.getState().send('die');
+      vi.advanceTimersByTime(10_000);
+      expect(autosaves).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('stops listening when removed', () => {

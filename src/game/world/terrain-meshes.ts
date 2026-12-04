@@ -81,6 +81,9 @@ export function createTerrainMeshes(
       if (!entry) return;
       group.remove(entry.mesh);
       entry.mesh.geometry.dispose();
+      // three keeps a mesh's render objects (every pass it drew in) until the mesh itself is
+      // disposed; a geometry's dispose doesn't free them (P18.6: a leak per unloaded chunk).
+      entry.mesh.dispose();
       entries.delete(k);
     },
     refreshMaterials() {
@@ -101,6 +104,7 @@ export function createTerrainMeshes(
       for (const entry of entries.values()) {
         group.remove(entry.mesh);
         entry.mesh.geometry.dispose();
+        entry.mesh.dispose();
       }
       entries.clear();
     },

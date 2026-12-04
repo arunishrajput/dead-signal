@@ -95,6 +95,14 @@ export type SavePointsDeps = {
   readonly deltas: WorldDeltasStore;
   readonly flow: FlowStore;
   readonly autosave: () => Promise<SaveResult>;
+  /** A scene is running (a sequence): an autosave waits for it (P18.6). */
+  readonly busy?: () => boolean;
+  /** Overrides `SAVE_TUNING.autosave` (tests). */
+  readonly timing?: {
+    readonly settleMs: number;
+    readonly pollMs: number;
+    readonly giveUpMs: number;
+  };
 };
 
 /**
@@ -104,11 +112,41 @@ export type SavePointsDeps = {
  */
 export function registerSavePoints(deps: SavePointsDeps): () => void {
   const { events, overlay, deltas, flow } = deps;
-  const autosave = (why: string): void => {
-    if (flow.getState().state !== 'playing') return;
+  const timing = deps.timing ?? SAVE_TUNING.autosave;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const save = (why: string): void => {
     void deps.autosave().then((r) => {
       if (r.ok) saveLog.info(`autosaved (${why})`);
     });
+  };
+  // After the moment settles and no scene runs (a pause waits too; a death or the title drops it).
+  const autosave = (why: string): void => {
+    if (flow.getState().state !== 'playing') return;
+    const busy = deps.busy ?? (() => false);
+    if (timing.settleMs <= 0 && !busy()) {
+      save(why);
+      return;
+    }
+    let waitedMs = 0;
+    const attempt = (): void => {
+      const state = flow.getState().state;
+      if (state !== 'playing' && state !== 'paused') return;
+      if (busy() && waitedMs < timing.giveUpMs) {
+        waitedMs += timing.pollMs;
+        later(attempt, timing.pollMs);
+        return;
+      }
+      save(why);
+    };
+    waitedMs = timing.settleMs;
+    later(attempt, timing.settleMs);
+  };
+  const later = (fn: () => void, ms: number): void => {
+    const id = setTimeout(() => {
+      timers.delete(id);
+      fn();
+    }, ms);
+    timers.add(id);
   };
   const offs = [
     events.on('interactable:used', (e) => {
@@ -126,5 +164,7 @@ export function registerSavePoints(deps: SavePointsDeps): () => void {
   ];
   return () => {
     for (const off of offs) off();
+    for (const id of timers) clearTimeout(id);
+    timers.clear();
   };
 }

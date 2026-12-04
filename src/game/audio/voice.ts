@@ -232,6 +232,9 @@ export function createVoiceSystem(deps: {
           const loaded = bank.get(def.asset);
           if (disposed || p.ended) return;
           if (!loaded) {
+            // Never started: ended now, so `update` lets it go and a station's programme moves
+            // on (P18.6: a failed download held the station for the session).
+            p.startedS = Number.NEGATIVE_INFINITY;
             finish(p);
             return;
           }

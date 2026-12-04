@@ -128,7 +128,7 @@ import { registerBells } from './protections/bells';
 import { Mashaal } from './protections/Mashaal';
 import { Protections } from './protections/Protections';
 import { createWards } from './protections/wards';
-import { createRadioItemState } from './radio/radio-item';
+import { createRadioItemState, wakeForSignal } from './radio/radio-item';
 import { registerRadioItem } from './radio/radio-item.system';
 import { placeStations } from './radio/stations';
 import { createGamePost, POST_EXPOSURE, registerPostTuning } from './render/post';
@@ -168,6 +168,7 @@ const FRAME_LIMITS = ['off', '60', '30', '24', '15'] as const;
 const levelLog = log.logger('level');
 const weatherLog = log.logger('weather');
 const storyLog = log.logger('narrative');
+const saveLog = log.logger('save');
 
 /** Every callback must be stable: R3F creates the renderer once per mount. */
 export type GameRootProps = {
@@ -206,7 +207,11 @@ export type GameRootProps = {
   readonly restore: SaveFile | null;
   readonly onCanvas: (canvas: HTMLCanvasElement) => void;
   readonly onLoadStep: (step: LoadStep) => void;
-  readonly onDeviceLost: (loss: DeviceLoss) => void;
+  /**
+   * The GPU device was lost; `snapshot` is every slice as it stood (null if one failed), so the
+   * recreated scene goes on from there, not from the session's source save (P18.6).
+   */
+  readonly onDeviceLost: (loss: DeviceLoss, snapshot: SaveFile | null) => void;
   readonly onFatal: (error: unknown, source: string) => void;
   /** The save's required slices failed (it was quarantined): the session can't start from it. */
   readonly onLoadFailed: (reason: string) => void;
@@ -480,6 +485,16 @@ export function GameRoot(props: GameRootProps): ReactElement {
     result: null,
     done: false,
   }));
+  // A device loss's snapshot: every slice now (the JS state outlives the GPU's), in memory only.
+  const captureForLoss = useCallback((): SaveFile | null => {
+    if (!applied.done) return restore;
+    try {
+      return saves.capture('device-loss');
+    } catch (error) {
+      saveLog.warn(`no snapshot at the device loss: ${String(error)}`);
+      return restore;
+    }
+  }, [saves, restore, applied]);
   useLayoutEffect(() => {
     if (applied.done) return;
     applied.done = true;
@@ -634,6 +649,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
         deltas: play.world,
         flow,
         autosave: savePort.autosave,
+        // An autosave waits for a running scene (P18.6: a load skipped it).
+        busy: () => sequenceRef.current?.running != null,
       }),
       exposeDebug('save', {
         save: (slot: SaveSlotId) => savePort.save(slot),
@@ -891,10 +908,8 @@ export function GameRoot(props: GameRootProps): ReactElement {
         return true;
       },
       radioToSignal: (khz) => {
-        if (countOf(play.inventory.getState(), 'item:radio') === 0 || radioState.charge <= 0)
-          return;
-        radioState.freqKhz = khz;
-        radioState.on = true;
+        if (countOf(play.inventory.getState(), 'item:radio') === 0) return;
+        wakeForSignal(radioState, khz, STORY_TUNING.broadcast.signalMinCharge);
       },
       nameHeard: (night) => {
         narrative.setFlag(`flag:n${night}.name-heard` as FlagKey);
@@ -1310,13 +1325,17 @@ export function GameRoot(props: GameRootProps): ReactElement {
     // `unknown`: R3F's prop type uses a different `OffscreenCanvas` declaration than the DOM lib's.
     async ({ canvas }: { readonly canvas: unknown }): Promise<THREE.WebGPURenderer> => {
       if (!(canvas instanceof HTMLCanvasElement)) throw new Error('expected an HTMLCanvasElement');
-      const renderer = await createRenderer(canvas, { backend, antialias: false, onDeviceLost });
+      const renderer = await createRenderer(canvas, {
+        backend,
+        antialias: false,
+        onDeviceLost: (loss) => onDeviceLost(loss, captureForLoss()),
+      });
       canvasRef.current = canvas;
       onCanvas(canvas);
       onLoadStep('renderer');
       return renderer;
     },
-    [backend, onDeviceLost, onCanvas, onLoadStep],
+    [backend, onDeviceLost, onCanvas, onLoadStep, captureForLoss],
   );
 
   const [worldReady, setWorldReady] = useState(false);

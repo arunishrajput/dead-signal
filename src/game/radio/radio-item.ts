@@ -58,6 +58,16 @@ export type RadioItemChange = { power: 'on' | 'off' | 'dead' | null };
  * on. A set that's on drains its cell over `cellS` and dies at 0. Without the radio carried it's
  * off and lowered.
  */
+/**
+ * The Signal takes the set at midnight (the broadcast): tuned to it and on, its cells woken to at
+ * least `minCharge` (P18.6: the riddle needs the set on, and a flat one soft-locked the night).
+ */
+export function wakeForSignal(s: RadioItemState, khz: number, minCharge: number): void {
+  s.charge = Math.max(s.charge, minCharge);
+  s.freqKhz = khz;
+  s.on = true;
+}
+
 export function stepRadioItem(
   s: RadioItemState,
   input: RadioItemInput,

@@ -87,7 +87,14 @@ export function createGameTime({ events, startHhmm }: GameTimeOptions): GameTime
       return isNightAt(clock.minutes);
     },
     set,
-    setTimeOfDay: (m) => set(clock.day * MINUTES_PER_DAY + minuteOfDay(m)),
+    // At night, within that night: a story's 23:40 after midnight is the same night's evening,
+    // not the next day's (P18.6: Night 4's memory jumped into Night 5). By day, that day.
+    setTimeOfDay: (m) =>
+      set(
+        isNightAt(clock.minutes)
+          ? nightTime(nightOf(clock.minutes), minuteOfDay(m))
+          : clock.day * MINUTES_PER_DAY + minuteOfDay(m),
+      ),
     tick(realDtS) {
       const before = clock.minutes;
       const wasHolding = clock.holding;

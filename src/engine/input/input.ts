@@ -303,6 +303,14 @@ export function createInput<A extends string>(options: InputOptions<A>): Input<A
   };
 
   const attach = (target: InputEventTarget): (() => void) => {
+    // A pad the browser announced earlier (on the title, before a retry) fires no new event:
+    // count those already there (P18.6).
+    padsConnected = 0;
+    try {
+      for (const p of getGamepads()) if (p?.connected) padsConnected += 1;
+    } catch {
+      // No Gamepad API here (an insecure context): nothing to count.
+    }
     target.addEventListener('keydown', onKeyDown);
     target.addEventListener('keyup', onKeyUp);
     target.addEventListener('mousedown', onMouseDown);
