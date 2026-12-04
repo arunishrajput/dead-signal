@@ -114,7 +114,8 @@ describe('the manifest entry', () => {
 
 describe('writing the manifest', () => {
   const manifest = readFileSync(MANIFEST_PATH, 'utf8');
-  const entry = manifestEntry(line, VOICES.sharda, false);
+  // A line the real manifest never holds (the sample line itself ships since M15.1's step A).
+  const entry = manifestEntry({ ...line, id: 'line:test-upsert-fixture' }, VOICES.sharda, false);
 
   it('appends a new entry and leaves every other byte alone', () => {
     const next = upsertManifestText(manifest, [entry]);
@@ -122,7 +123,7 @@ describe('writing the manifest', () => {
     expect(next.startsWith(manifest.slice(0, close))).toBe(true);
     expect(next.endsWith('\n  ]\n}\n')).toBe(true);
     const parsed = parseManifest(JSON.parse(next));
-    expect(parsed.assets.at(-1)?.id).toBe('vo/sample-sharda');
+    expect(parsed.assets.at(-1)?.id).toBe('vo/test-upsert-fixture');
   });
 
   it('replaces an entry in place and is idempotent', () => {

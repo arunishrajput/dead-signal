@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "lines": {
+    "line:sample-sharda": {
+      "hash": "aef60ed75efe88d1ac51eddc28d7d89d74e073237185fd937ba675d33ab56cf5",
+      "file": "sample-sharda.mp3",
+      "sha256": "a27b68ca7b685a6b326b07221a55718d05ad1a2bbcb72f43936aa1fe3d78aa58",
+      "chars": 46,
+      "voiceId": "CjPc03RwvecE9KrYONtU",
+      "model": "eleven_v4"
+    }
+  }
+}

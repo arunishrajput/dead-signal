@@ -55,6 +55,8 @@ export const enTitle = {
     title: 'Credits',
     game: 'Dead Signal',
     tagline: 'Monsoon 1997. Kalaghat, a hill town that vanished in one night.',
+    /** Who made the game (the owner's line, M12.2). */
+    madeBy: 'A game by Arunish Rajput',
     loading: 'Reading the credits…',
     failed:
       'The list of third-party assets couldn’t be read. It ships with the game as credits.json.',
@@ -63,6 +65,7 @@ export const enTitle = {
     licenses: {
       'OFL-1.1': 'Fonts (SIL Open Font License 1.1)',
       CC0: 'Models, textures, skies and sounds (CC0, public domain)',
+      ElevenLabs: 'Voices (ElevenLabs Eleven v4, a paid plan’s commercial licence)',
       Own: 'Made for Dead Signal',
     },
     /** The libraries the game runs on, with their licenses. */

@@ -14,8 +14,12 @@ import type { Subscription } from './vo-api.ts';
 
 /** The script's language for ElevenLabs (`language_code`, ISO 639-1). */
 export const LANGUAGE = 'hi';
-/** Raw takes as ElevenLabs sends them; process-vo trims and the asset build re-encodes. */
-export const OUTPUT_FORMAT = 'mp3_44100_192';
+/**
+ * Raw takes as ElevenLabs sends them; process-vo trims and the asset build re-encodes. 128 kbps:
+ * the Starter plan refuses 192 (Creator and above only), and speech re-encoded for the game
+ * loses nothing by it.
+ */
+export const OUTPUT_FORMAT = 'mp3_44100_128';
 /** Recordings the owner drops in `assets-src/vo/<slug>.<ext>` replace generation (never overwritten). */
 export const OWNER_EXTENSIONS = ['wav', 'mp3', 'ogg', 'flac'] as const;
 /** Bump when the request changes in a way the hash inputs don't show, to regenerate everything. */

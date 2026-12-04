@@ -3411,6 +3411,20 @@
       "preset": "sfx",
       "group": "world-core",
       "notes": "A Pishach's blow landing (wound or kill, P14.4): the dullest, body-like thud of the pack"
+    },
+    {
+      "id": "vo/sample-sharda",
+      "type": "audio",
+      "title": "Sharda: “Good evening, Kalaghat. Keep your tea hot; it’s going to be a long rain.”",
+      "source": "elevenlabs",
+      "sourceId": "line:sample-sharda",
+      "sourceUrl": "https://elevenlabs.io",
+      "license": "ElevenLabs",
+      "author": "ElevenLabs Eleven v4, voice “Ritu Rathore - Soulful, Expressive” from the ElevenLabs Voice Library",
+      "attribution": "Voice line generated with ElevenLabs Eleven v4 (voice “Ritu Rathore - Soulful, Expressive” from the ElevenLabs Voice Library), under the commercial licence of a paid ElevenLabs plan",
+      "preset": "vo",
+      "group": "dev",
+      "notes": "Pipeline sample and casting check (MANUAL_SETUP M15.1); not placed in the game (docs/VOICE_SCRIPT.md)"
     }
   ]
 }

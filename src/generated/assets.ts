@@ -2093,6 +2093,13 @@ export const ASSETS = {
     },
     "sizeM": 1.8
   },
+  "vo/sample-sharda": {
+    "type": "audio",
+    "group": "dev",
+    "bytes": 54466,
+    "url": "assets/audio/vo/sample-sharda.webm",
+    "loop": false
+  },
   "vo/test-backup-01": {
     "type": "audio",
     "group": "dev",

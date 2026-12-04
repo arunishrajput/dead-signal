@@ -229,6 +229,7 @@ test('a gamepad tunes and chooses; Settings and Credits go and come back', async
   const credits = page.getByTestId('credits-screen');
   await expect(credits).toBeVisible();
   expect(await flowState(page)).toBe('credits');
+  await expect(credits).toContainText('A game by Arunish Rajput');
   await expect(credits).toContainText('three.js');
   await expect(credits).toContainText('Mukta Bold');
   await page.keyboard.press('Escape');

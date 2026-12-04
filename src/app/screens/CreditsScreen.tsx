@@ -25,7 +25,7 @@ const POST_CREDITS_S = 8;
 /** The roll's speed (CSS px per second): slow enough to read a name as it passes. */
 const ROLL_PX_PER_S = 42;
 /** In the order the roll shows them. */
-const LICENSE_ORDER = ['OFL-1.1', 'CC0', 'Own'] as const;
+const LICENSE_ORDER = ['OFL-1.1', 'CC0', 'ElevenLabs', 'Own'] as const;
 
 type Load =
   | { readonly kind: 'loading' }
@@ -149,6 +149,7 @@ export function CreditsScreen({
                 {s.game}
               </h1>
               <p className={styles.tagline}>{s.tagline}</p>
+              <p className={styles.madeBy}>{s.madeBy}</p>
             </header>
 
             <section className={styles.section}>

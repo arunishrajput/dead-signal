@@ -105,10 +105,10 @@ Why: saves live in the browser's IndexedDB, and Safari's storage rules differ fr
 7. Stop the server in Terminal with **Ctrl+C**.
 Claude verifies: your notes, recorded in PROGRESS (and a fix if Safari differs).
 
-### M12.2: The credits' "made by" line (Phase 12) ⏳ (a decision; nothing waits on it)
-The credits screen lists every third-party asset and library, but has no line for who made the game. Tell Claude what you'd like there (for example your name, a studio name, or nothing), and Claude adds it.
+### M12.2: The credits' "made by" line (Phase 12) ✅ (2026-12-04)
+The credits screen lists every third-party asset and library, but had no line for who made the game. **Decided 2026-12-04:** "A game by Arunish Rajput", under the tagline at the top of the credits.
 
-### M13.1: GitHub Actions can't start: billing or spending limit (Phase 13) ⏳ (blocks CI; the phase close waits on a green run)
+### M13.1: GitHub Actions can't start: billing or spending limit (Phase 13) ⏸ (deferred by the owner 2026-12-04: "leave it for now"; phases close on local verification until then)
 Why: since 2026-11-11 22:03 GitHub refuses to start any CI job on the repo ("The job was not started because recent account payments have failed or your spending limit needs to be increased"). Only the account owner can fix billing.
 1. Open https://github.com/settings/billing (signed in as `arunishrajput`).
 2. Under **Payment information**, check the payment method: if a payment failed, update the card and retry the payment.
@@ -119,12 +119,12 @@ How Claude verifies: `gh run list -L 1` shows a run that actually ran its jobs (
 
 ### M15.1: Voice lines (Phase 15) ⏳
 The game has 237 short voice lines (Hindi/Hinglish), listed with their casting in `docs/VOICE_SCRIPT.md`.
-- ✅ **Decided 2026-10-24:** Claude generates them with **ElevenLabs Eleven v4** (`eleven_v4`, ADR-0009). Your API key is stored in `.env.local` on this Mac (never committed). Plan: Creator (131k characters/month; the whole script is 11,611 characters, the auditions 690).
+- ✅ **Decided 2026-10-24:** Claude generates them with **ElevenLabs Eleven v4** (`eleven_v4`, ADR-0009). Your API key is stored in `.env.local` on this Mac (never committed). Plan: Starter since the 2026-12-04 payment (40k characters/month; was Creator, 131k); the whole script is about 11.6k characters, the auditions 690.
 - **Keep the ElevenLabs plan on a paid tier** while lines are being generated (that is what grants commercial use).
 - **If you ever rotate the key** (ElevenLabs dashboard → API Keys): open `.env.local` in the project folder, replace the value after `ELEVENLABS_API_KEY=`, save. Or just give Claude the new key.
 - Placeholder subtitles and beeps work until the lines exist.
 
-**Step A: pay the open ElevenLabs invoice ⏳ (blocks every voice line)**
+**Step A: pay the open ElevenLabs invoice ✅ (2026-12-04: paid; the account is on the Starter plan, active, 40,000 characters a month, enough for the whole script; the sample line generated)**
 Why: since the 2026-11-04 renewal the subscription is `past_due` with an open invoice. ElevenLabs refuses text-to-speech until it's paid ("Your subscription has a failed or incomplete payment"), and the commercial licence needs a paid plan in good standing.
 1. Open https://elevenlabs.io/app/subscription and sign in.
 2. Find the unpaid invoice (a banner, or **Billing → Invoices**) and press **Pay** (update the card first if it was declined).
@@ -133,7 +133,7 @@ Why: since the 2026-11-04 renewal the subscription is `past_due` with an open in
 You should see: the Creator plan active, 131,000 characters a month.
 Claude verifies: `node scripts/audio/generate-vo.ts --dry-run --only line:sample-sharda --env-file .env.local` prints `status active` and "A real run would spend 46 characters".
 
-**Step B: approve the casting ⏳ (after step A)**
+**Step B: approve the casting ⏳ (the 13 auditions and the sample are ready to hear, 2026-12-04)**
 Why: the voices are a creative decision. Claude has picked one ElevenLabs Voice Library voice per character (the table at the top of `docs/VOICE_SCRIPT.md` says which and why); nothing is generated in bulk until you approve.
 1. Claude generates the sample line (Sharda: "नमस्कार, कालाघाट। चाय गरम रखिए, बारिश लंबी है।") and one short audition clip per character, about 740 characters in all, and tells you when they're ready.
 2. In Finder, open the project folder, then `assets-src/vo/auditions/`: one `.mp3` per character (`sharda.mp3`, `vetala.mp3`, `bhola.mp3`, `jaiswal.mp3`, `vikram.mp3`, `child-vikram.mp3`, `dinesh.mp3`, `announcer.mp3`, `ghost.mp3`, `ghost-man.mp3`, `ghost-child.mp3`, `kamini.mp3`, `bhairav.mp3`). Select one and press Space to listen. The sample is `public/assets/audio/vo/sample-sharda.webm` (open it in Chrome).

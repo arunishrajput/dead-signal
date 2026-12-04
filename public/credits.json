@@ -2009,6 +2009,15 @@
       "attribution": "Worn Corrugated Iron by Dimitrios Savva and Jenelle van Heerden, Poly Haven (CC0)"
     },
     {
+      "id": "vo/sample-sharda",
+      "title": "Sharda: “Good evening, Kalaghat. Keep your tea hot; it’s going to be a long rain.”",
+      "author": "ElevenLabs Eleven v4, voice “Ritu Rathore - Soulful, Expressive” from the ElevenLabs Voice Library",
+      "license": "ElevenLabs",
+      "source": "elevenlabs",
+      "url": "https://elevenlabs.io",
+      "attribution": "Voice line generated with ElevenLabs Eleven v4 (voice “Ritu Rathore - Soulful, Expressive” from the ElevenLabs Voice Library), under the commercial licence of a paid ElevenLabs plan"
+    },
+    {
       "id": "vo/test-backup-01",
       "title": "war_call_for_backup",
       "author": "Kenney",

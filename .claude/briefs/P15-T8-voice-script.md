@@ -1,7 +1,7 @@
 ---
 id: P15-T8-voice-script
 task: P15.8a
-status: blocked      # pending | in_progress | done | blocked | abandoned
+status: done         # pending | in_progress | done | blocked | abandoned
 mode: parallel       # sequential (main working tree) | parallel (isolation: worktree)
 branch: "worktree-agent-a042786f36f9c402c" # parallel mode: the worktree branch, filled in by the orchestrator once known
 created: 2026-11-14
@@ -93,13 +93,13 @@ Pipeline rules (ADR-0009, CLAUDE.md, hard):
 - [x] s3. `docs/VOICE_SCRIPT.md`: rendered from the data by a small script (`scripts/audio/vo-doc.ts`, run via `node`) so the doc never drifts; a test checks the committed doc matches the data. Tables per chapter: ID, speaker, Hindi, English subtitle, direction, radio.
 - [x] s4. `generate-vo.ts` with the cache, `--dry-run` (cost + quota), `--env-file`, owner-file override; unit tests for the pure parts (hashing, cost, selection, quota check) with no network.
 - [x] s5. `process-vo.ts` + the asset-build integration; unit tests for the pure parts.
-- [ ] s6. (BLOCKED after the dry run, see Blockers) End to end on `line:sample-sharda`: dry-run (paste its output into the Resume Log, key-free), real generation, processing, the asset build; the file exists in `public/assets/audio/vo/`, the id is in `src/generated/assets.ts`, a second run is a no-op.
+- [x] s6. End to end on `line:sample-sharda`: dry-run (paste its output into the Resume Log, key-free), real generation, processing, the asset build; the file exists in `public/assets/audio/vo/`, the id is in `src/generated/assets.ts`, a second run is a no-op.
 - [x] s7. Docs: ASSETS.md subsection, MANUAL_SETUP M15.1 (the owner's casting approval: numbered steps to listen to the auditions or the sample, how to ask for changes, what Claude then does), ADR-0009 "As built".
 
 ## Acceptance criteria
 - [x] `VOICE_SCRIPT` validates; every contract id above exists; ~250 lines (±30); `docs/VOICE_SCRIPT.md` matches the data (test).
 - [x] `node scripts/audio/generate-vo.ts --dry-run --env-file …` prints per-line character cost, the total, and the remaining quota, without the key appearing anywhere in output or files.
-- [ ] (BLOCKED: ElevenLabs refuses text-to-speech, see Blockers) `line:sample-sharda` generated, processed and built: `public/assets/audio/vo/sample-sharda.*` committed, `vo/sample-sharda` in `src/generated/assets.ts`; a re-run spends 0 characters.
+- [x] `line:sample-sharda` generated, processed and built: `public/assets/audio/vo/sample-sharda.*` committed, `vo/sample-sharda` in `src/generated/assets.ts`; a re-run spends 0 characters.
 - [x] `pnpm check` passes in the worktree (run with `--config.verify-deps-before-run=false` if pnpm complains about the symlinked node_modules); `pnpm assets:validate` passes.
 - [x] `git grep -n "sk_"` and a search for the key's value find nothing committed.
 
@@ -136,3 +136,4 @@ node scripts/audio/generate-vo.ts --dry-run --only line:sample-sharda --env-file
   ```
   The whole script dry-runs at 237 lines / 11,611 characters, the auditions at 13 / 690. Real run → "Refused: …" exit 1, nothing written. BLOCKED (see Blockers).
 - 2026-11-14T16:35 s7 done: ASSETS §4.2 "Voice lines" (+ §3 id/license rows), MANUAL_SETUP M15.1 (step A pay the invoice, step B approve the casting: listen, ask for changes, what Claude then does), ADR-0009 "As built" (licence re-checked: paid plans include a commercial licence unless Beta Services; `eleven_v4` has requires_alpha_access false); key scan: `git grep -n "sk_"` matches only this brief's own text and three pre-existing binary assets, the key's value is in no tracked file and no patch on this branch (scanned in memory, never printed); verified: pnpm check → exit 0 (212 files, 1859 tests), assets:validate → 131 entries valid, vo-doc.ts --check → up to date
+- 2026-12-04 s6 done (from the main checkout, after the owner paid: M15.1 step A): the account is now on the **Starter** plan (`status active`, 40,000 characters a month, resets 2027-01-04). The first real take was refused: `HTTP 403 output_format_not_allowed` ("Output format 'mp3_44100_192' is only available on the Creator tier and above"); `OUTPUT_FORMAT` is `mp3_44100_128` now (raw takes are trimmed and re-encoded, so speech loses nothing; ASSETS §4.2). Then: `pnpm vo:generate --only line:sample-sharda` → `assets-src/vo/sample-sharda.mp3` (82,798 bytes, 46 characters); `pnpm vo:process --only line:sample-sharda` → `public/assets/audio/vo/sample-sharda.webm` (54,466 bytes), `vo/sample-sharda` in the manifest, the registry and the credits (its full build needed two props' cache records rebuilt from source: byte-identical GLBs, and two stale records for `mdl/chair-wood-01` / `mdl/two-in-one-01` from before P17's rename forced back to the committed files). Second runs: "Nothing to generate: 0 characters spent", "0 built, 226 cached". The 13 casting auditions generated (`pnpm vo:generate --audition`, 690 characters) into `assets-src/vo/auditions/` for M15.1 step B (not shipped). Done.
