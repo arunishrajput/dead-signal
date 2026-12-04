@@ -4,7 +4,7 @@ import { NISHI_TUNING } from '@content/tuning/nishi';
 import { ASSETS } from '@generated/assets';
 import { describe, expect, it } from 'vitest';
 import { placeholderSamples, placeholderSeconds, speakerPitch } from './placeholder-voice';
-import { cuesAt, lineEndS, subtitlesAt } from './voice';
+import { cuesAt, lineEndS, subtitlesAt, voiceReleases } from './voice';
 
 const line = {
   id: 'line:x',
@@ -74,5 +74,23 @@ describe('placeholder voices (P15.8b)', () => {
     expect(energy).toBeGreaterThan(10);
     expect(speakerPitch('bhola')).toBeLessThan(speakerPitch('sharda'));
     expect(speakerPitch('child-vikram')).toBeGreaterThan(speakerPitch('sharda'));
+  });
+});
+
+describe('kept recordings (P17 close)', () => {
+  const kept = new Map([
+    ['vo/a', 100],
+    ['vo/b', 120],
+    ['vo/c', 90],
+  ]);
+  it('keeps everything within the cap', () => {
+    expect(voiceReleases(kept, 310, () => false)).toEqual([]);
+  });
+  it('releases the least recently played until within the cap', () => {
+    expect(voiceReleases(kept, 300, () => false)).toEqual(['vo/a']);
+    expect(voiceReleases(kept, 150, () => false)).toEqual(['vo/a', 'vo/b']);
+  });
+  it('never releases a line still playing', () => {
+    expect(voiceReleases(kept, 150, (id) => id === 'vo/a')).toEqual(['vo/b', 'vo/c']);
   });
 });

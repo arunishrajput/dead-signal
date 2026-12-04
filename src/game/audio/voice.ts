@@ -21,6 +21,27 @@ export type PlayVoiceOptions = {
   readonly position?: Vec3Like;
 };
 
+/**
+ * The recordings to release (P17 close): `kept` holds each decoded recording's length, least
+ * recently played first; past `capS` in all, the oldest go, skipping any still `busy` (playing).
+ */
+export function voiceReleases(
+  kept: ReadonlyMap<string, number>,
+  capS: number,
+  busy: (asset: string) => boolean,
+): string[] {
+  let total = 0;
+  for (const s of kept.values()) total += s;
+  const out: string[] = [];
+  for (const [asset, s] of kept) {
+    if (total <= capS) break;
+    if (busy(asset)) continue;
+    out.push(asset);
+    total -= s;
+  }
+  return out;
+}
+
 type Playing = {
   readonly handle: number;
   readonly def: VoiceLineDef;
@@ -74,7 +95,8 @@ export type VoiceSystem = {
 
 /**
  * The voice and subtitles API (P9.7): lines from `content/audio/voice-lines.ts`, recordings from
- * the sound bank (preloaded), played clean into the voice bus, from a spatial emitter
+ * the sound bank (decoded on first play, the least recently played released past
+ * `AUDIO_TUNING.voice.keepS`), played clean into the voice bus, from a spatial emitter
  * (`position`), or through the player's radio (`radio`: the radio holds itself on while the line
  * plays). While any line speaks, the music and ambience buses duck (P9.8). Subtitles: each line's
  * cues, timed on the audio clock, published to the subtitles store
@@ -92,8 +114,18 @@ export function createVoiceSystem(deps: {
   const { engine, bank, spatial, subtitles } = deps;
   const { context } = engine;
   const lines = new Map(VOICE_LINES.map((l) => [l.id, l]));
-  // Recordings that exist are preloaded; the rest play placeholder audio (P15.8b).
-  void bank.load(VOICE_LINES.filter((l) => bank.has(l.asset)).map((l) => l.asset));
+  // Recordings decode on first play (a line without one plays placeholder audio, P15.8b) and stay
+  // while recent: `kept` is in play order, oldest first.
+  const kept = new Map<string, number>();
+  const keep = (asset: string, buffer: AudioBuffer): void => {
+    kept.delete(asset);
+    kept.set(asset, buffer.duration);
+    const busy = (id: string): boolean => playing.some((p) => !p.ended && p.def.asset === id);
+    const gone = voiceReleases(kept, AUDIO_TUNING.voice.keepS, busy);
+    if (gone.length === 0) return;
+    for (const id of gone) kept.delete(id);
+    bank.release(gone);
+  };
   const placeholders = new Map<string, AudioBuffer>();
   const placeholder = (def: VoiceLineDef): AudioBuffer => {
     const cached = placeholders.get(def.id);
@@ -194,12 +226,17 @@ export function createVoiceSystem(deps: {
       const buffer = bank.get(def.asset);
       if (buffer) {
         start(p, buffer, options);
+        keep(def.asset, buffer);
       } else {
         void bank.load([def.asset]).then(() => {
           const loaded = bank.get(def.asset);
           if (disposed || p.ended) return;
-          if (loaded) start(p, loaded, options);
-          else finish(p);
+          if (!loaded) {
+            finish(p);
+            return;
+          }
+          start(p, loaded, options);
+          keep(def.asset, loaded);
         });
       }
       return p.handle;

@@ -130,6 +130,12 @@ export const AUDIO_TUNING = {
     /** A whole-line subtitle stays this long past the speech, s (P15.8b). */
     lingerS: 0.6,
     /**
+     * Recordings decode on first play and stay while recent: past this much decoded speech the
+     * least recently played are released, s (every line decoded at once, ~1,150 s, would hold
+     * ~220 MB of the 700 MB heap; 300 s is ~55 MB, a chapter's worth).
+     */
+    keepS: 300,
+    /**
      * Placeholder audio for a line with no recording yet (P15.8b): soft blips at a speaking
      * rhythm, as long as the subtitle takes to say. Per speaker, the blip's pitch, Hz.
      */

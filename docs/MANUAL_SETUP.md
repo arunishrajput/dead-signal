@@ -117,7 +117,7 @@ Why: since 2026-11-11 22:03 GitHub refuses to start any CI job on the repo ("The
 You should see: the run's jobs start within a minute (check, then five e2e shards of ~15–30 min each).
 How Claude verifies: `gh run list -L 1` shows a run that actually ran its jobs (not finished in seconds), and its result.
 
-### M15.1: Voice lines (Phase 15) ⏳
+### M15.1: Voice lines (Phase 15) ✅ (2026-12-04)
 The game has 237 short voice lines (Hindi/Hinglish), listed with their casting in `docs/VOICE_SCRIPT.md`.
 - ✅ **Decided 2026-10-24:** Claude generates them with **ElevenLabs Eleven v4** (`eleven_v4`, ADR-0009). Your API key is stored in `.env.local` on this Mac (never committed). Plan: Starter since the 2026-12-04 payment (40k characters/month; was Creator, 131k); the whole script is about 11.6k characters, the auditions 690.
 - **Keep the ElevenLabs plan on a paid tier** while lines are being generated (that is what grants commercial use).
@@ -133,7 +133,7 @@ Why: since the 2026-11-04 renewal the subscription is `past_due` with an open in
 You should see: the Creator plan active, 131,000 characters a month.
 Claude verifies: `node scripts/audio/generate-vo.ts --dry-run --only line:sample-sharda --env-file .env.local` prints `status active` and "A real run would spend 46 characters".
 
-**Step B: approve the casting ⏳ (the 13 auditions and the sample are ready to hear, 2026-12-04)**
+**Step B: approve the casting ✅ (approved 2026-12-04: the whole script generated, built and in the game)**
 Why: the voices are a creative decision. Claude has picked one ElevenLabs Voice Library voice per character (the table at the top of `docs/VOICE_SCRIPT.md` says which and why); nothing is generated in bulk until you approve.
 1. Claude generates the sample line (Sharda: "नमस्कार, कालाघाट। चाय गरम रखिए, बारिश लंबी है।") and one short audition clip per character, about 740 characters in all, and tells you when they're ready.
 2. In Finder, open the project folder, then `assets-src/vo/auditions/`: one `.mp3` per character (`sharda.mp3`, `vetala.mp3`, `bhola.mp3`, `jaiswal.mp3`, `vikram.mp3`, `child-vikram.mp3`, `dinesh.mp3`, `announcer.mp3`, `ghost.mp3`, `ghost-man.mp3`, `ghost-child.mp3`, `kamini.mp3`, `bhairav.mp3`). Select one and press Space to listen. The sample is `public/assets/audio/vo/sample-sharda.webm` (open it in Chrome).

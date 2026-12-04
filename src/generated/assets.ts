@@ -2093,11 +2093,1579 @@ export const ASSETS = {
     },
     "sizeM": 1.8
   },
+  "vo/broadcast-name-vikram": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 29789,
+    "url": "assets/audio/vo/broadcast-name-vikram.webm",
+    "loop": false
+  },
+  "vo/ending-a-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 38944,
+    "url": "assets/audio/vo/ending-a-1.webm",
+    "loop": false
+  },
+  "vo/ending-a-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 41692,
+    "url": "assets/audio/vo/ending-a-2.webm",
+    "loop": false
+  },
+  "vo/ending-a-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 18920,
+    "url": "assets/audio/vo/ending-a-3.webm",
+    "loop": false
+  },
+  "vo/ending-b-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 55489,
+    "url": "assets/audio/vo/ending-b-1.webm",
+    "loop": false
+  },
+  "vo/ending-b-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 42400,
+    "url": "assets/audio/vo/ending-b-2.webm",
+    "loop": false
+  },
+  "vo/ending-b-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 49027,
+    "url": "assets/audio/vo/ending-b-3.webm",
+    "loop": false
+  },
+  "vo/ending-c-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 18836,
+    "url": "assets/audio/vo/ending-c-1.webm",
+    "loop": false
+  },
+  "vo/ending-c-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 43595,
+    "url": "assets/audio/vo/ending-c-2.webm",
+    "loop": false
+  },
+  "vo/ending-c-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 71842,
+    "url": "assets/audio/vo/ending-c-3.webm",
+    "loop": false
+  },
+  "vo/ending-c-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 46471,
+    "url": "assets/audio/vo/ending-c-4.webm",
+    "loop": false
+  },
+  "vo/ending-secret-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 6841,
+    "url": "assets/audio/vo/ending-secret-1.webm",
+    "loop": false
+  },
+  "vo/ending-secret-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 41188,
+    "url": "assets/audio/vo/ending-secret-2.webm",
+    "loop": false
+  },
+  "vo/n1-bhola-cb-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 43046,
+    "url": "assets/audio/vo/n1-bhola-cb-1.webm",
+    "loop": false
+  },
+  "vo/n1-bhola-cb-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 76975,
+    "url": "assets/audio/vo/n1-bhola-cb-2.webm",
+    "loop": false
+  },
+  "vo/n1-bhola-cb-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 61527,
+    "url": "assets/audio/vo/n1-bhola-cb-3.webm",
+    "loop": false
+  },
+  "vo/n1-bhola-cb-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 76605,
+    "url": "assets/audio/vo/n1-bhola-cb-4.webm",
+    "loop": false
+  },
+  "vo/n1-bhola-cb-5": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 55464,
+    "url": "assets/audio/vo/n1-bhola-cb-5.webm",
+    "loop": false
+  },
+  "vo/n1-bhola-cb-hide": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 52326,
+    "url": "assets/audio/vo/n1-bhola-cb-hide.webm",
+    "loop": false
+  },
+  "vo/n1-bhola-name-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 44825,
+    "url": "assets/audio/vo/n1-bhola-name-1.webm",
+    "loop": false
+  },
+  "vo/n1-bhola-name-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 67071,
+    "url": "assets/audio/vo/n1-bhola-name-2.webm",
+    "loop": false
+  },
+  "vo/n1-broadcast-intro": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 77112,
+    "url": "assets/audio/vo/n1-broadcast-intro.webm",
+    "loop": false
+  },
+  "vo/n1-broadcast-name-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 51935,
+    "url": "assets/audio/vo/n1-broadcast-name-1.webm",
+    "loop": false
+  },
+  "vo/n1-broadcast-name-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 48440,
+    "url": "assets/audio/vo/n1-broadcast-name-2.webm",
+    "loop": false
+  },
+  "vo/n1-broadcast-name-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 46334,
+    "url": "assets/audio/vo/n1-broadcast-name-3.webm",
+    "loop": false
+  },
+  "vo/n1-broadcast-name-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 49230,
+    "url": "assets/audio/vo/n1-broadcast-name-4.webm",
+    "loop": false
+  },
+  "vo/n1-broadcast-outro": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 52017,
+    "url": "assets/audio/vo/n1-broadcast-outro.webm",
+    "loop": false
+  },
+  "vo/n1-jaiswal-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 46707,
+    "url": "assets/audio/vo/n1-jaiswal-1.webm",
+    "loop": false
+  },
+  "vo/n1-jaiswal-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 65256,
+    "url": "assets/audio/vo/n1-jaiswal-2.webm",
+    "loop": false
+  },
+  "vo/n1-jaiswal-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 61124,
+    "url": "assets/audio/vo/n1-jaiswal-3.webm",
+    "loop": false
+  },
+  "vo/n1-kamini-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 46019,
+    "url": "assets/audio/vo/n1-kamini-1.webm",
+    "loop": false
+  },
+  "vo/n1-kamini-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 39880,
+    "url": "assets/audio/vo/n1-kamini-2.webm",
+    "loop": false
+  },
+  "vo/n1-riddle": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 128059,
+    "url": "assets/audio/vo/n1-riddle.webm",
+    "loop": false
+  },
+  "vo/n1-riddle-right": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 87151,
+    "url": "assets/audio/vo/n1-riddle-right.webm",
+    "loop": false
+  },
+  "vo/n1-riddle-wrong": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 69659,
+    "url": "assets/audio/vo/n1-riddle-wrong.webm",
+    "loop": false
+  },
+  "vo/n1-tale-projectionist-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 72767,
+    "url": "assets/audio/vo/n1-tale-projectionist-1.webm",
+    "loop": false
+  },
+  "vo/n1-tale-projectionist-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 104666,
+    "url": "assets/audio/vo/n1-tale-projectionist-2.webm",
+    "loop": false
+  },
+  "vo/n1-tale-repairman-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 87115,
+    "url": "assets/audio/vo/n1-tale-repairman-1.webm",
+    "loop": false
+  },
+  "vo/n1-tale-repairman-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 85306,
+    "url": "assets/audio/vo/n1-tale-repairman-2.webm",
+    "loop": false
+  },
+  "vo/n1-tale-tailor-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 72729,
+    "url": "assets/audio/vo/n1-tale-tailor-1.webm",
+    "loop": false
+  },
+  "vo/n1-tale-tailor-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 63323,
+    "url": "assets/audio/vo/n1-tale-tailor-2.webm",
+    "loop": false
+  },
+  "vo/n1-tale-tea-boy-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 70051,
+    "url": "assets/audio/vo/n1-tale-tea-boy-1.webm",
+    "loop": false
+  },
+  "vo/n1-tale-tea-boy-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 86584,
+    "url": "assets/audio/vo/n1-tale-tea-boy-2.webm",
+    "loop": false
+  },
+  "vo/n1-vikram-fuse": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 25407,
+    "url": "assets/audio/vo/n1-vikram-fuse.webm",
+    "loop": false
+  },
+  "vo/n1-vikram-lights": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 40685,
+    "url": "assets/audio/vo/n1-vikram-lights.webm",
+    "loop": false
+  },
+  "vo/n1-vikram-tune": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 32997,
+    "url": "assets/audio/vo/n1-vikram-tune.webm",
+    "loop": false
+  },
+  "vo/n2-bhola-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 49235,
+    "url": "assets/audio/vo/n2-bhola-1.webm",
+    "loop": false
+  },
+  "vo/n2-bhola-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 75738,
+    "url": "assets/audio/vo/n2-bhola-2.webm",
+    "loop": false
+  },
+  "vo/n2-bhola-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 62227,
+    "url": "assets/audio/vo/n2-bhola-3.webm",
+    "loop": false
+  },
+  "vo/n2-bhola-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 57702,
+    "url": "assets/audio/vo/n2-bhola-4.webm",
+    "loop": false
+  },
+  "vo/n2-bhola-5": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 39398,
+    "url": "assets/audio/vo/n2-bhola-5.webm",
+    "loop": false
+  },
+  "vo/n2-broadcast-intro": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 73721,
+    "url": "assets/audio/vo/n2-broadcast-intro.webm",
+    "loop": false
+  },
+  "vo/n2-broadcast-name-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 42374,
+    "url": "assets/audio/vo/n2-broadcast-name-1.webm",
+    "loop": false
+  },
+  "vo/n2-broadcast-name-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 51527,
+    "url": "assets/audio/vo/n2-broadcast-name-2.webm",
+    "loop": false
+  },
+  "vo/n2-broadcast-name-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 39843,
+    "url": "assets/audio/vo/n2-broadcast-name-3.webm",
+    "loop": false
+  },
+  "vo/n2-broadcast-name-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 62645,
+    "url": "assets/audio/vo/n2-broadcast-name-4.webm",
+    "loop": false
+  },
+  "vo/n2-broadcast-outro": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 51689,
+    "url": "assets/audio/vo/n2-broadcast-outro.webm",
+    "loop": false
+  },
+  "vo/n2-operator-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 29440,
+    "url": "assets/audio/vo/n2-operator-1.webm",
+    "loop": false
+  },
+  "vo/n2-operator-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 62243,
+    "url": "assets/audio/vo/n2-operator-2.webm",
+    "loop": false
+  },
+  "vo/n2-phones-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 45949,
+    "url": "assets/audio/vo/n2-phones-1.webm",
+    "loop": false
+  },
+  "vo/n2-phones-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 50801,
+    "url": "assets/audio/vo/n2-phones-2.webm",
+    "loop": false
+  },
+  "vo/n2-phones-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 47472,
+    "url": "assets/audio/vo/n2-phones-3.webm",
+    "loop": false
+  },
+  "vo/n2-phones-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 60235,
+    "url": "assets/audio/vo/n2-phones-4.webm",
+    "loop": false
+  },
+  "vo/n2-phones-5": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 33266,
+    "url": "assets/audio/vo/n2-phones-5.webm",
+    "loop": false
+  },
+  "vo/n2-riddle": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 142978,
+    "url": "assets/audio/vo/n2-riddle.webm",
+    "loop": false
+  },
+  "vo/n2-riddle-right": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 87426,
+    "url": "assets/audio/vo/n2-riddle-right.webm",
+    "loop": false
+  },
+  "vo/n2-riddle-wrong": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 61911,
+    "url": "assets/audio/vo/n2-riddle-wrong.webm",
+    "loop": false
+  },
+  "vo/n2-sharda-call-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 53204,
+    "url": "assets/audio/vo/n2-sharda-call-1.webm",
+    "loop": false
+  },
+  "vo/n2-sharda-call-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 54229,
+    "url": "assets/audio/vo/n2-sharda-call-2.webm",
+    "loop": false
+  },
+  "vo/n2-sharda-call-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 59595,
+    "url": "assets/audio/vo/n2-sharda-call-3.webm",
+    "loop": false
+  },
+  "vo/n2-tale-conductor-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 62231,
+    "url": "assets/audio/vo/n2-tale-conductor-1.webm",
+    "loop": false
+  },
+  "vo/n2-tale-conductor-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 113150,
+    "url": "assets/audio/vo/n2-tale-conductor-2.webm",
+    "loop": false
+  },
+  "vo/n2-tale-nurse-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 49087,
+    "url": "assets/audio/vo/n2-tale-nurse-1.webm",
+    "loop": false
+  },
+  "vo/n2-tale-nurse-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 106697,
+    "url": "assets/audio/vo/n2-tale-nurse-2.webm",
+    "loop": false
+  },
+  "vo/n2-tale-postmaster-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 65214,
+    "url": "assets/audio/vo/n2-tale-postmaster-1.webm",
+    "loop": false
+  },
+  "vo/n2-tale-postmaster-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 95320,
+    "url": "assets/audio/vo/n2-tale-postmaster-2.webm",
+    "loop": false
+  },
+  "vo/n2-tale-teacher-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 68665,
+    "url": "assets/audio/vo/n2-tale-teacher-1.webm",
+    "loop": false
+  },
+  "vo/n2-tale-teacher-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 78683,
+    "url": "assets/audio/vo/n2-tale-teacher-2.webm",
+    "loop": false
+  },
+  "vo/n2-vikram-file": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 54351,
+    "url": "assets/audio/vo/n2-vikram-file.webm",
+    "loop": false
+  },
+  "vo/n2-vikram-kaka": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 34011,
+    "url": "assets/audio/vo/n2-vikram-kaka.webm",
+    "loop": false
+  },
+  "vo/n3-bhairav-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 51078,
+    "url": "assets/audio/vo/n3-bhairav-1.webm",
+    "loop": false
+  },
+  "vo/n3-bhairav-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 55608,
+    "url": "assets/audio/vo/n3-bhairav-2.webm",
+    "loop": false
+  },
+  "vo/n3-bhairav-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 62616,
+    "url": "assets/audio/vo/n3-bhairav-3.webm",
+    "loop": false
+  },
+  "vo/n3-broadcast-intro": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 69554,
+    "url": "assets/audio/vo/n3-broadcast-intro.webm",
+    "loop": false
+  },
+  "vo/n3-broadcast-name-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 41495,
+    "url": "assets/audio/vo/n3-broadcast-name-1.webm",
+    "loop": false
+  },
+  "vo/n3-broadcast-name-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 40242,
+    "url": "assets/audio/vo/n3-broadcast-name-2.webm",
+    "loop": false
+  },
+  "vo/n3-broadcast-name-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 48696,
+    "url": "assets/audio/vo/n3-broadcast-name-3.webm",
+    "loop": false
+  },
+  "vo/n3-broadcast-name-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 55851,
+    "url": "assets/audio/vo/n3-broadcast-name-4.webm",
+    "loop": false
+  },
+  "vo/n3-broadcast-outro": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 56293,
+    "url": "assets/audio/vo/n3-broadcast-outro.webm",
+    "loop": false
+  },
+  "vo/n3-dinesh-scream": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 44756,
+    "url": "assets/audio/vo/n3-dinesh-scream.webm",
+    "loop": false
+  },
+  "vo/n3-dinesh-tape-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 60308,
+    "url": "assets/audio/vo/n3-dinesh-tape-1.webm",
+    "loop": false
+  },
+  "vo/n3-dinesh-tape-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 61050,
+    "url": "assets/audio/vo/n3-dinesh-tape-2.webm",
+    "loop": false
+  },
+  "vo/n3-dinesh-tape-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 45051,
+    "url": "assets/audio/vo/n3-dinesh-tape-3.webm",
+    "loop": false
+  },
+  "vo/n3-dinesh-tape-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 70603,
+    "url": "assets/audio/vo/n3-dinesh-tape-4.webm",
+    "loop": false
+  },
+  "vo/n3-dinesh-wall-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 20843,
+    "url": "assets/audio/vo/n3-dinesh-wall-1.webm",
+    "loop": false
+  },
+  "vo/n3-dinesh-wall-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 41359,
+    "url": "assets/audio/vo/n3-dinesh-wall-2.webm",
+    "loop": false
+  },
+  "vo/n3-dinesh-wall-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 45569,
+    "url": "assets/audio/vo/n3-dinesh-wall-3.webm",
+    "loop": false
+  },
+  "vo/n3-dinesh-wall-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 45593,
+    "url": "assets/audio/vo/n3-dinesh-wall-4.webm",
+    "loop": false
+  },
+  "vo/n3-dinesh-wall-5": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 48589,
+    "url": "assets/audio/vo/n3-dinesh-wall-5.webm",
+    "loop": false
+  },
+  "vo/n3-kamini-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 37978,
+    "url": "assets/audio/vo/n3-kamini-1.webm",
+    "loop": false
+  },
+  "vo/n3-kamini-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 49243,
+    "url": "assets/audio/vo/n3-kamini-2.webm",
+    "loop": false
+  },
+  "vo/n3-kamini-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 29289,
+    "url": "assets/audio/vo/n3-kamini-3.webm",
+    "loop": false
+  },
+  "vo/n3-lullaby-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 42249,
+    "url": "assets/audio/vo/n3-lullaby-1.webm",
+    "loop": false
+  },
+  "vo/n3-lullaby-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 33189,
+    "url": "assets/audio/vo/n3-lullaby-2.webm",
+    "loop": false
+  },
+  "vo/n3-riddle": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 114432,
+    "url": "assets/audio/vo/n3-riddle.webm",
+    "loop": false
+  },
+  "vo/n3-riddle-right": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 105015,
+    "url": "assets/audio/vo/n3-riddle-right.webm",
+    "loop": false
+  },
+  "vo/n3-riddle-wrong": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 56556,
+    "url": "assets/audio/vo/n3-riddle-wrong.webm",
+    "loop": false
+  },
+  "vo/n3-tale-bride-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 74220,
+    "url": "assets/audio/vo/n3-tale-bride-1.webm",
+    "loop": false
+  },
+  "vo/n3-tale-bride-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 101702,
+    "url": "assets/audio/vo/n3-tale-bride-2.webm",
+    "loop": false
+  },
+  "vo/n3-tale-cook-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 71875,
+    "url": "assets/audio/vo/n3-tale-cook-1.webm",
+    "loop": false
+  },
+  "vo/n3-tale-cook-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 68748,
+    "url": "assets/audio/vo/n3-tale-cook-2.webm",
+    "loop": false
+  },
+  "vo/n3-tale-washerwoman-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 57208,
+    "url": "assets/audio/vo/n3-tale-washerwoman-1.webm",
+    "loop": false
+  },
+  "vo/n3-tale-washerwoman-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 97411,
+    "url": "assets/audio/vo/n3-tale-washerwoman-2.webm",
+    "loop": false
+  },
+  "vo/n3-vikram-payal": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 39844,
+    "url": "assets/audio/vo/n3-vikram-payal.webm",
+    "loop": false
+  },
+  "vo/n3-vikram-third": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 28819,
+    "url": "assets/audio/vo/n3-vikram-third.webm",
+    "loop": false
+  },
+  "vo/n4-broadcast-intro": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 71934,
+    "url": "assets/audio/vo/n4-broadcast-intro.webm",
+    "loop": false
+  },
+  "vo/n4-broadcast-name-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 48114,
+    "url": "assets/audio/vo/n4-broadcast-name-1.webm",
+    "loop": false
+  },
+  "vo/n4-broadcast-name-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 34634,
+    "url": "assets/audio/vo/n4-broadcast-name-2.webm",
+    "loop": false
+  },
+  "vo/n4-broadcast-name-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 48137,
+    "url": "assets/audio/vo/n4-broadcast-name-3.webm",
+    "loop": false
+  },
+  "vo/n4-broadcast-name-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 57496,
+    "url": "assets/audio/vo/n4-broadcast-name-4.webm",
+    "loop": false
+  },
+  "vo/n4-broadcast-outro": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 52471,
+    "url": "assets/audio/vo/n4-broadcast-outro.webm",
+    "loop": false
+  },
+  "vo/n4-child-auntie": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 33879,
+    "url": "assets/audio/vo/n4-child-auntie.webm",
+    "loop": false
+  },
+  "vo/n4-child-ma": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 8988,
+    "url": "assets/audio/vo/n4-child-ma.webm",
+    "loop": false
+  },
+  "vo/n4-child-radios": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 28068,
+    "url": "assets/audio/vo/n4-child-radios.webm",
+    "loop": false
+  },
+  "vo/n4-child-throat": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 43235,
+    "url": "assets/audio/vo/n4-child-throat.webm",
+    "loop": false
+  },
+  "vo/n4-ghost-my-name": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 33872,
+    "url": "assets/audio/vo/n4-ghost-my-name.webm",
+    "loop": false
+  },
+  "vo/n4-ghost-turn-up": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 36944,
+    "url": "assets/audio/vo/n4-ghost-turn-up.webm",
+    "loop": false
+  },
+  "vo/n4-riddle": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 129836,
+    "url": "assets/audio/vo/n4-riddle.webm",
+    "loop": false
+  },
+  "vo/n4-riddle-right": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 97360,
+    "url": "assets/audio/vo/n4-riddle-right.webm",
+    "loop": false
+  },
+  "vo/n4-riddle-wrong": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 49904,
+    "url": "assets/audio/vo/n4-riddle-wrong.webm",
+    "loop": false
+  },
+  "vo/n4-sharda-1986-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 59446,
+    "url": "assets/audio/vo/n4-sharda-1986-1.webm",
+    "loop": false
+  },
+  "vo/n4-sharda-1986-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 47107,
+    "url": "assets/audio/vo/n4-sharda-1986-2.webm",
+    "loop": false
+  },
+  "vo/n4-sharda-1986-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 35471,
+    "url": "assets/audio/vo/n4-sharda-1986-3.webm",
+    "loop": false
+  },
+  "vo/n4-sharda-1986-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 25845,
+    "url": "assets/audio/vo/n4-sharda-1986-4.webm",
+    "loop": false
+  },
+  "vo/n4-tale-bell-ringer-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 51922,
+    "url": "assets/audio/vo/n4-tale-bell-ringer-1.webm",
+    "loop": false
+  },
+  "vo/n4-tale-bell-ringer-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 92252,
+    "url": "assets/audio/vo/n4-tale-bell-ringer-2.webm",
+    "loop": false
+  },
+  "vo/n4-tale-counting-girl-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 67420,
+    "url": "assets/audio/vo/n4-tale-counting-girl-1.webm",
+    "loop": false
+  },
+  "vo/n4-tale-counting-girl-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 65771,
+    "url": "assets/audio/vo/n4-tale-counting-girl-2.webm",
+    "loop": false
+  },
+  "vo/n4-tale-pyre-keeper-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 59174,
+    "url": "assets/audio/vo/n4-tale-pyre-keeper-1.webm",
+    "loop": false
+  },
+  "vo/n4-tale-pyre-keeper-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 106190,
+    "url": "assets/audio/vo/n4-tale-pyre-keeper-2.webm",
+    "loop": false
+  },
+  "vo/n4-vetala-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 50342,
+    "url": "assets/audio/vo/n4-vetala-1.webm",
+    "loop": false
+  },
+  "vo/n4-vetala-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 30421,
+    "url": "assets/audio/vo/n4-vetala-2.webm",
+    "loop": false
+  },
+  "vo/n4-vetala-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 48942,
+    "url": "assets/audio/vo/n4-vetala-3.webm",
+    "loop": false
+  },
+  "vo/n4-vetala-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 48424,
+    "url": "assets/audio/vo/n4-vetala-4.webm",
+    "loop": false
+  },
+  "vo/n4-vetala-5": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 57091,
+    "url": "assets/audio/vo/n4-vetala-5.webm",
+    "loop": false
+  },
+  "vo/n4-vetala-6": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 33502,
+    "url": "assets/audio/vo/n4-vetala-6.webm",
+    "loop": false
+  },
+  "vo/n4-vikram-gap": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 48824,
+    "url": "assets/audio/vo/n4-vikram-gap.webm",
+    "loop": false
+  },
+  "vo/n4-vikram-left-out": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 31734,
+    "url": "assets/audio/vo/n4-vikram-left-out.webm",
+    "loop": false
+  },
+  "vo/n5-broadcast-intro": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 67008,
+    "url": "assets/audio/vo/n5-broadcast-intro.webm",
+    "loop": false
+  },
+  "vo/n5-broadcast-name-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 55184,
+    "url": "assets/audio/vo/n5-broadcast-name-1.webm",
+    "loop": false
+  },
+  "vo/n5-broadcast-name-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 37538,
+    "url": "assets/audio/vo/n5-broadcast-name-2.webm",
+    "loop": false
+  },
+  "vo/n5-broadcast-name-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 49578,
+    "url": "assets/audio/vo/n5-broadcast-name-3.webm",
+    "loop": false
+  },
+  "vo/n5-broadcast-name-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 73097,
+    "url": "assets/audio/vo/n5-broadcast-name-4.webm",
+    "loop": false
+  },
+  "vo/n5-broadcast-outro": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 46305,
+    "url": "assets/audio/vo/n5-broadcast-outro.webm",
+    "loop": false
+  },
+  "vo/n5-empty": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 44558,
+    "url": "assets/audio/vo/n5-empty.webm",
+    "loop": false
+  },
+  "vo/n5-goad-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 47788,
+    "url": "assets/audio/vo/n5-goad-1.webm",
+    "loop": false
+  },
+  "vo/n5-goad-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 55264,
+    "url": "assets/audio/vo/n5-goad-2.webm",
+    "loop": false
+  },
+  "vo/n5-goad-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 54733,
+    "url": "assets/audio/vo/n5-goad-3.webm",
+    "loop": false
+  },
+  "vo/n5-riddle": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 165123,
+    "url": "assets/audio/vo/n5-riddle.webm",
+    "loop": false
+  },
+  "vo/n5-riddle-right": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 78120,
+    "url": "assets/audio/vo/n5-riddle-right.webm",
+    "loop": false
+  },
+  "vo/n5-sharda-tape-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 52018,
+    "url": "assets/audio/vo/n5-sharda-tape-1.webm",
+    "loop": false
+  },
+  "vo/n5-sharda-tape-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 47935,
+    "url": "assets/audio/vo/n5-sharda-tape-2.webm",
+    "loop": false
+  },
+  "vo/n5-sharda-tape-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 58954,
+    "url": "assets/audio/vo/n5-sharda-tape-3.webm",
+    "loop": false
+  },
+  "vo/n5-silence-hint": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 54052,
+    "url": "assets/audio/vo/n5-silence-hint.webm",
+    "loop": false
+  },
+  "vo/n5-tale-engineer-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 49174,
+    "url": "assets/audio/vo/n5-tale-engineer-1.webm",
+    "loop": false
+  },
+  "vo/n5-tale-engineer-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 123087,
+    "url": "assets/audio/vo/n5-tale-engineer-2.webm",
+    "loop": false
+  },
+  "vo/n5-tale-king-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 91358,
+    "url": "assets/audio/vo/n5-tale-king-1.webm",
+    "loop": false
+  },
+  "vo/n5-tale-king-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 86903,
+    "url": "assets/audio/vo/n5-tale-king-2.webm",
+    "loop": false
+  },
+  "vo/n5-vetala-mast-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 22776,
+    "url": "assets/audio/vo/n5-vetala-mast-1.webm",
+    "loop": false
+  },
+  "vo/n5-vetala-mast-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 34024,
+    "url": "assets/audio/vo/n5-vetala-mast-2.webm",
+    "loop": false
+  },
+  "vo/n5-vetala-mast-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 46291,
+    "url": "assets/audio/vo/n5-vetala-mast-3.webm",
+    "loop": false
+  },
+  "vo/n5-vetala-mast-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 48758,
+    "url": "assets/audio/vo/n5-vetala-mast-4.webm",
+    "loop": false
+  },
+  "vo/n5-vikram-generator": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 45714,
+    "url": "assets/audio/vo/n5-vikram-generator.webm",
+    "loop": false
+  },
+  "vo/n5-vikram-home": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 40879,
+    "url": "assets/audio/vo/n5-vikram-home.webm",
+    "loop": false
+  },
+  "vo/n5-vikram-marks": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 43059,
+    "url": "assets/audio/vo/n5-vikram-marks.webm",
+    "loop": false
+  },
+  "vo/nishi-bhola-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 21291,
+    "url": "assets/audio/vo/nishi-bhola-1.webm",
+    "loop": false
+  },
+  "vo/nishi-bhola-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 28770,
+    "url": "assets/audio/vo/nishi-bhola-2.webm",
+    "loop": false
+  },
+  "vo/nishi-jaiswal-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 11417,
+    "url": "assets/audio/vo/nishi-jaiswal-1.webm",
+    "loop": false
+  },
+  "vo/nishi-jaiswal-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 25958,
+    "url": "assets/audio/vo/nishi-jaiswal-2.webm",
+    "loop": false
+  },
+  "vo/nishi-sharda-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 11072,
+    "url": "assets/audio/vo/nishi-sharda-1.webm",
+    "loop": false
+  },
+  "vo/nishi-sharda-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 27139,
+    "url": "assets/audio/vo/nishi-sharda-2.webm",
+    "loop": false
+  },
+  "vo/nishi-vikram-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 9607,
+    "url": "assets/audio/vo/nishi-vikram-1.webm",
+    "loop": false
+  },
+  "vo/nishi-vikram-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 25023,
+    "url": "assets/audio/vo/nishi-vikram-2.webm",
+    "loop": false
+  },
+  "vo/post-credits-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 60098,
+    "url": "assets/audio/vo/post-credits-1.webm",
+    "loop": false
+  },
+  "vo/prologue-announcer-ident": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 90086,
+    "url": "assets/audio/vo/prologue-announcer-ident.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-curse-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 66744,
+    "url": "assets/audio/vo/prologue-bhola-curse-1.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-curse-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 82694,
+    "url": "assets/audio/vo/prologue-bhola-curse-2.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-curse-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 76717,
+    "url": "assets/audio/vo/prologue-bhola-curse-3.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-curse-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 79891,
+    "url": "assets/audio/vo/prologue-bhola-curse-4.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-dont-turn": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 44817,
+    "url": "assets/audio/vo/prologue-bhola-dont-turn.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-door": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 60537,
+    "url": "assets/audio/vo/prologue-bhola-door.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-ears": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 52238,
+    "url": "assets/audio/vo/prologue-bhola-ears.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-gone": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 53294,
+    "url": "assets/audio/vo/prologue-bhola-gone.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-keep-walking": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 36603,
+    "url": "assets/audio/vo/prologue-bhola-keep-walking.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-lullaby": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 51172,
+    "url": "assets/audio/vo/prologue-bhola-lullaby.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-radio": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 88586,
+    "url": "assets/audio/vo/prologue-bhola-radio.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-recognise": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 44413,
+    "url": "assets/audio/vo/prologue-bhola-recognise.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-shrine": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 74387,
+    "url": "assets/audio/vo/prologue-bhola-shrine.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-sleep": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 53985,
+    "url": "assets/audio/vo/prologue-bhola-sleep.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-tea": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 74778,
+    "url": "assets/audio/vo/prologue-bhola-tea.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-tune": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 51940,
+    "url": "assets/audio/vo/prologue-bhola-tune.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-twice": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 57296,
+    "url": "assets/audio/vo/prologue-bhola-twice.webm",
+    "loop": false
+  },
+  "vo/prologue-bhola-who": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 49474,
+    "url": "assets/audio/vo/prologue-bhola-who.webm",
+    "loop": false
+  },
+  "vo/prologue-jaiswal-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 48832,
+    "url": "assets/audio/vo/prologue-jaiswal-1.webm",
+    "loop": false
+  },
+  "vo/prologue-jaiswal-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 60447,
+    "url": "assets/audio/vo/prologue-jaiswal-2.webm",
+    "loop": false
+  },
+  "vo/prologue-jaiswal-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 56320,
+    "url": "assets/audio/vo/prologue-jaiswal-3.webm",
+    "loop": false
+  },
+  "vo/prologue-jaiswal-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 59251,
+    "url": "assets/audio/vo/prologue-jaiswal-4.webm",
+    "loop": false
+  },
+  "vo/prologue-jaiswal-5": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 61391,
+    "url": "assets/audio/vo/prologue-jaiswal-5.webm",
+    "loop": false
+  },
+  "vo/prologue-tale-gurnam-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 76886,
+    "url": "assets/audio/vo/prologue-tale-gurnam-1.webm",
+    "loop": false
+  },
+  "vo/prologue-tale-gurnam-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 108050,
+    "url": "assets/audio/vo/prologue-tale-gurnam-2.webm",
+    "loop": false
+  },
+  "vo/prologue-truck-radio": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 53045,
+    "url": "assets/audio/vo/prologue-truck-radio.webm",
+    "loop": false
+  },
+  "vo/prologue-vikram-jeep": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 24561,
+    "url": "assets/audio/vo/prologue-vikram-jeep.webm",
+    "loop": false
+  },
+  "vo/prologue-vikram-signal": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 27363,
+    "url": "assets/audio/vo/prologue-vikram-signal.webm",
+    "loop": false
+  },
+  "vo/prologue-vikram-truck": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 31932,
+    "url": "assets/audio/vo/prologue-vikram-truck.webm",
+    "loop": false
+  },
+  "vo/real-midnight-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 61257,
+    "url": "assets/audio/vo/real-midnight-1.webm",
+    "loop": false
+  },
+  "vo/register-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 27391,
+    "url": "assets/audio/vo/register-1.webm",
+    "loop": false
+  },
+  "vo/register-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 34274,
+    "url": "assets/audio/vo/register-2.webm",
+    "loop": false
+  },
+  "vo/register-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 28285,
+    "url": "assets/audio/vo/register-3.webm",
+    "loop": false
+  },
+  "vo/register-4": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 28127,
+    "url": "assets/audio/vo/register-4.webm",
+    "loop": false
+  },
+  "vo/register-5": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 15873,
+    "url": "assets/audio/vo/register-5.webm",
+    "loop": false
+  },
+  "vo/register-6": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 14887,
+    "url": "assets/audio/vo/register-6.webm",
+    "loop": false
+  },
+  "vo/register-7": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 29606,
+    "url": "assets/audio/vo/register-7.webm",
+    "loop": false
+  },
+  "vo/register-8": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 30986,
+    "url": "assets/audio/vo/register-8.webm",
+    "loop": false
+  },
   "vo/sample-sharda": {
     "type": "audio",
     "group": "dev",
     "bytes": 54466,
     "url": "assets/audio/vo/sample-sharda.webm",
+    "loop": false
+  },
+  "vo/sharda-main-hoon": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 10608,
+    "url": "assets/audio/vo/sharda-main-hoon.webm",
     "loop": false
   },
   "vo/test-backup-01": {
@@ -2112,6 +3680,125 @@ export const ASSETS = {
     "group": "dev",
     "bytes": 9078,
     "url": "assets/audio/vo/test-hurry-up-01.webm",
+    "loop": false
+  },
+  "vo/third-call-1": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 11167,
+    "url": "assets/audio/vo/third-call-1.webm",
+    "loop": false
+  },
+  "vo/third-call-2": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 24491,
+    "url": "assets/audio/vo/third-call-2.webm",
+    "loop": false
+  },
+  "vo/third-call-3": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 31837,
+    "url": "assets/audio/vo/third-call-3.webm",
+    "loop": false
+  },
+  "vo/word-aag": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 10543,
+    "url": "assets/audio/vo/word-aag.webm",
+    "loop": false
+  },
+  "vo/word-awaaz": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 12355,
+    "url": "assets/audio/vo/word-awaaz.webm",
+    "loop": false
+  },
+  "vo/word-chitthi": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 11882,
+    "url": "assets/audio/vo/word-chitthi.webm",
+    "loop": false
+  },
+  "vo/word-dhuaan": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 9993,
+    "url": "assets/audio/vo/word-dhuaan.webm",
+    "loop": false
+  },
+  "vo/word-ghar": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 8225,
+    "url": "assets/audio/vo/word-ghar.webm",
+    "loop": false
+  },
+  "vo/word-maa": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 8835,
+    "url": "assets/audio/vo/word-maa.webm",
+    "loop": false
+  },
+  "vo/word-meri": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 9667,
+    "url": "assets/audio/vo/word-meri.webm",
+    "loop": false
+  },
+  "vo/word-mitti": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 9633,
+    "url": "assets/audio/vo/word-mitti.webm",
+    "loop": false
+  },
+  "vo/word-naam": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 9765,
+    "url": "assets/audio/vo/word-naam.webm",
+    "loop": false
+  },
+  "vo/word-paani": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 10393,
+    "url": "assets/audio/vo/word-paani.webm",
+    "loop": false
+  },
+  "vo/word-raat": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 10287,
+    "url": "assets/audio/vo/word-raat.webm",
+    "loop": false
+  },
+  "vo/word-raaz": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 10766,
+    "url": "assets/audio/vo/word-raaz.webm",
+    "loop": false
+  },
+  "vo/word-saans": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 12724,
+    "url": "assets/audio/vo/word-saans.webm",
+    "loop": false
+  },
+  "vo/word-uski": {
+    "type": "audio",
+    "group": "world-core",
+    "bytes": 9331,
+    "url": "assets/audio/vo/word-uski.webm",
     "loop": false
   },
 } as const;

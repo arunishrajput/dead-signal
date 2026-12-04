@@ -11,6 +11,8 @@ export type SoundBank = {
   has(id: string): boolean;
   /** Fetches and decodes `ids` (once each); resolves when all have settled. */
   load(ids: readonly string[]): Promise<void>;
+  /** Frees `ids`' decoded buffers (a later `load` fetches them again; a load in flight is dropped). */
+  release(ids: readonly string[]): void;
   readonly loaded: number;
   readonly failed: number;
   dispose(): void;
@@ -28,22 +30,27 @@ export function createSoundBank(context: BaseAudioContext): SoundBank {
   const controller = new AbortController();
   let failed = 0;
 
+  const decode = async (id: string): Promise<AudioBuffer> => {
+    if (!registry.has(id)) throw new Error(`not an asset: ${id}`);
+    const record = registry.get(id);
+    if (record.type !== 'audio') throw new Error(`not audio: ${id}`);
+    const response = await fetch(registry.url(record.url), { signal: controller.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return context.decodeAudioData(await response.arrayBuffer());
+  };
   const loadOne = (id: string): Promise<void> => {
     const existing = pending.get(id);
     if (existing) return existing;
-    const task = (async () => {
-      if (!registry.has(id)) throw new Error(`not an asset: ${id}`);
-      const record = registry.get(id);
-      if (record.type !== 'audio') throw new Error(`not audio: ${id}`);
-      const response = await fetch(registry.url(record.url), { signal: controller.signal });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const buffer = await context.decodeAudioData(await response.arrayBuffer());
-      buffers.set(id, buffer);
-    })().catch((error: unknown) => {
-      if (controller.signal.aborted) return;
-      failed += 1;
-      audioLog.warn(`sound ${id} unavailable`, error);
-    });
+    const task: Promise<void> = decode(id)
+      .then((buffer) => {
+        // Released while it loaded: not wanted any more.
+        if (pending.get(id) === task) buffers.set(id, buffer);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        failed += 1;
+        audioLog.warn(`sound ${id} unavailable`, error);
+      });
     pending.set(id, task);
     return task;
   };
@@ -53,6 +60,12 @@ export function createSoundBank(context: BaseAudioContext): SoundBank {
     has: (id) => registry.has(id),
     load: async (ids) => {
       await Promise.all(ids.map(loadOne));
+    },
+    release: (ids) => {
+      for (const id of ids) {
+        buffers.delete(id);
+        pending.delete(id);
+      }
     },
     get loaded() {
       return buffers.size;

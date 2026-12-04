@@ -53,12 +53,12 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
   {
     // The gate chained, the lights blinking with no power; Bhola: the bazaar transformer.
     id: 'sequence:n1.gate',
-    lengthS: 18,
+    lengthS: 18.81,
     steps: [
       { at: 0.5, do: 'voice', line: 'line:n1-vikram-lights', radio: false },
       ...cb([
-        [4, 'line:n1-bhola-cb-2'],
-        [11, 'line:n1-bhola-cb-3'],
+        [4.46, 'line:n1-bhola-cb-2'],
+        [11.81, 'line:n1-bhola-cb-3'],
       ]),
     ],
   },
@@ -77,7 +77,7 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
     // The first Chudail: a baby's cry in the trees, her voice, then her, down the slope behind;
     // Bhola shouts him behind the woodpile. She searches and goes.
     id: 'sequence:n1.chudail',
-    lengthS: 52,
+    lengthS: 54.5,
     steps: [
       { at: 0, do: 'director', lock: true },
       { at: 0.3, do: 'sound', sound: 'sfx/chudail-lure-cry-01', from: SHORTCUT([-14, 1, -6]) },
@@ -101,41 +101,41 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
   {
     // Bisht's shop tape (tale 10): his patter off the cassette, then the Vetala's question.
     id: 'sequence:any.bisht-tape',
-    lengthS: 16,
+    lengthS: 16.5,
     steps: [
       { at: 0, do: 'voice', line: 'line:n1-tale-repairman-1', radio: false },
-      { at: 7.5, do: 'voice', line: 'line:n1-tale-repairman-2', radio: true },
-      { at: 15.5, do: 'tale', tale: 'tale:10', via: 'tape' },
+      { at: 7.96, do: 'voice', line: 'line:n1-tale-repairman-2', radio: true },
+      { at: 15.96, do: 'tale', tale: 'tale:10', via: 'tape' },
     ],
   },
   {
     // Night 2 (P16.4): line 1 patched to the dhaba (23): the operator, then 1986 on the line,
     // Sharda calling Bhola about her son, cut off mid-sentence.
     id: 'sequence:n2.call-1986',
-    lengthS: 21,
+    lengthS: 23.5,
     steps: [
       ...[
         [0.4, 'line:n2-operator-2'],
-        [5, 'line:n2-sharda-call-1'],
-        [10.5, 'line:n2-sharda-call-2'],
-        [15.5, 'line:n2-sharda-call-3'],
+        [6.56, 'line:n2-sharda-call-1'],
+        [12.06, 'line:n2-sharda-call-2'],
+        [17.41, 'line:n2-sharda-call-3'],
       ].map(([at, line]) => ({ at, do: 'voice', line, radio: true, from: BOARD })),
-      { at: 19, do: 'sound', sound: 'sfx/click-metal-01', from: BOARD },
-      { at: 19.5, do: 'setFlag', flag: 'flag:n2.call-1986' },
-      { at: 20, do: 'note', note: 'note:n2.switchboard' },
+      { at: 20.91, do: 'sound', sound: 'sfx/click-metal-01', from: BOARD },
+      { at: 21.41, do: 'setFlag', flag: 'flag:n2.call-1986' },
+      { at: 21.91, do: 'note', note: 'note:n2.switchboard' },
     ],
   },
   {
     // Night 2 (P16.6): Bhola's last call, on the exchange's phone before midnight.
     id: 'sequence:n2.bhola-call',
-    lengthS: 23,
+    lengthS: 25,
     steps: [
       { at: 0, do: 'setFlag', flag: 'flag:n2.bhola-call' },
       ...[
         [0.5, 'line:n2-bhola-1'],
         [6, 'line:n2-bhola-2'],
-        [11.5, 'line:n2-bhola-3'],
-        [17, 'line:n2-bhola-4'],
+        [13.26, 'line:n2-bhola-3'],
+        [18.76, 'line:n2-bhola-4'],
       ].map(([at, line]) => ({ at, do: 'voice', line, radio: true, from: EXCHANGE_PHONE })),
     ],
   },
@@ -178,7 +178,7 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
   {
     // His name was read: Bhola, before the Vetala's riddle (`STORY_TUNING.riddle.startAfterS`).
     id: 'sequence:n1.bhola-name',
-    lengthS: 12,
+    lengthS: 14,
     steps: cb([
       [2, 'line:n1-bhola-name-1'],
       [7, 'line:n1-bhola-name-2'],
@@ -203,72 +203,72 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
   {
     // Gurnam's cassette (tale 1): his voice off the tape, then the Vetala's question.
     id: 'sequence:prologue.gurnam-tape',
-    lengthS: 15,
+    lengthS: 17.5,
     steps: [
       ...from(TRUCK_CAB, [[0, 'line:prologue-tale-gurnam-1']]),
       { at: 6.5, do: 'voice', line: 'line:prologue-tale-gurnam-2', radio: true },
-      { at: 14.5, do: 'tale', tale: 'tale:01', via: 'tape' },
+      { at: 17, do: 'tale', tale: 'tale:01', via: 'tape' },
     ],
   },
   {
     // Jaiswal on the trunk line from Dehradun.
     id: 'sequence:prologue.jaiswal',
-    lengthS: 25,
+    lengthS: 26.5,
     steps: [
       { at: 0, do: 'slow', scale: 0.4 },
       ...[
         [0.4, 'line:prologue-jaiswal-1'],
-        [4, 'line:prologue-jaiswal-2'],
-        [9.6, 'line:prologue-jaiswal-3'],
-        [14.2, 'line:prologue-jaiswal-4'],
-        [19.3, 'line:prologue-jaiswal-5'],
+        [4.76, 'line:prologue-jaiswal-2'],
+        [10.36, 'line:prologue-jaiswal-3'],
+        [15.44, 'line:prologue-jaiswal-4'],
+        [20.54, 'line:prologue-jaiswal-5'],
       ].map(([at, line]) => ({ at, do: 'voice', line, radio: true, from: PCO_PHONE })),
-      { at: 24, do: 'slow', scale: 1 },
-      { at: 24.5, do: 'setFlag', flag: 'flag:prologue.call-done' },
+      { at: 25.24, do: 'slow', scale: 1 },
+      { at: 25.74, do: 'setFlag', flag: 'flag:prologue.call-done' },
     ],
   },
   {
     // Bhola wakes behind his back room's door: who's there, the Shravan curse, the radio.
     id: 'sequence:prologue.bhola',
-    lengthS: 50,
+    lengthS: 61.5,
     steps: [
       ...from(BHOLA_DOOR, [
         [1, 'line:prologue-bhola-who'],
-        [5.5, 'line:prologue-bhola-recognise'],
-        [9, 'line:prologue-bhola-door'],
-        [13.5, 'line:prologue-bhola-tea'],
-        [19, 'line:prologue-bhola-curse-1'],
-        [24.5, 'line:prologue-bhola-curse-2'],
-        [30.5, 'line:prologue-bhola-curse-3'],
-        [36, 'line:prologue-bhola-curse-4'],
-        [43, 'line:prologue-bhola-radio'],
+        [5.86, 'line:prologue-bhola-recognise'],
+        [10.21, 'line:prologue-bhola-door'],
+        [16.17, 'line:prologue-bhola-tea'],
+        [23.33, 'line:prologue-bhola-curse-1'],
+        [29.69, 'line:prologue-bhola-curse-2'],
+        [37.44, 'line:prologue-bhola-curse-3'],
+        [45.1, 'line:prologue-bhola-curse-4'],
+        [52.86, 'line:prologue-bhola-radio'],
       ]),
-      { at: 49.5, do: 'setFlag', flag: 'flag:prologue.bhola-talked' },
+      { at: 59.36, do: 'setFlag', flag: 'flag:prologue.bhola-talked' },
     ],
   },
   {
     // The radio in hand: tune to 1008, cover your ears, never turn; then the shrine.
     id: 'sequence:prologue.rules',
-    lengthS: 21,
+    lengthS: 23.5,
     steps: [
       ...from(BHOLA_DOOR, [
         [0.5, 'line:prologue-bhola-tune'],
         [5.5, 'line:prologue-bhola-ears'],
-        [10, 'line:prologue-bhola-twice'],
-        [14.5, 'line:prologue-bhola-shrine'],
+        [10.56, 'line:prologue-bhola-twice'],
+        [16.11, 'line:prologue-bhola-shrine'],
       ]),
       { at: 1, do: 'hint', actions: ['radio', 'tuneUp'] },
       { at: 6, do: 'hint', actions: ['coverEars'] },
-      { at: 20.5, do: 'setFlag', flag: 'flag:prologue.radio-done' },
+      { at: 22.11, do: 'setFlag', flag: 'flag:prologue.radio-done' },
     ],
   },
   {
     // 1008 found: he knows the station.
     id: 'sequence:prologue.signal',
-    lengthS: 11,
+    lengthS: 12,
     steps: [
       { at: 9, do: 'voice', line: 'line:prologue-vikram-signal', radio: false },
-      { at: 10.5, do: 'setFlag', flag: 'flag:prologue.tuned' },
+      { at: 11.5, do: 'setFlag', flag: 'flag:prologue.tuned' },
     ],
   },
   {
@@ -487,7 +487,7 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
     // are read. Then the fever's dark, and the studio's glass: she sees him, a finger to her lips.
     // Back under the bargad in 1997, an hour on.
     id: 'sequence:n4.memory',
-    lengthS: 80,
+    lengthS: 81.76,
     steps: [
       { at: 0, do: 'director', lock: true },
       { at: 0, do: 'fade', to: 1, s: 1.5 },
@@ -504,64 +504,70 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
       },
       { at: 2.5, do: 'fade', to: 0, s: 2 },
       { at: 3.5, do: 'voice', line: 'line:n4-child-throat', radio: false },
-      { at: 6, do: 'voice', line: 'line:n4-sharda-1986-1', radio: true },
+      { at: 7.76, do: 'voice', line: 'line:n4-sharda-1986-1', radio: true },
       {
-        at: 12,
+        at: 13.76,
         do: 'voice',
         line: 'line:n4-ghost-turn-up',
         radio: false,
         from: BAZAAR('tea-stall'),
       },
-      { at: 16, do: 'voice', line: 'line:n4-sharda-1986-2', radio: true },
-      { at: 22, do: 'voice', line: 'line:n4-child-radios', radio: false },
-      { at: 27, do: 'voice', line: 'line:n4-ghost-my-name', radio: false, from: BAZAAR('street') },
-      { at: 33, do: 'voice', line: 'line:n4-sharda-1986-3', radio: true },
-      { at: 40, do: 'voice', line: 'line:n4-child-auntie', radio: false },
-      { at: 47, do: 'voice', line: 'line:n4-sharda-1986-4', radio: true },
-      { at: 55, do: 'fade', to: 1, s: 3 },
+      { at: 17.76, do: 'voice', line: 'line:n4-sharda-1986-2', radio: true },
+      { at: 23.76, do: 'voice', line: 'line:n4-child-radios', radio: false },
       {
-        at: 58.5,
+        at: 28.76,
+        do: 'voice',
+        line: 'line:n4-ghost-my-name',
+        radio: false,
+        from: BAZAAR('street'),
+      },
+      { at: 34.76, do: 'voice', line: 'line:n4-sharda-1986-3', radio: true },
+      { at: 41.76, do: 'voice', line: 'line:n4-child-auntie', radio: false },
+      { at: 48.76, do: 'voice', line: 'line:n4-sharda-1986-4', radio: true },
+      { at: 56.76, do: 'fade', to: 1, s: 3 },
+      {
+        at: 60.26,
         do: 'teleport',
         target: { poi: 'poi:relay-station', marker: 'glass', at: [0, 0, 0] },
         // Facing the studio through the glass (brief P17-T3's `glass` marker, toward her chair).
         yawDeg: 76,
       },
       {
-        at: 58.5,
+        at: 60.26,
         do: 'figure',
         figure: 'sharda-mic',
         show: true,
         target: STATION('sharda'),
         yawDeg: 90,
       },
-      { at: 59.5, do: 'fade', to: 0, s: 1.5 },
-      { at: 63.5, do: 'figure', figure: 'sharda-mic', show: false },
+      { at: 61.26, do: 'fade', to: 0, s: 1.5 },
+      { at: 65.26, do: 'figure', figure: 'sharda-mic', show: false },
       {
-        at: 63.5,
+        at: 65.26,
         do: 'figure',
         figure: 'sharda-hush',
         show: true,
         target: STATION('sharda'),
         yawDeg: 90,
       },
-      { at: 64, do: 'voice', line: 'line:n4-child-ma', radio: false },
-      { at: 68, do: 'fade', to: 1, s: 2.5 },
-      { at: 71, do: 'figure', figure: 'sharda-hush', show: false },
-      { at: 71, do: 'memory', on: false },
-      { at: 71, do: 'child', on: false },
-      { at: 71, do: 'time', hhmm: '23:20' },
-      { at: 71, do: 'weather', state: 'release', blendS: 0 },
+      { at: 65.76, do: 'voice', line: 'line:n4-child-ma', radio: false },
+      { at: 69.76, do: 'fade', to: 1, s: 2.5 },
+      { at: 72.76, do: 'figure', figure: 'sharda-hush', show: false },
+      { at: 72.76, do: 'memory', on: false },
+      { at: 72.76, do: 'child', on: false },
+      { at: 72.76, do: 'time', hhmm: '23:20' },
+      { at: 72.76, do: 'weather', state: 'release', blendS: 0 },
       {
-        at: 71.1,
+        at: 72.86,
         do: 'teleport',
         target: { poi: 'poi:kaal-ghat', marker: 'bargad', at: [0, 0, 0] },
         yawDeg: 0,
       },
-      { at: 72, do: 'fade', to: 0, s: 2.5 },
-      { at: 75, do: 'voice', line: 'line:n4-vikram-left-out', radio: false },
-      { at: 78, do: 'setFlag', flag: 'flag:n4.memory-done' },
-      { at: 78.5, do: 'note', note: 'note:n4.memory' },
-      { at: 79, do: 'director', lock: false },
+      { at: 73.76, do: 'fade', to: 0, s: 2.5 },
+      { at: 76.76, do: 'voice', line: 'line:n4-vikram-left-out', radio: false },
+      { at: 79.76, do: 'setFlag', flag: 'flag:n4.memory-done' },
+      { at: 80.26, do: 'note', note: 'note:n4.memory' },
+      { at: 80.76, do: 'director', lock: false },
     ],
   },
   {
@@ -578,11 +584,11 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
   {
     // The bride's wedding songs at the half-decorated mandap (tale 15): her voice, then the question.
     id: 'sequence:any.bride-tape',
-    lengthS: 16,
+    lengthS: 17,
     steps: [
       { at: 0, do: 'voice', line: 'line:n3-tale-bride-1', radio: false },
       { at: 7, do: 'voice', line: 'line:n3-tale-bride-2', radio: true },
-      { at: 15.5, do: 'tale', tale: 'tale:15', via: 'tape' },
+      { at: 16.5, do: 'tale', tale: 'tale:15', via: 'tape' },
     ],
   },
   {
@@ -628,11 +634,11 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
   {
     // The night engineer's logging cassette (tale 21).
     id: 'sequence:any.engineer-tape',
-    lengthS: 16,
+    lengthS: 19,
     steps: [
       { at: 0, do: 'voice', line: 'line:n5-tale-engineer-1', radio: false },
       { at: 6.5, do: 'voice', line: 'line:n5-tale-engineer-2', radio: true },
-      { at: 15.5, do: 'tale', tale: 'tale:21', via: 'tape' },
+      { at: 18.5, do: 'tale', tale: 'tale:21', via: 'tape' },
     ],
   },
   {
@@ -815,7 +821,7 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
         'line:register-6',
         'line:register-7',
         'line:register-8',
-      ].map((line, i) => ({ at: 7 + i * 3.6, do: 'voice', line, radio: true })),
+      ].map((line, i) => ({ at: 7.8 + i * 3.6, do: 'voice', line, radio: true })),
       { at: 39, do: 'voice', line: 'line:ending-c-4', radio: true },
       { at: 48, do: 'fade', to: 1, s: 5 },
     ],
