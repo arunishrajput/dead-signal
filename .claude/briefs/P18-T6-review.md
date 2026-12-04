@@ -1,7 +1,7 @@
 ---
 id: P18-T6-review
 task: P18.6
-status: in_progress
+status: done
 mode: parallel       # two read-only reviewers at once; no worktree (they write nothing but their report)
 branch: "-"
 created: 2026-12-04
@@ -53,3 +53,4 @@ already listed in `PROGRESS.md` → Known Issues (read them first and don't repe
 
 ## Resume Log
 - 2026-12-04 created by orchestrator; both reviewers spawned in parallel, read-only.
+- 2026-12-04 both reports in (each stopped once on the usage limit, resumed); triage and fixes in PROGRESS P18.6 (668993a, 2232ca1).
