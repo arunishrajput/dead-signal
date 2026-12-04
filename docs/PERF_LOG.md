@@ -9,6 +9,30 @@ What was measured, how, and what changed because of it (ARCHITECTURE §20). Newe
 - **Not GPU timer queries** (P8.1): on Apple GPUs WebGPU sums each pass's begin-to-end timestamps, and Metal samples a pass's start before the pass it reads has finished; a chain of small post passes read 50 ms of "GPU" at a steady 100 fps. WebGL times one query at a time and lumps nested passes. `__DS__.gpuMs()` (stats-gl) is fine for one big pass, not for comparing post effects.
 - **Hitches** in `?debug`: `__DS__.hitches()` and the `[debug] hitch …` warnings name the phase, the slowest systems and the shaders compiled that frame (P8.5). Which shaders: diff `__DS__.renderer().programs` before and after (P16.8; a material compiling per instance shows as many `#<length>` entries under one name).
 
+## 2026-12-04 · P18.2 (the memory soak) and P18.3 (load times), Dev (M4 Pro), Chrome 1920×1080
+**The soak** (`pnpm test:soak`, `tests/e2e/soak.spec.ts`, WebGL, High, 30 minutes): laps at 15 m/s out the highway, the ridge road, the ghat road and the haveli drive and back (8.6 km a lap), the night held (22:00, storm, the clock stopped, no Director); at each lap's start, still and after a forced GC:
+
+| Lap start | Heap | GPU memory (textures) | Geometries | Textures | Programs | Scene objects | Colliders |
+|---|---|---|---|---|---|---|---|
+| 0 (at load) | 184.0 MiB | 366.0 (336.3) | 208 | 102 | 407 | 403 | 865 |
+| 1 (the baseline) | 210.8 | 430.7 (383.3) | 654 | 102 | 405 | 776 | 2,818 |
+| 2 | 211.3 | 430.7 | 654 | 102 | 405 | 776 | 2,819 |
+| 3 | 211.7 | 430.7 | 654 | 102 | 405 | 774 | 2,819 |
+| 4 | 213.5 (+1.3%) | 430.7 | 654 | 102 | 405 | 776 | 2,819 |
+
+Lap 0 is before the route's POIs had built (a built POI stays built for the session, by design). After the terrain chunks' leak was fixed (P18.6: an unloaded chunk's mesh is disposed, so three lets its render objects go), nothing grows lap to lap; PRD §6.3's ±10% holds with room.
+
+**Load times** (`pnpm perf:load`, `tests/perf/load-times.ts`: a fresh profile at 50 Mbps, then warm; production build, High, 1920×1080):
+
+| | Title | Playable, cold | Playable, warm |
+|---|---|---|---|
+| PRD §6.2 | ≤ 5 s | ≤ 15 s | ≤ 6 s |
+| WebGPU | 0.2 s | 11.3 s | 5.9 s |
+| WebGL, before the parallel warm-up | 0.2 s | 33.6 s | 41 s |
+| WebGL, after | 0.2 s | 24 s | 13 s |
+
+Initial JS 245 KB gzip (the title; the game chunk 928 KB and Rapier 842 KB load on New Game); 38 MB transferred before Click to begin (≤ 60 MB). The warm-up now hands three's pipeline cache a promise sink during the warm frames, so what they first meet (the shadow passes' depth variants, the post quads) links in parallel (`KHR_parallel_shader_compile`; WebGPU `createRenderPipelineAsync`) instead of one blocking link at a time. WebGL still misses 15 / 6 s: three r186's `compileAsync`, which the warm-up runs first, awaits one pipeline at a time.
+
 ## 2026-12-04 · P18.1 (the POI sweep, the draw levers), Dev (M4 Pro), Chrome 1920×1080
 **The POI sweep** (`pnpm perf:pois`, `tests/e2e/perf-pois.spec.ts`): the game at 22:00 with every story lamp lit and no Director, teleported to each POI's layout marker and up to 7 of its built markers (86 views), a recorded 360° turn at each after a warm-up turn at a POI's first view; per view the paired p95, max, hitches, systems p95, draws, triangles, three's GPU memory (`__DS__.memory()`) and the heap. `__DS__.drawCensus(frames)` names every draw by pass, object and material. Teleports under-read the route's flown draws by a few (P10.8); the route stays the authority for traversal.
 
