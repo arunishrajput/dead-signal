@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 18 (Performance, polish & QA)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P18.1a (the POI sweep)
-- **Next action:** P18.1a: build the POI sweep, take the baseline, then P18.1b's draws. **CI is deferred by the owner (M13.1): verify locally.** The voices are recorded (M15.1 done); a listen-through for pacing belongs to P18.7.
+- **Current task:** P18.1b (draws)
+- **Next action:** P18.1b: commit the levers (storm gate, door leaves, single-pass particles, the Chudail as one draw), the ADR on WebGL's draw overage, the after-sweep (clear and storm). **CI is deferred by the owner (M13.1): verify locally.** The voices are recorded (M15.1 done); a listen-through for pacing belongs to P18.7.
 - **Waiting on user:** **M12.1** (save and continue in Safari). Deferred by the owner: **M13.1** (GitHub Actions won't start jobs; "leave it for now", 2026-12-04: phases close on local verification). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-12-04, Phase 18 started
 
@@ -41,7 +41,7 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 Phase 18, Performance, polish & QA (started 2026-12-04). Hot list from the polish lists (Known Issues: P16.8's, P17.7's) and the P12–P16 follow-ups. **Delegation plan:** P18.6's two reviewers (read-only, in parallel: `agent-skills:code-reviewer`, `agent-skills:web-performance-auditor`); everything that changes shared rendering (draws, the torch, warm-up) stays with the orchestrator; per-area visual polish may go to a worker if it's separable. Owner's calls (difficulty, the Jaiswal Nishi, Nights 4–5 pacing) asked with AskUserQuestion in P18.7.
 
 - [ ] **P18.1 Profiling pass.** CPU and GPU timings at every POI and tier; draw calls, triangles, memory; fix the hot list. **AC:** PERF_LOG updated; budgets met.
-  - [ ] P18.1a A POI sweep (`pnpm perf:pois`): every POI × tier × renderer, a held 360° look: frame p95, systems, draws, triangles, textures/geometries, heap. Baseline into PERF_LOG.
+  - [x] P18.1a A POI sweep (`pnpm perf:pois`, `tests/e2e/perf-pois.spec.ts`): every POI's layout marker and up to 7 built markers (86 views) × tier × renderer, 22:00 in a storm, every story lamp lit, no Director; a recorded 360° turn each: paired p95, max, hitches, systems, draws, triangles, three's GPU memory and the heap (`__DS__.memory()`); `__DS__.drawCensus(frames)` names every draw by pass, object and material. Baseline (1h15): textures ≤ 816 MiB (Ultra), triangles ≤ 2.26 M, heap ≤ 363 MiB, all within budget; WebGPU draws within budget but the Talkies at Low (155/150); WebGL draws over in 27 views at Low (154 max, the Talkies), 22 at Medium (238), 15 at High (330); WebGL Ultra didn't reach Click to begin in 60 s (cold compile: P18.3). Frame-time overs scattered while the reviewers ran tests (recheck idle).
   - [ ] P18.1b Draws: WebGL Low at the bus stand and chowk (128/120), WebGL High past the dhaba (301/300, a frame at 306), the Chudail in view at the dhaba (308/300), the relay station with every lamp on at Low; whatever the sweep finds over.
   - [ ] P18.1c Ending C's memorial bursts on WebGL (GPU-side 60–150 ms frames); the Director's out-of-sight spawn stall on WebGL (230–250 ms); the shadow variants first used mid-play.
 - [ ] **P18.2 Memory soak.** A 30-minute streaming soak E2E (heap and GPU memory stable ±10%); fix leaks. **AC:** soak passes.
@@ -62,7 +62,7 @@ Phase 18, Performance, polish & QA (started 2026-12-04). Hot list from the polis
 | `P17-T1-haveli-baoli` | P17.1 | parallel (worktree) | merged at 5e72f9f, worktree removed | done (P18 notes in its Resume Log: torch saturates pale walls at 22:00, slate reads as square blocks, the baoli's plain exterior, sparse courts) |
 | `P17-T2-kaal-ghat` | P17.2 | parallel (worktree) | merged at 9a13b16, worktree removed | done (P18 notes in its Resume Log: props chalky in day haze, flames bloom by day, the bargad's crown faceted up close, grass under its shade near black on WebGL, thin pot shards) |
 | `P17-T3-relay-station` | P17.4 | parallel (worktree) | merged at eab7bfe, worktree removed | done (P18 notes in its Resume Log: the torch washes out walls within 2 m, the studio glass hazy with two panes stacked, draws with every station lamp on not measured on Low) |
-| `P18-T6-review` | P18.6 | parallel, read-only (`agent-skills:code-reviewer`, `agent-skills:web-performance-auditor`), no worktree | main (writes nothing) | in_progress (spawned 2026-12-04) |
+| `P18-T6-review` | P18.6 | parallel, read-only (`agent-skills:code-reviewer`, `agent-skills:web-performance-auditor`), no worktree | main (writes nothing) | done (both reports in; stopped once on the usage limit, resumed): 5 high + 3 medium + 2 low (code), 1 high + 5 medium + 1 low (perf); triage in P18.6 |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
@@ -84,7 +84,8 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-- (none yet: Phase 18 not started. P17's decisions are in ARCHITECTURE §11 and the GDD's as-built sections.)
+- **Owner, 2026-12-04: the WebGL fallback's draw overage is accepted and logged** (ADR to write in P18.1b): over budget only on WebGL in the dense town on clear nights (Low 133–154 / 120); the render phase measured 1.3 ms at 78 draws and 1.8 ms (p95 2.2) at 142 on Dev (~8 µs a draw); the structural fix (one material per building shell via texture arrays, the outdoors hidden from closed rooms) goes to the post-1.0 backlog.
+- **Owner, 2026-12-04: no Target-class hardware available**: Target numbers are estimated from Dev's and said so in PERF_LOG.
 
 ## Known Issues / Tech Debt
 - **Polish list from P16.8, for P18 and the owner.** (1) ~~every voice is a placeholder blip~~ recorded 2026-12-04 and the fixed-time scenes retimed to them (no overlaps, no line past its scene's end); a listen-through for pacing in P18.7; (2) the phone bell, the truck's idle, the jeep's stall and the transformer's hum are synthesized placeholders (owner's ear; recordings when M9.1 allows); (3) the breakdown's look back toward the dhaba turns the view ~150°: soften; (4) Bhola is only a voice through his door: a lamp's line under it, a shadow passing, would make him present; (5) the shortcut's Chudail can kill a first-timer who doesn't hide (a retry from the dusk autosave): tune with the owner (Night 1 is `gentle`); (6) the Jaiswal phone's Nishi isn't spared: harsh for a set piece? owner's call; (7) the Talkies' `projector` spot does nothing yet (a scare or the reel's whirr: P17); (8) the barricade slip's walkable gap and the shortcut's clearing want a walk-through by eye; (9) WebGL Low 123/120 in the exchange (P18); (10) pickups and papers are a draw each (P18 instancing); (11) the mast's lights at distance and at dusk want the owner's eye; (12) WebGL's first cold load after a build sits near the 60 s budget on a loaded machine.
