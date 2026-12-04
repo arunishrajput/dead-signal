@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 18 (Performance, polish & QA)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** none (Phase 17 closed, tag `phase-17-done`)
-- **Next action:** Start Phase 18 (`docs/BUILD_PLAN.md` Phase 18; **Read first:** PRD §6–7, `docs/PERF_LOG.md`, the polish lists below under Known Issues): copy its tasks into Current Phase, then P18.1, the profiling pass. The hot list starts from the polish lists (P16.8's and P17.7's): WebGL's cold shader cache (Click to begin at ~70 s on a fresh origin, 12 s warm; P18.3), WebGL Low/High draw peaks, the torch saturating pale surfaces, ending C's WebGL frame bursts. **CI is deferred by the owner (M13.1): verify locally. The voices are recorded (M15.1 done 2026-12-04: all 242 lines in the game, the fixed-time scenes retimed to them); a listen-through for pacing belongs to P18.7.**
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P18.1a (the POI sweep)
+- **Next action:** P18.1a: build the POI sweep, take the baseline, then P18.1b's draws. **CI is deferred by the owner (M13.1): verify locally.** The voices are recorded (M15.1 done); a listen-through for pacing belongs to P18.7.
 - **Waiting on user:** **M12.1** (save and continue in Safari). Deferred by the owner: **M13.1** (GitHub Actions won't start jobs; "leave it for now", 2026-12-04: phases close on local verification). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
-- **Last updated:** 2026-12-04, Phase 17 complete (tag `phase-17-done`); the owner's answers on M12.2, M13.1 and M15.1 done; every voice line recorded
+- **Last updated:** 2026-12-04, Phase 18 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -32,13 +32,25 @@
 | 15 | Narrative systems | complete | `phase-15-done` |
 | 16 | Content: Prologue + Nights 1–2 | complete | `phase-16-done` |
 | 17 | Content: Nights 3–5 + endings | complete | `phase-17-done` |
-| 18 | Performance, polish & QA | not_started | — |
+| 18 | Performance, polish & QA | in_progress | — |
 | 19 | Release | not_started | — |
 
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 18 not started. Phase 17 (Content: Nights 3–5 + endings) complete: tasks P17.0–P17.7 done, tag `phase-17-done`; its record is the Session Log entry below and `git log phase-16-done..phase-17-done`. The polish lists carried from P16.8 and P17.7 are under Known Issues.
+Phase 18, Performance, polish & QA (started 2026-12-04). Hot list from the polish lists (Known Issues: P16.8's, P17.7's) and the P12–P16 follow-ups. **Delegation plan:** P18.6's two reviewers (read-only, in parallel: `agent-skills:code-reviewer`, `agent-skills:web-performance-auditor`); everything that changes shared rendering (draws, the torch, warm-up) stays with the orchestrator; per-area visual polish may go to a worker if it's separable. Owner's calls (difficulty, the Jaiswal Nishi, Nights 4–5 pacing) asked with AskUserQuestion in P18.7.
+
+- [ ] **P18.1 Profiling pass.** CPU and GPU timings at every POI and tier; draw calls, triangles, memory; fix the hot list. **AC:** PERF_LOG updated; budgets met.
+  - [ ] P18.1a A POI sweep (`pnpm perf:pois`): every POI × tier × renderer, a held 360° look: frame p95, systems, draws, triangles, textures/geometries, heap. Baseline into PERF_LOG.
+  - [ ] P18.1b Draws: WebGL Low at the bus stand and chowk (128/120), WebGL High past the dhaba (301/300, a frame at 306), the Chudail in view at the dhaba (308/300), the relay station with every lamp on at Low; whatever the sweep finds over.
+  - [ ] P18.1c Ending C's memorial bursts on WebGL (GPU-side 60–150 ms frames); the Director's out-of-sight spawn stall on WebGL (230–250 ms); the shadow variants first used mid-play.
+- [ ] **P18.2 Memory soak.** A 30-minute streaming soak E2E (heap and GPU memory stable ±10%); fix leaks. **AC:** soak passes.
+- [ ] **P18.3 Load time and bundle.** Code splitting (title vs game), preload group tuning, compression, the asset size audit; WebGL's cold shader cache (Click to begin at ~70 s on a fresh origin). **AC:** PRD §6.2 targets met.
+- [ ] **P18.4 Browser matrix.** Chrome, Edge, Safari, Firefox (WebGPU and fallback); document workarounds; owner-assisted checks via MANUAL_SETUP. **AC:** the matrix table in PERF_LOG/PRD.
+- [ ] **P18.5 Accessibility and settings review.** Every PRD §6.5 item; subtitle timing and quality; remapping edge cases. **AC:** checklist complete.
+- [ ] **P18.6 Bug bash with reviewers.** `agent-skills:code-reviewer` and `agent-skills:web-performance-auditor` (read-only) over the key modules; triage; fix critical and high. **AC:** zero open critical/high.
+- [ ] **P18.7 Polish.** Audio mix, lighting per POI (the torch saturating pale surfaces), scare timing, UI polish, typos and translations; the P16.8/P17.7 lists. **AC:** polish list closed or deferred with reasons.
+- [ ] **P18.8 Close.** **AC:** tag `phase-18-done`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
