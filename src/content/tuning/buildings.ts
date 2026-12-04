@@ -85,6 +85,15 @@ export const BuildingsTuningSchema = z.object({
    */
   sunShadowM: Positive,
   /**
+   * Outside doors' leaves cast within the sun's reach plus this, m (P18.1): a 2 m leaf's shadow
+   * is never long enough to need `sunShadowM`'s margin, and each is a draw in every map it falls
+   * in (the bazaar's leaves at 70 m were in Low's one cascade). A lamp lighting a shut door from
+   * inside is in the pool only when near, well within this.
+   */
+  leafShadowM: Positive,
+  /** A swinging door's reach for the shadowed lamps' redraws (its leaf's width and more), m. */
+  leafMoverM: Positive,
+  /**
    * Pickups (papers, keys, cells) draw within this of the player, m (P16.8): further off one is a
    * few pixels at most, and each is a draw (six more in a shadowed lamp's cube map).
    */
@@ -180,6 +189,8 @@ export const BUILDINGS_TUNING: BuildingsTuning = BuildingsTuningSchema.parse({
   parkDropM: 10_000,
   collidersPerStep: 40,
   sunShadowM: 40,
+  leafShadowM: 10,
+  leafMoverM: 1.5,
   pickupDrawM: 30,
   waitMs: { textures: 15_000, models: 20_000 },
   props: {

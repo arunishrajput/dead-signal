@@ -3,30 +3,30 @@
  * carries a cloth share per vertex (`_share`: 0 skin, 0.35 hair, 1 cloth; `scripts/blender/
  * chudail.py`) that sets the roughness and how the rain soaks in: skin barely darkens and gets a
  * thin film, the off-white cloth darkens a lot and takes a dull sheen (GDD §6.3, after
- * `engine/render/tsl/wetness.ts`'s Lagarde model, with porosity per vertex). Two materials: `skin`
- * (body, front faces) and `drape` (skirt, pallu, hair; both sides).
+ * `engine/render/tsl/wetness.ts`'s Lagarde model, with porosity per vertex). One material, both
+ * sides (the skirt, pallu and hair are open sheets): the body and the drape merged are one draw a
+ * pass (P18.1; the closed body's back faces fail the depth test).
  */
 import type { ChudailBodyTuning } from '@content/creatures/chudail-body';
 import { attribute, clamp, float, mix, vec4 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { DoubleSide, FrontSide, MeshStandardNodeMaterial } from 'three/webgpu';
+import { DoubleSide, MeshStandardNodeMaterial } from 'three/webgpu';
 
 /** Albedo multiplier of a fully porous, soaked surface, and a water film's roughness (wetness.ts). */
 const SOAKED_DARKENING = 0.35;
 const WATER_ROUGHNESS = 0.08;
 
 export type BodyMaterials = {
-  readonly skin: MeshStandardNodeMaterial;
-  readonly drape: MeshStandardNodeMaterial;
+  readonly body: MeshStandardNodeMaterial;
   dispose(): void;
 };
 
 function bodyMaterial(
   t: ChudailBodyTuning['material'],
   wetness: Node<'float'>,
-  doubleSided: boolean,
 ): MeshStandardNodeMaterial {
   const m = new MeshStandardNodeMaterial();
+  m.name = 'chudail-body';
   const albedo = attribute('color', 'vec3');
   const share = attribute('_share', 'float');
   const porosity = mix(float(t.skinPorosity), float(t.clothPorosity), share);
@@ -42,7 +42,7 @@ function bodyMaterial(
   m.colorNode = vec4(albedo.mul(darken), 1);
   m.roughnessNode = mix(rough, float(WATER_ROUGHNESS), film);
   m.metalnessNode = float(0);
-  m.side = doubleSided ? DoubleSide : FrontSide;
+  m.side = DoubleSide;
   return m;
 }
 
@@ -51,14 +51,11 @@ export function createBodyMaterials(
   t: ChudailBodyTuning['material'],
   wetness: Node<'float'>,
 ): BodyMaterials {
-  const skin = bodyMaterial(t, wetness, false);
-  const drape = bodyMaterial(t, wetness, true);
+  const body = bodyMaterial(t, wetness);
   return {
-    skin,
-    drape,
+    body,
     dispose() {
-      skin.dispose();
-      drape.dispose();
+      body.dispose();
     },
   };
 }

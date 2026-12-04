@@ -184,6 +184,8 @@ export function createRain(
   dropMaterial.fog = false;
   // The streak's side comes from a cross product: its winding depends on the view.
   dropMaterial.side = DoubleSide;
+  // Additive, no depth write: one pass, not three's back-then-front pair (P18.1).
+  dropMaterial.forceSinglePass = true;
   const corner = attribute('position', 'vec3');
   const dropLight = varying(vec3(0), 'vRainLight');
   const dropFade = varying(float(0), 'vRainFade');
@@ -246,6 +248,7 @@ export function createRain(
   splashMaterial.blending = AdditiveBlending;
   splashMaterial.fog = false;
   splashMaterial.side = DoubleSide;
+  splashMaterial.forceSinglePass = true;
   const splash = attribute('splash', 'vec4');
   const quad = attribute('position', 'vec3');
   const splashAge = varying(float(0), 'vSplashAge');

@@ -201,6 +201,14 @@ export const ATMOSPHERE_TUNING = {
     skyHorizon: ['#1a2840', 1] as Tint,
   },
   /**
+   * The key light's cascades are drawn only while it is at least this bright (linear, after the
+   * weather's `light`, P18.1): a rain or storm night's moon (0.035, 0.021 at 22:00) changed no
+   * pixel by more than 8 of 255 with every caster off, against a clear night's 0.18. Below it the
+   * maps hold their last frame (unseen at that light) and the pass costs no draws; lightning's
+   * key burst is far above it, so a strike still casts.
+   */
+  keyShadowMinIntensity: 0.04,
+  /**
    * Star cells: `grid` cells per unit of direction (~4π·grid²·1.5 cells cross the sky sphere), a
    * star in `density` of them: ~1,500 brighter stars, plus a fainter layer of ~5,000.
    */

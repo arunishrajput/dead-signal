@@ -165,6 +165,9 @@ export function createMotes(settings: MoteSettings, inputs: MoteInputs, capacity
   material.fog = false;
   // The sprite's axes come from cross products: its winding depends on the view.
   material.side = DoubleSide;
+  // Additive, no depth write: three's back-then-front passes for a transparent double-sided
+  // material would only double the draw (P18.1).
+  material.forceSinglePass = true;
   const corner = attribute('position', 'vec3');
   const light = varying(vec3(0), 'vMoteLight');
   material.positionNode = Fn(() => {

@@ -78,7 +78,7 @@ describe('light manager', () => {
       prev = now;
     }
     expect(prev).toBeCloseTo(40, 6);
-    expect(m.stats()).toEqual({ lamps: 1, lit: 1, shadowed: 0 });
+    expect(m.stats()).toEqual({ lamps: 1, lit: 1, shadowed: 0, shadowRedraws: 0 });
   });
 
   it('moves a moving lamp’s slot with it every frame; a fixed one stays (P17)', () => {
@@ -120,7 +120,7 @@ describe('light manager', () => {
     const a = m.add(lamp(0));
     const b = m.add(lamp(30));
     for (let i = 0; i < 60; i++) m.update(0, 0, 0, i / 60, 1 / 60);
-    expect(m.stats()).toEqual({ lamps: 2, lit: 1, shadowed: 0 });
+    expect(m.stats()).toEqual({ lamps: 2, lit: 1, shadowed: 0, shadowRedraws: 0 });
     expect(a.level).toBe(1);
     expect(b.level).toBe(1);
     b.die(1);
@@ -148,20 +148,67 @@ describe('light manager', () => {
     const lights = m.group.children.filter((o) => o.name.startsWith('local-light'));
     expect(lights).toHaveLength(1);
     for (let i = 0; i < 30; i++) m.update(0, 0, 0, 1 + i / 60, 1 / 60);
-    expect(m.stats()).toEqual({ lamps: 2, lit: 1, shadowed: 0 });
+    expect(m.stats()).toEqual({ lamps: 2, lit: 1, shadowed: 0, shadowRedraws: 0 });
   });
 
-  it('only renders shadow maps of shadowed slots that hold a lamp', () => {
+  type ShadowSlot = {
+    castShadow?: boolean;
+    shadow?: { autoUpdate: boolean; needsUpdate: boolean };
+  };
+  const shadowSlot = (m: ReturnType<typeof createLightManager>) =>
+    m.group.children.map((o) => o as unknown as ShadowSlot).find((o) => o.castShadow)?.shadow;
+  /** One frame, after three drew whatever was asked for (it clears `needsUpdate`). */
+  const frame = (m: ReturnType<typeof createLightManager>, t: number): boolean => {
+    const shadow = shadowSlot(m);
+    if (shadow) shadow.needsUpdate = false;
+    m.update(0, 0, 0, t, 1 / 60);
+    return shadowSlot(m)?.needsUpdate ?? false;
+  };
+
+  it('draws a shadowed slot’s map when a lamp takes it, then not again while nothing moves', () => {
     const m = createLightManager(SETTINGS);
-    const shadowed = () =>
-      m.group.children
-        .map((o) => o as unknown as { castShadow?: boolean; shadow?: { autoUpdate: boolean } })
-        .filter((o) => o.castShadow);
-    expect(shadowed().length).toBe(1);
-    expect(shadowed()[0]?.shadow?.autoUpdate).toBe(false);
+    expect(shadowSlot(m)?.autoUpdate).toBe(false);
     m.add(lamp(0, { shadow: true }));
     m.update(0, 0, 0, 0, 1 / 60);
-    expect(shadowed()[0]?.shadow?.autoUpdate).toBe(true);
+    const shadow = shadowSlot(m);
+    expect(shadow?.autoUpdate).toBe(false);
+    expect(shadow?.needsUpdate).toBe(true);
+    expect(m.stats().shadowRedraws).toBe(1);
+    for (let i = 1; i < 10; i++) expect(frame(m, i / 60)).toBe(false);
+    m.dispose();
+  });
+
+  it('redraws while a mover within range moves, and once when invalidated', () => {
+    const m = createLightManager(SETTINGS);
+    m.add(lamp(0, { shadow: true }));
+    m.update(0, 0, 0, 0, 1 / 60);
+    let moving = false;
+    const near = { position: { x: 3, y: 0, z: 0 }, radiusM: 1, moving: () => moving };
+    const far = { position: { x: 40, y: 0, z: 0 }, radiusM: 1, moving: () => true };
+    const remove = m.addMover(near);
+    m.addMover(far);
+    expect(frame(m, 1)).toBe(false);
+    moving = true;
+    expect(frame(m, 2)).toBe(true);
+    expect(frame(m, 3)).toBe(true);
+    moving = false;
+    expect(frame(m, 4)).toBe(false);
+    m.invalidate();
+    expect(frame(m, 5)).toBe(true);
+    expect(frame(m, 6)).toBe(false);
+    // A mover gone leaves its shadow in the map: one redraw.
+    remove();
+    expect(frame(m, 7)).toBe(true);
+    expect(frame(m, 8)).toBe(false);
+    m.dispose();
+  });
+
+  it('redraws a moving lamp every frame', () => {
+    const m = createLightManager(SETTINGS);
+    m.add(lamp(0, { shadow: true, moving: true }));
+    m.update(0, 0, 0, 0, 1 / 60);
+    expect(frame(m, 1)).toBe(true);
+    expect(frame(m, 2)).toBe(true);
     m.dispose();
   });
 
@@ -251,7 +298,7 @@ describe('light manager: interiors (P10.5b)', () => {
     expect(plain.position.x).toBe(2);
     // Swapped at once: the two lamps' light never dipped.
     expect(minLit).toBeCloseTo(80, 6);
-    expect(m.stats()).toEqual({ lamps: 2, lit: 2, shadowed: 1 });
+    expect(m.stats()).toMatchObject({ lamps: 2, lit: 2, shadowed: 1 });
     near.remove();
     inRoom.remove();
   });
@@ -269,7 +316,7 @@ describe('light manager: interiors (P10.5b)', () => {
     for (let i = 30; i < 60; i++) m.update(0, 0, 0, i / 60, 1 / 60);
     expect(slotOf(m, true).position.x).toBe(1);
     expect(slotOf(m, false).position.x).toBe(2);
-    expect(m.stats()).toEqual({ lamps: 2, lit: 2, shadowed: 1 });
+    expect(m.stats()).toMatchObject({ lamps: 2, lit: 2, shadowed: 1 });
     plainLamp.remove();
     wants.remove();
   });

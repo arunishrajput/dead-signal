@@ -43,7 +43,13 @@ type ShadowSettings = QualitySettings['shadows'];
  * interiors into none (`engine/render/layers.ts`). A tier change makes a new light (never a toggled one, CONVENTIONS §5). The camera's projection is
  * watched so the cascades follow FOV and aspect changes.
  */
-export function createKeyLight(scene: Object3D, camera: Camera, shadows: ShadowSettings): KeyLight {
+export function createKeyLight(
+  scene: Object3D,
+  camera: Camera,
+  shadows: ShadowSettings,
+  /** Below this intensity the cascades aren't redrawn (P18.1: too dim for a shadow to show). */
+  minShadowIntensity = 0,
+): KeyLight {
   const light = new DirectionalLight(0xffffff, 0);
   light.name = 'key-light';
   light.castShadow = true;
@@ -69,6 +75,7 @@ export function createKeyLight(scene: Object3D, camera: Camera, shadows: ShadowS
   scene.add(light);
   scene.add(light.target);
   const projection = new Matrix4().copy(camera.projectionMatrix);
+  let drawing = true;
 
   return {
     light,
@@ -87,6 +94,14 @@ export function createKeyLight(scene: Object3D, camera: Camera, shadows: ShadowS
           const layers = cascade.shadow?.camera.layers;
           if (layers) layers.mask = cascadeLayers(i, shadows.vegetationCascades);
         });
+      } else if (layersSet) {
+        // Too dim to show a shadow (a rain or storm night): the cascades keep their last maps and
+        // their passes draw nothing (P18.1). Only once they've drawn (and compiled) a frame.
+        const draw = peak >= minShadowIntensity;
+        if (draw !== drawing) {
+          drawing = draw;
+          for (const cascade of csm.lights) if (cascade.shadow) cascade.shadow.autoUpdate = draw;
+        }
       }
       // Cascades are cut from the camera's frustum: redo them when FOV or aspect changed (only
       // once the node has been built, i.e. after the first frame that used it).

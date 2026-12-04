@@ -109,7 +109,7 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
   // The key light is replaced on a tier change; the per-frame system reads the current one.
   const keyLight = useRef<KeyLight | null>(null);
   useEffect(() => {
-    const key = createKeyLight(scene, camera, shadows);
+    const key = createKeyLight(scene, camera, shadows, ATMOSPHERE_TUNING.keyShadowMinIntensity);
     keyLight.current = key;
     return () => {
       if (keyLight.current === key) keyLight.current = null;

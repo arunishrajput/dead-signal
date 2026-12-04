@@ -42,6 +42,8 @@ import { createPishachBodyShared, PishachBody } from './pishach/PishachBody';
 import { buildRoadGraph } from './road-graph';
 
 const OCCLUDERS = queryGroups(['WORLD_STATIC']);
+/** A body's reach beyond its feet for the lamps' shadow redraws (a reaching arm, a crawl), m. */
+const MOVER_RADIUS_M = 2.5;
 
 export type CreaturesProps = {
   readonly events: GameEventBus;
@@ -163,10 +165,26 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
       const sim = rt.spawn(c.kind, { x: c.pos[0], y: c.pos[1], z: c.pos[2] });
       if (sim) sim.mover.yawRad = (c.yawDeg * Math.PI) / 180;
     }
+    // A body in a shadowed lamp's reach redraws its map (P18.1: still lamps don't): its limbs
+    // move even when it stands.
+    const movers = new Map<string, () => void>();
     // The navmesh streams only while a creature is in the world (P13.9).
     const sync = (): void => {
-      setIds(rt.list().map((s) => s.id));
-      env.navDemand.set('creatures', rt.list().length > 0);
+      const list = rt.list();
+      setIds(list.map((s) => s.id));
+      env.navDemand.set('creatures', list.length > 0);
+      for (const sim of list) {
+        if (movers.has(sim.id)) continue;
+        movers.set(
+          sim.id,
+          env.lights.addMover({ position: sim.mover, radiusM: MOVER_RADIUS_M, moving: () => true }),
+        );
+      }
+      for (const [id, remove] of movers) {
+        if (list.some((s) => s.id === id)) continue;
+        remove();
+        movers.delete(id);
+      }
     };
     const removers = [
       events.on('creature:spawned', sync),
@@ -224,6 +242,7 @@ export function Creatures(props: CreaturesProps): ReactElement | null {
     sync();
     return () => {
       for (const remove of removers) remove();
+      for (const remove of movers.values()) remove();
       rt.dispose();
       env.navDemand.set('creatures', false);
       if (port.current === rt) port.current = null;

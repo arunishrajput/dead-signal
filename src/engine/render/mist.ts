@@ -180,6 +180,8 @@ export function createMist(settings: MistSettings, plan: MistPlan, inputs: MistI
   material.depthWrite = false;
   material.fog = false;
   material.side = DoubleSide;
+  // Flat cards, no depth write: one pass, not three's back-then-front pair (P18.1).
+  material.forceSinglePass = true;
   const corner = attribute('position', 'vec3');
   const card = attribute('card', 'vec4');
   const shape = attribute('shape', 'vec4');

@@ -172,7 +172,8 @@ type Entry = {
   /**
    * Outside doors' leaves: they plug holes in the walls, so they cast while near (a shut door
    * keeps the sun out and the lamps in) and not beyond (P10.4's 8 shadow draws at the shell tier),
-   * into the sun's near cascades only (`RENDER_LAYERS.plug`).
+   * into the sun's near cascades only (`RENDER_LAYERS.plug`), and only within the sun's reach plus
+   * `T.leafShadowM` (P18.1).
    */
   leaves: Mesh[];
   /** The shell's casters: off while the POI is out of the sun's reach (`T.sunShadowM`). */
@@ -508,6 +509,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
     // Warm-up: one stand-in per material a POI can draw, compiled behind the loading screen.
     let precompile: Group | null = null;
     const standIns: BufferGeometry[] = [];
+    const leafMovers: (() => void)[] = [];
     const disposeStandIns = (): void => {
       for (const g of standIns) g.dispose();
       standIns.length = 0;
@@ -652,6 +654,31 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         interior.add(caster(m));
         e.faded.push(m);
       }
+      // A swinging leaf redraws the shadowed lamps near it (P18.1: still lamps don't).
+      for (const m of [...leaves.shell, ...leaves.interior]) {
+        const id = m.name.slice('door:'.length);
+        const at = m.matrixWorld.elements;
+        leafMovers.push(
+          lights.addMover({
+            position: {
+              get x() {
+                return at[12] ?? 0;
+              },
+              get y() {
+                return at[13] ?? 0;
+              },
+              get z() {
+                return at[14] ?? 0;
+              },
+            },
+            radiusM: T.leafMoverM,
+            moving: () => {
+              const state = doors.state(id);
+              return state === 'opening' || state === 'closing';
+            },
+          }),
+        );
+      }
       shell.visible = false;
       interior.visible = false;
       yield;
@@ -690,6 +717,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       );
       // Only now does anything else look at it: bounds, tiers, the view test.
       root.add(shell, interior);
+      lights.invalidate();
       e.shell = shell;
       e.interior = interior;
       e.built = b;
@@ -742,7 +770,10 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       if (!e.shell || !e.interior) return;
       const { tier } = e.stream;
       const { shellM } = e.prefab;
-      e.shell.visible = tier !== 'hidden' && (shellM === undefined || e.stream.distanceM <= shellM);
+      const shown = tier !== 'hidden' && (shellM === undefined || e.stream.distanceM <= shellM);
+      // What casts near a shadowed lamp changed: its map redraws (P18.1).
+      if (shown !== e.shell.visible) lights.invalidate();
+      e.shell.visible = shown;
       e.view?.setTier(tier);
       if (e.glow) e.glow.visible = tier === 'near';
       // Lamps reach no further than the pool's distance and the torch its range: both well inside
@@ -757,8 +788,25 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       if (sun !== e.sunCasting) {
         e.sunCasting = sun;
         for (const m of e.sunCasters) m.castShadow = sun;
+        lights.invalidate();
       }
-      for (const m of e.leaves) m.castShadow = tier === 'near' && sun;
+      // A door's leaf casts nearer still, by its own distance (a big POI's bounds can be near
+      // while its far doors aren't): its shadow is short (P18.1).
+      const leafM =
+        tier === 'near'
+          ? Math.min(
+              quality.getState().settings.shadows.sunDistanceM + T.leafShadowM,
+              e.prefab.castM ?? Number.POSITIVE_INFINITY,
+            )
+          : -1;
+      for (const m of e.leaves) {
+        const at = m.matrixWorld.elements;
+        const cast = Math.hypot((at[12] ?? 0) - pose.x, (at[14] ?? 0) - pose.z) <= leafM;
+        if (cast !== m.castShadow) {
+          m.castShadow = cast;
+          lights.invalidate();
+        }
+      }
       const c = e.colliders;
       if (!c) return;
       if (tier === 'near' && c.state !== 'active') {
@@ -797,11 +845,14 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       if (fade !== e.fade) {
         e.fade = fade;
         for (const m of e.faded) m.userData.fade = fade;
+        // The interior's casters dither with it in the lamps' maps too (P18.1).
+        lights.invalidate();
       }
       const cast = e.castPin ?? view.inside;
       if (cast !== e.casting) {
         e.casting = cast;
         for (const m of e.casters) m.castShadow = cast;
+        lights.invalidate();
       }
     };
 
@@ -818,6 +869,8 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
         memoryOn = on;
         for (const e of entries) e.view?.switchLamps(on ? true : null, T.storyLampS);
       }),
+      // A pickup taken off a lamp-lit table leaves no shadow behind (P18.1).
+      events.on('item:picked', () => lights.invalidate()),
       // A door the story opened (P17: no key): its leaf unlocks now if it's built.
       events.on('door:unlocked', ({ id, itemId }) => {
         if (itemId === null) doors.lock(id, false);
@@ -1093,6 +1146,7 @@ export function WorldBuildings(props: WorldBuildingsProps): null {
       root.removeFromParent();
       if (doorsPort?.current === doors) doorsPort.current = null;
       for (const e of entries) hideSpots?.removePoi(e.poi);
+      for (const remove of leafMovers) remove();
       doors.dispose();
       pickups.dispose();
       for (const e of entries) {

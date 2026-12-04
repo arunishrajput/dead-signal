@@ -14,6 +14,7 @@ import type { BodyMaterials } from './body-materials';
 import { createBodyMaterials } from './body-materials';
 import type { CreatureBodyPose, GroundProbe } from './body-pose';
 import { cloneSkinned } from './clone-skinned';
+import { mergeSkinnedSiblings } from './merge-skinned';
 
 /**
  * The build quantizes the scalar cloth share to a normalized 16-bit attribute, a vertex format
@@ -50,7 +51,7 @@ export type ChudailBodyProps = {
  * The Chudail's body (P13.5, GDD §8.1): her skinned model (`mdl/chudail-01`, a ref held while
  * mounted) with TSL materials that wet in the rain, posed every frame by the body animator in a
  * scheduler system (`ai.body.anim:<id>`, update phase, order 40: after the creature runtime's
- * locomotion). Two draws in the main pass (`Body`, `Drape`); both cast shadows for the torch and
+ * locomotion). One draw a pass (the body and the drape merged, P18.1); it casts shadows for the torch and
  * the lamps, and for the sun's near cascades on Medium and up (`RENDER_LAYERS.detail`). Renders
  * nothing until the model has loaded.
  */
@@ -75,20 +76,20 @@ export function ChudailBody(props: ChudailBodyProps): ReactElement | null {
     // Shared materials outlive the body (their programs stay built for the next one, P14.2b).
     const materials =
       shared ?? createBodyMaterials(T.material, wetness ?? float(T.material.defaultWetness));
-    const meshes: SkinnedMesh[] = [];
     instance.traverse((o) => {
       const mesh = o as SkinnedMesh;
-      if (!mesh.isSkinnedMesh) return;
-      const name = Array.isArray(mesh.material) ? '' : mesh.material.name;
-      mesh.material = name === 'drape' ? materials.drape : materials.skin;
-      floatShare(mesh.geometry);
+      if (mesh.isSkinnedMesh) floatShare(mesh.geometry);
+    });
+    // The body and the drape as one mesh: one draw a pass (P18.1).
+    const meshes: SkinnedMesh[] = mergeSkinnedSiblings(instance);
+    for (const mesh of meshes) {
+      mesh.material = materials.body;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.layers.set(RENDER_LAYERS.detail);
       // Her poses reach past the bind pose's bounds (crawling, reaching): a fixed sphere.
       mesh.boundingSphere = new Sphere(new Vector3(0, T.bounds.centerY, 0), T.bounds.radiusM);
-      meshes.push(mesh);
-    });
+    }
     const animator = createBodyAnimator(g, T, hashSeed('chudail-body', id));
     if (port) port.current = animator;
     const remove = scheduler.register({

@@ -176,6 +176,8 @@ export function createDrips(settings: DripSettings, inputs: DripInputs, capacity
   material.blending = AdditiveBlending;
   material.fog = false;
   material.side = DoubleSide;
+  // Additive, no depth write: one pass, not three's back-then-front pair (P18.1).
+  material.forceSinglePass = true;
   const corner = attribute('position', 'vec3');
   const spot = attribute('spot', 'vec4');
   const light = varying(vec3(0), 'vDripLight');

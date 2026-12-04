@@ -161,6 +161,16 @@ type Lamp = {
   removed: boolean;
 };
 
+/**
+ * Something that casts and moves (a creature, a door's leaf): a shadowed lamp within its reach
+ * redraws its map in the frames it moves (P18.1). `position` is read live.
+ */
+export type ShadowMover = {
+  readonly position: { readonly x: number; readonly y: number; readonly z: number };
+  readonly radiusM: number;
+  moving(): boolean;
+};
+
 export type LightManager = {
   /** The pool's lights: add it to the scene once (its size changes only with `setPool`). */
   readonly group: Object3D;
@@ -178,7 +188,16 @@ export type LightManager = {
    * the last `update`. A loop over every lamp: call it a few times a second, not per object.
    */
   lightAt(x: number, y: number, z: number): number;
-  stats(): { lamps: number; lit: number; shadowed: number };
+  /**
+   * Shadowed lamps don't redraw their maps every frame (P18.1: lamps and rooms are still; two
+   * lamps were 56 of the dhaba hall's 290 draws on WebGL High): only when placed, when
+   * `invalidate`d (casters changed: a POI's interior casting, a tier), for a `moving` lamp, and
+   * while a mover within the lamp's range moves. Returns the remover.
+   */
+  addMover(mover: ShadowMover): () => void;
+  /** Every shadowed lamp redraws its map next frame (what casts near them changed). */
+  invalidate(): void;
+  stats(): { lamps: number; lit: number; shadowed: number; shadowRedraws: number };
   dispose(): void;
 };
 
@@ -299,8 +318,24 @@ export function createLightManager(
     slot.penumbra = l.def.penumbra;
     if (slot.castShadow) {
       slot.shadow.camera.far = l.def.rangeM;
-      slot.shadow.autoUpdate = true;
+      // Drawn now, then only as `update` asks (P18.1).
+      slot.shadow.autoUpdate = false;
+      slot.shadow.needsUpdate = true;
     }
+  };
+  const movers = new Set<ShadowMover>();
+  let invalidated = false;
+  let shadowRedraws = 0;
+  /** Whether a mover within `l`'s range moved this frame. */
+  const moverNear = (l: Lamp): boolean => {
+    const [px, py, pz] = l.def.position;
+    for (const m of movers) {
+      const reach = l.def.rangeM + m.radiusM;
+      const { x, y, z } = m.position;
+      if ((x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2 > reach * reach) continue;
+      if (m.moving()) return true;
+    }
+    return false;
   };
   /**
    * Moves a holder whose pick changed kind (a shadowed slot ↔ a plain one: P10.5b, the lamps in
@@ -390,6 +425,7 @@ export function createLightManager(
       };
     },
     update(x, y, z, timeS, dtS) {
+      shadowRedraws = 0;
       for (const l of lamps) {
         const [px, py, pz] = l.def.position;
         l.distanceM = Math.hypot(px - x, py - y, pz - z);
@@ -438,6 +474,10 @@ export function createLightManager(
         }
         const far = smooth((pool.maxDistanceM - l.distanceM) / pool.fadeM);
         l.slot.intensity = l.def.intensity * l.level * l.presence * far;
+        if (l.slot.castShadow && (invalidated || l.def.moving || moverNear(l))) {
+          l.slot.shadow.needsUpdate = true;
+        }
+        if (l.slot.castShadow && l.slot.shadow.needsUpdate) shadowRedraws++;
         l.slot.userData.haze = l.def.haze !== false;
         if (!l.slot.castShadow) {
           const target = l.def.bareRangeM ?? l.def.rangeM;
@@ -446,6 +486,18 @@ export function createLightManager(
           l.slot.distance += Math.max(-step, Math.min(step, target - l.slot.distance));
         }
       }
+      invalidated = false;
+    },
+    addMover(mover) {
+      movers.add(mover);
+      return () => {
+        movers.delete(mover);
+        // Where it stood is still in the maps.
+        invalidated = true;
+      };
+    },
+    invalidate() {
+      invalidated = true;
     },
     lightAt(x, y, z) {
       let dark = 1;
@@ -468,7 +520,7 @@ export function createLightManager(
         lit++;
         if (slot.castShadow) shadowed++;
       }
-      return { lamps: lamps.length, lit, shadowed };
+      return { lamps: lamps.length, lit, shadowed, shadowRedraws };
     },
     setPool(next) {
       // A new pool (a tier change): every lamp loses its slot and fades into a new one.
