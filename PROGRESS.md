@@ -62,6 +62,7 @@ Phase 18, Performance, polish & QA (started 2026-12-04). Hot list from the polis
 | `P17-T1-haveli-baoli` | P17.1 | parallel (worktree) | merged at 5e72f9f, worktree removed | done (P18 notes in its Resume Log: torch saturates pale walls at 22:00, slate reads as square blocks, the baoli's plain exterior, sparse courts) |
 | `P17-T2-kaal-ghat` | P17.2 | parallel (worktree) | merged at 9a13b16, worktree removed | done (P18 notes in its Resume Log: props chalky in day haze, flames bloom by day, the bargad's crown faceted up close, grass under its shade near black on WebGL, thin pot shards) |
 | `P17-T3-relay-station` | P17.4 | parallel (worktree) | merged at eab7bfe, worktree removed | done (P18 notes in its Resume Log: the torch washes out walls within 2 m, the studio glass hazy with two panes stacked, draws with every station lamp on not measured on Low) |
+| `P18-T6-review` | P18.6 | parallel, read-only (`agent-skills:code-reviewer`, `agent-skills:web-performance-auditor`), no worktree | main (writes nothing) | in_progress (spawned 2026-12-04) |
 
 ## Environment
 Verified by P0.1 on 2026-10-24:
