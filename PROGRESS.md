@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 18 (Performance, polish & QA)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P18.1b (draws)
-- **Next action:** P18.1b: commit the levers (storm gate, door leaves, single-pass particles, the Chudail as one draw), the ADR on WebGL's draw overage, the after-sweep (clear and storm). **CI is deferred by the owner (M13.1): verify locally.** The voices are recorded (M15.1 done); a listen-through for pacing belongs to P18.7.
+- **Current task:** P18.1c (WebGL stalls)
+- **Next action:** P18.1c (ending C's WebGL bursts, the spawn stall); P18.6's e2e (device loss, endings); P18.3's load times (`pnpm perf:load`) and the uncommitted parallel warm-up; P18.5's settings (photosensitive lamps, reduce-motion looks, a frame-rate cap); the soak (P18.2).
 - **Waiting on user:** **M12.1** (save and continue in Safari). Deferred by the owner: **M13.1** (GitHub Actions won't start jobs; "leave it for now", 2026-12-04: phases close on local verification). Optional, nothing waits on them: **M9.2**, **M8.1**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-12-04, Phase 18 started
 
@@ -42,7 +42,7 @@ Phase 18, Performance, polish & QA (started 2026-12-04). Hot list from the polis
 
 - [ ] **P18.1 Profiling pass.** CPU and GPU timings at every POI and tier; draw calls, triangles, memory; fix the hot list. **AC:** PERF_LOG updated; budgets met.
   - [x] P18.1a A POI sweep (`pnpm perf:pois`, `tests/e2e/perf-pois.spec.ts`): every POI's layout marker and up to 7 built markers (86 views) × tier × renderer, 22:00 in a storm, every story lamp lit, no Director; a recorded 360° turn each: paired p95, max, hitches, systems, draws, triangles, three's GPU memory and the heap (`__DS__.memory()`); `__DS__.drawCensus(frames)` names every draw by pass, object and material. Baseline (1h15): textures ≤ 816 MiB (Ultra), triangles ≤ 2.26 M, heap ≤ 363 MiB, all within budget; WebGPU draws within budget but the Talkies at Low (155/150); WebGL draws over in 27 views at Low (154 max, the Talkies), 22 at Medium (238), 15 at High (330); WebGL Ultra didn't reach Click to begin in 60 s (cold compile: P18.3). Frame-time overs scattered while the reviewers ran tests (recheck idle).
-  - [~] P18.1b Draws. Levers committed (measured with `__DS__.drawCensus`, WebGL, dev build): **shadowed lamps redraw their maps only when placed, invalidated or with a mover in reach** (creatures, swinging leaves; `LightManager.addMover/invalidate`; the dhaba hall WebGL High clear 290 → 234; a Chudail by a lamp redraws both, 0 once she's gone); **the key light's cascades aren't redrawn under 0.04 intensity** (rain and storm nights: every caster off changed no pixel by > 8/255; the Talkies WebGL Low storm 147 → 126; lightning still casts); door leaves cast within the sun's reach + 10 m by their own distance; single-pass particles; the Chudail one mesh, one material (`merge-skinned.ts`). Left: the after-sweep (clear and storm), the ADR on WebGL's accepted overage, PERF_LOG.
+  - [x] P18.1b Draws: lamps redraw shadows only on change, no cascades on dim nights, door leaves by their own distance, single-pass particles, the Chudail one draw (81bc04f). After-sweep (clear, the worst case now): **WebGPU within budget in every view at every tier** (Low 148/150); WebGL Low 15 views over (147/120), Medium 12 (229/200), High 1 (305/300), Ultra 0, and WebGL Ultra loads again. The rest is structural (per-material building draws, terrain chunks): **accepted for 1.0 by the owner, ADR-0025**, the fix in the post-1.0 backlog. PERF_LOG P18.1.
   - [ ] P18.1c Ending C's memorial bursts on WebGL (GPU-side 60–150 ms frames); the Director's out-of-sight spawn stall on WebGL (230–250 ms); the shadow variants first used mid-play.
 - [ ] **P18.2 Memory soak.** A 30-minute streaming soak E2E (heap and GPU memory stable ±10%); fix leaks. **AC:** soak passes.
 - [ ] **P18.3 Load time and bundle.** Code splitting (title vs game), preload group tuning, compression, the asset size audit; WebGL's cold shader cache (Click to begin at ~70 s on a fresh origin). **AC:** PRD §6.2 targets met.
@@ -86,7 +86,7 @@ Verified by P0.1 on 2026-10-24:
 
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
-- **Owner, 2026-12-04: the WebGL fallback's draw overage is accepted and logged** (ADR to write in P18.1b): over budget only on WebGL in the dense town on clear nights (Low 133–154 / 120); the render phase measured 1.3 ms at 78 draws and 1.8 ms (p95 2.2) at 142 on Dev (~8 µs a draw); the structural fix (one material per building shell via texture arrays, the outdoors hidden from closed rooms) goes to the post-1.0 backlog.
+- **Owner, 2026-12-04: the WebGL fallback's draw overage is accepted and logged** (ADR-0025): over budget only on WebGL in the dense town on clear nights (Low 133–154 / 120); the render phase measured 1.3 ms at 78 draws and 1.8 ms (p95 2.2) at 142 on Dev (~8 µs a draw); the structural fix (one material per building shell via texture arrays, the outdoors hidden from closed rooms) goes to the post-1.0 backlog.
 - **Owner, 2026-12-04: no Target-class hardware available**: Target numbers are estimated from Dev's and said so in PERF_LOG.
 
 ## Known Issues / Tech Debt
