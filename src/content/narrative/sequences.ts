@@ -195,7 +195,8 @@ export const SEQUENCES: readonly SequenceDef[] = SequencesSchema.parse([
       { at: 0, do: 'slow', scale: 0.5 },
       { at: 0.3, do: 'sound', sound: 'synth:engine-stall', from: JEEP_BONNET, gain: 0.9 },
       { at: 3.2, do: 'voice', line: 'line:prologue-vikram-jeep', radio: false },
-      { at: 5, do: 'look', target: DHABA_LIGHTS, s: 2, strength: 0.5 },
+      // Softened (P18.7, the P16.8 list's (3)): it turned the view ~150° hard.
+      { at: 5, do: 'look', target: DHABA_LIGHTS, s: 2.5, strength: 0.35 },
       { at: 7, do: 'slow', scale: 1 },
       { at: 7.2, do: 'hint', actions: ['moveForward', 'sprint'] },
     ],

@@ -50,7 +50,16 @@ const smooth = (t: number): number => {
 };
 
 /** The output multiplier of `profile` at time `t` seconds for a lamp with `seed`. */
-export function flickerAt(profile: FlickerProfile, t: number, seed: number): number {
+/**
+ * The lamp's level at `t` (1 steady). `gentle` (photosensitivity mode, P18.5): a failing lamp's
+ * strike rises smoothly instead of stuttering on and off (6–24 Hz).
+ */
+export function flickerAt(
+  profile: FlickerProfile,
+  t: number,
+  seed: number,
+  gentle = false,
+): number {
   switch (profile.kind) {
     case 'steady':
       return 1;
@@ -74,6 +83,7 @@ export function flickerAt(profile: FlickerProfile, t: number, seed: number): num
       const sinceOff = local - (cycle - offS);
       if (sinceOff < offS - strikeS) return 0;
       const strike = (sinceOff - (offS - strikeS)) / strikeS;
+      if (gentle) return 0.5 * smooth(strike);
       const stutter = hash01(Math.floor(t * (6 + 18 * strike)), seed + 13) < 0.25 + 0.6 * strike;
       return stutter ? 0.15 + 0.35 * strike : 0;
     }

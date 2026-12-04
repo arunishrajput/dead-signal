@@ -17,6 +17,7 @@ import type { DocumentId } from '@content/schemas/document.schema';
 import type { PoolDef } from '@content/schemas/pool.schema';
 import { TALES } from '@content/tales/tales';
 import { AI_TUNING } from '@content/tuning/ai';
+import { CAMERA_TUNING } from '@content/tuning/camera';
 import { DIRECTOR_TUNING } from '@content/tuning/director';
 import { FEAR_TUNING } from '@content/tuning/fear';
 import { FLASHLIGHT_TUNING } from '@content/tuning/flashlight';
@@ -255,6 +256,11 @@ export function GameRoot(props: GameRootProps): ReactElement {
   useEffect(
     () => registerWeather(scheduler, weather, events, time),
     [scheduler, weather, events, time],
+  );
+  // Photosensitivity mode, read live (lightning, lamps, the torch: P18.5).
+  const photosensitive = useCallback(
+    () => settings.getState().accessibility.photosensitivity,
+    [settings],
   );
   const [lightning] = useState(() =>
     createLightning({
@@ -774,8 +780,12 @@ export function GameRoot(props: GameRootProps): ReactElement {
         else storyLog.warn(`figure ${id}: no figures in this level`);
       },
       nudge: (yawRad, pitchRad) => {
-        playerFx.jerkYawRad += yawRad;
-        playerFx.nudgePitchRad += pitchRad;
+        // Reduce motion: a scripted look turns the view less (P18.5).
+        const k = settings.getState().accessibility.reduceMotion
+          ? CAMERA_TUNING.reduceMotion.storyLookScale
+          : 1;
+        playerFx.jerkYawRad += yawRad * k;
+        playerFx.nudgePitchRad += pitchRad * k;
       },
       view: () => pose,
       point: (target) => {
@@ -794,6 +804,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
       },
     };
   }, [
+    settings,
     world,
     narrative,
     radioPort,
@@ -1420,6 +1431,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
         <DebugTools overlay={debug} />
         <AssetProvider>
           <LevelScene
+            gentle={photosensitive}
             level={resolved.level}
             world={resolved.world}
             quality={quality}

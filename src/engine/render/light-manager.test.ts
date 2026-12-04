@@ -384,3 +384,47 @@ describe('lightAt', () => {
     expect(m.lightAt(0, 6, 0)).toBe(0);
   });
 });
+
+describe('photosensitivity mode (P18.5)', () => {
+  const FAILING: FlickerProfile = { kind: 'failing', cycleS: 10, offS: 2, strikeS: 1.5, warmS: 3 };
+  /** How many times the level turns from rising to falling (or back) over `seconds` at 240 Hz. */
+  const reversals = (level: (t: number) => number, seconds: number): number => {
+    let n = 0;
+    let lastDelta = 0;
+    let last = level(0);
+    for (let i = 1; i < seconds * 240; i++) {
+      const v = level(i / 240);
+      const delta = Math.sign(v - last);
+      if (delta !== 0 && lastDelta !== 0 && delta !== lastDelta) n++;
+      if (delta !== 0) lastDelta = delta;
+      last = v;
+    }
+    return n;
+  };
+
+  it('a failing lamp’s strike rises smoothly instead of stuttering', () => {
+    // Over whole cycles the plain strike stutters dozens of times; gently, only the slow swells.
+    const plain = reversals((t) => flickerAt(FAILING, t, 3), 30);
+    const gentle = reversals((t) => flickerAt(FAILING, t, 3, true), 30);
+    expect(plain).toBeGreaterThan(30);
+    expect(gentle).toBeLessThan(plain / 3);
+  });
+
+  it('a dying lamp fades instead of sputtering', () => {
+    for (const gentle of [false, true]) {
+      const m = createLightManager(SETTINGS, { gentle: () => gentle });
+      const lamp1 = m.add(lamp(0));
+      m.update(0, 0, 0, 0, 1 / 60);
+      lamp1.die(1.2);
+      const levels: number[] = [];
+      for (let i = 1; i <= 70; i++) {
+        m.update(0, 0, 0, i / 60, 1 / 60);
+        levels.push(lamp1.level);
+      }
+      const rises = levels.filter((v, i) => i > 0 && v > (levels[i - 1] ?? 0) + 1e-9).length;
+      if (gentle) expect(rises).toBe(0);
+      else expect(rises).toBeGreaterThan(3);
+      m.dispose();
+    }
+  });
+});

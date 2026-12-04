@@ -33,7 +33,12 @@ export type CameraTuning = {
     readonly headRadiusM: number;
   };
   /** Reduce Motion (GDD §11): no head-bob, and these scales on the rest. */
-  readonly reduceMotion: { readonly landingScale: number; readonly fovKickScale: number };
+  readonly reduceMotion: {
+    readonly landingScale: number;
+    readonly fovKickScale: number;
+    /** A story sequence's look turns the view this share of what it would (P18.5). */
+    readonly storyLookScale: number;
+  };
 };
 
 export const CAMERA_TUNING: CameraTuning = {
@@ -49,5 +54,5 @@ export const CAMERA_TUNING: CameraTuning = {
   // Tipping from near the feet moves the eye ~30 cm at 12°: enough to peek past a corner, and
   // beyond the capsule's 30 cm radius, so the head sweep can actually stop it at walls.
   lean: { angleDeg: 12, pivotM: 0.2, blendS: 0.1, headRadiusM: 0.15 },
-  reduceMotion: { landingScale: 0.4, fovKickScale: 0.5 },
+  reduceMotion: { landingScale: 0.4, fovKickScale: 0.5, storyLookScale: 0.5 },
 };

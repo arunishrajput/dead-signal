@@ -115,6 +115,8 @@ type LevelSceneProps = {
   readonly hideSpots?: HideSpots;
   /** `?debug`: the collider wireframe toggle and the chunk map. */
   readonly debug: boolean;
+  /** Photosensitivity mode: lamps fade instead of strobing (P18.5). */
+  readonly gentle?: () => boolean;
   /** Rapier has loaded, the level's colliders exist and an open world has loaded its spawn area. */
   readonly onReady: () => void;
   /** Rendered inside `<Physics>` (the player, later creatures and props). */
@@ -131,7 +133,7 @@ const firstLevel = (def: PoolDef): number => def.levels[0]?.y ?? 0;
 
 export function LevelScene(props: LevelSceneProps): ReactElement {
   const { level, world, quality, time, weather, exposure, surfaces, pose, ground, events } = props;
-  const { debug, volumetrics, lightning, hideSpots } = props;
+  const { debug, volumetrics, lightning, hideSpots, gentle } = props;
   const { onReady, children } = props;
   const [physicsReady, setPhysicsReady] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
@@ -177,7 +179,12 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
     };
   }, [level, shelters]);
   // Lamps (streetlights, interiors' lamps) share the local light pool (P6.6).
-  const [lights] = useState(() => createLightManager(null, { selectHz: LIGHTS_TUNING.selectHz }));
+  const [lights] = useState(() =>
+    createLightManager(null, {
+      selectHz: LIGHTS_TUNING.selectHz,
+      ...(gentle ? { gentle } : {}),
+    }),
+  );
   // The navmesh (P13.1): one tile per chunk of the open world's grid (or the tuning's in test
   // levels), streamed by `LevelNav` inside the physics world.
   const nav = useMemo(

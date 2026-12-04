@@ -209,7 +209,14 @@ const smooth = (t: number): number => {
 /** The manager with no pool yet when `settings` is null (`setPool` makes one). */
 export function createLightManager(
   settings: LightPoolSettings | null,
-  options: { readonly selectHz?: number } = {},
+  options: {
+    readonly selectHz?: number;
+    /**
+     * Photosensitivity mode (P18.5): no strobing lamps; a failing lamp's strike and a dying
+     * lamp's sputter (6–24 Hz, ~7.5 Hz) become smooth ramps.
+     */
+    readonly gentle?: () => boolean;
+  } = {},
 ): LightManager {
   const group = new Group();
   group.name = 'local-lights';
@@ -426,6 +433,7 @@ export function createLightManager(
     },
     update(x, y, z, timeS, dtS) {
       shadowRedraws = 0;
+      const gentle = options.gentle?.() ?? false;
       for (const l of lamps) {
         const [px, py, pz] = l.def.position;
         l.distanceM = Math.hypot(px - x, py - y, pz - z);
@@ -440,12 +448,15 @@ export function createLightManager(
           const step = dtS / l.fadeS;
           l.power = l.on ? Math.min(1, l.power + step) : Math.max(0, l.power - step);
         }
-        let level = l.power * flickerAt(l.def.flicker, timeS, l.def.seed);
+        let level = l.power * flickerAt(l.def.flicker, timeS, l.def.seed, gentle);
         if (l.dyingS > 0) {
-          // Sputters, dimmer and sparser toward the end.
+          // Sputters, dimmer and sparser toward the end; gently, it fades.
           const left = l.dyingS / l.dyingTotalS;
-          const on = Math.sin(timeS * 47 + l.def.seed) > 0.6 - left;
-          level *= on ? 0.4 + 0.8 * left : 0.05;
+          if (gentle) level *= left;
+          else {
+            const on = Math.sin(timeS * 47 + l.def.seed) > 0.6 - left;
+            level *= on ? 0.4 + 0.8 * left : 0.05;
+          }
         }
         l.level = level;
       }
