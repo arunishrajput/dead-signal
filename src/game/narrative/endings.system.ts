@@ -65,6 +65,9 @@ export function registerEndings(deps: {
     events.on('chapter:started', (e) => {
       if (e.id !== 'epilogue') {
         const runner = sequences();
+        // An ending's scene still queued (behind another) goes too (P18.6: a debug skip out of
+        // the Epilogue ended the game a minute later).
+        runner?.drop((id) => id.startsWith('sequence:ending.'));
         if (runner?.running?.id.startsWith('sequence:ending.')) {
           aborting = true;
           runner.abort();

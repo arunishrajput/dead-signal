@@ -57,6 +57,7 @@ test('chapters: skip through every one; the hold; a dawn', async ({
   consoleErrors,
 }) => {
   test.slow(true, 'the world compiles cold in each fresh worker (~20 s); CI draws in software');
+  test.setTimeout(5 * 60_000);
   // A debug start (P16.1): Night 1's dusk at the dhaba, as a new game began before the Prologue.
   await openGame(page, renderer, 'nocreatures&time=18:30');
   await startGame(page);
@@ -94,11 +95,13 @@ test('chapters: skip through every one; the hold; a dawn', async ({
   await expect.poll(async () => (await chapter(page))?.started, { timeout: STATE_MS }).toBe('n2');
   expect((await chapter(page))?.night).toBe(2);
   expect(await page.evaluate(() => window.__DS__?.state().time?.hhmm)).toMatch(/^18:3/);
+  // The autosave waits out any scene still running (P18.6): the skips above queued every
+  // chapter's start scenes, so allow its whole give-up time.
   await expect
     .poll(
       async () =>
         ((await ds(page, 'save.list')) as { slot: string }[] | undefined)?.map((s) => s.slot),
-      { timeout: STATE_MS },
+      { timeout: 130_000 },
     )
     .toContain('auto');
   expect(consoleErrors).toEqual([]);

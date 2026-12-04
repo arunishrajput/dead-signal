@@ -159,6 +159,42 @@ describe('the endings', () => {
     off();
   });
 
+  it('a chapter other than the Epilogue drops an ending scene still queued (P18.6)', () => {
+    const events = createGameEvents();
+    const play = createPlayStores();
+    const flow = createFlowStore();
+    for (const a of ['bootComplete', 'newGame', 'loadComplete'] as const) flow.getState().send(a);
+    const narrative = createNarrative({
+      events,
+      flags: play.flags,
+      inventory: play.inventory,
+      journal: play.journal,
+      clock: { night: 5, minuteOfDay: 30 },
+      chapter: () => 'n5',
+    });
+    const dropped: string[] = [];
+    const queued = ['sequence:n3.arrive', 'sequence:ending.c'];
+    const runner = {
+      start: () => true,
+      running: null,
+      drop: (match: (id: string) => boolean) => {
+        for (const id of queued) if (match(id)) dropped.push(id);
+      },
+      abort: () => {},
+    } as unknown as SequenceRunner;
+    const off = registerEndings({
+      events,
+      narrative,
+      story: play.story,
+      flow,
+      sequences: () => runner,
+      storage: memoryStorage(),
+    });
+    events.emit('chapter:started', { id: 'n1', night: 1, first: false });
+    expect(dropped).toEqual(['sequence:ending.c']);
+    off();
+  });
+
   it('the secret has no dawn: its card follows its sequence (P17.5)', () => {
     const { events, play, flow, started, off } = setup();
     events.emit('riddle:answered', { night: 5, outcome: 'haan' });

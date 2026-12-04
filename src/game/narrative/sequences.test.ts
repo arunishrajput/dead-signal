@@ -152,6 +152,17 @@ describe('the sequence runner', () => {
     expect(r.running).toBeNull();
   });
 
+  it('drops queued ones that match, never the running one (P18.6)', () => {
+    const h = harness();
+    const r = createSequenceRunner(DEFS, h.ports);
+    r.start('sequence:t.all');
+    r.start('sequence:t.short');
+    r.drop((id) => id.startsWith('sequence:t.'));
+    expect(r.running?.id).toBe('sequence:t.all');
+    r.skip();
+    expect(r.running).toBeNull();
+  });
+
   it('a skip applies what lasts and drops the moments', () => {
     const h = harness();
     const r = createSequenceRunner(DEFS, h.ports);

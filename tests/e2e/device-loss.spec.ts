@@ -23,7 +23,8 @@ test('a lost device rebuilds the scene where the player was, flags kept', async 
   consoleErrors,
 }) => {
   test.skip(renderer !== 'webgl', 'WEBGL_lose_context exists on WebGL only');
-  test.slow();
+  // Two world loads (the start, the rebuild).
+  test.setTimeout(5 * 60_000);
   await openGame(page, renderer, 'time=21:00&nocreatures');
   await startGame(page);
   await expectPlayer(page, (p) => p.grounded && !p.held, 30_000);
@@ -49,7 +50,14 @@ test('a lost device rebuilds the scene where the player was, flags kept', async 
   });
   expect(lost).toBe(true);
 
-  // A new canvas and scene; the player stands at the bazaar again, the flag still set.
+  // A new canvas and scene. Its pointer lock went with the old canvas, so the game pauses (a
+  // player clicks Resume); then he stands at the bazaar again, the flag still set.
+  await expect
+    .poll(() => page.evaluate(() => window.__DS__?.state().flow), { timeout: 120_000 })
+    .toBe('paused');
+  await page.evaluate(() =>
+    (window.__DS__ as unknown as { flowSend(action: string): void }).flowSend('resume'),
+  );
   await expectPlayer(
     page,
     (p) => p.grounded && !p.held && Math.hypot(p.feet[0] - bazaar[0], p.feet[2] - bazaar[2]) < 3,

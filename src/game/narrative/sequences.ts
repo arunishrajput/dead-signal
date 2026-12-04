@@ -80,6 +80,8 @@ export type SequenceRunner = {
   update(dtS: number): void;
   /** Stops at once and puts everything it changed back (a scene's unmount). */
   abort(): void;
+  /** Drops queued sequences whose id matches (not the running one), P18.6. */
+  drop(match: (id: string) => boolean): void;
   readonly running: { readonly id: string; readonly t: number } | null;
 };
 
@@ -264,6 +266,12 @@ export function createSequenceRunner(
         }
       }
       if (run.t >= run.def.lengthS && run.next >= run.steps.length) finish(false);
+    },
+    drop(match) {
+      for (let i = queue.length - 1; i >= 0; i--) {
+        const id = queue[i];
+        if (id !== undefined && match(id)) queue.splice(i, 1);
+      }
     },
     abort() {
       queue.length = 0;
