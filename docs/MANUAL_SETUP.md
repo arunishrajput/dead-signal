@@ -142,7 +142,7 @@ Why: the voices are a creative decision. Claude has picked one ElevenLabs Voice 
 You should see: 13 short clips and the sample, each a few seconds long.
 Claude then: changes `src/content/audio/voices.ts` for every voice you asked about, regenerates only those auditions (`pnpm vo:generate --audition --force`, a few hundred characters), and asks again. Once you approve, it generates the whole script (`pnpm vo:generate`, about 11.6k characters, checked with `--dry-run` first), processes it (`pnpm vo:process`) and wires the lines into the game (P15.8b). Mispronounced words are fixed by respelling them in the script and regenerating only those lines.
 
-### M18.1: The browser matrix: the full game in Chrome, Edge, Safari and Firefox (Phase 18) ⏳ (P18.4 waits on it; replaces M8.1 and M12.1)
+### M18.1: The browser matrix: the full game in Chrome, Edge, Safari and Firefox (Phase 18) ✅ done 2026-12-10 (the owner: "Everything worked fine and as expected" in all four; recorded in PRD §4 and PERF_LOG P18.4; replaces M8.1 and M12.1)
 Why: PRD §4 promises the game in all four; Claude can drive their engines headless but not your real browsers, their GPU drivers or their storage. About 20 minutes; each browser is the same five steps.
 1. Open **Terminal**, go to the project folder (`cd ~/Developer/02Projects/Dead-Signal`), run `pnpm build`, then `pnpm preview`. Leave it running (it prints `http://localhost:4173`).
 2. In the browser, open `http://localhost:4173/?debug` (the `?debug` adds a small numbers panel at the top left). Click **Continue** on the warning, choose **नया खेल · New Game** on the radio, and when **Click to begin** appears, click it. Note roughly how long that took.

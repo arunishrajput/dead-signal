@@ -37,6 +37,20 @@ An indie-quality psychological horror game that runs **entirely in the browser**
 | Any browser with WebGL2 + WASM + Pointer Lock + Web Audio | WebGL2 fallback | Supported with reduced effects (no compute: CPU or instanced rain, simpler volumetrics) |
 | No WebGL2 | none | Friendly "unsupported" screen |
 
+- **The browser matrix as tested (P18.4, 2026-12-10, M4 Pro, macOS):**
+
+| Browser | Who checked | Renderer | Result |
+|---|---|---|---|
+| Chrome | the owner (the full game: New Game, the Prologue, Settings, Quit, Continue) | not itemized | worked as expected; nothing wrong |
+| Edge | the owner, the same five steps | not itemized | worked as expected; nothing wrong |
+| Safari | the owner, the same five steps | not itemized | worked as expected; nothing wrong |
+| Firefox | the owner, the same five steps | not itemized | worked as expected; nothing wrong |
+| WebKit 27.2 (Safari's engine, `pnpm perf:browsers`) | Claude, headless | WebGPU, High | greybox 60 fps, the slice 54 fps, 0 console errors |
+| Chromium 156 (`pnpm perf:browsers`) | Claude, headless | WebGPU, High | greybox 57 fps, the slice 60 fps, 0 console errors |
+| Playwright's Firefox | Claude, headless | — | won't launch headless on this Mac (as at P8.8); the owner's real Firefox covers it |
+| Chrome, forced fallback (`?renderer=webgl`) | Claude, every phase's e2e and the perf tools | WebGL2 | full game; load and frame numbers in PERF_LOG |
+
+  No workarounds were needed. Not covered: Windows and Linux (no machine), Target-class hardware (none available, PERF_LOG).
 - **Milestone checks (P8.8, `node tests/perf/browsers.ts`, M4 Pro, macOS):** Playwright's WebKit 27.2 (Safari's engine) picks **WebGPU** at High and runs the greybox and the vertical slice with no console errors (50–100 fps at 1280×720); Chromium 156 the same. Firefox: Playwright's build would not launch in this environment, so the owner checks Firefox and real Safari (MANUAL_SETUP M8.1).
 - **Input:** keyboard + mouse (required, with Pointer Lock); gamepad (should, via the Gamepad API).
 - **Display:** 1280×720 minimum, 1920×1080 target, up to 4K with resolution scaling.
