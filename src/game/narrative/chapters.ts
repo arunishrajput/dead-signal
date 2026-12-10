@@ -55,6 +55,20 @@ export function skipFlags(
   return out;
 }
 
+/**
+ * Where a debug skip to `target` places the player (P18.7, `__DS__.skipTo(id, beat, { place })`):
+ * its broadcast's POI, or for a chapter without one the last broadcast before it (the Epilogue's
+ * ending scenes play where Night 5's riddle left him). Null before any broadcast (the Prologue).
+ */
+export function skipPlace(chapters: readonly ChapterDef[], target: ChapterId): string | null {
+  const at = CHAPTER_IDS.indexOf(target);
+  let poi: string | null = null;
+  for (const c of chapters) {
+    if (CHAPTER_IDS.indexOf(c.id) <= at && c.broadcast?.poi) poi = c.broadcast.poi;
+  }
+  return poi;
+}
+
 /** Is the point inside the chapter's broadcast area (placed: centre and radius)? */
 export function inArea(
   area: { readonly x: number; readonly z: number; readonly r: number } | null,

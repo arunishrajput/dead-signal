@@ -11,7 +11,7 @@ import { BROADCAST_HOLD, nightTime } from '@game/atmosphere/time';
 import type { GameEventBus } from '@game/events';
 import type { PlayerPose } from '@game/player/pose';
 import type { StoryStore } from '@game/stores/story.store';
-import { chapterNow, inArea, nextChapter, profileFor, skipFlags } from './chapters';
+import { chapterNow, inArea, nextChapter, profileFor, skipFlags, skipPlace } from './chapters';
 import { evalCondition } from './conditions';
 import type { Narrative } from './narrative';
 
@@ -169,13 +169,16 @@ export function createChapterManager(deps: ChapterDeps): ChapterManager {
 
 /**
  * Runs the chapter manager (update, order 78, a few hertz) and adds its debug hooks:
- * `__DS__.skipTo(chapter, beat?)`, `__DS__.chapters.{current(), poiOpen(id)}`,
+ * `__DS__.skipTo(chapter, beat?, { place? })` (`place`: to the chapter's broadcast), `__DS__.chapters.{current(), poiOpen(id)}`,
  * `__DS__.state().chapter` (id, night, card, broadcast area, inside it, holding).
  */
 export function registerChapters(
   scheduler: Scheduler,
   manager: ChapterManager,
-  deps: Pick<ChapterDeps, 'story' | 'time' | 'pose'>,
+  deps: Pick<ChapterDeps, 'story' | 'time' | 'pose' | 'chapters'> & {
+    /** Places the player at a POI's marker (a debug skip's `place`). */
+    readonly place?: (poi: string) => void;
+  },
 ): () => void {
   const removers = [
     scheduler.register({
@@ -186,7 +189,15 @@ export function registerChapters(
       enabled: true,
       update: (_ctx, dtS) => manager.update(dtS),
     }),
-    exposeDebug('skipTo', (id: ChapterId, beat?: ChapterBeat) => manager.skipTo(id, beat)),
+    exposeDebug(
+      'skipTo',
+      (id: ChapterId, beat?: ChapterBeat, opts?: { readonly place?: boolean }) => {
+        manager.skipTo(id, beat);
+        // For the owner's checks (P18.7): where the chapter's scenes play, not where he stands.
+        const poi = opts?.place ? skipPlace(deps.chapters, id) : null;
+        if (poi) deps.place?.(poi);
+      },
+    ),
     exposeDebug('chapters', {
       current: () => manager.current,
       poiOpen: (poi: string) => manager.poiOpen(poi),

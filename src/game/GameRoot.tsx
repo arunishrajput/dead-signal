@@ -157,6 +157,7 @@ import { registerMapAndWatch } from './world/map-watch.system';
 import { ladderPoint } from './world/mast-ladder';
 import { poolTargetY } from './world/pools';
 import { createSurfaceMap } from './world/surface-map';
+import { markerName } from './world/world-level';
 
 // R3F builds JSX elements from this catalogue. The cast covers a library gap: the namespace also
 // exports constants and functions, which `Catalogue` (constructors only) does not model.
@@ -872,12 +873,33 @@ export function GameRoot(props: GameRootProps): ReactElement {
       firstCard: import.meta.env.MODE !== 'test',
     });
     chapterRef.current = manager;
-    const remove = registerChapters(scheduler, manager, { story: play.story, time, pose });
+    const remove = registerChapters(scheduler, manager, {
+      story: play.story,
+      time,
+      pose,
+      chapters: CHAPTERS,
+      place: (poi) => {
+        const at = resolved.level.markers[markerName(poi)];
+        if (at) placePort.current?.(at[0], at[1], at[2], (pose.yawRad * 180) / Math.PI);
+      },
+    });
     return () => {
       remove();
       if (chapterRef.current === manager) chapterRef.current = null;
     };
-  }, [storied, world, time, play, narrative, director, pose, events, scheduler]);
+  }, [
+    storied,
+    world,
+    time,
+    play,
+    narrative,
+    director,
+    pose,
+    events,
+    scheduler,
+    resolved,
+    placePort,
+  ]);
   // The Midnight Broadcast (P15.5): every radio, the Listeners, the Other Kalaghat.
   const [other] = useState(createOtherWorld);
   // The browser's clock for the real-midnight egg (P15.9); `__DS__.realClock('00:10')` pins it.

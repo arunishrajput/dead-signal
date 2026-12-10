@@ -12,7 +12,7 @@ import { createGameEvents } from '@game/events';
 import { createPlayerPose } from '@game/player/pose';
 import { createPlayStores } from '@game/stores/play-stores';
 import { describe, expect, it } from 'vitest';
-import { chapterNow, profileFor, skipFlags } from './chapters';
+import { chapterNow, profileFor, skipFlags, skipPlace } from './chapters';
 import { createChapterManager } from './chapters.system';
 import { conditionFlags } from './conditions';
 import { createNarrative } from './narrative';
@@ -225,5 +225,14 @@ describe('the Director’s profile', () => {
     const n1 = kinds({ ...OPEN_PROFILE, pishach: false, nishi: false });
     expect(n1.has('spawn:chudail')).toBe(true);
     expect(n1.has('nishi')).toBe(false);
+  });
+});
+
+describe("a debug skip's place (P18.7)", () => {
+  it("is the chapter's broadcast, the last one before it without, none before any", () => {
+    expect(skipPlace(CHAPTERS, 'prologue')).toBeNull();
+    expect(skipPlace(CHAPTERS, 'n1')).toBe('poi:bazaar');
+    expect(skipPlace(CHAPTERS, 'n4')).toBe('poi:kaal-ghat');
+    expect(skipPlace(CHAPTERS, 'epilogue')).toBe('poi:relay-station');
   });
 });
