@@ -71,6 +71,7 @@ Phase 18, Performance, polish & QA (started 2026-12-04). Hot list from the polis
 - [~] **P18.8 Close.** **AC:** tag `phase-18-done`.
   - README: status, how to play (the controls, settings, performance), run it locally, URL flags.
   - **Full e2e, both renderers (2026-12-10, 49.6 min, 2 workers, the Mac busy: Google Drive ~100% CPU): 230 passed, 25 skipped, 1 failed**: `hiding`'s breath test waited for a death on Night 1, where P18.7 spares the Chudail's first catch (the owner's call); it spends the spare first now (`flag:n1.spared`) and passes. No WebGL load over 60 s this run (P17.7's (18)).
+  - **`pnpm build`** ✔; **the exit demo in the browser** (the production build, `pnpm preview`, Playwright MCP): New Game on WebGPU and WebGL, the Prologue at dusk drawn right (the card, the barricade road in drizzle), 60 fps on both (WebGL p95 17.6 ms), **0 console errors**; WebGL's first load had the known ~20 s first-draw frame behind the loading screen (Known Issues: the Mac's Metal cache after new shaders), and both renderers showed short trains of 50–260 ms frames with no compiles (the busy Mac, as P18.1c).
   - resume: **the perf route waits on the owner** ("Wait until later", 2026-12-10: Google Drive at ~100% CPU, VLC open): when they say the Mac is quiet, `pnpm test:perf` with `PERF_TIERS=low,high`, clear and `PERF_WEATHER=storm`, into PERF_LOG; then the Session Log, phase `complete`, tag.
 
 ## Active Subagents
