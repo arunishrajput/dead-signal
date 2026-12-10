@@ -2,6 +2,7 @@ import { en } from '@content/strings/en';
 import type { SaveSlotId } from '@content/tuning/save';
 import type { SaveManager, SaveSummary } from '@engine/save/manager';
 import { SlotList } from '@ui/saves/SlotList';
+import '@ui/menu/menu-fonts.css';
 import type { ReactElement } from 'react';
 import { useCallback, useState } from 'react';
 import styles from './Screen.module.css';
@@ -59,22 +60,39 @@ export function DeadScreen({
       data-testid="dead-screen"
       data-motion={reduceMotion ? 'reduced' : 'full'}
     >
-      <div className={`${styles.panel} ${styles.deadPanel}`}>
-        <h1 className={styles.title}>
-          <span lang="hi">{s.title.hi}</span> · {s.title.en}
+      <div className={styles.deadPanel}>
+        <h1 className={styles.deadTitle}>
+          <span lang="hi" className={styles.deadWord}>
+            {s.title.hi}
+          </span>
+          <span className={styles.deadSub}>{s.title.en}</span>
         </h1>
-        {/* biome-ignore lint/a11y/noAutofocus: the death screen's primary action. */}
-        <button type="button" className={styles.button} onClick={onRetry} autoFocus>
-          <span lang="hi-Latn">{s.retry.hi}</span> · {s.retry.en}
-        </button>{' '}
-        <button type="button" className={styles.button} onClick={openLoad}>
-          {s.load}
-        </button>{' '}
-        <button type="button" className={styles.button} onClick={onQuit}>
-          {s.quit}
-        </button>
-        <p className={styles.hint}>{s.retryHint}</p>
+        <div className={styles.deadChoices}>
+          {/* biome-ignore lint/a11y/noAutofocus: the death screen's primary action. */}
+          <button type="button" className={styles.deadChoice} onClick={onRetry} autoFocus>
+            <Label hi={s.retry.hi} en={s.retry.en} />
+          </button>
+          <button type="button" className={styles.deadChoice} onClick={openLoad}>
+            <Label hi={s.load.hi} en={s.load.en} />
+          </button>
+          <button type="button" className={styles.deadChoice} onClick={onQuit}>
+            <Label hi={s.quit.hi} en={s.quit.en} />
+          </button>
+        </div>
+        <p className={styles.deadHint}>{s.retryHint}</p>
       </div>
     </main>
+  );
+}
+
+/** A choice as the title's dial prints one: Devanagari over small English capitals. */
+function Label({ hi, en }: { readonly hi: string; readonly en: string }): ReactElement {
+  return (
+    <>
+      <span lang="hi" className={styles.deadHi}>
+        {hi}
+      </span>{' '}
+      <span className={styles.deadEn}>{en}</span>
+    </>
   );
 }

@@ -54,10 +54,11 @@ export const en = {
   },
   dead: {
     title: { hi: 'अँधेरा', en: 'The night took you' },
-    retry: { hi: 'Phir Se', en: 'Try again' },
+    // Bilingual like the title's dial (P18.7): Devanagari over small English capitals.
+    retry: { hi: 'फिर से', en: 'Try again' },
     retryHint: 'From your last save, or the start if you haven’t saved.',
-    load: 'Load a save',
-    quit: 'Quit to title',
+    load: { hi: 'लोड', en: 'Load a save' },
+    quit: { hi: 'वापस', en: 'Quit to title' },
   },
   saves: {
     /** The title says this once after a load went back to it (PRD §6.4: never silently). */

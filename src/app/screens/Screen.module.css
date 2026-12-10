@@ -208,14 +208,110 @@
   }
 }
 
-/* Death (P12.7): the frozen frame fades to black, then the choice comes up. */
+/* Death (P12.7): the frozen frame fades to black, then the choice comes up. P18.7: in the title
+   dial's lettering (ui/menu/menu-fonts.css), Devanagari over small spaced English capitals. */
 .dead {
+  --dead-paper: #c9b48a;
+  --dead-ink: #b3a07a;
+  /* ~5:1 on black: small text stays readable. */
+  --dead-dim: #8c806a;
+
   background: #000;
   animation: dead-fade 2.4s ease-in both;
 }
 
 .deadPanel {
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.6rem, 4vh, 2.6rem);
+  text-align: center;
   animation: dead-panel 1.2s ease-out 2.2s both;
+}
+
+.deadTitle {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  margin: 0;
+  font-weight: inherit;
+}
+
+.deadWord {
+  font:
+    700 clamp(52px, 9vw, 112px) / 1 "DS Menu Print",
+    "Kohinoor Devanagari",
+    "Nirmala UI",
+    "Noto Sans Devanagari",
+    sans-serif;
+  color: var(--dead-paper);
+  text-shadow: 0 0 28px rgb(201 180 138 / 0.16);
+}
+
+.deadSub,
+.deadEn,
+.deadHint {
+  font-family: "DS Menu Type", ui-monospace, monospace;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.deadSub {
+  font-size: clamp(11px, 1.05vw, 14px);
+  letter-spacing: 0.42em;
+  color: var(--dead-dim);
+}
+
+.deadChoices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 2rem;
+}
+
+.deadChoice {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  min-width: 8.5rem;
+  padding: 0.75rem 1.1rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--dead-ink);
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+
+/* The chosen one is framed like the dial's (keyboard, pad and mouse alike). */
+.deadChoice:hover,
+.deadChoice:focus {
+  border-color: rgb(201 180 138 / 0.6);
+  color: #ecdcb4;
+  outline: none;
+}
+
+.deadHi {
+  font:
+    700 clamp(19px, 1.9vw, 26px) / 1.05 "DS Menu Print",
+    "Kohinoor Devanagari",
+    "Nirmala UI",
+    "Noto Sans Devanagari",
+    sans-serif;
+}
+
+.deadEn {
+  font-size: clamp(9px, 0.8vw, 11px);
+  letter-spacing: 0.32em;
+}
+
+.deadHint {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: none;
+  color: var(--dead-dim);
 }
 
 .dead[data-motion="reduced"],
