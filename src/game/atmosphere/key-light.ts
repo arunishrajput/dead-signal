@@ -36,6 +36,28 @@ const _p = new Vector3();
 
 type ShadowSettings = QualitySettings['shadows'];
 
+/** When a dim night may empty the cascades (P18.8): never before the scene has been drawn. */
+export type KeyShadowWarmup = {
+  /** Has the scene been drawn yet (the loading screen's warm-up done)? */
+  readonly drawn: () => boolean;
+  /** Frames the cascades still draw in full after that. */
+  readonly frames: number;
+};
+
+/**
+ * Whether the cascades draw their casters this frame (P18.1, P18.8): bright enough for a shadow
+ * to show, or not yet `warmFrames` frames drawn in full since the scene was first drawn (so their
+ * passes' pipelines are compiled before a dim night stops drawing into them).
+ */
+export function cascadesDraw(
+  peak: number,
+  minIntensity: number,
+  fullFrames: number,
+  warmFrames: number,
+): boolean {
+  return peak >= minIntensity || fullFrames < warmFrames;
+}
+
 /**
  * The sun/moon light (P6.3, ARCHITECTURE §9.3): one directional light with cascaded shadows
  * (three's `CSMShadowNode`: cascade boxes sized by their frustum slice's diagonal, so they don't
@@ -51,6 +73,7 @@ export function createKeyLight(
   shadows: ShadowSettings,
   /** Below this intensity the cascades aren't redrawn (P18.1: too dim for a shadow to show). */
   minShadowIntensity = 0,
+  warmup: KeyShadowWarmup = { drawn: () => true, frames: 0 },
 ): KeyLight {
   const light = new DirectionalLight(0xffffff, 0);
   light.name = 'key-light';
@@ -78,6 +101,8 @@ export function createKeyLight(
   scene.add(light.target);
   const projection = new Matrix4().copy(camera.projectionMatrix);
   let drawing = true;
+  /** Frames drawn with the cascades full since the scene was first drawn (capped at the warm-up's). */
+  let fullFrames = 0;
 
   return {
     light,
@@ -101,8 +126,11 @@ export function createKeyLight(
         // passes draw no object (P18.1). Only once they've drawn (and compiled) a frame. They
         // still render (an empty map): stopping them (`autoUpdate`) let lightning's first burst
         // resize a map that materials had bound unrendered, and on WebGL every draw after it bound
-        // the deleted texture (and some failed: a sampler mismatch), P18.7.
-        const draw = peak >= minShadowIntensity;
+        // the deleted texture (and some failed: a sampler mismatch), P18.7. Not before the scene
+        // has been drawn with them full (P18.8): a dim start would leave their pipelines unbuilt
+        // until the first lightning, which then compiled them in one long frame.
+        if (drawing && warmup.drawn() && fullFrames < warmup.frames) fullFrames++;
+        const draw = cascadesDraw(peak, minShadowIntensity, fullFrames, warmup.frames);
         if (draw !== drawing) {
           drawing = draw;
           csm.lights.forEach((cascade, i) => {

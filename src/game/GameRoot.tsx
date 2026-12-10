@@ -1485,6 +1485,7 @@ export function GameRoot(props: GameRootProps): ReactElement {
             volumetrics={volumetrics}
             exposure={exposureScale}
             other={other}
+            warm={warm}
             surfaces={surfaces}
             pose={pose}
             ground={ground}

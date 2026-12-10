@@ -50,6 +50,8 @@ type WorldAtmosphereProps = {
   readonly exposure: { value: number };
   /** The Other Kalaghat's blend (P15.5; absent: never). */
   readonly other?: OtherWorld;
+  /** Has the scene been drawn yet (the loading screen's warm-up; absent: yes)? P18.8. */
+  readonly warm?: boolean;
 };
 
 const _pole = new Vector3();
@@ -108,8 +110,14 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
   const shadows = useStore(quality, (s) => s.settings.shadows);
   // The key light is replaced on a tier change; the per-frame system reads the current one.
   const keyLight = useRef<KeyLight | null>(null);
+  // Read each frame by the key light (a ref: the light isn't rebuilt when the game warms).
+  const warm = useRef(props.warm ?? true);
+  warm.current = props.warm ?? true;
   useEffect(() => {
-    const key = createKeyLight(scene, camera, shadows, ATMOSPHERE_TUNING.keyShadowMinIntensity);
+    const key = createKeyLight(scene, camera, shadows, ATMOSPHERE_TUNING.keyShadowMinIntensity, {
+      drawn: () => warm.current,
+      frames: ATMOSPHERE_TUNING.keyShadowWarmFrames,
+    });
     keyLight.current = key;
     return () => {
       if (keyLight.current === key) keyLight.current = null;

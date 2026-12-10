@@ -209,6 +209,13 @@ export const ATMOSPHERE_TUNING = {
    */
   keyShadowMinIntensity: 0.04,
   /**
+   * Until the scene has been drawn (the loading screen's warm-up) and for this many frames after,
+   * the cascades draw their casters however dim the night: their passes' pipelines compile behind
+   * the loading screen, not at a storm's first lightning (P18.8: WebGL Low compiled 19 programs
+   * in a 201 ms frame at the first strike).
+   */
+  keyShadowWarmFrames: 2,
+  /**
    * Star cells: `grid` cells per unit of direction (~4π·grid²·1.5 cells cross the sky sphere), a
    * star in `density` of them: ~1,500 brighter stars, plus a fainter layer of ~5,000.
    */

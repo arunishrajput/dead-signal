@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import sharp from 'sharp';
-import { expect, expectPlayer, openGame, startGame, test } from './fixtures.ts';
+import {
+  expect,
+  expectChapterSettled,
+  expectPlayer,
+  openGame,
+  startGame,
+  test,
+} from './fixtures.ts';
 
 // The weather screenshot matrix (BUILD_PLAN P7.8): one view down the highway at the dhaba
 // junction (the sodium lamps, the forest beyond) at 22:30 on Night 3 (the gibbous moon), the
@@ -46,19 +53,9 @@ test('shows the junction in a clear night, a storm, a fog bank and a lightning f
     ds.input.press('flashlight');
   });
   await expectPlayer(page, (p) => p.grounded && !p.held, 15_000);
-  // The jump to Night 3 starts its chapter: its card fades out before the shots (P16: a new game
-  // starts in the Prologue, so the jump is a chapter change).
-  await expect
-    .poll(
-      () =>
-        page.evaluate(
-          () =>
-            (window.__DS__?.state() as { chapter?: { card: unknown } } | undefined)?.chapter
-              ?.card ?? null,
-        ),
-      { timeout: 30_000 },
-    )
-    .toBeNull();
+  // The jump to Night 3 starts its chapter: its card (if it shows one) fades out before the shots.
+  // Waiting for "no card" alone raced the chapter's start (P18.8: the card came up after it).
+  await expectChapterSettled(page);
 
   const brightness: Record<string, number> = {};
   for (const id of STATES) {

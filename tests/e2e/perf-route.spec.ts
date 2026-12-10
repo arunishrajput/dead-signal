@@ -295,6 +295,10 @@ for (const tier of TIERS) {
         let frameNo = 0;
         const flightDraws = { draws, count: () => drawCount };
         (window as unknown as { __flightDraws: typeof flightDraws }).__flightDraws = flightDraws;
+        // Every frame: the most draws any frame took, and where and when (a one-frame spike
+        // between samples shows in the recording's max but not in the samples).
+        const drawMax = { draws: 0, d: 0, x: 0, z: 0, yawDeg: 0, atS: 0 };
+        (window as unknown as { __drawMax: typeof drawMax }).__drawMax = drawMax;
         ds.perfRecord.start(capacity);
         /** Time spent standing at stops, taken off the flight's clock. */
         let stoodS = 0;
@@ -308,13 +312,22 @@ for (const tier of TIERS) {
         let lastD = 0;
         const stopAt: [number, number, number] = [0, 0, 0];
         const sample = (yawDeg: number): void => {
+          const frameDraws = ds.perf().drawCalls;
+          if (frameDraws > drawMax.draws) {
+            drawMax.draws = frameDraws;
+            drawMax.d = lastD;
+            drawMax.x = stopAt[0];
+            drawMax.z = stopAt[2];
+            drawMax.yawDeg = yawDeg;
+            drawMax.atS = (performance.now() - started) / 1000;
+          }
           if (++frameNo % drawEvery !== 0 || (drawCount + 1) * 5 > draws.length) return;
           const o = drawCount * 5;
           draws[o] = lastD;
           draws[o + 1] = stopAt[0];
           draws[o + 2] = stopAt[2];
           draws[o + 3] = yawDeg;
-          draws[o + 4] = ds.perf().drawCalls;
+          draws[o + 4] = frameDraws;
           drawCount++;
         };
         const step = (): void => {
@@ -425,6 +438,30 @@ for (const tier of TIERS) {
       }));
     });
     const drawPeaks = peaks(drawSamples);
+    const drawMaxRaw = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __drawMax?: {
+              draws: number;
+              d: number;
+              x: number;
+              z: number;
+              yawDeg: number;
+              atS: number;
+            };
+          }
+        ).__drawMax ?? null,
+    );
+    const drawMax = drawMaxRaw && {
+      draws: drawMaxRaw.draws,
+      d: Math.round(drawMaxRaw.d),
+      x: Math.round(drawMaxRaw.x * 10) / 10,
+      z: Math.round(drawMaxRaw.z * 10) / 10,
+      yawDeg: Math.round(drawMaxRaw.yawDeg),
+      atS: Math.round(drawMaxRaw.atS * 10) / 10,
+      ...nearestPlace(drawMaxRaw.x, drawMaxRaw.z),
+    };
     // Which build's slice or step cost the most in play (`streaming` holds the POIs' builds too).
     const pois: PoiBuildStats[] = await page.evaluate(() => {
       const hook = window.__DS__ as unknown as
@@ -491,6 +528,7 @@ for (const tier of TIERS) {
         maxActiveChunks: Math.max(...samples.map((s) => s.active)),
       },
       longFrames,
+      drawMax,
       drawPeaks,
       drawsByPlace: byPlace(drawSamples),
       pois,
@@ -512,6 +550,8 @@ for (const tier of TIERS) {
         streamingP95: run.phases.streaming?.p95,
         streamingMax: run.phases.streaming?.max,
         drawCallsMax: run.drawCalls.max,
+        drawMax:
+          drawMax && `${drawMax.draws} ${drawMax.place} (${drawMax.placeM} m) at ${drawMax.atS} s`,
         drawPeaks: drawPeaks.map((p) => `${p.draws} ${p.place} (${p.placeM} m) yaw ${p.yawDeg}`),
         trianglesMax: run.triangles.max,
       }),

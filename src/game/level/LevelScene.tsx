@@ -94,6 +94,8 @@ type LevelSceneProps = {
   readonly exposure: { value: number };
   /** The Other Kalaghat's blend (P15.5): the open world's sky, fog, light and rain read it. */
   readonly other?: OtherWorld;
+  /** Has the scene been drawn yet (the loading screen's warm-up)? The key light waits for it. */
+  readonly warm?: boolean;
   readonly surfaces: SurfaceMap;
   /** The player's position (the open world streams around it). */
   readonly pose: PlayerPose;
@@ -256,6 +258,7 @@ export function LevelScene(props: LevelSceneProps): ReactElement {
           ambient={ambientVolumes}
           exposure={exposure}
           {...(props.other ? { other: props.other } : {})}
+          {...(props.warm !== undefined ? { warm: props.warm } : {})}
         />
       ) : (
         <>

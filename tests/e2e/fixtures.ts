@@ -605,6 +605,29 @@ export async function tapRapidly(
 export const playerState = (page: Page): Promise<PlayerState | undefined> =>
   page.evaluate(() => window.__DS__?.state().player);
 
+/**
+ * After a jump of the clock: the story has started the chapter the clock is now in, and that
+ * chapter's card (if it showed one) has gone (P18.8). Whether a jump shows a card depends on
+ * whether the story had started a chapter before it (a test build's first one shows none), so a
+ * spec that shoots pixels after a jump waits for both. The card clears in real time (~5 s).
+ */
+export async function expectChapterSettled(page: Page, timeout = 30_000): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const c = (
+            window.__DS__?.state() as
+              | { chapter?: { id: string; started: string | null; card: unknown } }
+              | undefined
+          )?.chapter;
+          return c ? c.started === c.id && c.card === null : true;
+        }),
+      { timeout },
+    )
+    .toBe(true);
+}
+
 /** Waits until `predicate` holds for the player state (polls; fails after `timeout`). */
 export async function expectPlayer(
   page: Page,

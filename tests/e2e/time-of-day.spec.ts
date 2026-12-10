@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import sharp from 'sharp';
-import { expect, expectPlayer, openGame, startGame, test } from './fixtures.ts';
+import {
+  expect,
+  expectChapterSettled,
+  expectPlayer,
+  openGame,
+  startGame,
+  test,
+} from './fixtures.ts';
 
 // The time-of-day screenshot matrix (BUILD_PLAN P6.8): the same view over the valley from the
 // relay ridge at six times on Night 3 (the gibbous moon) and at midnight on Night 4 (the new
@@ -51,6 +58,8 @@ test('lights the valley through the day and the nights', async ({
     await expect
       .poll(async () => (await page.evaluate(() => window.__DS__?.state().time?.hhmm)) === hhmm)
       .toBe(true);
+    // A new night's chapter may show its card over the view: wait it out.
+    await expectChapterSettled(page);
     await page.evaluate(async (n) => {
       for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r));
     }, 30);
