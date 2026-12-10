@@ -583,7 +583,17 @@ def studio_glass(k):
             k.add(box((w, 0.03, 0.03), (0.0, y, z + 0.015)), "wood", col)
         for s in (-1, 1):
             k.add(box((0.03, 0.03, h), (s * (w / 2 - 0.015), y, h / 2)), "wood", col)
-        k.add(box((w - 0.06, 0.006, h - 0.06), (0.0, y, h / 2)), "glass")
+        # One face a pane, not a box: `glass` is double-sided, so a box showed two layers of it
+        # a pane, four across the window (0.7^4: hazy, P18.7); a face shows one.
+        k.add(pane(w - 0.06, h - 0.06, y, h / 2), "glass")
+
+
+def pane(w, h, y, zc):
+    """A single face `w` along x by `h` along z, at `y`, centred on height `zc`."""
+    bm = bmesh.new()
+    corners = ((-w / 2, zc - h / 2), (w / 2, zc - h / 2), (w / 2, zc + h / 2), (-w / 2, zc + h / 2))
+    bm.faces.new([bm.verts.new((x, y, z)) for x, z in corners])
+    return bm
 
 
 def wall_map(k):

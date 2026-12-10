@@ -137,6 +137,17 @@ const RAW = {
       moss: { coverage: 0.42, upBias: 1.5, scaleM: 0.6, ...LOOKS.moss },
       wet: { porosity: 0.15 },
     },
+    // Kumaoni dry-stone walls (P18.7): thin slate laid in courses, mossy low down.
+    stone: {
+      texture: 'tex/stone-wall-01',
+      tint: '#d2d0ca',
+      gain: 1,
+      roughness: 1,
+      normal: 1,
+      grime: { amount: 0.6, color: LOOKS.grime, scaleM: 1, groundM: 0.6, streaks: 0.5 },
+      moss: { coverage: 0.35, upBias: 2, scaleM: 0.5, ...LOOKS.moss },
+      wet: { porosity: 0.25 },
+    },
     metal: {
       // Window bars, railings and shutter boxes: old dark-green enamel, rusting through.
       color: '#26302b',
@@ -161,6 +172,7 @@ const RAW = {
     metal: 'tin',
     tin: 'tin',
     slate: 'stone',
+    stone: 'stone',
     glass: 'glass',
   },
   catalogue: {

@@ -11,6 +11,8 @@ describe('createKitMaterials', () => {
       'tex/plaster-white-01',
       'tex/brick-01',
       'tex/slate-01',
+      // P18.7: dry-stone walls (the haveli, the baoli).
+      'tex/stone-wall-01',
       'tex/tin-rusted-01',
       'tex/planks-01',
       'tex/rock-01',

@@ -168,6 +168,20 @@
       "notes": "Slate roofs (Kumaoni patthar roofs)"
     },
     {
+      "id": "tex/stone-wall-01",
+      "type": "texture",
+      "title": "Castle Wall Slates",
+      "source": "polyhaven",
+      "sourceId": "castle_wall_slates",
+      "license": "CC0",
+      "author": "Rob Tuytel",
+      "attribution": "Castle Wall Slates by Rob Tuytel, Poly Haven (CC0)",
+      "preset": "pbr-1k",
+      "group": "world-core",
+      "sizeM": 2.5,
+      "notes": "Dry-stone walls: thin slate laid in courses (the haveli, the baoli)"
+    },
+    {
       "id": "tex/tin-rusted-01",
       "type": "texture",
       "title": "Worn Corrugated Iron",

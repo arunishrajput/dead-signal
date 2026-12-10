@@ -17,6 +17,8 @@ export const KIT_SLOTS = [
   'metal',
   'tin',
   'slate',
+  /** Dry-stone walls (P18.7: the haveli's ground storeys, the baoli), not slate roofs' tiles. */
+  'stone',
   'glass',
 ] as const;
 export type KitSlot = (typeof KIT_SLOTS)[number];
@@ -292,6 +294,7 @@ export const KitLooksSchema = z.object({
   wood: Textured,
   tin: Textured,
   slate: Textured,
+  stone: Textured,
   metal: z.object({
     color: Color,
     roughness: Fraction,

@@ -222,7 +222,7 @@ function isInside(p: readonly number[]): boolean {
 
 // ── Free pieces ───────────────────────────────────────────────────────────────────────────────
 
-type Slot = 'slate' | 'paint' | 'wood' | 'concrete';
+type Slot = 'stone' | 'slate' | 'paint' | 'wood' | 'concrete';
 
 /**
  * An axis-aligned free wall from (a…b) along x at z, or along z at x, its outside facing `out`
@@ -244,7 +244,8 @@ function wall(
   },
 ): Pieces[number] {
   const t = o.thickness ?? T;
-  const slot = o.slot ?? 'slate';
+  // Dry-stone walls (P18.7: `slate` is a roof's tiles and read as square blocks here).
+  const slot = o.slot ?? 'stone';
   const lo = Math.min(a, b);
   const hi = Math.max(a, b);
   const y = o.y ?? 0;
@@ -639,7 +640,7 @@ const input: PoiPrefabInput = {
           enterable: true,
           reverb: 'room',
           plinth: false,
-          outside: 'slate',
+          outside: 'stone',
           holes: {
             west: [door(2.5, 'gate', 1.6, 'left', 'closed', 2.6)],
             east: [gap(2.5, 1.8, 2.8)],
@@ -675,7 +676,7 @@ const input: PoiPrefabInput = {
           height: G,
           enterable: true,
           plinth: false,
-          outside: 'slate',
+          outside: 'stone',
           holes: {
             north: [win(14.5), door(16.0, 'servants', 0.95, 'right'), win(20.0)],
             south: [
@@ -702,7 +703,7 @@ const input: PoiPrefabInput = {
           enterable: true,
           reverb: 'hall',
           plinth: false,
-          outside: 'slate',
+          outside: 'stone',
           holes: {
             south: [
               win(15.0, { sill: 0.8, height: 1.6 }),
@@ -739,7 +740,7 @@ const input: PoiPrefabInput = {
           height: G,
           enterable: true,
           plinth: false,
-          outside: 'slate',
+          outside: 'stone',
           holes: {
             south: [door(25.0, 'kamini', 0.95, 'left'), win(27.8, { sill: 0.8, height: 1.5 })],
             north: [shut(26.3, { sill: 1.2, height: 1.2 })],
@@ -770,7 +771,7 @@ const input: PoiPrefabInput = {
           height: G,
           enterable: true,
           plinth: false,
-          outside: 'slate',
+          outside: 'stone',
           holes: {
             south: [door(31.2, 'zenana', 0.95, 'right'), win(34.0, { sill: 0.8, height: 1.5 })],
             north: [shut(32.6, { sill: 1.2, height: 1.2 })],
@@ -800,7 +801,7 @@ const input: PoiPrefabInput = {
           height: G,
           enterable: true,
           plinth: false,
-          outside: 'slate',
+          outside: 'stone',
           holes: {
             north: [door(25.2, 'kitchen', 0.95, 'left'), win(27.8, { sill: 0.9, height: 1.2 })],
             east: [gap(-2.5, 0.9, 2.1)],
@@ -826,8 +827,8 @@ const input: PoiPrefabInput = {
           enterable: true,
           reverb: 'stepwell',
           plinth: false,
-          outside: 'slate',
-          inside: 'slate',
+          outside: 'stone',
+          inside: 'stone',
           holes: { west: [door(2.0, 'prayer', 0.9, 'right', 'locked', 2.0)] },
         },
       ],

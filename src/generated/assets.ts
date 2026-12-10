@@ -1167,11 +1167,11 @@ export const ASSETS = {
   "mdl/studio-glass-01": {
     "type": "model",
     "group": "world-core",
-    "bytes": 5248,
+    "bytes": 5036,
     "gpuBytes": 0,
     "url": "assets/models/props/studio-glass-01.glb",
     "lodTris": [
-      168
+      148
     ]
   },
   "mdl/stump-01": {
@@ -2080,6 +2080,18 @@ export const ASSETS = {
       "orm": "assets/textures/slate-01/orm.ktx2"
     },
     "sizeM": 1.5
+  },
+  "tex/stone-wall-01": {
+    "type": "texture",
+    "group": "world-core",
+    "bytes": 1653026,
+    "gpuBytes": 4194303,
+    "maps": {
+      "albedo": "assets/textures/stone-wall-01/albedo.ktx2",
+      "normal": "assets/textures/stone-wall-01/normal.ktx2",
+      "orm": "assets/textures/stone-wall-01/orm.ktx2"
+    },
+    "sizeM": 2.5
   },
   "tex/tin-rusted-01": {
     "type": "texture",

@@ -60,7 +60,7 @@ export function objectFadeMask(): Node<'bool'> {
 /** Every texture set the kit's looks name. */
 export function kitTextureIds(looks: KitLooks = KIT.looks): readonly string[] {
   const ids = new Set<string>([looks.paint.texture, looks.paint.under.brick]);
-  for (const slot of ['masonry', 'concrete', 'wood', 'tin', 'slate'] as const) {
+  for (const slot of ['masonry', 'concrete', 'wood', 'tin', 'slate', 'stone'] as const) {
     ids.add(looks[slot].texture);
   }
   return [...ids];
@@ -142,7 +142,7 @@ export function createKitMaterials(o: KitMaterialOptions): KitMaterials {
   const metres = uv();
   const mask = o.fade ? objectFadeMask() : null;
 
-  const textured = (slot: 'masonry' | 'concrete' | 'wood' | 'tin' | 'slate') => {
+  const textured = (slot: 'masonry' | 'concrete' | 'wood' | 'tin' | 'slate' | 'stone') => {
     const look = looks[slot];
     const t = sampleSet(set(look.texture), look.tint, look.normal);
     let s: SurfaceNodes = {
@@ -222,6 +222,7 @@ export function createKitMaterials(o: KitMaterialOptions): KitMaterials {
     metal,
     tin: textured('tin'),
     slate: textured('slate'),
+    stone: textured('stone'),
     glass,
   };
   return {

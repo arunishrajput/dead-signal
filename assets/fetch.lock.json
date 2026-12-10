@@ -1483,13 +1483,13 @@
     ]
   },
   "mdl/studio-glass-01": {
-    "key": "e029a211a09f2fe9",
+    "key": "5c2b03edc3cebfe4",
     "files": [
       {
         "path": "studio-glass-01.glb",
         "url": "blender:scripts/blender/props-relay.py",
-        "sha256": "359906bfe427310d624b9e6b25f8e531d664755e0ad33a4f2d1500f8e23cd47c",
-        "bytes": 14624
+        "sha256": "d67fd343258c2ea87ca4fac5a2c286b5683629949dce060920648174fb6a2f86",
+        "bytes": 13536
       }
     ]
   },
@@ -2931,6 +2931,29 @@
         "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/grey_roof_tiles_02/grey_roof_tiles_02_nor_gl_1k.png",
         "sha256": "679990ddbc1b43c6dac3800cffc9c68ab3156247a25ea1429a6e65634de91a68",
         "bytes": 5918153
+      }
+    ]
+  },
+  "tex/stone-wall-01": {
+    "key": "384e5890ab23c01a",
+    "files": [
+      {
+        "path": "albedo.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/castle_wall_slates/castle_wall_slates_diff_1k.png",
+        "sha256": "737c8a92eb246bb1a2cad04ef2052ce8660ca5021952a81bb1d76ef7944aef05",
+        "bytes": 6485006
+      },
+      {
+        "path": "arm.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/castle_wall_slates/castle_wall_slates_arm_1k.png",
+        "sha256": "9a66fd7e66654d57030a9c6b51e248b416181466c3f41bd0884463aad6fed093",
+        "bytes": 4711188
+      },
+      {
+        "path": "normal.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/castle_wall_slates/castle_wall_slates_nor_gl_1k.png",
+        "sha256": "466888aa1fb2a780bedeb80caef2253378759f9bbc82ab1e0ef78cd00901fbff",
+        "bytes": 6481235
       }
     ]
   },
