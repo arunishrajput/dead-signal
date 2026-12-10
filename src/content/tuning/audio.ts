@@ -125,8 +125,13 @@ export const AUDIO_TUNING = {
     radioTailS: 0.6,
     /** Subtitles are re-checked this often (they change only on cue edges), Hz. */
     subtitleHz: 20,
-    /** While a line speaks, music and ambience duck (× level), quickly in and slowly back. */
-    duck: { music: 0.35, ambience: 0.6, attackS: 0.08, releaseS: 0.5 },
+    /**
+     * While a line speaks, music and ambience duck (× level), quickly in and slowly back.
+     * Ambience at 0.35 (P18.7, measured at the dhaba in a storm, 300–3400 Hz while speaking):
+     * at 0.6 close lines sat only 6–11 dB over the rain (1–4 kHz: −2 to +7), a 3 m line 2.5;
+     * 0.35 gives each 4.7 dB more. Radio lines (the AM chain's drive) sat at 16 already.
+     */
+    duck: { music: 0.35, ambience: 0.35, attackS: 0.08, releaseS: 0.5 },
     /** A whole-line subtitle stays this long past the speech, s (P15.8b). */
     lingerS: 0.6,
     /**
