@@ -32,6 +32,7 @@ type Spot = {
 type Hook = {
   hiding: { enter(id: string): boolean; leave(): void; list(): Spot[] };
   creatures: { fixRoll(v: number | null): void; log(): string[] };
+  narrative: { setFlag(key: string, value?: boolean): void };
 };
 const hiding = (page: Page) =>
   page.evaluate(() => (window.__DS__ as unknown as { state(): { hiding: Hiding } }).state().hiding);
@@ -119,6 +120,8 @@ test('breathing in a hiding place gives it away to a Chudail close by', async ({
   await page.evaluate((id) => (window.__DS__ as unknown as Hook).hiding.enter(id), tank.id);
   // The dice say every learned check fails: only the breath can tell her which spot.
   await page.evaluate(() => (window.__DS__ as unknown as Hook).creatures.fixRoll(0.99));
+  // Night 1's first catch only screams and lets go (P18.7): spend it, so this catch kills.
+  await page.evaluate(() => (window.__DS__ as unknown as Hook).narrative.setFlag('flag:n1.spared'));
   await page.evaluate(([x, y, z]) => window.__DS__?.spawn('chudail', [x, y, z]), [
     tank.frontX + 1.2,
     tank.y,
