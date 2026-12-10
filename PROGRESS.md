@@ -6,8 +6,8 @@
 ## Status
 - **Current phase:** 19 (Release)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P19.1a (build config)
-- **Next action:** P19.1a, then P19.1b; P19.2's deploy waits on **M19.1** (its headers and deploy script don't).
+- **Current task:** P19.1b (cache-busting)
+- **Next action:** P19.1b, then P19.2; P19.2's deploy waits on **M19.1** (its headers and deploy script don't).
 - **Waiting on user:** **M19.1** (a Cloudflare account and an API token in `.env.local`: `docs/MANUAL_SETUP.md` § M19.1), needed for P19.2's deploy. Deferred by the owner: **M13.1** (GitHub Actions won't start jobs; phases close on local verification). Optional, nothing waits on them: **M18.2** (a playtest by eye and ear), **M9.2**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-12-11, Phase 19 started
 
@@ -41,8 +41,8 @@ _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `
 Phase 19: Release (started 2026-12-11). Goal: v1.0.0 on static hosting, credits, warnings, offline (should), QA on the deployed URL, release notes (Milestone M8).
 **Delegation:** none planned; the tasks are small and mostly sequential (the deploy waits on M19.1). **Reading of P19.1's "`__DS__` stripped unless `?debug`":** the hook, the panel and the overlays exist in a production build only with `?debug` (CLAUDE.md); the `exposeDebug` call sites stay as no-ops, since compiling them out would take `?debug` away from production.
 
-- [~] **P19.1a Build config.** A relative base (`./`: one build runs at a site root or under a path); sourcemaps hidden and written outside the deployed folder (`dist-sourcemaps/`, to decode a fatal screen's stack); the debug-only URL flags (`level`, `spawn`, `time`, `weather`, `seed`, `nocreatures`) act in production only with `?debug`; `pnpm build:inspect` checks a production build. **AC:** the build is inspected; no debug code is present without the flag.
-- [ ] **P19.1b Cache-busting.** Every asset URL in the registry carries its content hash (`?v=`), so `/assets/*` can be cached as immutable (Vite's own chunks are hashed already).
+- [x] **P19.1a Build config.** A relative base (`./`: one build runs at a site root or under a path); sourcemaps hidden and written outside the deployed folder (`dist-sourcemaps/`, to decode a fatal screen's stack); the debug-only URL flags (`level`, `spawn`, `time`, `weather`, `seed`, `nocreatures`) act in production only with `?debug`; `pnpm build:inspect` checks a production build. **AC:** the build is inspected; no debug code is present without the flag. → `pnpm build:inspect` 8/8 (12 maps moved out, 21 MB; leva and stats-gl reachable only by `import()`; initial JS 0.22 MB gzip; 519 files). Release preview: no `__DS__`, no panel, 4 chunks loaded, `?spawn`/`?time` dropped with a warning; with `?debug` the hook and panel. The same `dist/` served at `/dead-signal/` played on WebGPU to `playing` (every request under the path, worker/worklet/transcoder resolved, 0 errors). e2e boot, title, smoke ×2 renderers 18/18. ADR-0026.
+- [~] **P19.1b Cache-busting.** Every asset URL in the registry carries its content hash (`?v=`), so `/assets/*` can be cached as immutable (Vite's own chunks are hashed already).
 - [ ] **P19.2 Hosting.** Cloudflare Pages by direct upload (`wrangler pages deploy`, the token from M19.1): `_headers` (cache, MIME for ktx2/wasm), compression, a deploy script, production and preview deploys. **AC:** the game is live at a pages.dev URL. *(The deploy waits on M19.1.)*
 - [ ] **P19.3 Final screens.** The credits and licenses screen from credits.json, content and photosensitivity warnings, about and version. **AC:** screenshots.
 - [ ] **P19.4 Offline (should).** A service worker caching the shell and the core assets; an update prompt. **AC:** reload offline after a full play session works.

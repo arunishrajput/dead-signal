@@ -21,11 +21,14 @@ if (!container) throw new Error('#root element missing from index.html');
 const fatal = createFatalStore();
 installGlobalErrorHandlers(fatal);
 
-const { flags, warnings } = parseFlags(window.location.search);
+// A release build (`pnpm build`) is neither: there the debug hook and the debug-only URL flags
+// need ?debug (CLAUDE.md, P19.1).
+const devOrTestBuild = import.meta.env.DEV || import.meta.env.MODE === 'test';
+const { flags, warnings } = parseFlags(window.location.search, { release: !devOrTestBuild });
 for (const warning of warnings) log.write('warn', 'flags', warning);
 
 // CLAUDE.md: the debug/test hook ships in dev and test builds, and in production only with ?debug.
-if (import.meta.env.DEV || import.meta.env.MODE === 'test' || flags.debug) {
+if (devOrTestBuild || flags.debug) {
   enableDebugHook();
   exposeDebug('version', __APP_VERSION__);
 }

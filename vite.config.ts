@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { releaseSourcemaps } from './scripts/build/release-sourcemaps.ts';
 
 const src = (dir: string): string => fileURLToPath(new URL(`./src/${dir}`, import.meta.url));
 
@@ -21,7 +22,10 @@ function appVersion(): string {
 }
 
 export default defineConfig({
-  plugins: [react()],
+  // Relative (P19.1, ADR-0026): one build runs at a site's root or under any path. Asset and
+  // worker URLs resolve against `import.meta.url` or the page, never an absolute `/`.
+  base: './',
+  plugins: [react(), releaseSourcemaps()],
   define: {
     __APP_VERSION__: JSON.stringify(appVersion()),
   },

@@ -42,7 +42,7 @@ pnpm test:e2e       # Playwright end-to-end tests (both renderers locally)
 pnpm test:perf      # the perf route at 1920×1080 (see CLAUDE.md for its options)
 pnpm build && pnpm preview   # the production build at http://localhost:4173
 ```
-Useful URL flags (any build): `?spawn=<place>` (e.g. `bazaar`, `dhaba`, `relay-station`), `?time=HH:MM`, `?weather=clear|rain|storm|fog-bank`, `?quality=low|medium|high|ultra`, `?renderer=webgpu|webgl`, `?nocreatures`. The full list is in `CLAUDE.md`.
+Useful URL flags: `?quality=low|medium|high|ultra` and `?renderer=webgpu|webgl` in any build; `?spawn=<place>` (e.g. `bazaar`, `dhaba`, `relay-station`), `?time=HH:MM`, `?weather=clear|rain|storm|fog-bank` and `?nocreatures` in `pnpm dev`, or with `?debug` in a release build. The full list is in `CLAUDE.md`.
 
 ---
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseFlags } from './flags';
+import { DEBUG_ONLY_FLAGS, parseFlags } from './flags';
 
 describe('parseFlags', () => {
   it('returns defaults for an empty query', () => {
@@ -55,5 +55,49 @@ describe('parseFlags', () => {
     expect(flags.spawn).toBeUndefined();
     expect(warnings).toHaveLength(4);
     expect(warnings[0]).toMatch(/^\?renderer=vulkan ignored/);
+  });
+
+  describe('in a release build', () => {
+    const debugOnly =
+      '?level=kalaghat&spawn=bazaar&time=23:45&weather=storm&seed=42&nocreatures&renderer=webgl&quality=low&skipintro';
+
+    it('ignores the debug-only flags without ?debug, one warning each', () => {
+      const { flags, warnings } = parseFlags(debugOnly, { release: true });
+      expect(flags).toEqual({
+        debug: false,
+        renderer: 'webgl',
+        quality: 'low',
+        level: undefined,
+        spawn: undefined,
+        time: undefined,
+        weather: undefined,
+        seed: undefined,
+        nocreatures: false,
+        skipintro: true,
+      });
+      expect(warnings).toEqual(
+        DEBUG_ONLY_FLAGS.map((key) => `?${key} ignored: a release build needs ?debug for it`),
+      );
+    });
+
+    it('honours them with ?debug', () => {
+      const { flags, warnings } = parseFlags(`${debugOnly}&debug`, { release: true });
+      expect(warnings).toEqual([]);
+      expect(flags).toMatchObject({
+        debug: true,
+        spawn: 'bazaar',
+        time: '23:45',
+        nocreatures: true,
+      });
+    });
+
+    it('treats ?debug=0 as no debug', () => {
+      const { flags } = parseFlags('?debug=0&spawn=bazaar', { release: true });
+      expect(flags.spawn).toBeUndefined();
+    });
+
+    it('stays quiet when no debug-only flag is given', () => {
+      expect(parseFlags('?renderer=webgpu', { release: true }).warnings).toEqual([]);
+    });
   });
 });

@@ -38,23 +38,50 @@ const VALUE_SCHEMAS: { readonly [K in ValueFlag]: z.ZodType<NonNullable<Flags[K]
 
 export type ParsedFlags = {
   readonly flags: Flags;
-  /** One message per flag that was present but invalid (and therefore ignored). */
+  /** One message per flag that was present but invalid or not allowed (and therefore ignored). */
   readonly warnings: readonly string[];
 };
 
+/**
+ * Flags that jump the story or change the world for testing (P19.1). A release build honours them
+ * only with `?debug`; `renderer` and `quality` stay open to players (troubleshooting).
+ */
+export const DEBUG_ONLY_FLAGS = [
+  'level',
+  'spawn',
+  'time',
+  'weather',
+  'seed',
+  'nocreatures',
+] as const satisfies readonly (keyof Flags)[];
+
+export type ParseFlagsOptions = {
+  /** A release build: the {@link DEBUG_ONLY_FLAGS} act only with `?debug`. Off by default. */
+  readonly release?: boolean;
+};
+
 /** Parses `location.search`. Invalid values are dropped with a warning, never thrown. */
-export function parseFlags(search: string): ParsedFlags {
+export function parseFlags(search: string, options: ParseFlagsOptions = {}): ParsedFlags {
   const params = new URLSearchParams(search);
   const warnings: string[] = [];
 
   // A boolean flag is on when present, unless its value is `0` or `false` (`?debug=0`).
-  const on = (key: BooleanFlag): boolean => {
+  const present = (key: BooleanFlag): boolean => {
     const raw = params.get(key);
     return raw !== null && raw !== '0' && raw !== 'false';
   };
+  const debug = present('debug');
+  const gated: ReadonlySet<keyof Flags> =
+    options.release === true && !debug ? new Set(DEBUG_ONLY_FLAGS) : new Set();
+  const allowed = (key: keyof Flags): boolean => {
+    if (!gated.has(key) || !params.has(key)) return true;
+    warnings.push(`?${key} ignored: a release build needs ?debug for it`);
+    return false;
+  };
+  const on = (key: BooleanFlag): boolean => allowed(key) && present(key);
   const value = <K extends ValueFlag>(key: K): Flags[K] | undefined => {
     const raw = params.get(key);
-    if (raw === null) return undefined;
+    if (raw === null || !allowed(key)) return undefined;
     const result = VALUE_SCHEMAS[key].safeParse(raw);
     if (result.success) return result.data;
     warnings.push(`?${key}=${raw} ignored: ${result.error.issues[0]?.message ?? 'invalid'}`);
@@ -62,7 +89,7 @@ export function parseFlags(search: string): ParsedFlags {
   };
 
   const flags: Flags = {
-    debug: on('debug'),
+    debug,
     renderer: value('renderer'),
     quality: value('quality'),
     level: value('level'),
