@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { siteHeaders } from './scripts/build/pages-headers.ts';
 import { releaseSourcemaps } from './scripts/build/release-sourcemaps.ts';
 import { versionCssAssetUrls } from './scripts/build/version-css-urls.ts';
 
@@ -45,6 +46,11 @@ export default defineConfig({
       { find: /^@workers\//, replacement: `${src('workers')}/` },
       { find: /^@generated\//, replacement: `${src('generated')}/` },
     ],
+  },
+  // The deployed site's headers (`public/_headers`, P19.2), CSP included: e2e and the perf tools
+  // run the built game under them. Not in dev, whose inline React-refresh preamble the CSP refuses.
+  preview: {
+    headers: siteHeaders(fileURLToPath(new URL('./public/_headers', import.meta.url))),
   },
   worker: {
     format: 'es',

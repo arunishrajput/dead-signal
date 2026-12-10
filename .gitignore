@@ -5,6 +5,7 @@ node_modules/
 dist/
 dist-test/
 dist-sourcemaps/
+.wrangler/
 coverage/
 playwright-report/
 test-results/

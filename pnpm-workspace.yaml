@@ -1,2 +1,7 @@
 # pnpm 11 reads only auth/registry settings from .npmrc; project settings live here.
 saveExact: true
+# Dependency build scripts stay off: wrangler's esbuild and workerd find their platform binaries
+# in their optional packages without them (P19.2).
+allowBuilds:
+  esbuild: false
+  workerd: false

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Dead Signal: no signal here</title>
+    <link rel="icon" href="data:," />
+    <!-- Its presence also makes Cloudflare Pages answer unknown paths with 404, not the game's
+         index.html (P19.2): a missing asset fails as missing instead of decoding a web page. -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #050608;
+        color: #c8c8c8;
+        font: 16px/1.5 system-ui, sans-serif;
+      }
+      main {
+        max-width: 32rem;
+        padding: 20vh 1.5rem 0;
+        margin: 0 auto;
+      }
+      p.mark {
+        letter-spacing: 0.3em;
+        font-size: 0.8rem;
+        color: #8a8a8a;
+      }
+      a {
+        color: #e0e0e0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="mark">DEAD SIGNAL</p>
+      <h1>No signal on this frequency.</h1>
+      <p>There's nothing at this address. <a href="/">Tune back to the game.</a></p>
+    </main>
+  </body>
+</html>

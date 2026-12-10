@@ -12,6 +12,10 @@
     "dev": "vite",
     "build": "vite build",
     "build:inspect": "node scripts/build/inspect.ts",
+    "site:check": "node scripts/release/site.ts check",
+    "site:create": "node scripts/release/site.ts create",
+    "site:deploy": "node scripts/release/site.ts deploy",
+    "site:dev": "node scripts/release/site.ts dev",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.node.json && tsc -p tsconfig.e2e.json",
     "lint": "biome check .",
@@ -69,6 +73,7 @@
     "sharp": "0.35.5",
     "typescript": "7.0.2",
     "vite": "8.3.5",
-    "vitest": "5.0.5"
+    "vitest": "5.0.5",
+    "wrangler": "4.171.0"
   }
 }

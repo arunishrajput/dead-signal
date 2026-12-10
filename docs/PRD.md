@@ -143,7 +143,7 @@ Reference hardware: **"Target"** = Apple M1/M2 (8-core GPU) or GTX 1660 / RTX 20
 Remappable controls, toggle/hold options, subtitles (on by default) with size and background options, reduce motion, photosensitivity mode, FOV slider, mouse sensitivity/invert, colour-blind-safe UI glyphs, and a content and photosensitivity warning at boot.
 
 ### 6.6 Privacy and security
-No analytics, no third-party scripts at runtime, no network requests other than the game's own static assets. Saves stay local. CSP-friendly (no `eval`; WASM allowed).
+No analytics, no third-party scripts at runtime, no network requests other than the game's own static assets. Saves stay local. CSP-friendly (no `eval`; WASM allowed). **As shipped (P19.2, ADR-0026):** the site sends a Content-Security-Policy (`public/_headers`) that allows only its own origin for scripts, styles, fonts, images, media, workers and requests; our code needs no `eval`, but three's Basis (KTX2) transcoder builds functions with `new Function` in its workers, so the policy carries `'unsafe-eval'` for it. `vite preview` sends the same headers, so the e2e suite runs under the policy.
 
 ### 6.7 Code quality
 TypeScript strict; Biome-clean; unit tests for all pure logic (target ≥ 70% line coverage in `engine/` and in game logic modules); E2E smoke for boot on both renderers; layer rules enforced; CI green on `main`.
