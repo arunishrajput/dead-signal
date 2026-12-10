@@ -3,7 +3,7 @@ import { useMenuPad } from '@ui/menu/use-menu-pad';
 import { useSystemReducedMotion } from '@ui/menu/use-reduce-motion';
 import styles from '@ui/title/Credits.module.css';
 import type { AssetCredit } from '@ui/title/credits-model';
-import { groupCredits, parseCredits, rollSeconds } from '@ui/title/credits-model';
+import { formatVersion, groupCredits, parseCredits, rollSeconds } from '@ui/title/credits-model';
 import { TitleScene } from '@ui/title/TitleScene';
 import type { CSSProperties, ReactElement } from 'react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -26,6 +26,8 @@ const POST_CREDITS_S = 8;
 const ROLL_PX_PER_S = 42;
 /** In the order the roll shows them. */
 const LICENSE_ORDER = ['OFL-1.1', 'CC0', 'ElevenLabs', 'Own'] as const;
+/** Written next to `index.html` by the build (`scripts/build/third-party-licenses.ts`, P19.3). */
+const LICENSES_FILE = 'third-party-licenses.txt';
 
 type Load =
   | { readonly kind: 'loading' }
@@ -150,6 +152,9 @@ export function CreditsScreen({
               </h1>
               <p className={styles.tagline}>{s.tagline}</p>
               <p className={styles.madeBy}>{s.madeBy}</p>
+              <p className={styles.version} data-testid="credits-version">
+                {s.version.replace('{version}', formatVersion(__APP_VERSION__))}
+              </p>
             </header>
 
             <section className={styles.section}>
@@ -181,6 +186,21 @@ export function CreditsScreen({
                 </ul>
               </section>
             ))}
+            <section className={styles.section} data-testid="credits-about">
+              <h2 className={styles.heading}>{s.about.heading}</h2>
+              <p className={styles.about}>{s.about.privacy}</p>
+              <p className={styles.about}>
+                {s.about.licenses}{' '}
+                <a
+                  className={styles.link}
+                  href={`${import.meta.env.BASE_URL}${LICENSES_FILE}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {s.about.licensesLink}
+                </a>
+              </p>
+            </section>
             {load.kind !== 'loading' && <p className={styles.signOff}>{s.signOff}</p>}
           </section>
         </div>

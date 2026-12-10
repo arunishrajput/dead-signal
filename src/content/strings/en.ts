@@ -17,7 +17,7 @@ export const en = {
     warningTitle: 'Before you tune in',
     // GDD §14: the content warning covers these themes.
     content:
-      'Dead Signal is a psychological horror game. It deals with death, disease, the endangerment of children and themes close to suicide.',
+      'Dead Signal is a psychological horror game, with jump scares and sudden loud sounds. It deals with death, disease, the endangerment of children and themes close to suicide.',
     photosensitivity:
       'It also contains flashing lights and sudden bright flashes, such as lightning, that may affect people with photosensitive epilepsy.',
     photosensitivityToggle: 'Soften flashes and strobes (photosensitivity mode)',

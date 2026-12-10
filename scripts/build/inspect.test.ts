@@ -98,6 +98,7 @@ describe('inspectBuild', () => {
       'const v="1.0.0+abc1234";const m="assets/models/props/x.glb?v=8bc31540bd10";' +
       'const p=()=>import(`./DebugPanel.js`);const s=()=>import(`./stats.js`);',
     'assets/models/props/x.glb': 'glb',
+    'third-party-licenses.txt': 'header\nthree 0.186.1\nLicense: MIT\n\nT\n',
     'assets/DebugPanel.js': '".leva__panel__dragged"',
     'assets/stats.js': 'console.warn(`stats-gl: pool`)',
   };

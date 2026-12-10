@@ -64,3 +64,9 @@ export function groupCredits(
 export function rollSeconds(contentPx: number, viewportPx: number, pxPerS: number): number {
   return Math.max(1, (Math.max(0, contentPx) + Math.max(0, viewportPx)) / pxPerS);
 }
+
+/** `__APP_VERSION__` (`<version>+<commit>`) as the credits print it: `1.0.0 (build 1a2b3c4)`. */
+export function formatVersion(raw: string): string {
+  const [version, build] = raw.split('+');
+  return build ? `${version} (build ${build})` : (version ?? raw);
+}

@@ -102,8 +102,36 @@
   font-size: 1.15rem;
 }
 
+.version {
+  margin: 0.5rem 0 0;
+  color: var(--dim);
+  font:
+    400 0.8rem / 1.35 "DS Menu Type",
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+}
+
 .section {
   margin: 0 0 3.2rem;
+}
+
+.about {
+  max-width: 34rem;
+  margin: 0 auto 0.9rem;
+  color: var(--dim);
+  line-height: 1.5;
+}
+
+.link {
+  color: var(--cream);
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+
+.link:focus-visible {
+  outline: 1px solid var(--amber);
+  outline-offset: 2px;
 }
 
 .heading {

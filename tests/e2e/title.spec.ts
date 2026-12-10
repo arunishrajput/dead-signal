@@ -232,6 +232,16 @@ test('a gamepad tunes and chooses; Settings and Credits go and come back', async
   await expect(credits).toContainText('A game by Arunish Rajput');
   await expect(credits).toContainText('three.js');
   await expect(credits).toContainText('Mukta Bold');
+  // P19.3: the version, the About, and the libraries' license texts, served beside the game.
+  await expect(credits.getByTestId('credits-version')).toHaveText(
+    /^Version \d+\.\d+\.\d+ \(build [0-9a-f]{7,}\)$/,
+  );
+  await expect(credits.getByTestId('credits-about')).toContainText('collects nothing');
+  const licenses = credits.getByRole('link', { name: 'third-party-licenses.txt' });
+  const href = await licenses.getAttribute('href');
+  const response = await page.request.get(new URL(href ?? '', page.url()).href);
+  expect(response.ok()).toBe(true);
+  expect(await response.text()).toContain('three 0.186.1\nLicense: MIT');
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('title-screen')).toBeVisible();
   expect(await flowState(page)).toBe('title');

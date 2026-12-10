@@ -90,4 +90,4 @@ Just say it ("make the Chudail faster", "add a level where…"). Claude updates 
 | `.claude/` | Claude Code settings, hook, skills (`/next-phase`, `/checkpoint`), the subagent definition, briefs |
 
 ## Credits and licenses
-All third-party assets are CC0 or compatibly licensed and listed in `public/credits.json` (generated) and the in-game Credits screen. Code: all rights reserved (private project).
+All third-party assets are CC0 or compatibly licensed and listed in `public/credits.json` (generated) and the in-game Credits screen. The open-source libraries that ship in the game, with their full license texts, are in `third-party-licenses.txt`, which every build writes beside `index.html` (the Credits link to it). Code: all rights reserved (private project).

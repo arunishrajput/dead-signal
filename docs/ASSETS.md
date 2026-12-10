@@ -156,7 +156,7 @@ IDs: `<type-prefix>/<kebab-name>-NN`, e.g. `tex/limewash-blue-01`, `mdl/almirah-
 **URLs carry a content hash** (P19.1b, ADR-0026): the registry's URLs are these paths plus `?v=<first 12 hex of the file's SHA-256>` (`renderRegistry`), and CSS's `url("/assets/…")` gets the same query at build time (`scripts/build/version-css-urls.ts`), so a file has one URL per version and `assets/` is served as immutable. The files keep their stable names. `pnpm build:inspect` checks every URL's hash against the file it names.
 
 ## 7. Credits
-`pnpm assets:build` writes `public/credits.json` (every non-procedural entry: title, author, source URL, license). The in-game Credits screen and README credits section are generated from it. **No asset ships without a manifest entry.**
+`pnpm assets:build` writes `public/credits.json` (every non-procedural entry: title, author, source URL, license). The in-game Credits screen and README credits section are generated from it. **No asset ships without a manifest entry.** Code is the build's: `vite build` writes `third-party-licenses.txt` (P19.3, `scripts/build/third-party-licenses.ts`): every npm package whose modules ship (the main bundle's and the workers'), plus the Basis transcoder and the meshopt decoder that live inside three, each with its license text (its own file, else the standard MIT or Apache-2.0 text in `scripts/build/licenses/`). The Credits' About links to it; `build:inspect` checks it ships.
 
 ## 8. Git
 - Commit only optimized outputs (`public/assets/**`), the manifest and `assets/fetch.lock.json`. `assets-src/` is gitignored (re-fetchable).

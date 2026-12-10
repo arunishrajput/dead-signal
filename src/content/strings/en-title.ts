@@ -57,6 +57,8 @@ export const enTitle = {
     tagline: 'Monsoon 1997. Kalaghat, a hill town that vanished in one night.',
     /** Who made the game (the owner's line, M12.2). */
     madeBy: 'A game by Arunish Rajput',
+    /** `{version}`: the release and its build, e.g. `1.0.0 (build 1a2b3c4)` (P19.3). */
+    version: 'Version {version}',
     loading: 'Reading the credits…',
     failed:
       'The list of third-party assets couldn’t be read. It ships with the game as credits.json.',
@@ -72,13 +74,25 @@ export const enTitle = {
     stack: {
       three: { name: 'three.js', by: 'mrdoob and contributors', license: 'MIT' },
       react: { name: 'React', by: 'Meta and contributors', license: 'MIT' },
-      fiber: { name: 'React Three Fiber and drei', by: 'Poimandres', license: 'MIT' },
+      fiber: { name: 'React Three Fiber', by: 'Poimandres', license: 'MIT' },
       rapier: { name: 'Rapier', by: 'Dimforge', license: 'Apache-2.0' },
       reactRapier: { name: 'react-three-rapier', by: 'Poimandres', license: 'MIT' },
       zustand: { name: 'zustand', by: 'Poimandres', license: 'MIT' },
       zod: { name: 'Zod', by: 'Colin McDonnell and contributors', license: 'MIT' },
       idbKeyval: { name: 'idb-keyval', by: 'Jake Archibald', license: 'Apache-2.0' },
       simplexNoise: { name: 'simplex-noise', by: 'Jonas Wagner', license: 'MIT' },
+      navcat: { name: 'navcat', by: 'Isaac Mason', license: 'MIT' },
+      meshopt: { name: 'meshoptimizer', by: 'Arseny Kapoulkine', license: 'MIT' },
+      basis: { name: 'Basis Universal', by: 'Binomial', license: 'Apache-2.0' },
+    },
+    /** After the assets, before the sign-off (P19.3): what the game does with your data, and the
+     * libraries' license texts (`third-party-licenses.txt`, written by the build). */
+    about: {
+      heading: 'About',
+      privacy:
+        'Dead Signal runs entirely in your browser. It collects nothing and sends nothing anywhere: your saves and settings stay in this browser, on this device, and clearing this site’s data deletes them.',
+      licenses: 'The full licence text of every library the game runs on:',
+      licensesLink: 'third-party-licenses.txt',
     },
     /** The roll's last line: the set signs off. */
     signOff: 'Thank you for listening.',

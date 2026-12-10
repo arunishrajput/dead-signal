@@ -12,6 +12,7 @@
  * - **Hosting limits:** Cloudflare Pages' 25 MiB a file and 20,000 files.
  * - **Versioned asset URLs:** every `assets/…` file the code names carries `?v=<hash>` and the hash is
  *   that file's content here (P19.1b), so `assets/` can be cached as immutable.
+ * - **Licenses:** `third-party-licenses.txt` ships beside `index.html` with a text for every package.
  * - **Version stamp:** `__APP_VERSION__` replaced by `<version>+<commit>`.
  * - **No secrets:** no value from `.env.local` appears in any file (names reported, never values).
  */
@@ -196,6 +197,16 @@ export function inspectBuild(dir: string, envFile: string | undefined): Check[] 
           .slice(0, 5)
           .map(({ path, hash }) => `${path}${hash === undefined ? '' : `?v=${hash}`}`)
           .join(', ')}`,
+  );
+
+  const licenses = read('third-party-licenses.txt') ?? '';
+  const licensed = (licenses.match(/^License: /gm) ?? []).length;
+  check(
+    'third-party licenses ship',
+    licensed > 0 && licenses.includes('\nthree '),
+    licensed > 0
+      ? `${licensed} packages in third-party-licenses.txt`
+      : 'third-party-licenses.txt missing',
   );
 
   const stamp = code.map((file) => read(file)?.match(/\b\d+\.\d+\.\d+\+[0-9a-f]{7,}\b/)?.[0]);

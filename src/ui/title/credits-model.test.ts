@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AssetCredit } from './credits-model';
-import { groupCredits, parseCredits, rollSeconds } from './credits-model';
+import { formatVersion, groupCredits, parseCredits, rollSeconds } from './credits-model';
 
 const asset = (id: string, title: string, author: string, license: string): AssetCredit => ({
   id,
@@ -76,5 +76,15 @@ describe('rollSeconds', () => {
   it('scrolls the whole list through the screen at the given speed', () => {
     expect(rollSeconds(2000, 1000, 50)).toBe(60);
     expect(rollSeconds(0, 0, 50)).toBe(1);
+  });
+});
+
+describe('formatVersion', () => {
+  it('prints the release and its build', () => {
+    expect(formatVersion('1.0.0+1a2b3c4')).toBe('1.0.0 (build 1a2b3c4)');
+  });
+
+  it('prints a bare version as it is', () => {
+    expect(formatVersion('1.0.0')).toBe('1.0.0');
   });
 });
