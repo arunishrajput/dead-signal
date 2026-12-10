@@ -28,6 +28,9 @@ export type KeyLight = {
     readonly texelError: readonly number[];
     /** Per cascade: whether vegetation casts into it. */
     readonly vegetation: readonly boolean[];
+    /** Whether the cascades draw their casters now, and how often that has switched (P18.8). */
+    readonly drawing: boolean;
+    readonly switches: number;
   };
   dispose(): void;
 };
@@ -113,6 +116,7 @@ export function createKeyLight(
   let fullFrames = 0;
   /** Seconds since the light was last bright enough for a shadow. */
   let darkS = Number.POSITIVE_INFINITY;
+  let switches = 0;
 
   return {
     light,
@@ -153,6 +157,7 @@ export function createKeyLight(
         );
         if (draw !== drawing) {
           drawing = draw;
+          switches++;
           csm.lights.forEach((cascade, i) => {
             const layers = cascade.shadow?.camera.layers;
             if (layers) layers.mask = draw ? cascadeLayers(i, shadows.vegetationCascades) : NOTHING;
@@ -184,7 +189,7 @@ export function createKeyLight(
         // What three's shadow pass will use (a layer-0-only camera inherits the main camera's).
         return layers ? (layers.mask & (1 << RENDER_LAYERS.vegetation)) !== 0 : false;
       });
-      return { cascades: csm.lights.length, texelError, vegetation };
+      return { cascades: csm.lights.length, texelError, vegetation, drawing, switches };
     },
     dispose() {
       scene.remove(light);
