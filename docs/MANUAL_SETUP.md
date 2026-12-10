@@ -165,8 +165,28 @@ Why: Claude checks sound by measurement and pictures by screenshot; these few th
 Tell Claude, per number: fine, or what's wrong (a screenshot helps: **Cmd+Shift+4**, **Space**, click the window). Stop the server with **Ctrl+C**.
 Claude verifies: your notes, each one fixed or recorded with a reason (recordings for the made-up sounds need M9.1).
 
-### M19.1: Hosting account (Phase 19)
-Claude will walk you through creating a free **Cloudflare Pages** account and connecting the private GitHub repo (or creating an API token Claude can use with `wrangler`).
+### M19.1: Hosting account: Cloudflare Pages (Phase 19) ⏳
+Why: the game goes on the web as static files on **Cloudflare Pages** (free: no card needed, no bandwidth bill). Only you can create the account. Claude then builds the game on this Mac and uploads it with Cloudflare's `wrangler` tool, using a token that can do nothing but manage Pages sites. Your GitHub repo stays private and isn't connected to Cloudflare.
+1. Open https://dash.cloudflare.com/sign-up, sign up with your email and a password, and confirm the email Cloudflare sends you. If it asks what you want to build or which plan, skip it or choose **Free**.
+2. Open https://dash.cloudflare.com/profile/api-tokens (or: the person icon, top right → **My Profile** → **API Tokens**) and press **Create Token**.
+3. Scroll to **Custom token** and press **Get started**.
+4. **Token name:** `dead-signal deploy`.
+5. **Permissions:** in the one row shown, pick **Account** in the first box, **Cloudflare Pages** in the second, **Edit** in the third.
+6. **Account Resources:** leave **Include** and pick your account (it's usually named after your email). Leave everything else as it is.
+7. Press **Continue to summary**, check it reads "Cloudflare Pages: Edit", then press **Create Token**.
+8. Press **Copy** next to the token. Cloudflare shows it **only once**: keep the tab open until step 10.
+9. Find your **Account ID**: open https://dash.cloudflare.com, press **Cmd+K**, type `account id`, and pick **Copy account ID**. (Or: **Workers & Pages** in the left menu, then the copy button next to **Account ID** under **Account Details**.)
+10. Put both into `.env.local` (the same private file as the ElevenLabs key, never committed): in Claude Code type `! open -e .env.local` and press Enter; it opens in TextEdit. Add these two lines at the end, with your values after the `=` (no spaces, no quotes), then save (**Cmd+S**) and close:
+    ```
+    CLOUDFLARE_API_TOKEN=paste-the-token-here
+    CLOUDFLARE_ACCOUNT_ID=paste-the-account-id-here
+    ```
+11. Tell Claude: "M19.1 done".
+
+You should see: on the API Tokens page, a token named `dead-signal deploy` with the permission "Cloudflare Pages: Edit".
+What happens next: Claude creates a Pages project named `dead-signal` and uploads the game. Its address will be **https://dead-signal.pages.dev** (Cloudflare adds a few letters if that name is taken). **Anyone with the link can play it** from then on; Claude tells you the address. Preview builds get their own addresses for checking before the main one changes.
+Claude verifies: `pnpm site:check` (it reads the two values without printing them, asks Cloudflare who the token belongs to, and lists the account's Pages projects).
+If you ever need to revoke it: the API Tokens page → the `⋯` next to `dead-signal deploy` → **Delete**. The site keeps running; Claude just can't update it until a new token is in `.env.local`.
 
 ---
 

@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 19 (Release)
-- **Phase status:** not_started  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** none
-- **Next action:** Start **Phase 19** (Release) at **P19.1** (production build config), per `docs/BUILD_PLAN.md`. P19.2 (hosting) needs the owner: Cloudflare Pages, MANUAL_SETUP § Phase 19.
-- **Waiting on user:** nothing blocking. Deferred by the owner: **M13.1** (GitHub Actions won't start jobs; phases close on local verification). Optional, nothing waits on them: **M18.2** (a playtest by eye and ear), **M9.2**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
-- **Last updated:** 2026-12-11, Phase 18 complete (tag `phase-18-done`)
+- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Current task:** P19.1a (build config)
+- **Next action:** P19.1a, then P19.1b; P19.2's deploy waits on **M19.1** (its headers and deploy script don't).
+- **Waiting on user:** **M19.1** (a Cloudflare account and an API token in `.env.local`: `docs/MANUAL_SETUP.md` § M19.1), needed for P19.2's deploy. Deferred by the owner: **M13.1** (GitHub Actions won't start jobs; phases close on local verification). Optional, nothing waits on them: **M18.2** (a playtest by eye and ear), **M9.2**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
+- **Last updated:** 2026-12-11, Phase 19 started
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -33,12 +33,22 @@
 | 16 | Content: Prologue + Nights 1–2 | complete | `phase-16-done` |
 | 17 | Content: Nights 3–5 + endings | complete | `phase-17-done` |
 | 18 | Performance, polish & QA | complete | `phase-18-done` |
-| 19 | Release | not_started | — |
+| 19 | Release | in_progress | — |
 
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 18 complete (2026-12-04 → 2026-12-11, tag `phase-18-done`): P18.1–P18.8 done; the detail is in the git history, `docs/PERF_LOG.md` (P18.1–P18.8) and the Session Log. Phase 19 not started.
+Phase 19: Release (started 2026-12-11). Goal: v1.0.0 on static hosting, credits, warnings, offline (should), QA on the deployed URL, release notes (Milestone M8).
+**Delegation:** none planned; the tasks are small and mostly sequential (the deploy waits on M19.1). **Reading of P19.1's "`__DS__` stripped unless `?debug`":** the hook, the panel and the overlays exist in a production build only with `?debug` (CLAUDE.md); the `exposeDebug` call sites stay as no-ops, since compiling them out would take `?debug` away from production.
+
+- [~] **P19.1a Build config.** A relative base (`./`: one build runs at a site root or under a path); sourcemaps hidden and written outside the deployed folder (`dist-sourcemaps/`, to decode a fatal screen's stack); the debug-only URL flags (`level`, `spawn`, `time`, `weather`, `seed`, `nocreatures`) act in production only with `?debug`; `pnpm build:inspect` checks a production build. **AC:** the build is inspected; no debug code is present without the flag.
+- [ ] **P19.1b Cache-busting.** Every asset URL in the registry carries its content hash (`?v=`), so `/assets/*` can be cached as immutable (Vite's own chunks are hashed already).
+- [ ] **P19.2 Hosting.** Cloudflare Pages by direct upload (`wrangler pages deploy`, the token from M19.1): `_headers` (cache, MIME for ktx2/wasm), compression, a deploy script, production and preview deploys. **AC:** the game is live at a pages.dev URL. *(The deploy waits on M19.1.)*
+- [ ] **P19.3 Final screens.** The credits and licenses screen from credits.json, content and photosensitivity warnings, about and version. **AC:** screenshots.
+- [ ] **P19.4 Offline (should).** A service worker caching the shell and the core assets; an update prompt. **AC:** reload offline after a full play session works.
+- [ ] **P19.5 Deployed QA.** Playwright smoke and story-skeleton against the deployed URL; a manual checklist with the owner. **AC:** green.
+- [ ] **P19.6 Release.** README final, CHANGELOG, version 1.0.0, tag `v1.0.0`, `gh release create` with notes (ask the owner before publishing). **AC:** release published.
+- [ ] **P19.7 Postmortem and backlog.** `docs/POSTMORTEM.md`, and a post-1.0 backlog in PROGRESS. Close. **AC:** tag `phase-19-done`.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
