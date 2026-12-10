@@ -5,8 +5,10 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { siteHeaders } from './scripts/build/pages-headers.ts';
 import { releaseSourcemaps } from './scripts/build/release-sourcemaps.ts';
+import { serviceWorker } from './scripts/build/service-worker.ts';
 import { thirdPartyLicenses } from './scripts/build/third-party-licenses.ts';
 import { versionCssAssetUrls } from './scripts/build/version-css-urls.ts';
+import { ASSETS } from './src/generated/assets.ts';
 
 const src = (dir: string): string => fileURLToPath(new URL(`./src/${dir}`, import.meta.url));
 
@@ -27,6 +29,8 @@ function appVersion(): string {
 // P19.3: the shipped packages' license texts, gathered from the main bundle and the workers'.
 const licenses = thirdPartyLicenses(fileURLToPath(new URL('./node_modules', import.meta.url)));
 
+const version = appVersion();
+
 export default defineConfig({
   // Relative (P19.1, ADR-0026): one build runs at a site's root or under any path. Asset and
   // worker URLs resolve against `import.meta.url` or the page, never an absolute `/`.
@@ -37,9 +41,11 @@ export default defineConfig({
     // P19.1b: CSS's `url(/assets/…)` carries the file's content hash, as the registry's URLs do.
     versionCssAssetUrls(fileURLToPath(new URL('./public', import.meta.url))),
     licenses.main(),
+    // P19.4: sw.js, the offline cache (the shell at install, assets as they're fetched).
+    serviceWorker({ version, registry: ASSETS }),
   ],
   define: {
-    __APP_VERSION__: JSON.stringify(appVersion()),
+    __APP_VERSION__: JSON.stringify(version),
   },
   resolve: {
     alias: [

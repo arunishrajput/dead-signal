@@ -26,6 +26,9 @@ export default defineConfig<TestOptions>({
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // The build registers an offline cache (P19.4); specs run without it, so each starts clean
+    // and sees the network. offline.spec.ts allows it.
+    serviceWorkers: 'block',
   },
   // E2E runs against an optimized build in `test` mode (window.__DS__ on, debug overlays off),
   // written to its own folder so it never overwrites the production `dist/`.

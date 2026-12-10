@@ -46,6 +46,8 @@ import { PauseScreen } from './screens/PauseScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { TitleScreen } from './screens/TitleScreen';
 import { UnsupportedScreen } from './screens/UnsupportedScreen';
+import type { UpdateHandle } from './service-worker';
+import { installServiceWorker, watchServiceWorker } from './service-worker';
 import { useRenderSetup } from './useRenderSetup';
 
 /** ARCHITECTURE §5.2: after a device loss, recreate the renderer this many times, then give up. */
@@ -157,6 +159,18 @@ export function App(props: AppProps): ReactElement {
   const [restore, setRestore] = useState<{ session: number; file: SaveFile | null } | null>(null);
   // Why the last load went back to the title, for the title screen to say once.
   const [notice, setNotice] = useState<string | null>(null);
+  // P19.4: the offline cache. A new version an earlier visit's worker found is offered on the
+  // title; the worker itself is (re)registered once play has begun, never during a first load.
+  const [update, setUpdate] = useState<UpdateHandle | null>(null);
+  useEffect(() => watchServiceWorker(setUpdate), []);
+  const dismissUpdate = useCallback(() => setUpdate(null), []);
+  const installedWorker = useRef(false);
+  const playing = flowSnapshot.state === 'playing';
+  useEffect(() => {
+    if (!playing || installedWorker.current) return;
+    installedWorker.current = true;
+    installServiceWorker(setUpdate);
+  }, [playing]);
   useEffect(() => {
     if (!session) return;
     if (session.source.kind === 'new') {
@@ -299,6 +313,8 @@ export function App(props: AppProps): ReactElement {
           settings={settings}
           notice={notice}
           onDismissNotice={dismissNotice}
+          update={update}
+          onDismissUpdate={dismissUpdate}
         />
       )}
       {state === 'settings' && (

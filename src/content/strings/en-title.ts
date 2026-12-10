@@ -15,6 +15,12 @@ export const enTitle = {
     credits: { hi: 'क्रेडिट्स', en: 'Credits' },
   },
   noSaves: 'No saves yet',
+  /** A new version waiting in the offline cache (P19.4): Restart loads it; saves stay. */
+  update: {
+    ready: 'A new version of Dead Signal is ready. Your saves are kept.',
+    restart: 'Restart',
+    later: 'Later',
+  },
   back: 'Back',
   dismiss: 'OK',
   /** The dial menu (`ui/menu/DialMenu.tsx`). */

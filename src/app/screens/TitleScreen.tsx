@@ -15,6 +15,7 @@ import type { TuningStatic } from '@ui/title/title-audio';
 import { createTuningStatic } from '@ui/title/title-audio';
 import type { ReactElement } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { UpdateHandle } from '../service-worker';
 
 export type TitleScreenProps = {
   readonly flow: FlowStore;
@@ -24,6 +25,9 @@ export type TitleScreenProps = {
   /** Why the last load came back here (a damaged or empty save), shown until dismissed. */
   readonly notice: string | null;
   readonly onDismissNotice: () => void;
+  /** A new version waiting to take over (P19.4), offered when no notice is up. */
+  readonly update?: UpdateHandle | null;
+  readonly onDismissUpdate?: () => void;
 };
 
 /** The latest readable save, for Continue. */
@@ -54,6 +58,8 @@ export function TitleScreen({
   settings,
   notice,
   onDismissNotice,
+  update = null,
+  onDismissUpdate,
 }: TitleScreenProps): ReactElement {
   const s = en.title;
   const still = useReduceMotion(settings);
@@ -172,6 +178,17 @@ export function TitleScreen({
             <p>{notice}</p>
             <button type="button" className={titleStyles.noticeButton} onClick={onDismissNotice}>
               {s.dismiss}
+            </button>
+          </div>
+        )}
+        {!notice && update && (
+          <div className={titleStyles.notice} role="status" data-testid="update-notice">
+            <p>{s.update.ready}</p>
+            <button type="button" className={titleStyles.noticeButton} onClick={update.apply}>
+              {s.update.restart}
+            </button>
+            <button type="button" className={titleStyles.noticeButton} onClick={onDismissUpdate}>
+              {s.update.later}
             </button>
           </div>
         )}
