@@ -24,6 +24,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:deployed": "playwright test -c playwright.deployed.config.ts",
     "test:perf": "playwright test -c playwright.perf.config.ts perf-route",
     "perf:control": "playwright test -c playwright.perf.config.ts frame-control --project=webgpu",
     "perf:pois": "playwright test -c playwright.perf.config.ts perf-pois",

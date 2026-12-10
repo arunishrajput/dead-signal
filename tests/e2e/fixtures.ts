@@ -521,7 +521,9 @@ export async function openGame(
     renderer === 'webgpu' && !!process.env.CI,
     'WebGPU E2E runs locally only (no GPU adapter on CI runners)',
   );
-  const extra = `${process.env.CI ? '&quality=low' : ''}${query ? `&${query}` : ''}`;
+  // Against a deployed release build (P19.5), `__DS__` and the debug-only flags need ?debug.
+  const deployed = process.env.DEPLOYED_URL ? '&debug' : '';
+  const extra = `${process.env.CI ? '&quality=low' : ''}${deployed}${query ? `&${query}` : ''}`;
   await page.goto(`/?renderer=${renderer}${extra}`);
   if (renderer === 'webgpu') {
     // Probe on the app's origin: about:blank isn't a secure context, so navigator.gpu is absent there.

@@ -188,6 +188,17 @@ What happens next: Claude creates a Pages project named `dead-signal` and upload
 Claude verifies: `pnpm site:check` (it reads the two values without printing them, asks Cloudflare who the token belongs to, and lists the account's Pages projects).
 If you ever need to revoke it: the API Tokens page → the `⋯` next to `dead-signal deploy` → **Delete**. The site keeps running; Claude just can't update it until a new token is in `.env.local`.
 
+### M19.2: Play the live site, as a player would (Phase 19, after M19.1) ⏳
+Why: the last check before 1.0 is the real address on your own machine and network, which no automated test can stand in for. About 20 minutes. Claude gives you the address when the site is up (e.g. https://dead-signal.pages.dev). Use headphones.
+1. **Chrome:** open the address in a normal window. The warning appears, then the title (the radio on the windowsill). Choose **Credits**: the version shows under "A game by Arunish Rajput", and at the end the **About** and its `third-party-licenses.txt` link (click it: a text file opens in a new tab). Press **Esc**.
+2. **New Game:** play the Prologue for about 10 minutes (the drive, the barricade, the walk to the dhaba). Press **Esc**: the pause menu; open **Settings**, change the volume, close it, resume.
+3. **Quit to the title**, then **Continue**: it picks up where you saved (a shrine's diya, or the autosave).
+4. **Offline:** with the game at the title or playing, wait a minute (it keeps the game for offline play in the background), then turn **Wi-Fi off** (menu bar → Wi-Fi → off). Reload the page (**Cmd+R**). The warning and title should come back; **Continue** should load and play. Turn Wi-Fi back on.
+5. **Safari** and **Firefox** (and Edge if you like): open the address, go through the warning to the title, start a New Game and play a minute.
+6. Optional: send the address to a friend and ask whether it starts for them.
+Tell Claude, per number: fine, or what went wrong (a screenshot helps: **Cmd+Shift+4**, **Space**, click the window).
+Claude verifies: your notes, each one fixed (and redeployed) or recorded with a reason.
+
 ---
 
 ## Template (Claude uses this for new items)

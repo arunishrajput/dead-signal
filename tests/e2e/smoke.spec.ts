@@ -8,7 +8,8 @@ test('boots, renders on the requested backend, and logs no errors', async ({
   await openGame(page, renderer, 'level=greybox');
   await startGame(page);
   expect(await page.evaluate(() => window.__DS__?.ready)).toBe(true);
-  await expect(page.locator('canvas')).toBeVisible();
+  // The game's canvas (three marks it); ?debug adds graph canvases beside it (deployed QA).
+  await expect(page.locator('canvas[data-engine]')).toBeVisible();
   expect(await page.evaluate(() => window.__DS__?.renderer().backend)).toBe(renderer);
   expect(consoleErrors).toEqual([]);
 });
