@@ -153,6 +153,8 @@ public/assets/
 ```
 IDs: `<type-prefix>/<kebab-name>-NN`, e.g. `tex/limewash-blue-01`, `mdl/almirah-steel-01`, `sfx/door-creak-03`, `vo/sharda-n1-004`.
 
+**URLs carry a content hash** (P19.1b, ADR-0026): the registry's URLs are these paths plus `?v=<first 12 hex of the file's SHA-256>` (`renderRegistry`), and CSS's `url("/assets/…")` gets the same query at build time (`scripts/build/version-css-urls.ts`), so a file has one URL per version and `assets/` is served as immutable. The files keep their stable names. `pnpm build:inspect` checks every URL's hash against the file it names.
+
 ## 7. Credits
 `pnpm assets:build` writes `public/credits.json` (every non-procedural entry: title, author, source URL, license). The in-game Credits screen and README credits section are generated from it. **No asset ships without a manifest entry.**
 

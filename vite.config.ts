@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { releaseSourcemaps } from './scripts/build/release-sourcemaps.ts';
+import { versionCssAssetUrls } from './scripts/build/version-css-urls.ts';
 
 const src = (dir: string): string => fileURLToPath(new URL(`./src/${dir}`, import.meta.url));
 
@@ -25,7 +26,12 @@ export default defineConfig({
   // Relative (P19.1, ADR-0026): one build runs at a site's root or under any path. Asset and
   // worker URLs resolve against `import.meta.url` or the page, never an absolute `/`.
   base: './',
-  plugins: [react(), releaseSourcemaps()],
+  plugins: [
+    react(),
+    releaseSourcemaps(),
+    // P19.1b: CSS's `url(/assets/…)` carries the file's content hash, as the registry's URLs do.
+    versionCssAssetUrls(fileURLToPath(new URL('./public', import.meta.url))),
+  ],
   define: {
     __APP_VERSION__: JSON.stringify(appVersion()),
   },

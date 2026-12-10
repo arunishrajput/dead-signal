@@ -41,7 +41,9 @@ describe('document fonts', () => {
     expect(rules).toHaveLength(2);
     expect(rules[0]).toContain('font-family: "Kalam"');
     expect(rules[0]).toContain('font-weight: 400');
-    expect(rules[0]).toContain('url("/dead-signal/assets/fonts/kalam-regular-01/latin.woff2")');
+    expect(rules[0]).toMatch(
+      /url\("\/dead-signal\/assets\/fonts\/kalam-regular-01\/latin\.woff2\?v=[0-9a-f]{12}"\)/,
+    );
     expect(rules[0]).toContain(`unicode-range: ${LATIN}`);
     expect(rules[1]).toContain('kalam-regular-01/devanagari.woff2');
     expect(rules[1]).toContain(`unicode-range: ${DEVANAGARI}`);

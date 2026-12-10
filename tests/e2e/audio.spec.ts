@@ -184,6 +184,21 @@ const tilt = (page: Page): Promise<number> =>
     return sum / 5;
   });
 
+/**
+ * {@link tilt} once it reads finite: a band the analyser hears as silence reads −∞ dB, and two of
+ * them make NaN (seen twice on WebGL, at M15.1 and P19.1b; a rerun passed both times).
+ */
+const finiteTilt = async (page: Page): Promise<number> => {
+  let value = Number.NaN;
+  await expect
+    .poll(async () => {
+      value = await tilt(page);
+      return Number.isFinite(value);
+    }, POLL)
+    .toBe(true);
+  return value;
+};
+
 const testSource = async (page: Page) =>
   (await page.evaluate(() => window.__DS__?.state().spatial))?.test ?? null;
 
@@ -208,14 +223,14 @@ test('an emitter behind a wall is muffled, and clear through a doorway', async (
   expect(blocked?.cutoffHz).toBeLessThan(1000);
   // Let the analyser's smoothing settle on the muffled sound.
   await page.waitForTimeout(400);
-  const blockedTilt = await tilt(page);
+  const blockedTilt = await finiteTilt(page);
 
   // East of the room, facing its doorway: every ray passes through the opening.
   await page.evaluate(() => window.__DS__?.teleport([24, 0, -7.2], { yawDeg: 90 }));
   await expect.poll(async () => (await testSource(page))?.occlusion, POLL).toBeLessThan(0.05);
   expect((await testSource(page))?.cutoffHz).toBeGreaterThan(15_000);
   await page.waitForTimeout(400);
-  const clearTilt = await tilt(page);
+  const clearTilt = await finiteTilt(page);
 
   test.info().annotations.push({
     type: 'tilt',

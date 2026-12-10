@@ -10,9 +10,12 @@
  * - **Initial JS:** what the page loads before New Game (the entry and its static imports) within
  *   PRD §6.2's 1.2 MB, gzipped.
  * - **Hosting limits:** Cloudflare Pages' 25 MiB a file and 20,000 files.
+ * - **Versioned asset URLs:** every `assets/…` file the code names carries `?v=<hash>` and the hash is
+ *   that file's content here (P19.1b), so `assets/` can be cached as immutable.
  * - **Version stamp:** `__APP_VERSION__` replaced by `<version>+<commit>`.
  * - **No secrets:** no value from `.env.local` appears in any file (names reported, never values).
  */
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, posix, relative, resolve, sep } from 'node:path';
 import { parseArgs, parseEnv } from 'node:util';
@@ -72,6 +75,19 @@ export function initialGraph(html: string, read: (path: string) => string | unde
     }
   }
   return [...seen].sort();
+}
+
+export type AssetRef = { readonly path: string; readonly hash: string | undefined };
+
+/** Every asset-build output a chunk names (`assets/<kind>/…`), with its `?v=` hash if any. */
+export function assetRefs(code: string): AssetRef[] {
+  const found = new Map<string, AssetRef>();
+  const pattern =
+    /assets\/(?:textures|models|hdri|audio|fonts)\/[^"'`?\s]+?\.(?:ktx2|glb|webm|m4a|mp4|ogg|woff2)(?:\?v=([0-9a-f]+))?/g;
+  for (const match of code.matchAll(pattern)) {
+    found.set(match[0], { path: match[0].replace(/\?v=.*$/, ''), hash: match[1] });
+  }
+  return [...found.values()];
 }
 
 /** Secret values from an env file's text: every value of 12+ characters (names kept for reports). */
@@ -161,6 +177,25 @@ export function inspectBuild(dir: string, envFile: string | undefined): Check[] 
     'within hosting limits',
     oversized.length === 0 && files.length <= MAX_FILES,
     `${files.length} files of ${MAX_FILES}; over 25 MiB: ${oversized.join(', ') || 'none'}`,
+  );
+
+  const assets = assetRefs(code.map((file) => read(file) ?? '').join('\n'));
+  const stale = assets.filter(({ path, hash }) => {
+    if (hash === undefined || !existsSync(join(dir, path))) return true;
+    return !createHash('sha256')
+      .update(readFileSync(join(dir, path)))
+      .digest('hex')
+      .startsWith(hash);
+  });
+  check(
+    'asset URLs carry their content hash',
+    assets.length > 0 && stale.length === 0,
+    stale.length === 0
+      ? `${assets.length} URLs, each ?v= matching its file`
+      : `${stale.length} of ${assets.length} unversioned, stale or missing: ${stale
+          .slice(0, 5)
+          .map(({ path, hash }) => `${path}${hash === undefined ? '' : `?v=${hash}`}`)
+          .join(', ')}`,
   );
 
   const stamp = code.map((file) => read(file)?.match(/\b\d+\.\d+\.\d+\+[0-9a-f]{7,}\b/)?.[0]);

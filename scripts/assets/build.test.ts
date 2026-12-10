@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { BuildRecord, OutputFile } from './budgets.ts';
 import { checkBudgets, estimateGpuBytes, formatReport } from './budgets.ts';
 import { buildLods, trisUnder } from './build-model.ts';
-import { outputPaths, renderCredits, renderRegistry } from './outputs.ts';
+import { outputPaths, renderCredits, renderRegistry, versionedUrl } from './outputs.ts';
 import { AUDIO_PRESETS } from './presets.ts';
 import { assetEntrySchema, parseManifest } from './schema.ts';
 import {
@@ -19,7 +19,8 @@ import {
 } from './tools.ts';
 
 const MB = 1024 * 1024;
-const file = (path: string, bytes: number): OutputFile => ({ path, bytes, sha256: 'x' });
+const SHA = '0123456789abcdef'.repeat(4);
+const file = (path: string, bytes: number, sha256 = SHA): OutputFile => ({ path, bytes, sha256 });
 const model = (
   lodTris: number[],
   category: 'trees' | 'props' | 'creatures',
@@ -31,7 +32,7 @@ const model = (
   category,
   files: [file(`assets/models/${category}/x.glb`, 1000)],
   gpuBytes: 0,
-  url: 'x',
+  url: `assets/models/${category}/x.glb`,
   lodTris,
   bones,
 });
@@ -306,6 +307,46 @@ describe('generated outputs', () => {
     expect(ts).toContain('"lodTris": [\n');
     expect(ts).not.toContain('sha256');
     expect(ts).toContain('export type AssetId = keyof typeof ASSETS;');
+  });
+
+  it('versions every URL with its file’s content hash (P19.1b)', () => {
+    const records: BuildRecord[] = [
+      model([10], 'props'),
+      {
+        id: 'tex/a-01',
+        type: 'texture',
+        group: 'world-core',
+        files: [
+          file('assets/textures/a-01/albedo.ktx2', 10, 'aa'.repeat(32)),
+          file('assets/textures/a-01/orm.ktx2', 10, 'bb'.repeat(32)),
+        ],
+        gpuBytes: 0,
+        maps: { albedo: 'assets/textures/a-01/albedo.ktx2', orm: 'assets/textures/a-01/orm.ktx2' },
+        widthPx: 4,
+        heightPx: 4,
+      },
+      {
+        id: 'font/a-01',
+        type: 'font',
+        group: 'boot',
+        files: [file('assets/fonts/a-01/latin.woff2', 10, 'cc'.repeat(32))],
+        gpuBytes: 0,
+        family: 'A',
+        weight: 400,
+        faces: [{ url: 'assets/fonts/a-01/latin.woff2', unicodeRange: 'U+0000-00FF' }],
+      },
+    ];
+    const ts = renderRegistry(records);
+    expect(ts).toContain('"url": "assets/models/props/x.glb?v=0123456789ab"');
+    expect(ts).toContain('"albedo": "assets/textures/a-01/albedo.ktx2?v=aaaaaaaaaaaa"');
+    expect(ts).toContain('"orm": "assets/textures/a-01/orm.ktx2?v=bbbbbbbbbbbb"');
+    expect(ts).toContain('"url": "assets/fonts/a-01/latin.woff2?v=cccccccccccc"');
+  });
+
+  it('refuses a URL that isn’t one of the record’s files', () => {
+    expect(() => versionedUrl('assets/x.glb', [file('assets/y.glb', 1)])).toThrow(
+      /not among the record's output files/,
+    );
   });
 
   it('credits every entry except procedural ones', () => {
