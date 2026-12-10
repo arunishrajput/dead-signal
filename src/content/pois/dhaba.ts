@@ -294,6 +294,13 @@ export const DHABA_PREFAB: PoiPrefab = PoiPrefabSchema.parse({
       kind: 'lantern',
       position: at(BACK, 3.4, 0.62, 0.5),
       flicker: 0.4,
+      // Bhola's lantern under his locked door (P18.7, P16.8's (4)): he's in there. On the
+      // doorway's stone sill (0.2 m up), just proud of the leaf's battens.
+      leak: {
+        door: 'back-room',
+        position: at(HALL, 3.05, 0.205, -0.17),
+        sizeM: [0.7, 0.016],
+      },
     },
     { id: 'pco-bulb', kind: 'bulb', position: at(PCO, 1, 2.45, 1), intensity: 40, rangeM: 3.5 },
   ],

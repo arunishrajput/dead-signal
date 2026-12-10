@@ -168,10 +168,12 @@ export const BuildingsTuningSchema = z.object({
     }),
     /**
      * The glow of bare bulbs and tubes (one mesh per POI): the lamp's colour × `intensity` (HDR:
-     * blooms) × its level; a bulb's sphere, a tube along the POI's x.
+     * blooms) × its level; a bulb's sphere, a tube along the POI's x. A lamp's light under a
+     * shut door (P18.7) glows at `leakIntensity` instead.
      */
     glow: z.object({
       intensity: Positive,
+      leakIntensity: Positive,
       bulbRadiusM: Positive,
       tubeLengthM: Positive,
       tubeRadiusM: Positive,
@@ -282,6 +284,12 @@ export const BUILDINGS_TUNING: BuildingsTuning = BuildingsTuningSchema.parse({
         glow: 'flame',
       },
     },
-    glow: { intensity: 5, bulbRadiusM: 0.035, tubeLengthM: 1.2, tubeRadiusM: 0.016 },
+    glow: {
+      intensity: 5,
+      leakIntensity: 1.5,
+      bulbRadiusM: 0.035,
+      tubeLengthM: 1.2,
+      tubeRadiusM: 0.016,
+    },
   },
 });

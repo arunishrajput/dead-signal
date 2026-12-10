@@ -14,6 +14,7 @@ import {
   CylinderGeometry,
   DynamicDrawUsage,
   MeshBasicNodeMaterial,
+  PlaneGeometry,
   Sphere,
   SphereGeometry,
 } from 'three/webgpu';
@@ -284,21 +285,48 @@ export function lampDef(
 export type GlowRange = { readonly start: number; readonly count: number };
 
 /**
- * The glow of a POI's bare bulbs (a sphere) and tubes (a cylinder along the POI's x): one
- * geometry with `position`, a `color` written per frame (`setGlow`) and a 16-bit index, `ranges`
- * per light (null: it doesn't glow here). Null when nothing glows.
+ * The glow of a POI's bare bulbs (a sphere) and tubes (a cylinder along the POI's x), and of its
+ * lamps' light under shut doors (a strip, P18.7): one geometry with `position`, a `color` written
+ * per frame (`setGlow`) and a 16-bit index; `ranges` and `leaks` per light (null: none here).
+ * Null when nothing glows.
  */
 export function lampGlowGeometry(
   lights: readonly PrefabLight[],
   yawRad: number,
   t: Pick<InteriorTuning, 'lamps' | 'glow'>,
-): { readonly geometry: BufferGeometry; readonly ranges: readonly (GlowRange | null)[] } | null {
+): {
+  readonly geometry: BufferGeometry;
+  readonly ranges: readonly (GlowRange | null)[];
+  readonly leaks: readonly (GlowRange | null)[];
+} | null {
   const parts: { position: ArrayLike<number>; index: ArrayLike<number> }[] = [];
   const ranges: (GlowRange | null)[] = [];
+  const leaks: (GlowRange | null)[] = [];
   let vertices = 0;
   let indices = 0;
+  const add = (g: BufferGeometry): GlowRange => {
+    const position = g.getAttribute('position').array;
+    const index = g.getIndex()?.array ?? [];
+    const count = position.length / 3;
+    parts.push({ position, index });
+    const range = { start: vertices, count };
+    vertices += count;
+    indices += index.length;
+    g.dispose();
+    return range;
+  };
   for (const light of lights) {
     const glow = t.lamps[light.kind].glow;
+    const leak = light.leak;
+    leaks.push(
+      leak
+        ? add(
+            new PlaneGeometry(leak.sizeM[0], leak.sizeM[1])
+              .rotateY(leak.yawRad)
+              .translate(leak.position[0], leak.position[1], leak.position[2]),
+          )
+        : null,
+    );
     if (glow === 'flame') {
       ranges.push(null);
       continue;
@@ -310,14 +338,7 @@ export function lampGlowGeometry(
             .rotateZ(Math.PI / 2)
             .rotateY(yawRad);
     g.translate(light.position[0], light.position[1], light.position[2]);
-    const position = g.getAttribute('position').array;
-    const index = g.getIndex()?.array ?? [];
-    const count = position.length / 3;
-    parts.push({ position, index });
-    ranges.push({ start: vertices, count });
-    vertices += count;
-    indices += index.length;
-    g.dispose();
+    ranges.push(add(g));
   }
   if (vertices === 0) return null;
   if (vertices > 65535) throw new Error('[interiors] too many glowing lamps for one 16-bit mesh');
@@ -338,7 +359,7 @@ export function lampGlowGeometry(
   geometry.setAttribute('color', color);
   geometry.setIndex(new BufferAttribute(index, 1));
   geometry.computeBoundingSphere();
-  return { geometry, ranges };
+  return { geometry, ranges, leaks };
 }
 
 /** Writes one lamp's glow colour (linear, HDR) into its vertices. */
@@ -433,10 +454,13 @@ type Lamp = {
   readonly light: PrefabLight;
   readonly def: LocalLightDef;
   readonly glow: GlowRange | null;
+  /** Its light under a shut door (P18.7). */
+  readonly leak: GlowRange | null;
   readonly flame: boolean;
   handle: LocalLight | null;
   /** Last glow level written (NaN: never). */
   written: number;
+  leakWritten: number;
 };
 
 /** A built POI's interiors, registered by its tier (see the module comment). */
@@ -477,9 +501,11 @@ export function createPoiInterior(
     light,
     def: lampDef(light, t, isInside, lampRoomTest(light)),
     glow: glow?.ranges[i] ?? null,
+    leak: glow?.leaks[i] ?? null,
     flame: t.lamps[light.kind].glow === 'flame',
     handle: null,
     written: Number.NaN,
+    leakWritten: Number.NaN,
   }));
   const flame = { interior: -1, exterior: -1 };
   const volumeRemovers: (() => void)[] = [];
@@ -560,9 +586,18 @@ export function createPoiInterior(
           if (l.light.interior) flame.interior = Math.max(flame.interior, level);
           else flame.exterior = Math.max(flame.exterior, level);
         }
-        if (!glow || !l.glow || Math.abs(level - l.written) < 1e-3) continue;
-        l.written = level;
+        if (!glow) continue;
         const [r, g, b] = l.def.color;
+        // Its light under its door, while the door is shut (P18.7).
+        const leak = l.leak && l.light.leak && deps.doorShut(l.light.leak.door) ? level : 0;
+        // Written when it changed (NaN, never written, compares false: written).
+        if (l.leak && !(Math.abs(leak - l.leakWritten) < 1e-3)) {
+          l.leakWritten = leak;
+          const k = t.glow.leakIntensity * leak;
+          setGlow(glow.geometry, l.leak, r * k, g * k, b * k);
+        }
+        if (!l.glow || Math.abs(level - l.written) < 1e-3) continue;
+        l.written = level;
         const k = gain * level;
         setGlow(glow.geometry, l.glow, r * k, g * k, b * k);
       }

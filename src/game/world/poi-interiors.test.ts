@@ -324,6 +324,36 @@ describe('lamps', () => {
     glow.geometry.dispose();
     expect(lampGlowGeometry([lantern], 0, T)).toBeNull();
   });
+
+  it("glow: a lamp's light under a door is a strip of its own, flames included (P18.7)", () => {
+    const lantern: PrefabLight = {
+      ...bulb,
+      id: 'l',
+      kind: 'lantern',
+      leak: {
+        door: 'poi:test/door:d',
+        position: [1, 0.2, 2],
+        yawRad: Math.PI,
+        sizeM: [0.7, 0.016],
+      },
+    };
+    const glow = lampGlowGeometry([bulb, lantern], 0, T);
+    if (!glow) throw new Error('no glow');
+    expect(glow.leaks[0]).toBeNull();
+    expect(glow.ranges[1]).toBeNull();
+    const strip = glow.leaks[1];
+    expect(strip?.count).toBe(4);
+    expect(strip?.start).toBe(glow.ranges[0]?.count);
+    const position = glow.geometry.getAttribute('position');
+    const xs: number[] = [];
+    for (let i = strip?.start ?? 0; i < (strip?.start ?? 0) + 4; i++) {
+      xs.push(position.getX(i));
+      expect(position.getZ(i)).toBeCloseTo(2, 6);
+      expect(Math.abs(position.getY(i) - 0.2)).toBeCloseTo(0.008, 6);
+    }
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(0.7, 6);
+    glow.geometry.dispose();
+  });
 });
 
 describe('the builder’s shelters', () => {

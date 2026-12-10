@@ -291,6 +291,19 @@ export const PoiPrefabSchema = z
           flicker: Fraction.optional(),
           on: z.boolean().default(true),
           interior: z.boolean().default(true),
+          /**
+           * Its light under a shut door (P18.7): a glowing strip on the door's far side, centred
+           * at `position` and facing along +z turned by `yawDeg`, following the lamp's level (its
+           * flicker) while the door (a local door id) is shut.
+           */
+          leak: z
+            .object({
+              door: LocalId,
+              position: Vec3,
+              yawDeg: z.number().default(0),
+              sizeM: z.tuple([Positive, Positive]),
+            })
+            .optional(),
         }),
       )
       .default([]),

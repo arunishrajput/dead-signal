@@ -112,6 +112,13 @@ export type PrefabLight = {
   readonly flicker?: number;
   readonly on: boolean;
   readonly interior: boolean;
+  /** Its light under a shut door (P18.7), in world space; `door` is the door's EntityId. */
+  readonly leak?: {
+    readonly door: string;
+    readonly position: V3;
+    readonly yawRad: number;
+    readonly sizeM: readonly [number, number];
+  };
 };
 
 /** A point with a heading (markers, hide spots, interactables). */
@@ -326,7 +333,21 @@ export function expandPrefab(
     props,
     colliders,
     lights: prefab.lights.map(
-      (l): PrefabLight => ({ ...l, id: entityId(poi, 'light', l.id), position: at(l.position) }),
+      ({ leak, ...l }): PrefabLight => ({
+        ...l,
+        id: entityId(poi, 'light', l.id),
+        position: at(l.position),
+        ...(leak
+          ? {
+              leak: {
+                door: entityId(poi, 'door', leak.door),
+                position: at(leak.position),
+                yawRad: normalizeAngle((origin.yawDeg + leak.yawDeg) * DEG),
+                sizeM: leak.sizeM,
+              },
+            }
+          : {}),
+      }),
     ),
     markers: Object.fromEntries(
       Object.entries(prefab.markers).map(([name, m]) => [
