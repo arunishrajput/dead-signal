@@ -18,6 +18,7 @@ import {
 import type { Backend } from '../backend';
 import type { QualitySettings, QualityTier } from '../quality';
 import { renderCounts } from '../render-counts';
+import { pinSceneContext } from './scene-context';
 
 /**
  * Where an effect sits relative to tone mapping (ARCHITECTURE §9.2):
@@ -125,6 +126,7 @@ export function createPostPipeline(
     return node;
   };
   let scenePass = createScenePass();
+  const unpinSceneContext = pinSceneContext(renderer, () => scenePass.renderTarget);
   const exposure = uniform(options.exposure);
   const effects = [...options.effects];
   let quality = options.quality;
@@ -234,6 +236,7 @@ export function createPostPipeline(
       }
     },
     dispose: () => {
+      unpinSceneContext();
       pipeline.dispose();
       scenePass.dispose();
       for (const e of effects) e.dispose?.();

@@ -9,10 +9,12 @@ type LoadingScreenProps = {
   readonly done: ReadonlySet<LoadStep>;
   /** Click to begin: needs a user gesture for pointer lock (and, later, audio). */
   readonly onBegin: () => void;
+  /** Reduce Motion (the setting or the system's): the bar's sweep becomes a still pulse. */
+  readonly reduceMotion?: boolean;
 };
 
 /** Loading progress over the warming-up scene with a tip (P12.7), then "click to begin". */
-export function LoadingScreen({ done, onBegin }: LoadingScreenProps): ReactElement {
+export function LoadingScreen({ done, onBegin, reduceMotion }: LoadingScreenProps): ReactElement {
   const s = en.loading;
   const step = pendingStep(done);
   const progress = loadProgress(done);
@@ -41,6 +43,7 @@ export function LoadingScreen({ done, onBegin }: LoadingScreenProps): ReactEleme
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}
           aria-valuetext={s.steps[step]}
+          data-motion={reduceMotion ? 'reduced' : undefined}
         >
           <div className={styles.progressFill} style={{ transform: `scaleX(${progress})` }} />
         </div>

@@ -87,11 +87,57 @@
 }
 
 .progress {
+  position: relative;
   width: min(20rem, 70vw);
   height: 2px;
   margin: 1.25rem 0 0.75rem;
   background: #1c1d1f;
   overflow: hidden;
+}
+
+/*
+ * A faint sweep along the bar, so a long step still reads as working (P18.3: a first WebGL visit
+ * holds the main thread ~20 s on one frame while the GPU builds its pipelines). It animates only
+ * transform, which the compositor runs on its own thread, so it keeps moving through that frame.
+ */
+.progress::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.3), transparent);
+  animation: progress-sweep 1.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes progress-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* Reduce Motion (the setting or the system's): a still glow that breathes instead (opacity, also
+ * on the compositor). */
+.progress[data-motion="reduced"]::after {
+  width: 100%;
+  background: rgb(255 255 255 / 0.12);
+  animation: progress-pulse 2.4s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@keyframes progress-pulse {
+  from {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 .progressFill {

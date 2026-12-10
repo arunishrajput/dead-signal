@@ -7,7 +7,28 @@ What was measured, how, and what changed because of it (ARCHITECTURE §20). Newe
 - **Under vsync a frame can't show headroom**: an easy frame and a hard one both take the refresh interval (16.7 ms at 60 Hz). The capped route says whether a tier holds 60 fps; `PERF_UNCAPPED=1` and `pnpm perf:post` say by how much.
 - **Effect costs** (`pnpm perf:post`, `tests/perf/post-costs.ts`): the game with vsync off at 1920×1080, one held view (default: the dhaba junction, Night 3 22:30, rain, torch on), the mean frame time with every post effect on, then with each off; the difference is its cost. `--at x,z,yaw,pitch`, `--time`, `--weather`, `--features rain,particles` move the view and cost more than post. Run it against `pnpm dev` with nothing else drawing.
 - **Not GPU timer queries** (P8.1): on Apple GPUs WebGPU sums each pass's begin-to-end timestamps, and Metal samples a pass's start before the pass it reads has finished; a chain of small post passes read 50 ms of "GPU" at a steady 100 fps. WebGL times one query at a time and lumps nested passes. `__DS__.gpuMs()` (stats-gl) is fine for one big pass, not for comparing post effects.
+- **Load times** (`pnpm perf:load`, `tests/perf/load-times.ts`, P18.3): a production build, a fresh browser profile at 50 Mbps (cold), then the same profile again (warm); each loading step's time after New Game (User Timing marks `load:<step>`) and the five longest frames. **A fresh profile is not a first visit on a Mac:** macOS keeps a Metal shader cache per browser, shared across profiles (Playwright's: `$(getconf DARWIN_USER_CACHE_DIR)com.google.chrome.for.testing.helper/com.apple.metal*`), so "cold" here is Chrome-cold, OS-warm. For a true first visit, move those folders aside for the run and put them back after (the e2e suite leans on that cache).
 - **Hitches** in `?debug`: `__DS__.hitches()` and the `[debug] hitch …` warnings name the phase, the slowest systems and the shaders compiled that frame (P8.5). Which shaders: diff `__DS__.renderer().programs` before and after (P16.8; a material compiling per instance shows as many `#<length>` entries under one name).
+
+## 2026-12-10 · P18.3 (load times, the compile), Dev (M4 Pro), Chrome 1920×1080
+Two causes, found with a CPU profile of a warm WebGL load (an unminified build) and three's `debug.onNodeBuilderCreated`:
+
+1. **`compileAsync` linked one program at a time.** three r186 walks the scene object by object and awaits each object's pipeline before the next; on WebGL a program still linking is polled once an animation frame. `compileInParallel` gives the whole walk one promise list and awaits it at the end, so the links overlap.
+2. **The scene pass compiled under the wrong render context.** three keys a render context by call depth and every material build by its context; `compileAsync` uses depth 0, but the scene pass draws nested in the post graph (depth 2 at High). So 90 of the first frame's 197 builds were materials compiled moments before, built again synchronously (1.3 s of JS on WebGL), and their bindings' set-up waited on the GPU process (`getUniformBlockIndex`: 1.9 s). `pinSceneContext` gives the pass's own target one depth for compile and draw. The rest of those 197 are what no compile reaches (53 shadow-pass materials, post quads): they link in parallel in the warm frames.
+
+| Playable (Click to begin) | Cold (fresh profile) | Warm | First visit (Metal cold too) |
+|---|---|---|---|
+| PRD §6.2 | ≤ 15 s | ≤ 6 s | |
+| WebGPU, before | 11.3 s | 5.9 s | |
+| WebGPU, after the parallel compile only | 9.6–9.7 s | 5.1 s | |
+| WebGPU, after | 8.4 s | 3.8 s | 15.5 s |
+| WebGL, after the parallel compile only | 11.7–13.2 s | 7.0–8.3 s | |
+| WebGL, before (today's run of the same build) | 26.4 s | 11.8–14.3 s | 41.4 s |
+| WebGL, after | 8.6 s | 4.2–4.4 s | 34.8 s |
+
+Title 0.2 s (1.5 s on a first visit) on both. Steps after New Game, WebGL warm: code 0.1 s, renderer 0.4, world 1.9, shaders 3.9, the warm frames' pipelines 4.1, first frame 4.2 (before: shaders 3.8, first frame 7.9, with frames of 1.7 s and 0.8 s). **The start of play:** the 10 s after Click to begin had a 1.9–2.0 s frame on WebGL in every baseline run; after, nothing over 106 ms in six runs (WebGPU alike before and after: ≤ 150 ms, under a load average of 7–10).
+
+**A first visit on a Mac, WebGL: one 21 s frame.** ANGLE's Metal backend builds a program's pipeline state when it is first drawn, after the link `KHR_parallel_shader_compile` covers, and with an empty Metal cache every one compiles in the GPU process: the first warm frame holds ~21 s (the baseline paid the same inside its slower compile: 41.4 s in all). WebGPU builds them asynchronously (`createRenderPipelineAsync`): no frame over 190 ms, 15.5 s in all, of which ~6 s is the 38 MB download at 50 Mbps. The loading bar now has a compositor-driven sweep, so that frame doesn't read as a hang. WebGL is the fallback (Chrome, Edge and Safari take WebGPU); Windows' ANGLE (D3D11) is untested here.
 
 ## 2026-12-04 · P18.2 (the memory soak) and P18.3 (load times), Dev (M4 Pro), Chrome 1920×1080
 **The soak** (`pnpm test:soak`, `tests/e2e/soak.spec.ts`, WebGL, High, 30 minutes): laps at 15 m/s out the highway, the ridge road, the ghat road and the haveli drive and back (8.6 km a lap), the night held (22:00, storm, the clock stopped, no Director); at each lap's start, still and after a forced GC:

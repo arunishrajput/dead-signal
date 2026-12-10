@@ -35,6 +35,10 @@ type Timing = {
   titleS: number;
   playableS: number;
   transferredMb: number;
+  /** Each loading step's User Timing mark (`load:<step>`), s after `load:start` (New Game). */
+  steps: Record<string, number>;
+  /** The five longest animation frames after New Game: when (s) and how long (ms). */
+  longFrames: { atS: number; ms: number }[];
   errors: string[];
 };
 
@@ -89,6 +93,36 @@ async function measure(
   await page.getByRole('button', { name: /New Game/ }).click({ timeout: TIMEOUT_MS });
   await page.getByRole('button', { name: /Click to begin/ }).waitFor({ timeout: TIMEOUT_MS });
   const playableS = (Date.now() - t1) / 1000;
+  const { steps, longFrames } = await page.evaluate(async () => {
+    const marks = performance.getEntriesByType('mark').filter((m) => m.name.startsWith('load:'));
+    const start = marks.find((m) => m.name === 'load:start')?.startTime ?? 0;
+    const out: Record<string, number> = {};
+    for (const m of marks) {
+      const name = m.name.slice('load:'.length);
+      if (name !== 'start' && !(name in out)) {
+        out[name] = Math.round((m.startTime - start) / 100) / 10;
+      }
+    }
+    // The longest frames since New Game (the loading screen frozen on a build or a link).
+    const frames = await new Promise<PerformanceEntry[]>((resolve) => {
+      const seen: PerformanceEntry[] = [];
+      const observer = new PerformanceObserver((list) => seen.push(...list.getEntries()));
+      observer.observe({ type: 'long-animation-frame', buffered: true });
+      setTimeout(() => {
+        observer.disconnect();
+        resolve(seen);
+      }, 100);
+    });
+    const long = frames
+      .filter((f) => f.startTime >= start)
+      .sort((a, b) => b.duration - a.duration)
+      .slice(0, 5)
+      .map((f) => ({
+        atS: Math.round((f.startTime - start) / 100) / 10,
+        ms: Math.round(f.duration),
+      }));
+    return { steps: out, longFrames: long };
+  });
   await context.close();
   return {
     renderer,
@@ -97,6 +131,8 @@ async function measure(
     titleS: Math.round(titleS * 10) / 10,
     playableS: Math.round(playableS * 10) / 10,
     transferredMb: Math.round((bytes / 1e6) * 10) / 10,
+    steps,
+    longFrames,
     errors,
   };
 }
@@ -111,7 +147,11 @@ for (const renderer of values.renderers.split(',')) {
         results.push(t);
         console.log(
           `${renderer} ${cache} run ${run}: title ${t.titleS} s, playable ${t.playableS} s, ` +
-            `${t.transferredMb} MB, ${t.errors.length} errors`,
+            `${t.transferredMb} MB, ${t.errors.length} errors\n  steps (s after New Game): ` +
+            Object.entries(t.steps)
+              .map(([step, s]) => `${step} ${s}`)
+              .join(' · ') +
+            `\n  longest frames: ${t.longFrames.map((f) => `${f.ms} ms at ${f.atS} s`).join(', ')}`,
         );
       }
     } finally {

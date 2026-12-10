@@ -40,8 +40,13 @@ test('runs the tier’s effects and follows the fear and the static', async ({
   }
   await simulateOnlyOnCI(page);
 
-  // At rest: 60 BPM, nothing on the screen.
-  expect(await screenFx(page)).toMatchObject({ fear: 0, bpm: 60, static: 0, other: 0 });
+  // At rest: 60 BPM, nothing on the screen. The greybox is dark with the torch off, so the heart
+  // has begun its slow climb by now (P18.3: once play starts without a stall it reads ~60.03
+  // BPM, fear ~0.0002): rest is "nowhere near the fear look", not exactly zero.
+  const rest = await screenFx(page);
+  expect(rest).toMatchObject({ static: 0, other: 0 });
+  expect(rest?.fear).toBeLessThan(0.01);
+  expect(rest?.bpm).toBeLessThan(61);
 
   // Full fear eases in (not a jump) to 180 BPM, the heartbeat pulsing.
   // The fear system drives the screen's fear (P14.1): pin the heart at its max.

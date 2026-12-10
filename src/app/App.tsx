@@ -90,10 +90,11 @@ export function App(props: AppProps): ReactElement {
     (error: unknown, source: string) => fatal.getState().report(error, source),
     [fatal],
   );
-  const markLoaded = useCallback(
-    (step: LoadStep) => setLoaded((prev) => (prev.has(step) ? prev : new Set([...prev, step]))),
-    [],
-  );
+  const markLoaded = useCallback((step: LoadStep) => {
+    // A User Timing mark per step: `pnpm perf:load` reads where a load's seconds go (P18.3).
+    performance.mark(`load:${step}`);
+    setLoaded((prev) => (prev.has(step) ? prev : new Set([...prev, step])));
+  }, []);
   const onCanvas = useCallback((element: HTMLCanvasElement) => {
     canvas.current = element;
   }, []);
@@ -130,6 +131,7 @@ export function App(props: AppProps): ReactElement {
   useEffect(() => {
     if (!inGame || game) return;
     let cancelled = false;
+    performance.mark('load:start');
     import('@game/GameRoot').then(
       (module) => {
         if (cancelled) return;
@@ -312,7 +314,9 @@ export function App(props: AppProps): ReactElement {
       {state === 'credits' && (
         <CreditsScreen onDone={creditsDone} reduceMotion={reduceMotion} postCredits={postCredits} />
       )}
-      {state === 'loading' && <LoadingScreen done={steps} onBegin={begin} />}
+      {state === 'loading' && (
+        <LoadingScreen done={steps} onBegin={begin} reduceMotion={reduceMotion} />
+      )}
       {state === 'playing' && !overlayOpen && (
         <InteractionPrompt interaction={play.interaction} settings={settings} />
       )}

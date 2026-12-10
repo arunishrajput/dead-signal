@@ -1,6 +1,7 @@
 import { useScheduler } from '@engine/core/scheduler-react';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
+import { compileInParallel, parallelPipelines } from './parallel-pipelines';
 import { useRenderer } from './useRenderer';
 
 /**
@@ -18,52 +19,6 @@ const SMOOTH_FRAME_MS = 50;
 const MAX_SETTLE_S = 20;
 /** Nor longer than this for pipelines still compiling in parallel, s (P18.3). */
 const MAX_PENDING_S = 90;
-
-type PromiseSink = { push(p: Promise<unknown>): number };
-/** three's pipeline cache (internal): what `Renderer._renderObjectDirect` asks for each draw. */
-type Pipelines = {
-  getForRender(renderObject: unknown, promises?: PromiseSink | null): unknown;
-  updateForRender(renderObject: unknown): void;
-};
-
-/**
- * Pipelines first met while drawing compile in parallel (P18.3). three creates a pipeline it meets
- * mid-draw synchronously: WebGL then blocks on each program's link in turn (a cold shader cache
- * compiled 196 programs, the shadow passes' depth variants and the post quads that `compileAsync`
- * doesn't reach, in one 42.7 s frame, P17), WebGPU on `createRenderPipeline`. Handed a promise list
- * instead it links them all at once (`KHR_parallel_shader_compile`; WebGPU's
- * `createRenderPipelineAsync`) and skips each draw until its pipeline is ready. Returns how many
- * are still compiling, and the undo.
- */
-function parallelPipelines(renderer: unknown): { pending(): number; restore(): void } {
-  const pipelines = (renderer as { _pipelines?: Pipelines })._pipelines;
-  if (!pipelines || typeof pipelines.getForRender !== 'function') {
-    return { pending: () => 0, restore: () => {} };
-  }
-  let pending = 0;
-  const settle = (): void => {
-    pending--;
-  };
-  const sink: PromiseSink = {
-    push: (p) => {
-      pending++;
-      p.then(settle, settle);
-      return pending;
-    },
-  };
-  const own = Object.hasOwn(pipelines, 'updateForRender');
-  const before = pipelines.updateForRender;
-  pipelines.updateForRender = (renderObject) => {
-    pipelines.getForRender(renderObject, sink);
-  };
-  return {
-    pending: () => pending,
-    restore: () => {
-      if (own) pipelines.updateForRender = before;
-      else delete (pipelines as Partial<Pipelines>).updateForRender;
-    },
-  };
-}
 
 type WarmupProps = {
   /** Begin once the scene's content exists (ARCHITECTURE §5.1: pre-compile behind loading). */
@@ -91,7 +46,7 @@ export function Warmup({ start, onCompiled, onWarm, onError, compile }: WarmupPr
     let cancelled = false;
     let unregister = (): void => {};
     let parallel = { pending: () => 0, restore: () => {} };
-    (compile?.() ?? renderer.compileAsync(scene, camera)).then(
+    compileInParallel(renderer, () => compile?.() ?? renderer.compileAsync(scene, camera)).then(
       () => {
         if (cancelled) return;
         onCompiled();
@@ -113,6 +68,7 @@ export function Warmup({ start, onCompiled, onWarm, onError, compile }: WarmupPr
             // First every pipeline the frames met compiles (in parallel), then the frames settle.
             if (compiling) {
               if (parallel.pending() > 0 && now - began < MAX_PENDING_S * 1000) return;
+              performance.mark('load:pipelines');
               compiling = false;
               since = now;
               last = 0;
