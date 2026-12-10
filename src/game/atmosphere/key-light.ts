@@ -16,8 +16,11 @@ const SHADOW_NORMAL_BIAS = 0.04;
 
 export type KeyLight = {
   readonly light: DirectionalLight;
-  /** Points the light along `toward` (unit vector toward the sun or moon) with linear `rgb`. */
-  update(toward: Vector3, rgb: Vector3): void;
+  /**
+   * Points the light along `toward` (unit vector toward the sun or moon) with linear `rgb`; `dtS`
+   * (the frame's seconds) times how long a dim night's cascades stay full after a flash.
+   */
+  update(toward: Vector3, rgb: Vector3, dtS?: number): void;
   /** Debug: cascades built (0 before the first frame) and, per cascade, how far its centre is
    * from a whole shadow texel in light space (0 when snapped). */
   debug(): {
@@ -36,26 +39,31 @@ const _p = new Vector3();
 
 type ShadowSettings = QualitySettings['shadows'];
 
-/** When a dim night may empty the cascades (P18.8): never before the scene has been drawn. */
-export type KeyShadowWarmup = {
-  /** Has the scene been drawn yet (the loading screen's warm-up done)? */
+/** When a dim night may empty the cascades (P18.8). */
+export type KeyShadowGate = {
+  /** Has the scene been drawn yet (the loading screen's warm-up done)? Not before then. */
   readonly drawn: () => boolean;
   /** Frames the cascades still draw in full after that. */
   readonly frames: number;
+  /** Seconds they stay full after the light was last bright (a strike's strokes flicker). */
+  readonly holdS: number;
 };
 
 /**
  * Whether the cascades draw their casters this frame (P18.1, P18.8): bright enough for a shadow
- * to show, or not yet `warmFrames` frames drawn in full since the scene was first drawn (so their
- * passes' pipelines are compiled before a dim night stops drawing into them).
+ * to show; or not yet `warmFrames` frames drawn in full since the scene was first drawn (so their
+ * passes' pipelines are compiled before a dim night stops drawing into them); or bright less than
+ * `holdS` ago (`darkS`: seconds since), so a flickering flash switches them once, not each stroke.
  */
 export function cascadesDraw(
   peak: number,
   minIntensity: number,
   fullFrames: number,
   warmFrames: number,
+  darkS = Number.POSITIVE_INFINITY,
+  holdS = 0,
 ): boolean {
-  return peak >= minIntensity || fullFrames < warmFrames;
+  return peak >= minIntensity || fullFrames < warmFrames || darkS < holdS;
 }
 
 /**
@@ -73,7 +81,7 @@ export function createKeyLight(
   shadows: ShadowSettings,
   /** Below this intensity the cascades aren't redrawn (P18.1: too dim for a shadow to show). */
   minShadowIntensity = 0,
-  warmup: KeyShadowWarmup = { drawn: () => true, frames: 0 },
+  gate: KeyShadowGate = { drawn: () => true, frames: 0, holdS: 0 },
 ): KeyLight {
   const light = new DirectionalLight(0xffffff, 0);
   light.name = 'key-light';
@@ -103,10 +111,12 @@ export function createKeyLight(
   let drawing = true;
   /** Frames drawn with the cascades full since the scene was first drawn (capped at the warm-up's). */
   let fullFrames = 0;
+  /** Seconds since the light was last bright enough for a shadow. */
+  let darkS = Number.POSITIVE_INFINITY;
 
   return {
     light,
-    update(toward, rgb) {
+    update(toward, rgb, dtS = 0) {
       light.position.copy(toward).multiplyScalar(LIGHT_DISTANCE_M);
       light.target.position.set(0, 0, 0);
       light.updateMatrixWorld();
@@ -128,9 +138,19 @@ export function createKeyLight(
         // resize a map that materials had bound unrendered, and on WebGL every draw after it bound
         // the deleted texture (and some failed: a sampler mismatch), P18.7. Not before the scene
         // has been drawn with them full (P18.8): a dim start would leave their pipelines unbuilt
-        // until the first lightning, which then compiled them in one long frame.
-        if (drawing && warmup.drawn() && fullFrames < warmup.frames) fullFrames++;
-        const draw = cascadesDraw(peak, minShadowIntensity, fullFrames, warmup.frames);
+        // until the first lightning, which then compiled them in one long frame. And a flash
+        // holds them full `holdS` past its last bright frame (P18.8): switching them with each
+        // stroke's flicker cost WebGPU and WebGL trains of 60–100 ms frames through every strike.
+        if (drawing && gate.drawn() && fullFrames < gate.frames) fullFrames++;
+        darkS = peak >= minShadowIntensity ? 0 : darkS + dtS;
+        const draw = cascadesDraw(
+          peak,
+          minShadowIntensity,
+          fullFrames,
+          gate.frames,
+          darkS,
+          gate.holdS,
+        );
         if (draw !== drawing) {
           drawing = draw;
           csm.lights.forEach((cascade, i) => {

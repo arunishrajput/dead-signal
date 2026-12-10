@@ -216,6 +216,12 @@ export const ATMOSPHERE_TUNING = {
    */
   keyShadowWarmFrames: 2,
   /**
+   * A flash that turns a dim night's cascades on keeps them on this long past its last bright
+   * frame: a strike's strokes flicker across the threshold, and switching the cascades with each
+   * one cost trains of 60–100 ms frames through every strike (P18.8). Longer than a stroke's gap.
+   */
+  keyShadowHoldS: 1.5,
+  /**
    * Star cells: `grid` cells per unit of direction (~4π·grid²·1.5 cells cross the sky sphere), a
    * star in `density` of them: ~1,500 brighter stars, plus a fainter layer of ~5,000.
    */

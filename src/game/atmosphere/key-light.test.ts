@@ -19,6 +19,17 @@ describe('cascadesDraw', () => {
     expect(cascadesDraw(0.01, MIN, WARM - 1, WARM)).toBe(true);
   });
 
+  it('holds them full through a flash’s flicker, then lets a dim night empty them', () => {
+    const HOLD = 1.5;
+    // Between two strokes: dim for 0.1 s.
+    expect(cascadesDraw(0.01, MIN, WARM, WARM, 0.1, HOLD)).toBe(true);
+    // Just before the hold ends, and after it.
+    expect(cascadesDraw(0.01, MIN, WARM, WARM, 1.49, HOLD)).toBe(true);
+    expect(cascadesDraw(0.01, MIN, WARM, WARM, 1.5, HOLD)).toBe(false);
+    // A night that was never bright: no hold.
+    expect(cascadesDraw(0.01, MIN, WARM, WARM, Number.POSITIVE_INFINITY, HOLD)).toBe(false);
+  });
+
   it('with no warm-up asked for, only the light decides', () => {
     expect(cascadesDraw(0.01, MIN, 0, 0)).toBe(false);
     expect(cascadesDraw(0.5, MIN, 0, 0)).toBe(true);

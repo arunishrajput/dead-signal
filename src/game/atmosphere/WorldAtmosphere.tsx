@@ -117,6 +117,7 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
     const key = createKeyLight(scene, camera, shadows, ATMOSPHERE_TUNING.keyShadowMinIntensity, {
       drawn: () => warm.current,
       frames: ATMOSPHERE_TUNING.keyShadowWarmFrames,
+      holdS: ATMOSPHERE_TUNING.keyShadowHoldS,
     });
     keyLight.current = key;
     return () => {
@@ -186,7 +187,7 @@ export function WorldAtmosphere(props: WorldAtmosphereProps): null {
           const burst = luminance(_flash) * flashTuning.key;
           const keyDirection = burst > luminance(_key) ? lightning.direction : state.keyDirection;
           _key.addScaledVector(_flash, flashTuning.key);
-          keyLight.current?.update(keyDirection, _key);
+          keyLight.current?.update(keyDirection, _key, dt);
           const fill = flashTuning.fill;
           const fillGround = flashTuning.fillGround;
           hemisphere.color.setRGB(
