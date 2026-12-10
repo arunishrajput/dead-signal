@@ -2,10 +2,12 @@ import { FLASHLIGHT_TUNING as T } from '@content/tuning/flashlight';
 import { describe, expect, it } from 'vitest';
 import type { Flashlight } from './flashlight';
 import {
+  adaptationScale,
   beamLevel,
   createFlashlight,
   dropFlashlight,
   isLow,
+  meteredLux,
   pressFlashlight,
   tickFlashlight,
 } from './flashlight';
@@ -192,5 +194,50 @@ describe('flashlight drop (panic, GDD §7.8)', () => {
     expect(offAt).toBe(Math.round(T.drop.flickerS / 0.02) - 1);
     expect(f.on).toBe(false);
     expect(beamLevel(f, 2, T, false)).toBe(0);
+  });
+});
+
+describe('flashlight adaptation (P18.7)', () => {
+  const A = T.adapt;
+  const weights = [
+    A.centreWeight,
+    ...new Array<number>(A.ringRays).fill((1 - A.centreWeight) / A.ringRays),
+  ];
+  const all = (d: number): number[] => new Array<number>(weights.length).fill(d);
+
+  it('meters the inverse-square illuminance of a wall that fills the beam', () => {
+    expect(meteredLux(220, all(2), weights, A.minDistM)).toBeCloseTo(55, 6);
+    expect(meteredLux(0, all(2), weights, A.minDistM)).toBe(0);
+    // A hand against the wall counts as `minDistM` away, not as infinitely bright.
+    expect(meteredLux(220, all(0), weights, A.minDistM)).toBeCloseTo(220 / A.minDistM ** 2, 6);
+  });
+
+  it('is a log-average: a post near one ring ray barely moves it', () => {
+    const open = meteredLux(220, all(T.rangeM), weights, A.minDistM);
+    const post = meteredLux(220, [T.rangeM, 1, T.rangeM, T.rangeM, T.rangeM], weights, A.minDistM);
+    expect(adaptationScale(open, A)).toBe(1);
+    expect(adaptationScale(post, A)).toBe(1);
+  });
+
+  it('leaves the beam alone on the road ahead and far walls', () => {
+    // Beam level, the ground under the lower ring ray at ~9.5 m, the rest open.
+    expect(adaptationScale(meteredLux(220, [22, 22, 9.5, 22, 22], weights, A.minDistM), A)).toBe(1);
+    // A wall 6 m off.
+    expect(adaptationScale(meteredLux(220, all(6), weights, A.minDistM), A)).toBe(1);
+  });
+
+  it("holds a near wall below AgX's white for pale plaster", () => {
+    const exposure = 1.6;
+    const plaster = 0.7;
+    // Scene-linear luminance at the beam's centre (Lambert: albedo / π × illuminance).
+    const luminance = (d: number): number => {
+      const lux = meteredLux(T.intensityCd, all(d), weights, A.minDistM);
+      return (plaster / Math.PI) * lux * adaptationScale(lux, A) * exposure;
+    };
+    for (const d of [0.6, 1, 1.8, 2.5]) expect(luminance(d)).toBeLessThan(6);
+    // Unadapted at 1.8 m it was ~24: past the shoulder.
+    expect((plaster / Math.PI) * (T.intensityCd / 1.8 ** 2) * exposure).toBeGreaterThan(20);
+    // Nearer still reads brighter: the adaptation compresses, it doesn't invert.
+    expect(luminance(1)).toBeGreaterThan(luminance(2.5));
   });
 });

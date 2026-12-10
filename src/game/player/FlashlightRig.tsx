@@ -6,6 +6,7 @@ import { exposeDebug, exposeDebugState } from '@engine/debug/ds';
 import { registerOverlayLine } from '@engine/debug/overlay';
 import type { DebugControl } from '@engine/debug/panel';
 import { registerDebugFolder } from '@engine/debug/panel';
+import { queryGroups } from '@engine/physics/groups';
 import type { Volumetrics } from '@engine/render/post/volumetric';
 import type { QualityStore } from '@engine/render/quality';
 import type { GameEventBus } from '@game/events';
@@ -13,6 +14,7 @@ import type { GameInput } from '@game/input/game-input';
 import { TORCH_VOLUME } from '@game/render/post';
 import type { SettingsStore } from '@game/stores/settings.store';
 import { useThree } from '@react-three/fiber';
+import { useRapier } from '@react-three/rapier';
 import type { ReactElement } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { PerspectiveCamera, SpotLight } from 'three/webgpu';
@@ -40,6 +42,8 @@ const SHADOW_MAP_SIZE = 1024;
 const SHADOW_NEAR_M = 0.1;
 const SHADOW_BIAS = -0.0002;
 const SHADOW_NORMAL_BIAS = 0.02;
+/** What the torch meters (P18.7): the world and doors, not creatures or pickups. */
+const METERED = queryGroups(['WORLD_STATIC', 'WORLD_DYNAMIC']);
 
 // The panel edits numbers in nested groups; tuples (the hand offset) stay as they are.
 type Mutable<T> = {
@@ -66,6 +70,7 @@ const number = (
 export function FlashlightRig(props: FlashlightRigProps): ReactElement {
   const { sim, flashlight, input, settings, events, quality, player } = props;
   const scheduler = useScheduler();
+  const { world, rapier } = useRapier();
   // Pinned to the player's camera, like Player: the torch stays with the player's eye.
   const [camera] = useState(useThree((s) => s.camera));
   const [tuning] = useState<Mutable<FlashlightTuning>>(() => structuredClone(FLASHLIGHT_TUNING));
@@ -97,6 +102,7 @@ export function FlashlightRig(props: FlashlightRigProps): ReactElement {
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera))
       throw new Error('[flashlight] needs a perspective camera');
+    const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
     const system = createFlashlightSystem({
       sim,
       flashlight,
@@ -107,6 +113,15 @@ export function FlashlightRig(props: FlashlightRigProps): ReactElement {
       events,
       tuning,
       player,
+      probe: (ox, oy, oz, dx, dy, dz, maxM) => {
+        ray.origin.x = ox;
+        ray.origin.y = oy;
+        ray.origin.z = oz;
+        ray.dir.x = dx;
+        ray.dir.y = dy;
+        ray.dir.z = dz;
+        return world.castRay(ray, maxM, true, undefined, METERED)?.timeOfImpact ?? null;
+      },
     });
     const removers = [
       scheduler.register(system),
@@ -123,6 +138,8 @@ export function FlashlightRig(props: FlashlightRigProps): ReactElement {
         cooldownS: Math.round(flashlight.cooldownS * 100) / 100,
         level: flashlight.level,
         intensityCd: light.intensity,
+        meteredLux: Math.round(system.view.lux * 10) / 10,
+        adapt: Math.round(system.view.adapt * 1000) / 1000,
         coneDeg: (light.angle * 360) / Math.PI / tuning.spillScale,
       })),
       registerOverlayLine(
@@ -130,7 +147,8 @@ export function FlashlightRig(props: FlashlightRigProps): ReactElement {
         () =>
           `torch  ${flashlight.on ? 'on' : 'off'}  │  cell ${(flashlight.charge * 100).toFixed(0)}%` +
           `${flashlight.focused ? '  │  focus' : ''}${flashlight.boostS > 0 ? '  │  shaken' : ''}` +
-          `  │  beam ${(flashlight.level * 100).toFixed(0)}%`,
+          `  │  beam ${(flashlight.level * 100).toFixed(0)}%` +
+          `  │  meter ${system.view.lux.toFixed(1)} lx → ×${system.view.adapt.toFixed(2)}`,
       ),
       registerDebugFolder('Flashlight', {
         on: {
@@ -176,6 +194,24 @@ export function FlashlightRig(props: FlashlightRigProps): ReactElement {
           1,
           0.05,
         ),
+        adaptAboveLux: number(
+          () => tuning.adapt.aboveLux,
+          (v) => {
+            tuning.adapt.aboveLux = v;
+          },
+          1,
+          200,
+          1,
+        ),
+        adaptStrength: number(
+          () => tuning.adapt.strength,
+          (v) => {
+            tuning.adapt.strength = v;
+          },
+          0,
+          1,
+          0.05,
+        ),
         lagRadPerS: number(
           () => tuning.rig.lagRadPerS,
           (v) => {
@@ -190,7 +226,20 @@ export function FlashlightRig(props: FlashlightRigProps): ReactElement {
     return () => {
       for (const remove of removers) remove();
     };
-  }, [scheduler, camera, sim, flashlight, light, input, settings, events, tuning, player]);
+  }, [
+    scheduler,
+    camera,
+    sim,
+    flashlight,
+    light,
+    input,
+    settings,
+    events,
+    tuning,
+    player,
+    world,
+    rapier,
+  ]);
 
   return (
     <>

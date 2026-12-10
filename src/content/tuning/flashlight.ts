@@ -54,6 +54,28 @@ export type FlashlightTuning = {
     readonly boostS: number;
     readonly cooldownS: number;
   };
+  /**
+   * The eye adapting to what the torch lights (P18.7). The night's exposure is fixed by the sun,
+   * so a beam that reaches 20 m would blow a wall at 2 m out to white (AgX clips at 16 in scene
+   * light; pale plaster at 1.8 m under 220 cd is ~30). The torch meters what it lights: rays along
+   * its axis and a ring around it, the log-average of the illuminance where they land. Above
+   * `aboveLux` it takes away `strength` of the excess (in stops) from its own intensity.
+   */
+  readonly adapt: {
+    readonly aboveLux: number;
+    /** 0 no adaptation, 1 the metered light held at `aboveLux`. */
+    readonly strength: number;
+    /** The ring's rays sit at this share of the beam's half-angle. */
+    readonly ringShare: number;
+    readonly ringRays: number;
+    /** The axis ray's weight; the ring shares the rest. */
+    readonly centreWeight: number;
+    /** Hits nearer than this count as this near (a hand against a wall). */
+    readonly minDistM: number;
+    /** Time constants: adapting to a brighter view (fast), back to a darker one (slower). */
+    readonly brighterS: number;
+    readonly darkerS: number;
+  };
   /** Panic's dropped beam (P14.1, GDD §7.8): it flickers out over `flickerS` at `rateHz`, then off. */
   readonly drop: { readonly flickerS: number; readonly rateHz: number };
   readonly rig: {
@@ -82,6 +104,16 @@ export const FLASHLIGHT_TUNING: FlashlightTuning = {
   flicker: { rateHz: 18, chanceAtThreshold: 0.04, chanceAtEmpty: 0.4, dropoutLevel: 0.08 },
   gentleFlicker: { rateHz: 3, dropoutLevel: 0.6 },
   shake: { presses: 3, windowS: 1, boostS: 6, cooldownS: 30 },
+  adapt: {
+    aboveLux: 10,
+    strength: 0.9,
+    ringShare: 0.6,
+    ringRays: 4,
+    centreWeight: 0.4,
+    minDistM: 0.3,
+    brighterS: 0.1,
+    darkerS: 0.4,
+  },
   drop: { flickerS: 0.6, rateHz: 14 },
   rig: {
     handOffsetM: [0.22, -0.2, 0.15],

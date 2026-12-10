@@ -207,6 +207,7 @@ There is no power: every lamp is registered off for the generator to light (tube
 - Battery: one cell lasts **6 min** of light. Below 15% the beam **flickers**. **Shake** (press F rapidly) restores 6 s of full beam, once per 30 s.
 - **Focus beam** (hold RMB): cone 12°, range 32 m, 3× drain. It **freezes Pishach** in the beam (they pause for 3 s, then flinch away) and reveals hidden writing (UV-like "sindoor" marks).
 - Light makes you visible: with the beam on, creatures can see you at up to 40 m, versus 12–18 m in darkness.
+- **The eye adapts to the beam** (P18.7): the night's exposure is fixed, so up close the torch meters what it lights (a log-average over five rays) and above 10 lux compresses the excess, so a pale wall, a blackboard or a scratched clue at 1–2 m stays legible instead of burning to white. The road ahead and anything past ~5 m get the full beam.
 
 ### 7.3 The Radio (core)
 - **Device:** a two-band transistor (MW 530–1600 kHz, plus SW) with a dial, a signal needle and a telescopic antenna. It is held in the left hand in view, and the flashlight can be held at the same time (radio at the hip).

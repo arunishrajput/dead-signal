@@ -9,7 +9,13 @@ import { Vector3 } from 'three/webgpu';
 import type { Spring } from './camera';
 import { smoothToward, stepSpring } from './camera';
 import type { Flashlight } from './flashlight';
-import { beamLevel, pressFlashlight, tickFlashlight } from './flashlight';
+import {
+  adaptationScale,
+  beamLevel,
+  meteredLux,
+  pressFlashlight,
+  tickFlashlight,
+} from './flashlight';
 import type { PlayerSim } from './player-sim';
 
 type FlashlightDeps = {
@@ -22,10 +28,26 @@ type FlashlightDeps = {
   readonly events: GameEventBus;
   readonly tuning: FlashlightTuning;
   readonly player: PlayerTuning;
+  /**
+   * The distance to the first solid thing along a ray from (ox, oy, oz) in the unit direction
+   * (dx, dy, dz), or null within `maxM` (the torch's metering, P18.7). Absent: no adaptation.
+   */
+  readonly probe?: (
+    ox: number,
+    oy: number,
+    oz: number,
+    dx: number,
+    dy: number,
+    dz: number,
+    maxM: number,
+  ) => number | null;
 };
 
-/** How focused the beam is this frame (0 to 1, eased), for `__DS__`. */
-export type FlashlightView = { focus: number };
+/**
+ * This frame's beam, for `__DS__`: how focused (0 to 1, eased), the metered illuminance (lux) and
+ * the eye's adaptation (the intensity's scale, 1 unadapted).
+ */
+export type FlashlightView = { focus: number; lux: number; adapt: number };
 
 const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -45,7 +67,17 @@ export function createFlashlightSystem(deps: FlashlightDeps): System & {
   readonly view: FlashlightView;
 } {
   const { sim, flashlight: f, light, camera, input, settings, events, tuning, player } = deps;
-  const view: FlashlightView = { focus: 0 };
+  const view: FlashlightView = { focus: 0, lux: 0, adapt: 1 };
+  const rays = 1 + tuning.adapt.ringRays;
+  const distances = new Array<number>(rays).fill(0);
+  const weights = new Array<number>(rays).fill(
+    (1 - tuning.adapt.centreWeight) / tuning.adapt.ringRays,
+  );
+  weights[0] = tuning.adapt.centreWeight;
+  const across = new Vector3();
+  const upward = new Vector3();
+  const dir = new Vector3();
+  let wasLit = false;
   const lagYaw: Spring = { x: 0, v: 0 };
   const lagPitch: Spring = { x: 0, v: 0 };
   const hand = new Vector3();
@@ -108,6 +140,49 @@ export function createFlashlightSystem(deps: FlashlightDeps): System & {
       aim.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
       light.position.copy(hand);
       light.target.position.copy(hand).addScaledVector(aim, AIM_M);
+
+      // The eye adapts to what the beam lights (P18.7): metered at full charge, so a low cell's
+      // flicker isn't fought, and set at once when the torch comes on.
+      const lit = f.level > 0 && deps.probe !== undefined;
+      if (lit && deps.probe) {
+        const { adapt } = tuning;
+        const halfRad = (lerp(tuning.coneDeg, tuning.focus.coneDeg, view.focus) / 2) * DEG;
+        const ring = adapt.ringShare * halfRad;
+        across.set(-aim.z, 0, aim.x);
+        if (across.lengthSq() < 1e-6) across.set(1, 0, 0);
+        across.normalize();
+        upward.crossVectors(across, aim);
+        for (let i = 0; i < rays; i++) {
+          if (i === 0) dir.copy(aim);
+          else {
+            const phi = (TAU * (i - 1)) / adapt.ringRays;
+            dir
+              .copy(aim)
+              .multiplyScalar(Math.cos(ring))
+              .addScaledVector(across, Math.sin(ring) * Math.cos(phi))
+              .addScaledVector(upward, Math.sin(ring) * Math.sin(phi));
+          }
+          const hit = deps.probe(hand.x, hand.y, hand.z, dir.x, dir.y, dir.z, light.distance);
+          distances[i] = hit ?? light.distance;
+        }
+        view.lux = meteredLux(
+          tuning.intensityCd * lerp(1, tuning.focus.intensityScale, view.focus),
+          distances,
+          weights,
+          adapt.minDistM,
+        );
+        const target = adaptationScale(view.lux, adapt);
+        view.adapt = !wasLit
+          ? target
+          : smoothToward(
+              view.adapt,
+              target,
+              target < view.adapt ? adapt.brighterS : adapt.darkerS,
+              dtS,
+            );
+        light.intensity *= view.adapt;
+      }
+      wasLit = lit;
     },
   };
 }

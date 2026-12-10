@@ -148,3 +148,33 @@ export function beamLevel(
   if (!dropout) return dim;
   return dim * (gentle ? gentleFlicker.dropoutLevel : flicker.dropoutLevel);
 }
+
+/**
+ * The illuminance the eye adapts to (P18.7): the log-average of the beam's illuminance where its
+ * metering rays land (`distancesM`; a miss counts at the beam's range), weighted by `weights`
+ * (summing to 1). A log-average, as a camera meters, so a post near one ray doesn't adapt the eye
+ * to the whole beam. Hits nearer than `minM` count as `minM`.
+ */
+export function meteredLux(
+  intensityCd: number,
+  distancesM: readonly number[],
+  weights: readonly number[],
+  minM: number,
+): number {
+  if (intensityCd <= 0) return 0;
+  let log = 0;
+  for (let i = 0; i < distancesM.length; i++) {
+    const d = Math.max(minM, distancesM[i] ?? minM);
+    log += (weights[i] ?? 0) * Math.log(intensityCd / (d * d));
+  }
+  return Math.exp(log);
+}
+
+/**
+ * The torch's intensity scale for a metered illuminance (P18.7): 1 up to `aboveLux`, then
+ * `strength` of the excess, in stops, taken away (1 holds the metered light at `aboveLux`).
+ */
+export function adaptationScale(lux: number, adapt: FlashlightTuning['adapt']): number {
+  if (lux <= adapt.aboveLux) return 1;
+  return (adapt.aboveLux / lux) ** adapt.strength;
+}
