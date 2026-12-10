@@ -6,20 +6,43 @@ A browser-based, open-world, first-person **psychological horror** game.
 > Monsoon, 1997. Kalaghat, a hill town in India whose people vanished in a single night in 1986. Its relay tower has had no power for eleven years, and it still broadcasts at midnight. Every night it reads a list of names. Everyone named disappears within a week.
 > Last night it read yours. In your dead mother's voice.
 
-- **Play:** desktop Chrome, Edge or Safari (WebGPU), any WebGL2 browser as a fallback. Keyboard and mouse.
+- **Play:** desktop Chrome, Edge or Safari (WebGPU); Firefox and any WebGL2 browser through the fallback. Keyboard and mouse (a gamepad works too). Best with headphones, in the dark.
 - **Built with:** React · three.js WebGPU + TSL · React Three Fiber · Rapier · TypeScript · Vite.
-- **Status:** in development. See [`PROGRESS.md`](PROGRESS.md).
+- **Status:** the whole story is in (the Prologue, five nights, three endings and a secret one), polished and tested (Phase 18). Release is Phase 19. See [`PROGRESS.md`](PROGRESS.md).
 
 ---
 
-## Run it locally (available after Phase 0)
+## How to play
+Choose **नया खेल · New Game** on the radio dial. The story starts at dusk, where your jeep dies at a landslide barricade on the old highway; each night builds to midnight's broadcast. The game saves itself as you go; the roadside shrines (Deep Sthaan) are save points too.
+
+| Do | Keys | Gamepad |
+|---|---|---|
+| Walk, look | **W A S D** (or arrows), mouse | left stick, right stick |
+| Sprint, crouch, jump | **Shift**, **C**, **Space** | left stick click, B, A |
+| Use, pick up, hide | **left click** | X |
+| Torch on/off · focus the beam | **F** · hold **right click** | Y · LT |
+| Raise the radio · tune · antenna | **X** · mouse wheel · hold **R** | RB · d-pad · RT |
+| Cover your ears | **V** | LB |
+| Jhola (bag) · map · diary · watch | **Tab** · **M** · **J** · **T** | Back (jhola), right stick click (watch) |
+| Lean | **Q** / **E** | d-pad left / right |
+| Pause, settings | **Esc** | Start |
+
+Every key can be changed in **Settings → Controls**. Settings also has subtitles (on by default), reduce motion, a photosensitivity mode, colour-blind glyphs, field of view and graphics quality.
+
+**Performance:** on an Apple M4 Pro it runs at 60 frames a second at 1920×1080 on every quality tier; first load about 9 s, later loads about 4 s (`docs/PERF_LOG.md`). Older or integrated GPUs should pick Low or Medium (the game benchmarks your machine on first run).
+
+---
+
+## Run it locally
 ```bash
 pnpm install
-pnpm dev            # http://localhost:5173  (?debug for dev overlays, ?renderer=webgl to force fallback)
+pnpm dev            # http://localhost:5173  (?debug for dev overlays, ?renderer=webgl to force the fallback)
 pnpm check          # typecheck + lint + layer rules + unit tests
-pnpm test:e2e       # Playwright end-to-end tests
-pnpm build && pnpm preview
+pnpm test:e2e       # Playwright end-to-end tests (both renderers locally)
+pnpm test:perf      # the perf route at 1920×1080 (see CLAUDE.md for its options)
+pnpm build && pnpm preview   # the production build at http://localhost:4173
 ```
+Useful URL flags (any build): `?spawn=<place>` (e.g. `bazaar`, `dhaba`, `relay-station`), `?time=HH:MM`, `?weather=clear|rain|storm|fog-bank`, `?quality=low|medium|high|ultra`, `?renderer=webgpu|webgl`, `?nocreatures`. The full list is in `CLAUDE.md`.
 
 ---
 

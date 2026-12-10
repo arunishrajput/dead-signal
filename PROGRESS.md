@@ -8,7 +8,7 @@
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
 - **Current task:** P18.8 (close)
 - **Next action:** Phase 18's close, **P18.8**: full e2e on both renderers, the perf route at Low/High in a storm and clear **on a quiet machine** (2026-12-10: Dev's GPU-only trains of ~100 ms frames failed it at Ultra; Known Issues), README, docs, tag `phase-18-done`. Close the Playwright MCP browser before any e2e or perf run.
-- **Waiting on user:** nothing blocking. Deferred by the owner: **M13.1** (GitHub Actions won't start jobs; "leave it for now", 2026-12-04: phases close on local verification). Optional, nothing waits on them: **M18.2** (a playtest by eye and ear: six short checks with links), **M9.2**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
+- **Waiting on user:** **the perf route for the close**: tell Claude when the Mac is quiet (Google Drive paused, VLC and video closed, on power). Otherwise nothing blocking. Deferred by the owner: **M13.1** (GitHub Actions won't start jobs; "leave it for now", 2026-12-04: phases close on local verification). Optional, nothing waits on them: **M18.2** (a playtest by eye and ear: six short checks with links), **M9.2**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
 - **Last updated:** 2026-12-10, P18.7 closed: the ambience ducks deeper under voices, M18.2 written, the polish lists closed or deferred
 
 ## Phase Overview
@@ -68,7 +68,9 @@ Phase 18, Performance, polish & QA (started 2026-12-04). Hot list from the polis
   - **Riddle hold cue** (P15's follow-up): already done in P16.3 (the reticle's "Speak" prompt with its hold ring); the Known Issues line was stale. A key hint for it was tried and reverted as redundant.
   - **The audio mix, measured** (voice against a storm at the dhaba, 22:00, WebGPU; analysers on the voice and ambience buses, the duck applied, frames while speaking): the storm's ambience reads −20.7 dBFS RMS (peaks −5 with thunder); with ambience ducked to 0.6 four close story lines sat only 6.3–11.1 dB over it in 300–3400 Hz and −1.9 to +7.2 in 1–4 kHz (a positioned line 4 m off: 2.5 / −5.4); radio lines 16.4 / 12.9 (the AM chain's drive). The ambience duck is now 0.35 like the music's: 10.9–15.4 dB and 2.8–11.7 dB; the duck still releases after each line. `music` and `voice` e2e pass (WebGL).
   - **Closed (2026-12-10):** every item on P16.8's and P17.7's polish lists is struck through or marked **deferred** with its reason in Known Issues: owner's eye and ear to **MANUAL_SETUP M18.2** (optional: the voices' pacing, the synthesized sounds, the barricade slip and the shortcut, the mast's lights, the mashaal's flame, the Vetala up close, with links and console lines); WebGL draw overs to ADR-0025 (post-1.0); daytime-only looks and the baoli/haveli dressing past 1.0 (the game plays at night); the dev-only hot-reload depth texture won't be fixed for 1.0; **PRD F-34** (Hindi UI) marked deferred past 1.0 (PRD §5). Note: a hot reload of GameRoot can throw a fatal `find` of undefined in dev (seen once after a `git restore`); a fresh load is clean.
-- [ ] **P18.8 Close.** **AC:** tag `phase-18-done`.
+- [~] **P18.8 Close.** **AC:** tag `phase-18-done`.
+  - README: status, how to play (the controls, settings, performance), run it locally, URL flags.
+  - resume: the full e2e on both renderers was started 2026-12-10 (log in the session's scratchpad: rerun `pnpm test:e2e` if lost); **the perf route waits on the owner** ("Wait until later", 2026-12-10: Google Drive at ~100% CPU, VLC open): when they say the Mac is quiet, `pnpm test:perf` with `PERF_TIERS=low,high`, clear and `PERF_WEATHER=storm`, into PERF_LOG; then the Session Log, phase `complete`, tag.
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
