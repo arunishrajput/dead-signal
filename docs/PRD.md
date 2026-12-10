@@ -94,7 +94,7 @@ Priority: **M** must · **S** should · **C** could. "Phase" is where it's built
 | F-31 | Offline play (service worker) | S | 19 |
 | F-32 | Real-midnight easter egg | C | 17 |
 | F-33 | Save export/import to a file | C | 12 |
-| F-34 | Hindi UI language option | C | 18 |
+| F-34 | Hindi UI language option (**deferred past 1.0** by the owner, 2026-12-10: the strings are in `content/strings` ready for a second language) | C | post-1.0 |
 
 ## 6. Non-functional requirements
 ### 6.1 Performance budgets

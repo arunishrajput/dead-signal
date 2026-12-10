@@ -153,6 +153,18 @@ Do it in **Chrome**, **Edge** (Microsoft's, if installed: https://www.microsoft.
 6. Stop the server in Terminal with **Ctrl+C**.
 Claude verifies: your notes, recorded in PERF_LOG's browser matrix and the PRD's table (§4), with a fix for anything a browser gets wrong.
 
+### M18.2: (Optional) A playtest by eye and ear (Phase 18) ⏳ (optional, nothing waits on it)
+Why: Claude checks sound by measurement and pictures by screenshot; these few things want a person's eye and ear. Do any or all of them, in any order, in Chrome. Each is a few minutes.
+**Setup (once):** in Terminal, `cd ~/Developer/02Projects/Dead-Signal`, then `pnpm build`, then `pnpm preview` (leave it running). For every link below: open it, click **Continue** on the warning, choose **नया खेल · New Game**, then **Click to begin**. Some steps ask you to paste a line into the **console**: press **Cmd+Option+J** (the game pauses), click in the console at the bottom, paste the line, press **Enter**, then press **Cmd+Option+J** again and click the game to carry on. (The first time, Chrome may ask you to type `allow pasting` and press Enter first.)
+1. **The Prologue's voices and sounds.** Open `http://localhost:4173/` (no flags: the story from its start). Play to the dhaba (about 10 minutes). Listen for: is each voice paced naturally (no line rushed or left hanging)? The **jeep stalling** at the barricade, the **truck's engine idling** at the junction and the **phone bell** at the dhaba's phone booth are made by the computer, not recorded: do any sound fake enough to break the mood? At the barricade, is the **gap you slip through** easy to see?
+2. **The shortcut's clearing.** Open `http://localhost:4173/?spawn=shortcut&time=21:00&nocreatures`. Walk the path through the trees with the torch (**F**). Does the clearing read as a clearing, and is the way on clear?
+3. **The relay mast's lights.** Open `http://localhost:4173/?spawn=dhaba&time=18:40&weather=clear` (dusk), then `http://localhost:4173/?spawn=bazaar&time=22:00&weather=clear` (night). Look for the mast's red lights on the ridge. Are they visible but not too bright, and do they blink believably?
+4. **The transformer's hum.** Open `http://localhost:4173/?debug&spawn=bazaar&time=21:00&nocreatures`, paste `__DS__.narrative.setFlag('flag:n1.fuse-fixed')` in the console, and walk to the transformer on its two poles at the square's south side. Does the hum sound like mains electricity?
+5. **The mashaal's flame.** Open `http://localhost:4173/?debug&spawn=kaal-ghat&nocreatures`, paste `__DS__.skipTo('n4')`. Pick up the **mashaal** (a bamboo torch lying near the ghat's steps), carry it to a pyre's embers and light it (look at the embers and **click**). Does the flame look like fire, in the hand and lighting the ground?
+6. **The Vetala on the mast, and the generator.** Open `http://localhost:4173/?debug&spawn=relay-station&nocreatures`, paste `__DS__.skipTo('n5')`. Paste `__DS__.narrative.setFlag('flag:n5.power')`: does the **generator** in its shed sound like a diesel engine? Then climb the mast's ladder (look at its foot and **click**, then hold **W**): at each lightning flash the Vetala clings to the lattice near you. Up close, does its static face look right, or flat like a sticker?
+Tell Claude, per number: fine, or what's wrong (a screenshot helps: **Cmd+Shift+4**, **Space**, click the window). Stop the server with **Ctrl+C**.
+Claude verifies: your notes, each one fixed or recorded with a reason (recordings for the made-up sounds need M9.1).
+
 ### M19.1: Hosting account (Phase 19)
 Claude will walk you through creating a free **Cloudflare Pages** account and connecting the private GitHub repo (or creating an API token Claude can use with `wrangler`).
 
