@@ -20,6 +20,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:perf": "playwright test -c playwright.perf.config.ts perf-route",
+    "perf:control": "playwright test -c playwright.perf.config.ts frame-control --project=webgpu",
     "perf:pois": "playwright test -c playwright.perf.config.ts perf-pois",
     "test:soak": "playwright test -c playwright.perf.config.ts soak",
     "perf:post": "node tests/perf/post-costs.ts",

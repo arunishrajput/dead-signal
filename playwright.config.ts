@@ -6,9 +6,10 @@ const isCI = !!process.env.CI;
 
 export default defineConfig<TestOptions>({
   testDir: 'tests/e2e',
-  // The perf route, the POI sweep and the memory soak run alone on an idle machine:
-  // `pnpm test:perf`, `pnpm perf:pois`, `pnpm test:soak` (playwright.perf.config.ts).
-  testIgnore: ['perf-route.spec.ts', 'perf-pois.spec.ts', 'soak.spec.ts'],
+  // The perf route, the POI sweep, the memory soak and the frame control run alone on an idle
+  // machine: `pnpm test:perf`, `pnpm perf:pois`, `pnpm test:soak`, `pnpm perf:control`
+  // (playwright.perf.config.ts).
+  testIgnore: ['perf-route.spec.ts', 'perf-pois.spec.ts', 'soak.spec.ts', 'frame-control.spec.ts'],
   outputDir: 'test-results',
   fullyParallel: true,
   // Locally every spec draws on the one GPU: more workers make the open world's cold shader
