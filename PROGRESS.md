@@ -5,11 +5,11 @@
 
 ## Status
 - **Current phase:** 19 (Release)
-- **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
+- **Phase status:** blocked  <!-- not_started | in_progress | blocked | complete -->
 - **Current task:** P19.2's deploy (waits on M19.1); then P19.5
-- **Next action:** when the owner has done **M19.1**: P19.2's deploy (its `resume:` note), then P19.5 (deployed QA), P19.6 (release: ask before publishing), P19.7 (postmortem, close). P19.1, P19.3, P19.4 done.
+- **Next action:** Phase 19 continues. First check M19.1 (`pnpm site:check`: it prints who the token belongs to and the account's Pages projects). If it's done: P19.2's `resume:` note (`pnpm site:create`, a preview deploy checked by eye and headers, then `pnpm site:deploy`), then P19.5 (`DEPLOYED_URL=<url> pnpm test:deployed`, and M19.2 with the owner), P19.6 (version 1.0.0, date the CHANGELOG, README with the URL, tag `v1.0.0`, `gh release create` with `dist-sourcemaps/` attached: **ask the owner before publishing**), P19.7 (POSTMORTEM, post-1.0 backlog, close). If not: remind the owner (MANUAL_SETUP § M19.1) and stop; nothing else in the phase is unblocked. P19.1, P19.3, P19.4 done.
 - **Waiting on user:** **M19.1** (a Cloudflare account and an API token in `.env.local`: `docs/MANUAL_SETUP.md` § M19.1), needed for P19.2's deploy; then **M19.2** (playing the live site: the P19.5 checklist). Deferred by the owner: **M13.1** (GitHub Actions won't start jobs; phases close on local verification). Optional, nothing waits on them: **M18.2** (a playtest by eye and ear), **M9.2**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
-- **Last updated:** 2026-12-11, Phase 19 started
+- **Last updated:** 2026-12-11, Phase 19 checkpoint (blocked on M19.1)
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -33,7 +33,7 @@
 | 16 | Content: Prologue + Nights 1–2 | complete | `phase-16-done` |
 | 17 | Content: Nights 3–5 + endings | complete | `phase-17-done` |
 | 18 | Performance, polish & QA | complete | `phase-18-done` |
-| 19 | Release | in_progress | — |
+| 19 | Release | blocked (M19.1) | — |
 
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
@@ -150,6 +150,12 @@ _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
 - A Vite dev server from an earlier session was still listening on port 5173 during P3 (started 2026-10-24 22:34); P3 used 5174. Harmless, but `pnpm dev` without `--port` will pick another port while it runs.
 
 ## Session Log (newest first)
+### 2026-12-11: Phase 19, Release (checkpoint: blocked on M19.1)
+- **Done:** **P19.1** the release build (ADR-0026): a relative base (played under `/dead-signal/`), hidden sourcemaps moved to `dist-sourcemaps/`, debug-only URL flags need `?debug` in a release build, `pnpm build:inspect` (10 checks), and every asset URL content-hashed (`?v=`, CSS `@font-face` too) so `assets/` is immutable. **P19.2's groundwork** (the deploy waits on M19.1): wrangler, `public/_headers` (immutable `assets/`, a CSP that `vite preview` also sends so e2e runs under it, `'unsafe-eval'` for three's Basis transcoder), a `404.html` (Pages' SPA fallback answered unknown paths 200), `pnpm site:check|create|deploy|dev`. **P19.3** the warning names jump scares and loud sounds; the credits show the version, an About (nothing collected or sent) and `third-party-licenses.txt` (71 packages + the code inside three, built from the bundles). **P19.4** the offline cache: `sw.js` from the build, registered once play begins (first loads unchanged: `perf:load` cold 8.6/8.7 s), the shell per build, every asset filled in the background, updates offered on the title; `offline.spec`. **P19.5's preparation:** `pnpm test:deployed` and M19.2 (the owner's checklist); CHANGELOG drafted.
+- **Found and fixed on the way:** wrangler's `pages dev` bound every `.env.local` value (the ElevenLabs key) as a local binding (now told not to load dotenv); the CSP refused the Basis transcoder's `new Function` (no textures); `vite preview`'s `Vary: Origin` missed the worker's cache; two builds of one commit shared a shell cache; Playwright's `block` resolves `register()` with nothing (it had sent every spec to the fatal screen); perf numbers read through a controlling worker are unthrottled (PERF_LOG P19.4); the occlusion spec's NaN tilt (polls for a finite reading).
+- **Verified:** `pnpm check` ✔ (2,073 tests) · `pnpm build` + `build:inspect` 10/10 · e2e subsets on both renderers at each task (boot, title, smoke, assets, dhaba, documents, audio, settings, save, offline) · the release build under `pnpm site:dev` (Pages' headers and CSP): a player's session on WebGPU, `?debug` on WebGL, the update path A → B by hand, and `test:deployed` (smoke, boot, title, offline 19/19; story-skeleton 2/2) · `perf:load` as P18.3.
+- **Next session starts at:** `pnpm site:check` (M19.1), then P19.2's `resume:` note. Not run yet at this checkpoint: the full e2e suite and the perf route (the close's).
+
 ### 2026-12-11: Phase 18, Performance, polish & QA (complete, tag `phase-18-done`)
 - **Shipped (the phase):** **P18.1** the POI sweep (`pnpm perf:pois`, `__DS__.drawCensus`/`memory()`), the draw levers (lamps redraw shadows on change, no cascades on dim nights, door leaves by distance, single-pass particles, the Chudail one draw): WebGPU within budget everywhere, WebGL's structural overage accepted for 1.0 (ADR-0025). **P18.2** the 30-minute memory soak passes (`pnpm test:soak`; the terrain leak fixed). **P18.3** load times met on both renderers (cold 8.4/8.6 s, warm 3.8/4.2 s; `compileInParallel`, `pinSceneContext`; `pnpm perf:load`). **P18.4** the browser matrix (the owner's four real browsers, WebKit and Chromium via `pnpm perf:browsers`; PRD §4). **P18.5** accessibility (photosensitivity reaches the lamps, reduce motion eases scripted looks, a frame-rate setting, subtitles timed to the recordings, remapping edge cases). **P18.6** two reviewers' bug bash: 5 high, the terrain leak and 5 medium fixed. **P18.7** polish (the owner's four calls; the torch meters what it lights; stone walls; the studio glass; Bhola's lantern under his door; the death screen; the ambience ducks under voices) with every P16.8/P17.7 item closed or deferred with a reason (M18.2 for the owner's eye and ear). **P18.8** the close: README; a storm's first lightning no longer compiles the cascades mid-play; a strike's flicker no longer switches them per stroke.
 - **This session:** the "rest of P18.1b's bursts" turned out not to be ours. A turn-in-place probe with per-frame hooks showed trains with no redraw, no cascade switch and no pipeline; the page's timers on time; the GPU, the browser's GPU process and the Metal compiler near idle; no paging; a headed window has them too; and a page with no game at the game's GPU load has them (2 of 3 runs). Last session's A/B and bisect were confounded by the trains' drifting rate. Committed the control as `pnpm perf:control`; PERF_LOG's P18.8 entry has the route at 7bcb9fb (Low/High, storm and clear, both renderers) and corrects P18.1c's and P18.8's attributions; GDD §4 has the owner's P18.7 calls. The Phase 17 A/B worktree removed.
