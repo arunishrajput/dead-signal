@@ -6,6 +6,8 @@ import { DirectionalLight, Matrix4, Vector3 } from 'three/webgpu';
 
 /** How far the light sits from its target: only its direction matters. */
 const LIGHT_DISTANCE_M = 100;
+/** A dim night's cascades see only the layer nothing is on (P18.1, P18.7). */
+const NOTHING = 1 << RENDER_LAYERS.none;
 /** Casters this far beyond a cascade's box toward the light still cast into it (ridges, poles). */
 const LIGHT_MARGIN_M = 120;
 // Depth bias against acne (CSM scales it per cascade); normal bias for grazing slopes.
@@ -95,12 +97,18 @@ export function createKeyLight(
           if (layers) layers.mask = cascadeLayers(i, shadows.vegetationCascades);
         });
       } else if (layersSet) {
-        // Too dim to show a shadow (a rain or storm night): the cascades keep their last maps and
-        // their passes draw nothing (P18.1). Only once they've drawn (and compiled) a frame.
+        // Too dim to show a shadow (a rain or storm night): the cascades see nothing, so their
+        // passes draw no object (P18.1). Only once they've drawn (and compiled) a frame. They
+        // still render (an empty map): stopping them (`autoUpdate`) let lightning's first burst
+        // resize a map that materials had bound unrendered, and on WebGL every draw after it bound
+        // the deleted texture (and some failed: a sampler mismatch), P18.7.
         const draw = peak >= minShadowIntensity;
         if (draw !== drawing) {
           drawing = draw;
-          for (const cascade of csm.lights) if (cascade.shadow) cascade.shadow.autoUpdate = draw;
+          csm.lights.forEach((cascade, i) => {
+            const layers = cascade.shadow?.camera.layers;
+            if (layers) layers.mask = draw ? cascadeLayers(i, shadows.vegetationCascades) : NOTHING;
+          });
         }
       }
       // Cascades are cut from the camera's frustum: redo them when FOV or aspect changed (only
