@@ -11,6 +11,18 @@ What was measured, how, and what changed because of it (ARCHITECTURE §20). Newe
 - **Hitches** in `?debug`: `__DS__.hitches()` and the `[debug] hitch …` warnings name the phase, the slowest systems and the shaders compiled that frame (P8.5). Which shaders: diff `__DS__.renderer().programs` before and after (P16.8; a material compiling per instance shows as many `#<length>` entries under one name).
 - **Trains of long frames with 0 ms blocking: run the control before blaming the game or the machine** (`pnpm perf:control`, `tests/e2e/frame-control.spec.ts`, P18.8): a blank page draws one full-screen WebGPU shader every frame at about the game's GPU load (`CONTROL_LOAD=230` ≈ 45% of the M4 Pro at 60 fps; 0 draws nothing) for 168 s, three runs, and lists every train of frames over 50 ms (`test-results/frame-control.json`). Trains there are the machine's or the browser's. On Dev they come and go with the machine's state over hours, so an A/B between two builds needs several runs each, interleaved, and the control beside them.
 
+## 2026-12-11 · Phase 19 close (the release), Dev (M4 Pro), Chrome 1920×1080
+**The perf route at the close** (`pnpm test:perf`: High, the route's own conditions, the story's dusk in drizzle) at daf4b52. Phase 19 changed no rendering, streaming or per-frame code (the release build, the offline worker, the credits' text), so this checks for drift against P18.8.
+
+| Run | Paired p95 | Max frame | Frames > 50 ms | Systems p95 | Streaming p95 · max | Draws p99 · max (where) / budget | Triangles max |
+|---|---|---|---|---|---|---|---|
+| WebGL High | 16.7 ms | 33.3 | 0 | 1.1 ms | 0.1 · 1.3 ms | 265 · **332** (highway past the dhaba, 27.9 s) / 300 | 1.40 M |
+| WebGPU High | 16.7 ms | 16.8 | 0 | 1.1 ms | 0.1 · **2.1 ms** | 269 · 334 (the same frame) / 400 | 1.49 M |
+
+- **60 fps all the way on both renderers, 0 hitches, and no slow-frame trains this time** (P18.8's machine trains didn't come in either 265 s run).
+- **The spec failed on two known margins, as at P18.8:** WebGL High's single worst frame on the highway past the dhaba (332; P18.8 311, Phase 17 340; p99 265 against P18.8's 264), the structural overage ADR-0025 accepts for 1.0; and one WebGPU streaming frame at 2.1 ms against the 2 ms cap (p95 0.1 ms; P18.8 read 1.5–2.5 ms max across runs). Neither moved with Phase 19.
+- **Deployed:** `test:deployed` against production, full (21 passed, 1 skipped, 12.0 min: the story skeleton to every ending on both renderers), and smoke, boot, title, offline against https://dead-signal-v1.pages.dev (19 passed, 1 skipped). Load times as P19.4 (the worker registers only after play begins).
+
 ## 2026-12-11 · P19.4 (the offline cache and load times), Dev (M4 Pro), Chrome 1920×1080
 - **`pnpm perf:load` with the service worker in the build:** cold 8.6 s (WebGPU) / 8.7 s (WebGL) to Click to begin, warm 3.8 / 4.3 s, title 0.2 / 0.1 s, 39.9 MB before play, 0 errors: P18.3's 8.4 / 8.6 and 3.8 / 4.2 within run-to-run noise. The worker registers only once play has begun, so a first visit loads without it.
 - **Don't measure with a worker controlling the page:** a first try registered it at startup and read cold 3.3 s with 40 MB moved, faster than 50 Mbps allows. Playwright's throttling covers the page's requests, not the worker's own fetches, so a controlled page's loads go unthrottled. `perf:load` never reaches play (it stops at Click to begin), so its profiles never register the worker.
