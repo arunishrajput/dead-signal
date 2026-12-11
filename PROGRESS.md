@@ -4,12 +4,12 @@
 > Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked (see Waiting on user) · `[-]` dropped (give the reason)
 
 ## Status
-- **Current phase:** none: **all 20 phases (0–19) complete; v1.0.0 released** (https://dead-signal-v1.pages.dev, https://github.com/arunishrajput/dead-signal/releases/tag/v1.0.0)
+- **Current phase:** none. **Development closed by the owner on 2026-12-11** at v1.0.0: all 20 phases (0–19) complete, live at https://dead-signal-v1.pages.dev (release: https://github.com/arunishrajput/dead-signal/releases/tag/v1.0.0)
 - **Phase status:** complete  <!-- not_started | in_progress | blocked | complete -->
 - **Current task:** none
-- **Next action:** BUILD_PLAN ends at Phase 19. What comes after 1.0 is the owner's call: the **Post-1.0 Backlog** below (ordered by what players would notice) and `docs/POSTMORTEM.md`. When they choose, write the new work into `docs/BUILD_PLAN.md` as Phase 20 (tasks, AC, Read first) before starting it; updates to the live site go out with `pnpm site:deploy` from a clean tree (ADR-0026).
-- **Waiting on user:** nothing required. To choose: what comes after 1.0 (the Post-1.0 Backlog). Deferred by the owner: **M13.1** (GitHub Actions won't start jobs). Optional: **M18.2** (a playtest by eye and ear), **M9.2**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
-- **Last updated:** 2026-12-11, Phase 19 complete (tag `phase-19-done`): v1.0.0 released, live at https://dead-signal-v1.pages.dev
+- **Next action:** none. **The project is closed.** On "next phase", "continue" or `/next-phase`, start nothing: tell the owner development is closed and ask whether they want to reopen it. If they reopen it, start from the **Post-1.0 Backlog** below and `docs/POSTMORTEM.md`, write the chosen work into `docs/BUILD_PLAN.md` as Phase 20 (tasks, AC, Read first) before starting it, and ship updates to the live site with `pnpm site:deploy` from a clean tree (ADR-0026).
+- **Waiting on user:** nothing. The open manual items (**M13.1** CI, deferred; **M18.2**, **M9.1**, **M9.2**, **M0.5**, optional) were closed unneeded with the project; they stay in `docs/MANUAL_SETUP.md` in case it is reopened.
+- **Last updated:** 2026-12-11, development closed (v1.0.0 live at https://dead-signal-v1.pages.dev, answering 200)
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -38,7 +38,7 @@
 ## Current Phase: Tasks
 _(Copied from `docs/BUILD_PLAN.md` at phase start and refined as needed. Add a `resume:` note under any task left `[~]`.)_
 
-Phase 19 complete (2026-12-11, tag `phase-19-done`): P19.1–P19.7 done; v1.0.0 released (tag `v1.0.0` on a9d26e0) and live at https://dead-signal-v1.pages.dev. The detail is in the git history, ADR-0026, `docs/PERF_LOG.md` (P19.4, the close), `docs/POSTMORTEM.md` and the Session Log. No Phase 20 is planned yet (see Next action).
+Phase 19 complete (2026-12-11, tag `phase-19-done`): P19.1–P19.7 done; v1.0.0 released (tag `v1.0.0` on a9d26e0) and live at https://dead-signal-v1.pages.dev. The detail is in the git history, ADR-0026, `docs/PERF_LOG.md` (P19.4, the close), `docs/POSTMORTEM.md` and the Session Log. Development was closed by the owner on 2026-12-11: there is no Phase 20 (see Next action).
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
@@ -160,6 +160,13 @@ Nothing here blocks 1.0. Ordered by what a player would notice; each names its s
 - A Vite dev server from an earlier session was still listening on port 5173 during P3 (started 2026-10-24 22:34); P3 used 5174. Harmless, but `pnpm dev` without `--port` will pick another port while it runs.
 
 ## Session Log (newest first)
+### 2026-12-11: Development closed (the owner)
+- **The owner:** "close the development/working on the project. The website is up, working, everything is good now."
+- **Final state:** v1.0.0 (tags `v1.0.0`, `phase-19-done`), live at https://dead-signal-v1.pages.dev (200 on 2026-12-11); `main` clean and pushed; no worktrees, stashes or briefs in progress; the earlier session's local Pages servers are stopped and none are left running.
+- **Verified:** `pnpm check` ✔ (248 files, 2,073 tests) on the final code.
+- **Left in place:** the Post-1.0 Backlog and the manual items, in case the project is reopened; the stale experiment branch `ci-exp/nav-cost`, here and on GitHub (deleting it was denied in P13); `.env.local`'s secrets (the Cloudflare Pages deploy token and the ElevenLabs key), which the owner may revoke now that no more deploys or voice lines are planned.
+- **Next session starts at:** nothing. Reopen only at the owner's word (see Next action).
+
 ### 2026-12-11: Phase 19, Release (complete, tag `phase-19-done`; v1.0.0 released)
 - **Shipped (the phase):** **P19.1** the release build (relative base, hidden sourcemaps kept off the site, debug-only URL flags need `?debug`, `pnpm build:inspect`'s 10 checks, every asset URL content-hashed so `assets/` is immutable); **P19.2** Cloudflare Pages by direct upload (`public/_headers` with the CSP, a 404 page, `pnpm site:check|create|deploy|dev`); **P19.3** the final screens (a louder warning; the credits' version, About and the 71 libraries' license texts); **P19.4** offline play (a service worker registered once play begins, the whole game cached, updates offered on the title); **P19.5** deployed QA (`pnpm test:deployed`: 21 passed against production; M19.2, the owner: "running good"); **P19.6** version 1.0.0, the CHANGELOG, the README, tag `v1.0.0` and the GitHub release with the source maps (the owner said publish); **P19.7** `docs/POSTMORTEM.md` and the Post-1.0 Backlog.
 - **The address:** first `dead-signal-5ra.pages.dev` (the plain name was taken); at the owner's request moved to **https://dead-signal-v1.pages.dev** (a new project; the released build uploaded as it was) and the old project deleted at their word.

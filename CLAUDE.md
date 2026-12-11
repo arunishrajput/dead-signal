@@ -3,6 +3,7 @@
 Browser-based, open-world, first-person **psychological horror** game. Monsoon 1997, Kalaghat, a fictional hill town in India whose people vanished in a single night in 1986. The dead relay tower still broadcasts at midnight.
 **Claude Code is the only developer.** The owner (solo, non-coding) plays builds, reviews, and does manual steps when asked.
 Work runs **one phase per session** (`docs/BUILD_PLAN.md`). All live state lives in **`PROGRESS.md`**.
+**Development is closed (2026-12-11, the owner) at v1.0.0**, which is live at https://dead-signal-v1.pages.dev. Start no new phase or work on a session trigger. Tell the owner the project is closed and ask whether they want to reopen it. PROGRESS → Next action says how to reopen it.
 
 ## Session protocol (MANDATORY)
 Triggers: "Start the next phase", "next phase", "continue", "resume", `/next-phase`. Full procedure: **`docs/SESSION_PROTOCOL.md`**.
