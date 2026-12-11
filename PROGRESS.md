@@ -9,7 +9,7 @@
 - **Current task:** none
 - **Next action:** none. **The project is closed.** On "next phase", "continue" or `/next-phase`, start nothing: tell the owner development is closed and ask whether they want to reopen it. If they reopen it, start from the **Post-1.0 Backlog** below and `docs/POSTMORTEM.md`, write the chosen work into `docs/BUILD_PLAN.md` as Phase 20 (tasks, AC, Read first) before starting it, and ship updates to the live site with `pnpm site:deploy` from a clean tree (ADR-0026).
 - **Waiting on user:** nothing. The open manual items (**M13.1** CI, deferred; **M18.2**, **M9.1**, **M9.2**, **M0.5**, optional) were closed unneeded with the project; they stay in `docs/MANUAL_SETUP.md` in case it is reopened.
-- **Last updated:** 2026-12-11, development closed (v1.0.0 live at https://dead-signal-v1.pages.dev, answering 200)
+- **Last updated:** 2026-12-11, open sourced (public repo; code MIT, content CC BY 4.0, ADR-0027); development stays closed
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -160,6 +160,12 @@ Nothing here blocks 1.0. Ordered by what a player would notice; each names its s
 - A Vite dev server from an earlier session was still listening on port 5173 during P3 (started 2026-10-24 22:34); P3 used 5174. Harmless, but `pnpm dev` without `--port` will pick another port while it runs.
 
 ## Session Log (newest first)
+### 2026-12-11: Open sourced (the owner; outside the plan, development stays closed)
+- **The owner:** "this was private, but i made it public, i want it to be open sourced." Owner's choices: **MIT** for the code, **CC BY 4.0** for the game's own content (ADR-0027).
+- **Checked first:** the whole git history for secrets: only test placeholders (`sk_0123456789abcdef`, `tok`, `paste-the-token-here`) and `.env.example` were ever committed, never a real key or token. Asset licenses in `credits.json`: 95 CC0, 7 OFL-1.1, 124 Own, 242 ElevenLabs (no Sonniss or Mixamo).
+- **Added:** `LICENSE` (MIT); `LICENSES/README.md` (what is under which license), `LICENSES/CC-BY-4.0.txt` (the legal code from creativecommons.org), `LICENSES/fonts/*-OFL.txt` (each font's notice and the OFL text, from google/fonts); README's License and Credits sections (replacing "all rights reserved (private project)"); `package.json` `license`, `homepage`, `repository` (still `private: true`); ASSETS §7; CLAUDE.md (the repo is public); ADR-0027.
+- **Left as is:** ADR-0004's and ADR-0026's "private repository" wording (historical; ADR-0027 refines them). The live site is not redeployed: its fonts ship without the OFL text (ADR-0027's optional follow-up).
+
 ### 2026-12-11: Development closed (the owner)
 - **The owner:** "close the development/working on the project. The website is up, working, everything is good now."
 - **Final state:** v1.0.0 (tags `v1.0.0`, `phase-19-done`), live at https://dead-signal-v1.pages.dev (200 on 2026-12-11); `main` clean and pushed; no worktrees, stashes or briefs in progress; the earlier session's local Pages servers are stopped and none are left running.

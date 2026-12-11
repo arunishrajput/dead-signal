@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "description": "Browser-based open-world first-person psychological horror game.",
+  "license": "MIT AND CC-BY-4.0",
+  "homepage": "https://dead-signal-v1.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arunishrajput/dead-signal.git"
+  },
   "packageManager": "pnpm@11.21.0",
   "engines": {
     "node": ">=26.0.0"

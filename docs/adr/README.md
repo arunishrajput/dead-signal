@@ -30,6 +30,7 @@ An ADR records a significant decision: what was decided, why, and what it costs.
 | [0024](0024-narrative-systems.md) | Narrative systems: the story as data over a few pure runners, chapters that follow the clock, the Other Kalaghat as one eased value | Accepted |
 | [0025](0025-webgl-draw-overage-accepted.md) | The WebGL fallback's draw calls in the dense town are accepted over PRD §6.1's budget for 1.0 | Accepted |
 | [0026](0026-release-build-and-hosting.md) | The release build: relative base, private sourcemaps, gated debug flags, content-hashed assets, an offline cache, direct upload to Cloudflare Pages | Accepted |
+| [0027](0027-open-source-licensing.md) | Open source: MIT for the code, CC BY 4.0 for the game's own content | Accepted |
 
 ## Template
 ```markdown

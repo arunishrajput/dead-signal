@@ -82,6 +82,7 @@ Just say it ("make the Chudail faster", "add a level where…"). Claude updates 
 | `CLAUDE.md` | Instructions Claude loads every session |
 | `PROGRESS.md` | Live status, task checklist, session log |
 | `CHANGELOG.md` | What each release contains |
+| `LICENSE`, `LICENSES/` | MIT for the code; CC BY 4.0 for the content; the fonts' OFL notices |
 | `docs/POSTMORTEM.md` | What went well and badly building 1.0, and what to keep |
 | `docs/PRD.md` | Product requirements and performance budgets |
 | `docs/GDD.md` | Story, world, mechanics, creatures, horror design |
@@ -94,5 +95,12 @@ Just say it ("make the Chudail faster", "add a level where…"). Claude updates 
 | `docs/adr/` | Architecture decision records |
 | `.claude/` | Claude Code settings, hook, skills (`/next-phase`, `/checkpoint`), the subagent definition, briefs |
 
-## Credits and licenses
-All third-party assets are CC0 or compatibly licensed and listed in `public/credits.json` (generated) and the in-game Credits screen. The open-source libraries that ship in the game, with their full license texts, are in `third-party-licenses.txt`, which every build writes beside `index.html` (the Credits link to it). Code: all rights reserved (private project).
+## License
+Dead Signal is open source:
+- **Code:** [MIT](LICENSE).
+- **The game's own content** (its story and writing, the voice lines, and the models, textures and sounds made for it): [CC BY 4.0](LICENSES/CC-BY-4.0.txt). Reuse and remix it, commercially too, as long as you credit *Dead Signal by Arunish Rajput*.
+
+[`LICENSES/README.md`](LICENSES/README.md) maps which files are under which license.
+
+## Credits
+All third-party assets are CC0 or compatibly licensed and listed in `public/credits.json` (generated) and the in-game Credits screen. The fonts are under the SIL Open Font License 1.1 (notices in [`LICENSES/fonts/`](LICENSES/fonts/)). The open-source libraries that ship in the game, with their full license texts, are in `third-party-licenses.txt`, which every build writes beside `index.html` (the Credits link to it).
