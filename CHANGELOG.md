@@ -2,9 +2,9 @@
 
 All notable changes to Dead Signal. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - unreleased
+## [1.0.0] - 2026-12-11
 
-The first release: the whole game, playable in a desktop browser.
+The first release: the whole game, playable in a desktop browser at **https://dead-signal-5ra.pages.dev**.
 
 ### The game
 - **Kalaghat, monsoon 1997.** A fictional town in the Kumaon hills, open to walk freely: the dhaba on the highway, the bazaar and its chowk, the Rajmahal Talkies, the post office and telephone exchange, the PHC and the hostel, the Rawat Haveli and its stepwell, the cremation ghat under the banyan, the river, and the relay station on the ridge. Streamed as you walk, with roads, forests and roadside shrines.

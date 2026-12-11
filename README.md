@@ -3,12 +3,14 @@
 
 A browser-based, open-world, first-person **psychological horror** game.
 
+**▶ Play it: https://dead-signal-5ra.pages.dev**: free, in the browser, nothing to install.
+
 > Monsoon, 1997. Kalaghat, a hill town in India whose people vanished in a single night in 1986. Its relay tower has had no power for eleven years, and it still broadcasts at midnight. Every night it reads a list of names. Everyone named disappears within a week.
 > Last night it read yours. In your dead mother's voice.
 
 - **Play:** desktop Chrome, Edge or Safari (WebGPU); Firefox and any WebGL2 browser through the fallback. Keyboard and mouse (a gamepad works too). Best with headphones, in the dark.
 - **Built with:** React · three.js WebGPU + TSL · React Three Fiber · Rapier · TypeScript · Vite.
-- **Status:** the whole story is in (the Prologue, five nights, three endings and a secret one), polished and tested (Phase 18). Release is Phase 19. See [`PROGRESS.md`](PROGRESS.md).
+- **Status:** **1.0.0**, released 2026-12-11: the whole story (the Prologue, five nights, three endings and a secret one). What's in it: [`CHANGELOG.md`](CHANGELOG.md). Once played, it also works offline; a new version is offered on the title screen.
 
 ---
 
@@ -41,6 +43,7 @@ pnpm check          # typecheck + lint + layer rules + unit tests
 pnpm test:e2e       # Playwright end-to-end tests (both renderers locally)
 pnpm test:perf      # the perf route at 1920×1080 (see CLAUDE.md for its options)
 pnpm build && pnpm preview   # the production build at http://localhost:4173
+pnpm site:deploy    # build, inspect and upload to Cloudflare Pages (the token in .env.local; ADR-0026)
 ```
 Useful URL flags: `?quality=low|medium|high|ultra` and `?renderer=webgpu|webgl` in any build; `?spawn=<place>` (e.g. `bazaar`, `dhaba`, `relay-station`), `?time=HH:MM`, `?weather=clear|rain|storm|fog-bank` and `?nocreatures` in `pnpm dev`, or with `?debug` in a release build. The full list is in `CLAUDE.md`.
 
@@ -78,6 +81,7 @@ Just say it ("make the Chudail faster", "add a level where…"). Claude updates 
 |---|---|
 | `CLAUDE.md` | Instructions Claude loads every session |
 | `PROGRESS.md` | Live status, task checklist, session log |
+| `CHANGELOG.md` | What each release contains |
 | `docs/PRD.md` | Product requirements and performance budgets |
 | `docs/GDD.md` | Story, world, mechanics, creatures, horror design |
 | `docs/ARCHITECTURE.md` | Code structure and technical design |
