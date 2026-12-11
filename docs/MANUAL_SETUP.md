@@ -186,12 +186,12 @@ Why: the game goes on the web as static files on **Cloudflare Pages** (free: no 
 11. Tell Claude: "M19.1 done".
 
 You should see: on the API Tokens page, a token named `dead-signal deploy` with the permission "Cloudflare Pages: Edit".
-What happens next: Claude creates a Pages project named `dead-signal` and uploads the game. Its address will be **https://dead-signal.pages.dev** (Cloudflare adds a few letters if that name is taken). **Anyone with the link can play it** from then on; Claude tells you the address. Preview builds get their own addresses for checking before the main one changes.
+What happens next: Claude creates a Pages project named `dead-signal` and uploads the game. Its address is **https://dead-signal-5ra.pages.dev** (the plain name was taken, so Cloudflare added `-5ra`; created 2026-12-11). **Anyone with the link can play it** from then on. Preview builds get their own addresses for checking before the main one changes.
 Claude verifies: `pnpm site:check` (it reads the two values without printing them and lists the account's Pages projects with them; it doesn't ask who the token belongs to, because a token limited to Pages may not read that).
 If you ever need to revoke it: the API Tokens page → the `⋯` next to `dead-signal deploy` → **Delete**. The site keeps running; Claude just can't update it until a new token is in `.env.local`.
 
 ### M19.2: Play the live site, as a player would (Phase 19, after M19.1) ⏳
-Why: the last check before 1.0 is the real address on your own machine and network, which no automated test can stand in for. About 20 minutes. Claude gives you the address when the site is up (e.g. https://dead-signal.pages.dev). Use headphones.
+Why: the last check before 1.0 is the real address on your own machine and network, which no automated test can stand in for. About 20 minutes. The address: **https://dead-signal-5ra.pages.dev**. Use headphones.
 1. **Chrome:** open the address in a normal window. The warning appears, then the title (the radio on the windowsill). Choose **Credits**: the version shows under "A game by Arunish Rajput", and at the end the **About** and its `third-party-licenses.txt` link (click it: a text file opens in a new tab). Press **Esc**.
 2. **New Game:** play the Prologue for about 10 minutes (the drive, the barricade, the walk to the dhaba). Press **Esc**: the pause menu; open **Settings**, change the volume, close it, resume.
 3. **Quit to the title**, then **Continue**: it picks up where you saved (a shrine's diya, or the autosave).

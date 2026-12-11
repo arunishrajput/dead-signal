@@ -5,8 +5,8 @@
  *   account's Pages projects with them.
  * - `pnpm site:create`: creates the `dead-signal` project (production branch `main`). Once.
  * - `pnpm site:deploy [--preview <name>]`: builds, runs `build:inspect`, and uploads `dist/`. Without
- *   `--preview` it's production (`https://dead-signal.pages.dev`), and the working tree must be clean
- *   so the site is exactly a commit; with it, a preview at `https://<name>.dead-signal.pages.dev`.
+ *   `--preview` it's production (`https://dead-signal-5ra.pages.dev`), and the working tree must be clean
+ *   so the site is exactly a commit; with it, a preview at `https://<name>.dead-signal-5ra.pages.dev`.
  * - `pnpm site:dev`: serves `dist/` the way Pages does (`_headers` included) on :8788, no account.
  *
  * Secrets: the token and account id are read from `.env.local` and handed to wrangler's process
@@ -151,8 +151,19 @@ function main(): void {
       break;
     }
     case 'create':
+      // `--force`: wrangler (4.17x), when it detects an AI agent, hands a new Pages project to a
+      // Workers static-assets deploy instead. The token is Pages-only and the site is built for
+      // Pages (`_headers`, `404.html`, previews, pages.dev; ADR-0026), so create it on Pages.
+      // Only creation needs it: commands on an existing Pages project aren't delegated.
       status = wrangler(
-        ['pages', 'project', 'create', PROJECT, `--production-branch=${PRODUCTION_BRANCH}`],
+        [
+          'pages',
+          'project',
+          'create',
+          PROJECT,
+          `--production-branch=${PRODUCTION_BRANCH}`,
+          '--force',
+        ],
         credentials(),
       );
       break;
