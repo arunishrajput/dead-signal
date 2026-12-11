@@ -1,8 +1,8 @@
 /**
  * The website on Cloudflare Pages (P19.2, ADR-0026), by direct upload with wrangler:
  *
- * - `pnpm site:check`: the two values in `.env.local` (MANUAL_SETUP M19.1), who the token belongs
- *   to (`wrangler whoami`) and the account's Pages projects.
+ * - `pnpm site:check`: the two values in `.env.local` (MANUAL_SETUP M19.1), proven by listing the
+ *   account's Pages projects with them.
  * - `pnpm site:create`: creates the `dead-signal` project (production branch `main`). Once.
  * - `pnpm site:deploy [--preview <name>]`: builds, runs `build:inspect`, and uploads `dist/`. Without
  *   `--preview` it's production (`https://dead-signal.pages.dev`), and the working tree must be clean
@@ -145,7 +145,9 @@ function main(): void {
     case 'check': {
       const creds = credentials();
       console.log(`${TOKEN} and ${ACCOUNT} found in .env.local (values not shown).`);
-      status = wrangler(['whoami'], creds) || wrangler(['pages', 'project', 'list'], creds);
+      // Not `wrangler whoami`: it lists the user's accounts, which a Pages-only token can't read.
+      // Listing the account's projects proves the token and the account id together.
+      status = wrangler(['pages', 'project', 'list'], creds);
       break;
     }
     case 'create':

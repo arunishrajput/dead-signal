@@ -165,7 +165,9 @@ Why: Claude checks sound by measurement and pictures by screenshot; these few th
 Tell Claude, per number: fine, or what's wrong (a screenshot helps: **Cmd+Shift+4**, **Space**, click the window). Stop the server with **Ctrl+C**.
 Claude verifies: your notes, each one fixed or recorded with a reason (recordings for the made-up sounds need M9.1).
 
-### M19.1: Hosting account: Cloudflare Pages (Phase 19) ⏳
+### M19.1: Hosting account: Cloudflare Pages (Phase 19) ✅ (2026-12-11)
+- ✅ **Done 2026-12-11 by Claude in your Chrome, at your request:** you were already signed in to Cloudflare, so no sign-up was needed. It created the token `dead-signal deploy` (Cloudflare's new token page: **Start from scratch → Start with an Account policy**, your one account rather than "All accounts", **Cloudflare Pages: Edit** only, no expiry, no IP filter). The token went from Cloudflare's Copy button straight into `.env.local` without being shown, the account ID was added next to it, and the clipboard was cleared. `pnpm site:check` passes.
+
 Why: the game goes on the web as static files on **Cloudflare Pages** (free: no card needed, no bandwidth bill). Only you can create the account. Claude then builds the game on this Mac and uploads it with Cloudflare's `wrangler` tool, using a token that can do nothing but manage Pages sites. Your GitHub repo stays private and isn't connected to Cloudflare.
 1. Open https://dash.cloudflare.com/sign-up, sign up with your email and a password, and confirm the email Cloudflare sends you. If it asks what you want to build or which plan, skip it or choose **Free**.
 2. Open https://dash.cloudflare.com/profile/api-tokens (or: the person icon, top right → **My Profile** → **API Tokens**) and press **Create Token**.
@@ -185,7 +187,7 @@ Why: the game goes on the web as static files on **Cloudflare Pages** (free: no 
 
 You should see: on the API Tokens page, a token named `dead-signal deploy` with the permission "Cloudflare Pages: Edit".
 What happens next: Claude creates a Pages project named `dead-signal` and uploads the game. Its address will be **https://dead-signal.pages.dev** (Cloudflare adds a few letters if that name is taken). **Anyone with the link can play it** from then on; Claude tells you the address. Preview builds get their own addresses for checking before the main one changes.
-Claude verifies: `pnpm site:check` (it reads the two values without printing them, asks Cloudflare who the token belongs to, and lists the account's Pages projects).
+Claude verifies: `pnpm site:check` (it reads the two values without printing them and lists the account's Pages projects with them; it doesn't ask who the token belongs to, because a token limited to Pages may not read that).
 If you ever need to revoke it: the API Tokens page → the `⋯` next to `dead-signal deploy` → **Delete**. The site keeps running; Claude just can't update it until a new token is in `.env.local`.
 
 ### M19.2: Play the live site, as a player would (Phase 19, after M19.1) ⏳
