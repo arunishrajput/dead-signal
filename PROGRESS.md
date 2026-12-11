@@ -6,10 +6,10 @@
 ## Status
 - **Current phase:** 19 (Release)
 - **Phase status:** in_progress  <!-- not_started | in_progress | blocked | complete -->
-- **Current task:** P19.6 (release)
-- **Next action:** Phase 19 continues. M19.1 is done (`pnpm site:check` passes: it lists the account's Pages projects with the token). P19.2 done: live at https://dead-signal-5ra.pages.dev. P19.5 done (21 passed against production; M19.2: the owner found nothing to fix). Now P19.6 (version 1.0.0, date the CHANGELOG, README with the URL, tag `v1.0.0`, `gh release create` with `dist-sourcemaps/` attached: **ask the owner before publishing**), P19.7 (POSTMORTEM, post-1.0 backlog, close). If not: remind the owner (MANUAL_SETUP § M19.1) and stop; nothing else in the phase is unblocked. P19.1, P19.3, P19.4 done.
-- **Waiting on user:** the go-ahead to publish the v1.0.0 GitHub release (P19.6 asks). Deferred by the owner: **M13.1** (GitHub Actions won't start jobs; phases close on local verification). Optional, nothing waits on them: **M18.2** (a playtest by eye and ear), **M9.2**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
-- **Last updated:** 2026-12-11, Phase 19: live at https://dead-signal-5ra.pages.dev; M19.2 done; P19.6
+- **Current task:** P19.7 (postmortem, backlog, close)
+- **Next action:** Phase 19's last task, P19.7: `docs/POSTMORTEM.md`, the post-1.0 backlog in PROGRESS, then the close (full e2e, build, perf route, docs, Session Log, tag `phase-19-done`). Done: P19.1–P19.6; **v1.0.0 is released** (https://github.com/arunishrajput/dead-signal/releases/tag/v1.0.0) and live at **https://dead-signal-5ra.pages.dev**.
+- **Waiting on user:** nothing for this phase. Deferred by the owner: **M13.1** (GitHub Actions won't start jobs; phases close on local verification). Optional, nothing waits on them: **M18.2** (a playtest by eye and ear), **M9.2**, **M9.1**: `docs/MANUAL_SETUP.md`. (Also optional: M0.5.)
+- **Last updated:** 2026-12-11, Phase 19: v1.0.0 released and live at https://dead-signal-5ra.pages.dev; P19.7
 
 ## Phase Overview
 | # | Phase | Status | Tag |
@@ -52,7 +52,7 @@ Phase 19: Release (started 2026-12-11). Goal: v1.0.0 on static hosting, credits,
 - [x] **P19.5 Deployed QA.** Playwright smoke and story-skeleton against the deployed URL; a manual checklist with the owner. **AC:** green. → `test:deployed` against production 21 passed, 1 skipped (by design); **M19.2** done by the owner on the live site: "running good", nothing to fix.
   - Ready: `pnpm test:deployed` (`playwright.deployed.config.ts`: smoke, boot, title, offline, story-skeleton against `DEPLOYED_URL`, no local server; `openGame` adds `?debug` for a release build's `__DS__`). Dry run against `pnpm site:dev` (the release build, Pages' headers, the CSP, the worker): smoke, boot, title, offline ×2 renderers 19/19 after one fix (smoke's `canvas` locator met `?debug`'s graph canvases: `canvas[data-engine]`); story-skeleton (the Prologue, five nights, every ending) ×2 renderers 2/2 in 10.3 min. The owner's checklist: MANUAL_SETUP **M19.2**.
   - **Against production** (https://dead-signal-5ra.pages.dev, commit 1d4e856), `DEPLOYED_URL=… pnpm test:deployed`: **21 passed, 1 skipped** (offline is WebGL-only by design) in 12.0 min: smoke, boot, title ×2 renderers; offline on WebGL (a session, the cache filled, Wi-Fi off, reload, play again: 1.4 min); story-skeleton (the Prologue, five nights, every ending) on WebGL 11.3 min, WebGPU 9.6 min.
-- [~] **P19.6 Release.** *(Prepared: `CHANGELOG.md` 1.0.0, undated.)* README final, CHANGELOG, version 1.0.0, tag `v1.0.0`, `gh release create` with notes (ask the owner before publishing). **AC:** release published.
+- [x] **P19.6 Release.** README final, CHANGELOG, version 1.0.0, tag `v1.0.0`, `gh release create` with notes (ask the owner before publishing). **AC:** release published. → Version 1.0.0 (a9d26e0): the CHANGELOG dated 2026-12-11, the README with the live address, its status and `site:deploy`. Deployed to production (`1.0.0+a9d26e0` live within ~10 s; `test:deployed` smoke, boot, title ×2 renderers 18/18 against it). The owner said publish: tag `v1.0.0` (annotated, on a9d26e0) and the release **https://github.com/arunishrajput/dead-signal/releases/tag/v1.0.0** (the CHANGELOG's notes, the play link, `dead-signal-1.0.0-sourcemaps.zip` 5.5 MB; the repo is private).
 - [ ] **P19.7 Postmortem and backlog.** `docs/POSTMORTEM.md`, and a post-1.0 backlog in PROGRESS. Close. **AC:** tag `phase-19-done`.
 
 ## Active Subagents
