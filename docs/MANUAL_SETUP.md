@@ -190,7 +190,9 @@ What happens next: Claude creates a Pages project named `dead-signal` and upload
 Claude verifies: `pnpm site:check` (it reads the two values without printing them and lists the account's Pages projects with them; it doesn't ask who the token belongs to, because a token limited to Pages may not read that).
 If you ever need to revoke it: the API Tokens page → the `⋯` next to `dead-signal deploy` → **Delete**. The site keeps running; Claude just can't update it until a new token is in `.env.local`.
 
-### M19.2: Play the live site, as a player would (Phase 19, after M19.1) ⏳
+### M19.2: Play the live site, as a player would (Phase 19, after M19.1) ✅ (2026-12-11)
+- ✅ **Done 2026-12-11:** the owner played https://dead-signal-5ra.pages.dev and reported it "running good": nothing to fix.
+
 Why: the last check before 1.0 is the real address on your own machine and network, which no automated test can stand in for. About 20 minutes. The address: **https://dead-signal-5ra.pages.dev**. Use headphones.
 1. **Chrome:** open the address in a normal window. The warning appears, then the title (the radio on the windowsill). Choose **Credits**: the version shows under "A game by Arunish Rajput", and at the end the **About** and its `third-party-licenses.txt` link (click it: a text file opens in a new tab). Press **Esc**.
 2. **New Game:** play the Prologue for about 10 minutes (the drive, the barricade, the walk to the dhaba). Press **Esc**: the pause menu; open **Settings**, change the volume, close it, resume.
