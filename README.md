@@ -82,6 +82,7 @@ Just say it ("make the Chudail faster", "add a level where…"). Claude updates 
 | `CLAUDE.md` | Instructions Claude loads every session |
 | `PROGRESS.md` | Live status, task checklist, session log |
 | `CHANGELOG.md` | What each release contains |
+| `docs/POSTMORTEM.md` | What went well and badly building 1.0, and what to keep |
 | `docs/PRD.md` | Product requirements and performance budgets |
 | `docs/GDD.md` | Story, world, mechanics, creatures, horror design |
 | `docs/ARCHITECTURE.md` | Code structure and technical design |

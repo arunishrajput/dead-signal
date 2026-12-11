@@ -54,7 +54,8 @@ Phase 19: Release (started 2026-12-11). Goal: v1.0.0 on static hosting, credits,
   - **Against production** (https://dead-signal-5ra.pages.dev, commit 1d4e856), `DEPLOYED_URL=… pnpm test:deployed`: **21 passed, 1 skipped** (offline is WebGL-only by design) in 12.0 min: smoke, boot, title ×2 renderers; offline on WebGL (a session, the cache filled, Wi-Fi off, reload, play again: 1.4 min); story-skeleton (the Prologue, five nights, every ending) on WebGL 11.3 min, WebGPU 9.6 min.
 - [x] **P19.6 Release.** README final, CHANGELOG, version 1.0.0, tag `v1.0.0`, `gh release create` with notes (ask the owner before publishing). **AC:** release published. → Version 1.0.0 (a9d26e0): the CHANGELOG dated 2026-12-11, the README with the live address, its status and `site:deploy`. Deployed to production (`1.0.0+a9d26e0` live within ~10 s; `test:deployed` smoke, boot, title ×2 renderers 18/18 against it). The owner said publish: tag `v1.0.0` (annotated, on a9d26e0) and the release **https://github.com/arunishrajput/dead-signal/releases/tag/v1.0.0** (the CHANGELOG's notes, the play link, `dead-signal-1.0.0-sourcemaps.zip` 5.5 MB; the repo is private).
   - **The address moved, at the owner's request, to https://dead-signal-v1.pages.dev** (a Pages address follows its project's name and can't be renamed): `PROJECT` is now `dead-signal-v1`, created with `site:create`; the released build (`dist/`, still `1.0.0+a9d26e0`) uploaded as it was by a one-off script (`build:inspect` 10/10 first, wrangler with the same env hygiene), so the live site stays the tagged release; headers checked by file type; the README, CHANGELOG, ADR-0026, MANUAL_SETUP, `playwright.deployed.config.ts` and the GitHub release's notes now name it. The old project `dead-signal` (dead-signal-5ra.pages.dev and its `p19` preview) **deleted** at the owner's request (`wrangler pages project delete`; only `dead-signal-v1` remains).
-- [ ] **P19.7 Postmortem and backlog.** `docs/POSTMORTEM.md`, and a post-1.0 backlog in PROGRESS. Close. **AC:** tag `phase-19-done`.
+- [~] **P19.7 Postmortem and backlog.** `docs/POSTMORTEM.md`, and a post-1.0 backlog in PROGRESS. Close. **AC:** tag `phase-19-done`.
+  - Written: `docs/POSTMORTEM.md` (what shipped, the numbers at 1.0, what went well, what went wrong and its lesson, process notes) and **Post-1.0 Backlog** above Known Issues (15 items: players would notice, content and look, engineering). resume: the close (the full e2e run, build, perf route, the exit demo on both renderers, `test:deployed` subset on dead-signal-v1, Session Log, tag).
 
 ## Active Subagents
 | Brief | Task | Mode | Branch / worktree | Status / last step |
@@ -89,6 +90,30 @@ Verified by P0.1 on 2026-10-24:
 ## Decisions This Phase
 _(Link ADRs or note small decisions here; move durable ones to `docs/adr/`.)_
 - (none yet; Phase 18's went to ADR-0025 (WebGL draws), GDD §4 (the owner's P18.7 calls) and Known Issues (no Target-class hardware))
+
+## Post-1.0 Backlog
+Nothing here blocks 1.0. Ordered by what a player would notice; each names its source (Known Issues below, an ADR, the PRD). The owner picks what comes next; a new phase goes into BUILD_PLAN first.
+
+**Players would notice**
+1. **WebGL's draw calls in the dense town** (Low 123–128 of 120, High ~301 of 300; WebGPU within budget): instanced pickups and papers, a per-room light mask, fewer shadow-casting door leaves and decals (ADR-0025's plan).
+2. **Recorded sounds for the synthesized ones:** rain (the owner's "glass", then "paper"), the phone bell, the truck's idle, the jeep's stall, the transformer's hum, the generator; more scare recordings (a dog that stops, a bicycle bell, weeping). Needs M9.1 (Freesound) or CC0 packs (Known Issues P9, P14, P16, P17).
+3. **A first-ever WebGL visit on a Mac: 34.8 s to Click to begin**, one ~21 s frame (ANGLE builds Metal pipelines at first draw); spread the first draws, and measure Windows' ANGLE (D3D11) (Known Issues).
+4. **Target-class hardware has never been measured** (an M1-class Mac, a mid-range Windows GPU): every number is the M4 Pro's (PERF_LOG).
+5. **Hindi UI** (PRD F-34, deferred in P18): the menus and HUD in Devanagari; the voices already are.
+6. **A retry after death rebuilds the whole scene** (renderer and shaders: about a first load on WebGL): keep the renderer and Canvas across sessions (P12 follow-up; check it still holds after P18.3's faster loads).
+
+**Content and look**
+7. The baoli's exterior (a plain stone box) and the haveli's sparse courts (P17.7 (4)).
+8. Daytime looks (the Prologue's dusk is the only daylight): props chalky in haze, flames blooming by day, the bargad's faceted crown, the near-black grass in its shade on WebGL (P17.7 (5), (6)).
+9. Pacing with the owner: Night 5's `finale` profile, whether Night 4 wants a creature in the town (P17.7 (16), (17)); the optional playtest M18.2.
+10. Lightning has no visible bolt; foliage shimmers in motion on Medium/High (TRAA on High on WebGPU); unshadowed lamps light through walls (a per-room light mask) (Known Issues).
+
+**Engineering**
+11. **CI** (M13.1, deferred by the owner): GitHub won't start jobs since 2026-11-11, so Phases 13–19 closed on local runs; also delete the stale remote branch `ci-exp/nav-cost`.
+12. **Pages → Workers static assets** (ADR-0026): Pages is now Cloudflare's "previous version"; a move needs a Workers token, `wrangler.jsonc` (`not_found_handling: "404-page"`), its `_headers` support checked and a new address. Update wrangler (4.171 → 4.173+).
+13. **Libraries:** Rapier 0.19.3+ (collider removal during play corrupts 0.19.2, hence the pools); R3F's `THREE.Clock` and rapier's `init()` deprecation warnings; drop the unused `@react-three/drei` dependency; three's red-only PMREM from a linear-filtered RGBA16F KTX2 (worked around, worth reporting upstream).
+14. **Not saved yet:** doors' open state, the Listeners' positions, a riddle's state, stance and pitch (P12, P15 follow-ups).
+15. **Smaller debt:** navcat's `removeTile` allocates (1.3–2.4 ms swaps); terrain texture arrays (shadow-map slots, the splat's cost); road puddles unknown to the CPU (footstep splashes); split `WorldBuildings.tsx`; leva shows stale values; the fetcher's `fontRanges` misreads hyphenated Fontsource names.
 
 ## Known Issues / Tech Debt
 - **Polish list from P16.8, for P18 and the owner.** (1) ~~every voice is a placeholder blip~~ recorded 2026-12-04 and the fixed-time scenes retimed to them (no overlaps, no line past its scene's end); a listen-through for pacing: the owner's, M18.2 (1); (2) the phone bell, the truck's idle, the jeep's stall and the transformer's hum are synthesized placeholders (owner's ear; recordings when M9.1 allows): **deferred** to M18.2 (1) and M9.1, both optional; (3) ~~the breakdown's look back toward the dhaba turns the view ~150°~~ P18.5: softened (strength 0.35 over 2.5 s; halved under Reduce Motion); (4) ~~Bhola is only a voice through his door~~ P18.7: his lantern's line under it; (5) ~~the shortcut's Chudail can kill a first-timer who doesn't hide~~ P18.7, the owner's call: Night 1's first catch screams and lets go; (6) ~~the Jaiswal phone's Nishi isn't spared~~ P18.7, the owner's call: spared, once a game; (7) ~~the Talkies' `projector` spot does nothing yet~~ it plays since P17; (8) the barricade slip's walkable gap and the shortcut's clearing want a walk-through by eye: **deferred** to M18.2 (1), (2) (optional); (9) WebGL Low 123/120 in the exchange: **accepted for 1.0**, ADR-0025 (WebGL draws; the fix post-1.0); (10) pickups and papers are a draw each: **deferred** with ADR-0025's draw work (post-1.0; WebGPU within budget everywhere); (11) the mast's lights at distance and at dusk want the owner's eye: **deferred** to M18.2 (3); (12) ~~WebGL's first cold load after a build sits near the 60 s budget on a loaded machine~~ P18.3: 8.6 s.
