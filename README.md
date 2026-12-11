@@ -3,7 +3,7 @@
 
 A browser-based, open-world, first-person **psychological horror** game.
 
-**▶ Play it: https://dead-signal-5ra.pages.dev**: free, in the browser, nothing to install.
+**▶ Play it: https://dead-signal-v1.pages.dev**: free, in the browser, nothing to install.
 
 > Monsoon, 1997. Kalaghat, a hill town in India whose people vanished in a single night in 1986. Its relay tower has had no power for eleven years, and it still broadcasts at midnight. Every night it reads a list of names. Everyone named disappears within a week.
 > Last night it read yours. In your dead mother's voice.

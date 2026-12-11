@@ -5,8 +5,8 @@
  *   account's Pages projects with them.
  * - `pnpm site:create`: creates the `dead-signal` project (production branch `main`). Once.
  * - `pnpm site:deploy [--preview <name>]`: builds, runs `build:inspect`, and uploads `dist/`. Without
- *   `--preview` it's production (`https://dead-signal-5ra.pages.dev`), and the working tree must be clean
- *   so the site is exactly a commit; with it, a preview at `https://<name>.dead-signal-5ra.pages.dev`.
+ *   `--preview` it's production (`https://dead-signal-v1.pages.dev`), and the working tree must be clean
+ *   so the site is exactly a commit; with it, a preview at `https://<name>.dead-signal-v1.pages.dev`.
  * - `pnpm site:dev`: serves `dist/` the way Pages does (`_headers` included) on :8788, no account.
  *
  * Secrets: the token and account id are read from `.env.local` and handed to wrangler's process
@@ -20,7 +20,7 @@ import { parseArgs, parseEnv } from 'node:util';
 import { inspectBuild } from '../build/inspect.ts';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
-export const PROJECT = 'dead-signal';
+export const PROJECT = 'dead-signal-v1';
 export const PRODUCTION_BRANCH = 'main';
 const ENV_FILE = join(REPO_ROOT, '.env.local');
 const DIST = join(REPO_ROOT, 'dist');
